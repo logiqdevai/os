@@ -12,8 +12,8 @@ import { usePermissions } from "@/hooks/use-permission";
 import { useOrgChart } from "@/features/people/employees/hooks/use-employees";
 import type { OrgChartNode } from "@/features/people/employees/interfaces/employees.interfaces";
 import { cn } from "@/lib/utils";
-import { AvailabilityBadge, PersonCell } from "../../components/person";
-import { PeoplePaths } from "../../paths";
+import { AvailabilityBadge, PersonCell } from "@/components/people/person";
+import { Routes } from "@/routes/routes";
 
 interface TreeNode extends OrgChartNode {
     children: TreeNode[];
@@ -194,7 +194,7 @@ function NodeCard({ node, canOpen }: { node: TreeNode; canOpen: boolean }) {
     const subtitle = [node.job_title, node.department?.name].filter(Boolean).join(" · ");
     return (
         <div className="flex min-w-0 flex-1 items-center gap-3">
-            <PersonCell name={node.is_me ? `${node.name} (you)` : node.name} photoUrl={node.photo_url} subtitle={subtitle || undefined} size="md" to={canOpen ? PeoplePaths.employee(node.id) : undefined} className="min-w-0 flex-1" />
+            <PersonCell name={node.is_me ? `${node.name} (you)` : node.name} photoUrl={node.photo_url} subtitle={subtitle || undefined} size="md" to={canOpen ? Routes.people.employee(node.id) : undefined} className="min-w-0 flex-1" />
             <div className="flex shrink-0 items-center gap-1.5">
                 {node.employment_status === "OFFBOARDING" && <Badge variant="violet">Offboarding</Badge>}
                 {node.employment_status === "ONBOARDING" && <Badge variant="info">New</Badge>}
@@ -226,7 +226,7 @@ function DrillList({ roots, byId, search, canOpen }: { roots: TreeNode[]; byId: 
                     <Button size="sm" variant="ghost" className="-ml-2 mb-2" onClick={() => setFocusId(focus.manager_employee_id && byId.has(focus.manager_employee_id) ? focus.manager_employee_id : null)}>
                         <ChevronLeft /> {trail.length > 1 ? trail[trail.length - 2].name : "Top level"}
                     </Button>
-                    <PersonCell name={focus.name} photoUrl={focus.photo_url} subtitle={[focus.job_title, focus.department?.name].filter(Boolean).join(" · ") || undefined} size="md" to={canOpen ? PeoplePaths.employee(focus.id) : undefined} />
+                    <PersonCell name={focus.name} photoUrl={focus.photo_url} subtitle={[focus.job_title, focus.department?.name].filter(Boolean).join(" · ") || undefined} size="md" to={canOpen ? Routes.people.employee(focus.id) : undefined} />
                     <div className="mt-2 text-xs text-muted-foreground">{focus.children.length} direct report{focus.children.length === 1 ? "" : "s"} · {focus.total} in total</div>
                 </div>
             )}
@@ -244,7 +244,7 @@ function PersonList({ people, byId, canOpen, onOpen, showManager }: { people: Tr
                 return (
                     <li key={n.id} className="flex items-center gap-2 px-3 py-2.5">
                         {canOpen ? (
-                            <Link to={PeoplePaths.employee(n.id)} className="min-w-0 flex-1"><PersonCell name={n.is_me ? `${n.name} (you)` : n.name} photoUrl={n.photo_url} subtitle={sub || undefined} size="md" /></Link>
+                            <Link to={Routes.people.employee(n.id)} className="min-w-0 flex-1"><PersonCell name={n.is_me ? `${n.name} (you)` : n.name} photoUrl={n.photo_url} subtitle={sub || undefined} size="md" /></Link>
                         ) : <PersonCell name={n.name} photoUrl={n.photo_url} subtitle={sub || undefined} size="md" className="flex-1" />}
                         {n.employment_status === "OFFBOARDING" && <Badge variant="violet">Offboarding</Badge>}
                         {n.children.length > 0 && (

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { MembershipStatus, MfaPolicy } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuthorizationService } from './authorization.service';
+import { MfaRequirement } from './interfaces/mfa-requirement.interface';
 
 /**
  * Permission keys that make a member an "administrator" for MfaPolicy.REQUIRED_FOR_ADMINS (01 §74). Checked as
@@ -15,12 +16,6 @@ export const MFA_ADMIN_PERMISSION_KEYS = [
     'users.permissions.grant',
     'users.members.manage',
 ];
-
-export type MfaRequirementReason = 'ALL' | 'ADMIN' | 'SENSITIVE' | 'PORTAL';
-export interface MfaRequirement {
-    required: boolean;
-    reason: MfaRequirementReason | null;
-}
 
 const CACHE_MS = 60_000;
 const NOT_REQUIRED: MfaRequirement = { required: false, reason: null };

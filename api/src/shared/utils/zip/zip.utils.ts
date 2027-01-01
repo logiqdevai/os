@@ -1,10 +1,5 @@
 import { crc32, deflateRawSync, inflateRawSync } from 'zlib';
-
-export interface ZipEntry {
-    /** Path inside the archive, forward slashes, no leading slash. Names ending in "/" are folders. */
-    name: string;
-    data: Buffer;
-}
+import { ZipEntry } from './interfaces/zip.interface';
 
 const MAX_ENTRIES = 5000;
 const MAX_TOTAL_UNCOMPRESSED = 200 * 1024 * 1024;

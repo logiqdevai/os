@@ -19,7 +19,7 @@ import { useAllPipelines, useArchivePipeline, useCreatePipeline, useReplaceStage
 import type { Pipeline } from "@/features/crm/pipelines/interfaces/pipelines.interfaces";
 import { pipelineFormSchema, stagesFormSchema, type PipelineFormValues, type StagesFormValues } from "@/features/crm/pipelines/validation-schemas/pipelines.schema";
 import { formatCount } from "@/lib/format";
-import { Panel, ToneDot } from "../../components/crm-ui";
+import { Panel, ToneDot } from "@/components/crm/crm-ui";
 
 /**
  * Pipelines & stages (mockup `pipelines`).

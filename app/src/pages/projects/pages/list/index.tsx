@@ -15,7 +15,8 @@ import type { ProjectListItem } from "@/features/projects/interfaces/projects.in
 import { ProjectHealthFilterOptions, ProjectStageFilterOptions } from "@/config/constants/dropdowns/projects/project-form.options";
 import { formatDate, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { HealthBadge, ProgressBar, ProjectDot, ProjectStatusBadge } from "../../components/project-badges";
+import { HealthBadge, ProgressBar, ProjectDot, ProjectStatusBadge } from "@/components/projects/project-badges";
+import { Routes } from "@/routes/routes";
 
 /**
  * /projects — all projects in the caller's scope, list or grid, with filters and favorites.
@@ -33,7 +34,7 @@ export default function ProjectsListPage() {
     // GET /projects hides completed / cancelled projects unless a status filter or include_closed asks for them.
     if (stage === "all") query.include_closed = true;
     else if (stage === "archived") { query.archived = true; query.include_closed = true; }
-    else if (stage !== "all") query.status_category = stage;
+    else if (stage !== "active") query.status_category = stage;
     const projects = useProjects(query);
     const favorite = useSetProjectFavorite();
     const canFinance = usePermission("projects.finance.read");
@@ -102,7 +103,7 @@ export default function ProjectsListPage() {
                 actions={
                     <Can permission="projects.projects.create">
                         <Button asChild>
-                            <Link to="/projects/new"><Plus /> New project</Link>
+                            <Link to={Routes.projects.newProject}><Plus /> New project</Link>
                         </Button>
                     </Can>
                 }
@@ -135,7 +136,7 @@ export default function ProjectsListPage() {
                     onRetry={() => projects.refetch()}
                     pagination={projects.data?.pagination}
                     onPageChange={setPage}
-                    rowHref={(p) => `/projects/${p.id}`}
+                    rowHref={(p) => Routes.projects.project(p.id)}
                     empty={{
                         icon: FolderKanban,
                         title: filtered ? "No projects match these filters" : "No projects yet",
@@ -154,7 +155,7 @@ export default function ProjectsListPage() {
                 <>
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         {projects.data.data.map((p) => (
-                            <Link key={p.id} to={`/projects/${p.id}`} className="group flex flex-col gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-border-strong">
+                            <Link key={p.id} to={Routes.projects.project(p.id)} className="group flex flex-col gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-border-strong">
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="flex min-w-0 items-center gap-2">
                                         <ProjectDot color={p.color} className="size-2.5" />

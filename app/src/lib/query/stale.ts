@@ -16,3 +16,6 @@ export const STALE = {
     /** Static server catalogs that only change with a deploy (permission catalog, event types, providers). */
     static: Infinity,
 } as const;
+
+/** Guide content only changes with a deploy: keep it for the whole visit. */
+export const STATIC = { staleTime: Infinity, gcTime: 60 * 60_000 } as const;

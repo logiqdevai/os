@@ -10,9 +10,9 @@ import { PortalInvoiceStatusOptions, PortalInvoiceStatusTone, ProjectHealthOptio
 import { usePortalDashboard } from "@/features/portal/hooks/use-portal";
 import { usePortal } from "../components/portal-context";
 import { DeliverableStatusBadge, PortalCard, PortalHeader, ProgressBar, RequestStatusBadge } from "../components/portal-ui";
-import { PORTAL_PATHS } from "../portal-paths";
 import { portalNavIndex, type PortalNavKey } from "../portal-nav";
 import type { PortalDashboard } from "@/features/portal/interfaces/portal.interfaces";
+import { Routes } from "@/routes/routes";
 
 /**
  * Customer dashboard — /portal (mockup 07-portal `cp-dashboard`). Each widget needs its portal.* key and feature.
@@ -27,7 +27,7 @@ export default function PortalDashboardPage() {
             <PortalHeader
                 title={first ? `Welcome, ${first}` : "Welcome"}
                 description={session.welcome_message ?? `Everything about your work with ${session.organization?.display_name ?? "us"} in one place.`}
-                actions={can("portal.requests.create") && feature("requests") && <Button asChild><Link to={PORTAL_PATHS.newRequest}><Plus /> New request</Link></Button>}
+                actions={can("portal.requests.create") && feature("requests") && <Button asChild><Link to={Routes.portal.newRequest}><Plus /> New request</Link></Button>}
             />
             {dash.isLoading ? (
                 <PageSkeleton />
@@ -56,7 +56,7 @@ function dashboardCards(dash: PortalDashboard): { key: PortalNavKey; node: React
         {
             key: "approvals",
             node: dash.approvals && (
-                <PortalCard title={`Waiting for your approval${dash.approvals.total ? ` (${dash.approvals.total})` : ""}`} action={<SeeAll to={PORTAL_PATHS.approvals} />}>
+                <PortalCard title={`Waiting for your approval${dash.approvals.total ? ` (${dash.approvals.total})` : ""}`} action={<SeeAll to={Routes.portal.approvals} />}>
                     {dash.approvals.items.length ? (
                         <ul className="space-y-3">
                             {dash.approvals.items.map((d) => (
@@ -73,12 +73,12 @@ function dashboardCards(dash: PortalDashboard): { key: PortalNavKey; node: React
         {
             key: "projects",
             node: dash.projects && (
-                <PortalCard title="Projects" action={<SeeAll to={PORTAL_PATHS.projects} />}>
+                <PortalCard title="Projects" action={<SeeAll to={Routes.portal.projects} />}>
                     {dash.projects.items.length ? (
                         <ul className="space-y-4">
                             {dash.projects.items.map((p) => (
                                 <li key={p.id}>
-                                    <Link to={PORTAL_PATHS.project(p.id)} className="group block">
+                                    <Link to={Routes.portal.project(p.id)} className="group block">
                                         <div className="mb-1.5 flex items-center gap-2"><span className="min-w-0 flex-1 truncate text-[13px] font-medium group-hover:underline">{p.name}</span><Badge variant={ProjectHealthTone[p.health] ?? "neutral"}>{getDropdownOptionLabel(ProjectHealthOptions, p.health)}</Badge><span className="text-xs text-muted-foreground tabular">{p.progress_percent}%</span></div>
                                         <ProgressBar value={p.progress_percent} />
                                     </Link>
@@ -92,12 +92,12 @@ function dashboardCards(dash: PortalDashboard): { key: PortalNavKey; node: React
         {
             key: "requests",
             node: dash.requests && (
-                <PortalCard title="Open requests" action={<SeeAll to={PORTAL_PATHS.requests} />}>
+                <PortalCard title="Open requests" action={<SeeAll to={Routes.portal.requests} />}>
                     {dash.requests.items.length ? (
                         <ul className="space-y-3">
                             {dash.requests.items.map((r) => (
                                 <li key={r.id}>
-                                    <Link to={PORTAL_PATHS.request(r.reference)} className="flex items-center gap-3 hover:underline">
+                                    <Link to={Routes.portal.request(r.reference)} className="flex items-center gap-3 hover:underline">
                                         <div className="min-w-0 flex-1"><div className="truncate text-[13px] font-medium">{r.subject}</div><div className="text-xs text-muted-foreground">{r.reference} · updated {formatRelative(r.updated_at)}</div></div>
                                         <RequestStatusBadge status={r.status} />
                                     </Link>
@@ -111,7 +111,7 @@ function dashboardCards(dash: PortalDashboard): { key: PortalNavKey; node: React
         {
             key: "billing",
             node: dash.invoices && (
-                <PortalCard title="Invoices to pay" action={<SeeAll to={PORTAL_PATHS.billing} />}>
+                <PortalCard title="Invoices to pay" action={<SeeAll to={Routes.portal.billing} />}>
                     {dash.invoices.outstanding.length ? (
                         <div className="mb-3 text-2xl font-medium tabular">{dash.invoices.outstanding.map((o) => formatMoney(o.amount_due, o.currency)).join(" · ")}</div>
                     ) : null}
@@ -132,12 +132,12 @@ function dashboardCards(dash: PortalDashboard): { key: PortalNavKey; node: React
         {
             key: "messages",
             node: dash.conversations && (
-                <PortalCard title={`Messages${dash.conversations.unread ? ` (${dash.conversations.unread} new)` : ""}`} action={<SeeAll to={PORTAL_PATHS.messages} />}>
+                <PortalCard title={`Messages${dash.conversations.unread ? ` (${dash.conversations.unread} new)` : ""}`} action={<SeeAll to={Routes.portal.messages} />}>
                     {dash.conversations.items.length ? (
                         <ul className="space-y-3">
                             {dash.conversations.items.map((c) => (
                                 <li key={c.id}>
-                                    <Link to={PORTAL_PATHS.message(c.id)} className="block hover:underline">
+                                    <Link to={Routes.portal.message(c.id)} className="block hover:underline">
                                         <div className="flex items-center gap-2 text-[13px]">{c.unread && <span className="size-2 rounded-full bg-info" aria-label="Unread" />}<span className={c.unread ? "font-semibold" : "font-medium"}>{c.subject || "Conversation"}</span></div>
                                         <div className="truncate text-xs text-muted-foreground">{c.last_message?.body}</div>
                                     </Link>
@@ -151,7 +151,7 @@ function dashboardCards(dash: PortalDashboard): { key: PortalNavKey; node: React
         {
             key: "documents",
             node: dash.documents && (
-                <PortalCard title="Recent documents" action={<SeeAll to={PORTAL_PATHS.documents} />}>
+                <PortalCard title="Recent documents" action={<SeeAll to={Routes.portal.documents} />}>
                     {dash.documents.items.length ? (
                         <ul className="space-y-2">
                             {dash.documents.items.map((d) => (

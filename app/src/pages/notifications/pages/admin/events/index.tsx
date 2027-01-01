@@ -15,6 +15,7 @@ import { useAdminEventTypes } from "@/features/notifications/hooks/use-notificat
 import type { EventTypeRow } from "@/features/notifications/interfaces/notification-admin.interfaces";
 import { ChannelBadges, ScopeBadge } from "../components/admin-ui";
 import { EventTypeFormDialog } from "../components/event-type-form-dialog";
+import { Routes } from "@/routes/routes";
 
 /**
  * /notifications/admin/events — event catalog (14 §4, §14; mockup "Event catalog").
@@ -87,7 +88,7 @@ export default function EventCatalogPage() {
                 onRetry={() => list.refetch()}
                 pagination={list.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(t) => `/notifications/admin/events/${t.id}`}
+                rowHref={(t) => Routes.notifications.adminEvent(t.id)}
                 empty={{
                     icon: Zap,
                     title: search ? "No event types match" : "No event types yet",

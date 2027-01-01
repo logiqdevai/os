@@ -1,33 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CommChannel, CommProviderKind, IntegrationCategory, IntegrationProvider, IntegrationStatus } from 'generated/prisma';
-import { Resend } from 'resend';
-import { deliverEmail, OutgoingEmail, ProviderError } from '@/integrations/notifications/email/email-delivery';
-import { Twilio } from 'twilio';
+import { deliverEmail, ProviderError } from '@/integrations/notifications/email/email-delivery';
+import { createResendDomain, verifyResendDomain } from '@/integrations/notifications/resend/resend-domains';
+import { sendTwilioSms } from '@/integrations/notifications/twilio/twilio-sms';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { decryptJson } from '@/shared/utils/crypto/secret-box.utils';
-
-/** A resolved provider connection. Secrets live in memory for the duration of the call only (01 §157). */
-export interface ResolvedProvider {
-    connection_id: string;
-    connection_name: string;
-    provider: CommProviderKind;
-    /** Public token of the provider callback URL (/communications/webhooks/<provider>/:token). */
-    webhook_token: string | null;
-    secrets: Record<string, string>;
-    config: Record<string, string>;
-}
-
-export type SendEmailInput = OutgoingEmail;
-
-export interface SendSmsInput {
-    from?: string | null;
-    to: string;
-    body: string;
-    status_callback?: string | null;
-}
-
-export { ProviderError };
+import { ResolvedProvider, SendEmailInput, SendSmsInput } from './interfaces/comm-provider.interface';
 
 /** Integration providers that can deliver each channel, and the domain kind recorded on messages. */
 const CHANNEL_PROVIDERS: Record<CommChannel, { category: IntegrationCategory; providers: IntegrationProvider[] }> = {
@@ -145,48 +124,25 @@ export class CommProviderService {
     }
 
     async sendSms(p: ResolvedProvider, input: SendSmsInput): Promise<{ provider_message_id: string | null }> {
-        if (!p.secrets.account_sid || !p.secrets.auth_token) throw new ProviderError('The Twilio connection is missing its account SID or auth token.', true);
-        const client = new Twilio(p.secrets.account_sid, p.secrets.auth_token);
-        const messagingServiceSid = p.config.messaging_service_sid || undefined;
-        const from = input.from || p.config.from_number || undefined;
-        if (!messagingServiceSid && !from) throw new ProviderError('No SMS sender: add a sender number or set a messaging service on the Twilio connection.', true);
         try {
-            const msg = await client.messages.create({
-                to: input.to,
-                body: input.body,
-                ...(messagingServiceSid ? { messagingServiceSid } : { from }),
-                ...(input.status_callback ? { statusCallback: input.status_callback } : {}),
-            });
+            const res = await sendTwilioSms(p.secrets, p.config, input);
             await this.markUsed(p.connection_id, null);
-            return { provider_message_id: msg.sid };
-        } catch (e) {
-            const err = e as { message?: string; status?: number };
-            await this.markUsed(p.connection_id, err.message ?? 'Twilio error');
-            throw new ProviderError(`Twilio: ${err.message ?? 'request failed'}`, err.status === 400);
+            return res;
+        } catch (error) {
+            await this.markUsed(p.connection_id, (error as Error).message);
+            throw error;
         }
     }
 
     /** Create the sending domain at Resend; returns provider id, DNS records and status. */
     async createDomain(p: ResolvedProvider, domain: string) {
         this.assertResend(p);
-        const client = new Resend(p.secrets.api_key);
-        const { data, error } = await client.domains.create({ name: domain });
-        if (error) throw new ProviderError(`Resend: ${error.message}`, true);
-        return { provider_domain_id: data.id, status: data.status, records: data.records ?? [] };
+        return createResendDomain(p.secrets.api_key, domain);
     }
 
     async verifyDomain(p: ResolvedProvider, providerDomainId: string) {
         this.assertResend(p);
-        const client = new Resend(p.secrets.api_key);
-        await client.domains.verify(providerDomainId);
-        const { data, error } = await client.domains.get(providerDomainId);
-        if (error) throw new ProviderError(`Resend: ${error.message}`, true);
-        return { status: data.status, records: data.records ?? [] };
-    }
-
-    verifyResendWebhook(secret: string, payload: string, headers: { id: string; timestamp: string; signature: string }) {
-        const client = new Resend('re_webhook_verify');
-        return client.webhooks.verify({ payload, headers, webhookSecret: secret });
+        return verifyResendDomain(p.secrets.api_key, providerDomainId);
     }
 
     /** Sending domains (DKIM records, verification) are a Resend feature; with SMTP the mail server's own domain setup applies. */

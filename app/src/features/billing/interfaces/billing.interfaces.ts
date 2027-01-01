@@ -1,13 +1,11 @@
 import type { ChannelInfo } from "@/interfaces/access-channel/access-channel.interface";
-import type { PaginationMeta } from "@/components/ui/data-table";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
+import type { UserRef } from "@/interfaces/person/person.interface";
+import type { BillingInterval } from "@/interfaces/billing/billing-interval.interface";
+import type { PaymentMethodType } from "@/interfaces/billing/payment-method.interface";
 
 /** 08 Billing — API shapes. Money fields are decimal strings (Prisma Decimal) unless noted. */
 export type Money = string | number;
-
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
-}
 
 export const InvoiceStatuses = {
     DRAFT: "DRAFT", SCHEDULED: "SCHEDULED", OPEN: "OPEN", PENDING: "PENDING", PAID: "PAID", PARTIALLY_PAID: "PARTIALLY_PAID",
@@ -15,9 +13,7 @@ export const InvoiceStatuses = {
 } as const;
 export type InvoiceStatus = (typeof InvoiceStatuses)[keyof typeof InvoiceStatuses];
 export type PaymentStatus = "PENDING" | "PROCESSING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "REFUNDED" | "PARTIALLY_REFUNDED";
-export type PaymentMethodType = "CARD" | "BANK_TRANSFER" | "SEPA_DEBIT" | "CASH" | "CHECK" | "WALLET" | "OTHER";
 export type SubscriptionStatus = "INCOMPLETE" | "TRIALING" | "ACTIVE" | "PAST_DUE" | "PAUSED" | "CANCELLED" | "EXPIRED";
-export type BillingInterval = "DAY" | "WEEK" | "MONTH" | "QUARTER" | "YEAR";
 export type ProductType = "SERVICE" | "PACKAGE" | "DEVELOPMENT_HOURS" | "MAINTENANCE_PLAN" | "SUPPORT_PLAN" | "SUBSCRIPTION" | "LICENSE" | "OTHER";
 export type CreditNoteStatus = "DRAFT" | "ISSUED" | "APPLIED" | "VOID";
 export type TaxBehavior = "INCLUSIVE" | "EXCLUSIVE";
@@ -26,8 +22,6 @@ export type ProviderConnectionStatus = "PENDING" | "ACTIVE" | "ERROR" | "DISCONN
 export type PaymentLinkStatus = "ACTIVE" | "EXPIRED" | "DISABLED" | "COMPLETED";
 
 export interface Ref { id: string; name: string }
-export interface UserRef { id?: string; email?: string | null; display_name?: string | null; first_name?: string | null; last_name?: string | null }
-
 export interface TaxRate {
     id: string; name: string; percentage: Money; country: string | null; region: string | null; behavior: TaxBehavior; is_default: boolean; is_active: boolean;
     is_reverse_charge: boolean; tax_category: string | null; invoice_note: string | null; _count?: { line_items: number; products: number };

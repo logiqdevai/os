@@ -6,7 +6,7 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { JobHandlerContext, JobHandlerRegistry } from '@/modules/automation/jobs/job-handler.registry';
+import { JobHandlerRegistry } from '@/modules/automation/jobs/job-handler.registry';
 import { SchedulerService } from '@/modules/automation/jobs/scheduler.service';
 import { TasksService } from './tasks.service';
 import { serializeRef, TASK_REF_SELECT } from '../utils/task-serialize.utils';
@@ -20,23 +20,13 @@ import {
     normalizeRule,
     RECURRENCE_HANDLER,
     recurrenceJobKey,
-    TaskRecurrenceRule,
     TaskRecurrenceRuleSchema,
     ymdInZone,
 } from '../utils/task-recurrence.utils';
+import { JobHandlerContext } from '@/modules/automation/jobs/interfaces/job-handler.interface';
+import { RecurrencePayload } from '../interfaces/task-recurrence.interface';
+import { isoDateOrNull } from '@/shared/utils/dates/date.utils';
 
-/** What the scheduled job carries between runs. */
-interface RecurrencePayload {
-    task_id: string;
-    rule: TaskRecurrenceRule;
-    /** Copies created so far (for the "after N times" end). */
-    generated: number;
-    /** Who set the repetition: copies are created under their permissions (20 §4 run-as). */
-    membership_id: string | null;
-    service_account_id: string | null;
-}
-
-const ymdOf = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 const daysBetween = (a: string, b: string) => Math.round((new Date(`${b}T00:00:00Z`).getTime() - new Date(`${a}T00:00:00Z`).getTime()) / 86_400_000);
 
 /** HH:MM now in a timezone. */
@@ -114,7 +104,7 @@ export class TaskRecurrenceService implements OnModuleInit {
         const today = ymdInZone(now, rule.timezone);
         const from = timeInZone(now, rule.timezone) >= rule.time ? addDaysYmd(today, 1) : today;
         const remaining = rule.count ? rule.count - (payload.generated ?? 0) : null;
-        const originalDue = ymdOf(original.due_date);
+        const originalDue = isoDateOrNull(original.due_date);
         const active = job.status === ScheduledJobStatus.ACTIVE;
         return {
             task_id: seriesId,
@@ -216,7 +206,7 @@ export class TaskRecurrenceService implements OnModuleInit {
 
         const day = ymdInZone(job.scheduled_for, rule.timezone);
         if (!isOccurrence(rule, day)) return { skipped: 'not_due', day };
-        if (ymdOf(template.due_date) === day) return { skipped: 'original_due_that_day', day };
+        if (isoDateOrNull(template.due_date) === day) return { skipped: 'original_due_that_day', day };
         const generated = payload.generated ?? 0;
         if (rule.count && generated >= rule.count) {
             await this.complete(job.job.id);
@@ -227,7 +217,7 @@ export class TaskRecurrenceService implements OnModuleInit {
         if (existing) return { skipped: 'already_created', task_id: existing.id, day };
 
         const ctx = await this.authorization.contextFor({ organization_id: organizationId, membership_id: payload.membership_id, service_account_id: payload.service_account_id, channel: 'automation' });
-        const span = template.start_date && template.due_date ? daysBetween(ymdOf(template.start_date)!, ymdOf(template.due_date)!) : null;
+        const span = template.start_date && template.due_date ? daysBetween(isoDateOrNull(template.start_date)!, isoDateOrNull(template.due_date)!) : null;
         const canAssign = ctx.can('tasks.tasks.assign');
         const assignees = template.assignees.map((a) => a.membership_id).filter((id) => canAssign || id === ctx.membership_id);
         const copy = await this.tasks.create(

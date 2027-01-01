@@ -24,7 +24,7 @@ import { categoryFormSchema, paymentMethodFormSchema, type CategoryFormValues, t
 import { LedgerPaymentMethodTypeOptions, PlLineOptions } from "@/config/constants/dropdowns/expenses/expenses.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatMoney } from "@/lib/format";
-import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
+import { TrashRetentionCard } from "@/components/trash/trash-retention-card";
 
 const NONE = "__none";
 

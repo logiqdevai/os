@@ -3,22 +3,9 @@ import { randomUUID } from 'crypto';
 import type { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { RealtimeBus } from './realtime-bus';
 import {
-    CONTROL_SUBSCRIBE, CONTROL_UNSUBSCRIBE, PublishOptions, RealtimeConnection, RealtimeEnvelope, RealtimeTopicResolver, RealtimeTopics,
+    CONTROL_SUBSCRIBE, CONTROL_UNSUBSCRIBE, RealtimeTopics,
 } from './realtime.types';
-
-/** How a connection writes to its client (the SSE response). */
-export interface RealtimeSink {
-    send(envelope: RealtimeEnvelope): void;
-    /** Comment line that keeps proxies from closing an idle stream. */
-    ping(): void;
-}
-
-interface LocalConnection extends RealtimeConnection {
-    topics: Set<string>;
-    sink: RealtimeSink;
-    unsubscribers: Map<string, () => void>;
-    heartbeat: NodeJS.Timeout;
-}
+import { RealtimeSink, LocalConnection, RoomEntry, PublishOptions, RealtimeConnection, RealtimeEnvelope, RealtimeTopicResolver } from './interfaces/realtime.interface';
 
 /** Proxies (Caddy, nginx, Cloudflare) close idle streams after ~60–100 s; a ping every 20 s keeps them open. */
 const HEARTBEAT_MS = 20_000;
@@ -29,12 +16,6 @@ const roomKey = (room: string) => `rt:room:${room}`;
 const connRoomsKey = (id: string) => `rt:conn-rooms:${id}`;
 const ROOM_TTL_MS = 12 * 60 * 60_000;
 
-/** One connection in a room. */
-export interface RoomEntry {
-    connection_id: string;
-    membership_id: string;
-    meta: Record<string, unknown>;
-}
 const memberConnsKey = (membershipId: string) => `rt:member-conns:${membershipId}`;
 
 type Listener<T> = (value: T) => void | Promise<void>;

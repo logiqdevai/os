@@ -3,7 +3,9 @@ import { Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ticketScopeWhere } from '@/modules/support/common/support-scope.utils';
-import { MEMBER_SELECT, TimeAccessService, TimeScope } from './time-access.service';
+import { TimeAccessService } from './time-access.service';
+import { TimeScope } from './interfaces/time-access.interface';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /**
  * Pickers for the time entry form and the week grid. Projects (05) and tasks (06) are read-only lookups here;
@@ -85,7 +87,7 @@ export class TimeLookupsService {
         const ids = await this.access.memberIds(ctx, this.access.effectiveScope(ctx, scope));
         return this.prisma.membership.findMany({
             where: { organization_id: ctx.organization_id, status: 'ACTIVE', type: 'INTERNAL', ...(ids && { id: { in: ids } }) },
-            select: MEMBER_SELECT,
+            select: MEMBER_SUMMARY_SELECT,
             orderBy: { user: { first_name: 'asc' } },
             take: 500,
         });

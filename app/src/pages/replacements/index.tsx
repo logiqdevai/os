@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowDown, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,17 +8,7 @@ import { cn } from "@/lib/utils";
 import { BrandLogo } from "./components/brand-logo";
 import { ReplacementCard } from "./components/replacement-card";
 import { ALL_REPLACED_APPS, ALL_REPLACEMENTS, REPLACEMENT_GROUPS } from "./utils/replacements.data";
-
-/** Keeps the page out of search engines: it is reachable only by its link. */
-function useNoIndex() {
-    useEffect(() => {
-        const meta = document.createElement("meta");
-        meta.name = "robots";
-        meta.content = "noindex, nofollow";
-        document.head.appendChild(meta);
-        return () => meta.remove();
-    }, []);
-}
+import { useNoIndex } from "@/hooks/use-no-index";
 
 /**
  * /replacements — hidden public page (not in any navigation, noindex): the market apps Logiqdev OS replaces, grouped

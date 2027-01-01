@@ -2,7 +2,7 @@ import {
     Briefcase, Building2, CalendarDays, Code, Cog, FolderKanban, Handshake, LayoutTemplate, Megaphone, Rocket, User, Users, type LucideIcon,
 } from "lucide-react";
 import type { WikiTemplate, WikiTemplateCategory } from "@/features/docs/interfaces/docs.interfaces";
-import type { EditorEnv } from "../../components/editor/editor-env";
+import type { EditorEnv } from "@/pages/docs/components/editor/editor-env";
 
 /** Gallery chip / section icon per category (labels live in WikiTemplateCategoryFormOptions). */
 export const CATEGORY_ICONS: Record<WikiTemplateCategory, LucideIcon> = {

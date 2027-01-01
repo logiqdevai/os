@@ -1,14 +1,14 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ModuleKey, Prisma, RecordEntityType, WikiSearchMode, WikiVisibility } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { DocumentsService, IncomingFile } from '@/modules/files/services/documents.service';
+import { DocumentsService } from '@/modules/files/services/documents.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
-import { atLeast, DocsAccessService, DocsPrincipals } from '../docs-access.service';
+import { atLeast, DocsAccessService } from '../docs-access.service';
 import {
     AddPageLinkDto,
     AnalyticsQuery,
@@ -24,7 +24,10 @@ import {
     TrashQuery,
     UpdatePageDto,
 } from '../dto/page.dto';
-import { excerptOf, markdownToText, MEMBER_SELECT, parseAttachmentRefs, parsePageRefs, removePageReferences, wordCount } from '../utils/docs.utils';
+import { excerptOf, markdownToText, parseAttachmentRefs, parsePageRefs, removePageReferences, wordCount } from '../utils/docs.utils';
+import { DocsPrincipals } from '../interfaces/docs-access.interface';
+import { IncomingFile } from '@/modules/files/interfaces/documents.interface';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const LIST_SELECT = {
     id: true,
@@ -51,7 +54,7 @@ const LIST_SELECT = {
     last_edited_at: true,
     created_at: true,
     updated_at: true,
-    owner: { select: MEMBER_SELECT },
+    owner: { select: MEMBER_SUMMARY_SELECT },
     space: { select: { id: true, name: true, slug: true, icon: true, color: true } },
 } satisfies Prisma.WikiPageSelect;
 
@@ -169,7 +172,7 @@ export class DocsPagesService {
             this.prisma.wikiPage.findUniqueOrThrow({
                 where: { id },
                 include: {
-                    owner: { select: MEMBER_SELECT },
+                    owner: { select: MEMBER_SUMMARY_SELECT },
                     template: { select: { id: true, name: true } },
                     space: { select: { id: true, name: true, slug: true, icon: true, color: true, allow_customer_visible: true } },
                 },
@@ -184,7 +187,7 @@ export class DocsPagesService {
             principals.membership_id ? this.prisma.wikiPageAcknowledgement.findUnique({ where: { page_id_membership_id: { page_id: id, membership_id: principals.membership_id } } }) : null,
             this.prisma.wikiPageLink.count({ where: { entity_type: RecordEntityType.WIKI_PAGE, entity_id: id, page: this.access.readablePageWhere(ctx, principals) } }),
             this.prisma.wikiPageComment.count({ where: { page_id: id, deleted_at: null } }),
-            this.prisma.wikiPageReviewer.findMany({ where: { page_id: id }, include: { membership: { select: MEMBER_SELECT } } }),
+            this.prisma.wikiPageReviewer.findMany({ where: { page_id: id }, include: { membership: { select: MEMBER_SUMMARY_SELECT } } }),
         ]);
         const ackVersion = full.ack_version_number ?? 0;
         const cover = full.cover_document_id ? await this.documents.issueRecordDownloadUrl(ctx.organization_id, full.cover_document_id, 'inline').catch(() => null) : null;
@@ -595,7 +598,7 @@ export class DocsPagesService {
             select: { id: true, version_number: true, title: true, change_summary: true, restored_from_version_id: true, created_by_membership_id: true, created_at: true },
             orderBy: { version_number: 'desc' },
         });
-        const authors = await this.prisma.membership.findMany({ where: { id: { in: rows.map((r) => r.created_by_membership_id).filter((x): x is string => !!x) } }, select: MEMBER_SELECT });
+        const authors = await this.prisma.membership.findMany({ where: { id: { in: rows.map((r) => r.created_by_membership_id).filter((x): x is string => !!x) } }, select: MEMBER_SUMMARY_SELECT });
         return rows.map((r) => ({ ...r, author: authors.find((a) => a.id === r.created_by_membership_id) ?? null }));
     }
 
@@ -639,7 +642,7 @@ export class DocsPagesService {
         const grants = await this.prisma.wikiPagePermission.findMany({ where: { page_id: id }, orderBy: { created_at: 'asc' } });
         const ids = (t: string) => grants.filter((g) => g.principal_type === t).map((g) => g.principal_id);
         const [members, teams, branches, roles] = await Promise.all([
-            this.prisma.membership.findMany({ where: { id: { in: ids('MEMBERSHIP') }, organization_id: ctx.organization_id }, select: MEMBER_SELECT }),
+            this.prisma.membership.findMany({ where: { id: { in: ids('MEMBERSHIP') }, organization_id: ctx.organization_id }, select: MEMBER_SUMMARY_SELECT }),
             this.prisma.team.findMany({ where: { id: { in: [...ids('TEAM'), ...ids('DEPARTMENT')] }, organization_id: ctx.organization_id }, select: { id: true, name: true } }),
             this.prisma.branch.findMany({ where: { id: { in: ids('BRANCH') }, organization_id: ctx.organization_id }, select: { id: true, name: true } }),
             this.prisma.role.findMany({ where: { id: { in: ids('ROLE') } }, select: { id: true, name: true } }),
@@ -684,7 +687,7 @@ export class DocsPagesService {
         await this.access.readablePage(ctx, id);
         return this.prisma.wikiPageComment.findMany({
             where: { page_id: id, deleted_at: null },
-            include: { author: { select: MEMBER_SELECT } },
+            include: { author: { select: MEMBER_SUMMARY_SELECT } },
             orderBy: { created_at: 'asc' },
         });
     }
@@ -698,7 +701,7 @@ export class DocsPagesService {
         }
         const comment = await this.prisma.wikiPageComment.create({
             data: { page_id: id, parent_comment_id: dto.parent_comment_id, block_id: dto.block_id, body: dto.body, mentions: dto.mentions ?? [], author_membership_id: ctx.membership_id },
-            include: { author: { select: MEMBER_SELECT } },
+            include: { author: { select: MEMBER_SUMMARY_SELECT } },
         });
         await this.audit.record(ctx, 'wiki_page.comment_added', { resource_type: 'wiki_page', resource_id: id, metadata: { comment_id: comment.id } });
         this.events.publish(ctx, {
@@ -713,7 +716,7 @@ export class DocsPagesService {
         const comment = await this.prisma.wikiPageComment.findFirst({ where: { id: commentId, page_id: id, deleted_at: null } });
         if (!comment) throw new NotFoundException({ message: 'Comment not found', code: 'wiki_comment_not_found' });
         if (comment.author_membership_id !== ctx.membership_id) throw new ForbiddenException({ message: 'You can only edit your own comments', code: 'wiki_comment_not_author' });
-        const row = await this.prisma.wikiPageComment.update({ where: { id: commentId }, data: { body, edited_at: new Date() }, include: { author: { select: MEMBER_SELECT } } });
+        const row = await this.prisma.wikiPageComment.update({ where: { id: commentId }, data: { body, edited_at: new Date() }, include: { author: { select: MEMBER_SUMMARY_SELECT } } });
         await this.audit.record(ctx, 'wiki_page.comment_edited', { resource_type: 'wiki_page', resource_id: id, metadata: { comment_id: commentId } });
         return row;
     }
@@ -794,7 +797,7 @@ export class DocsPagesService {
 
     async acknowledgements(ctx: OrgContext, id: string) {
         const { page } = await this.access.readablePage(ctx, id);
-        const rows = await this.prisma.wikiPageAcknowledgement.findMany({ where: { page_id: id }, include: { membership: { select: MEMBER_SELECT } }, orderBy: { created_at: 'asc' } });
+        const rows = await this.prisma.wikiPageAcknowledgement.findMany({ where: { page_id: id }, include: { membership: { select: MEMBER_SUMMARY_SELECT } }, orderBy: { created_at: 'asc' } });
         const version = page.ack_version_number ?? 0;
         const out = rows.map((r) => ({ ...r, is_current: !!r.acknowledged_at && (r.acknowledged_version_number ?? 0) >= version }));
         return { total: out.length, acknowledged: out.filter((r) => r.is_current).length, rows: out };
@@ -1029,7 +1032,7 @@ export class DocsPagesService {
             where: { id },
             select: { title: true, content_markdown: true, current_version_number: true, last_edited_at: true, last_edited_by_membership_id: true },
         });
-        const editor = latest?.last_edited_by_membership_id ? await this.prisma.membership.findUnique({ where: { id: latest.last_edited_by_membership_id }, select: MEMBER_SELECT }) : null;
+        const editor = latest?.last_edited_by_membership_id ? await this.prisma.membership.findUnique({ where: { id: latest.last_edited_by_membership_id }, select: MEMBER_SUMMARY_SELECT }) : null;
         const base = await this.prisma.wikiPageVersion.findUnique({ where: { page_id_version_number: { page_id: id, version_number: baseVersion } }, select: { title: true, content_markdown: true } }).catch(() => null);
         return new ConflictException({
             message: 'This page changed while you were editing it. Review the newer version and merge your changes.',

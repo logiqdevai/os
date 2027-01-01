@@ -6,13 +6,14 @@ import { PortalInvitationsService } from './common/portal-invitations.service';
 import { PortalAdminService } from './admin/portal-admin.service';
 import { PortalAdminController } from './admin/portal-admin.controller';
 import { PortalCustomerService } from './customer/portal-customer.service';
-import { PortalCustomerController, PortalSessionController } from './customer/portal-customer.controller';
+import { PortalCustomerController } from './customer/portal-customer.controller';
 import { PortalMcp } from './portal.mcp';
 import { FilesModule } from '@/modules/files/files.module';
 import { ProposalsModule } from '@/modules/proposals/proposals.module';
 import { ContractsModule } from '@/modules/contracts/contracts.module';
 import { PortalActionsService } from './customer/portal-actions.service';
 import { PortalActionsController } from './customer/portal-actions.controller';
+import { PortalSessionController } from './customer/portal-session.controller';
 
 /** 07 Customer portal: agency administration (/portal/admin) and the customer-facing API (/portal). */
 @Module({

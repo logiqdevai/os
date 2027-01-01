@@ -1,21 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from 'generated/prisma';
-import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { MEMBER_SELECT, OPEN_CATEGORIES, SUPPORT_PERMS } from '../common/support.constants';
+import { OPEN_CATEGORIES, SUPPORT_PERMS } from '../common/support.constants';
 import { conversationScopeWhere, isOrgWide, ticketScopeWhere } from '../common/support-scope.utils';
-
-export const AnalyticsQuerySchema = z.object({
-    from: z.coerce.date().optional().meta({ description: 'Start of the period (ISO 8601). Default: 30 days before `to`.', example: '2026-12-01T00:00:00Z' }),
-    to: z.coerce.date().optional().meta({ description: 'End of the period (ISO 8601). Default: now.', example: '2026-12-31T23:59:59Z' }),
-    team_id: z.string().uuid().optional().describe('Only tickets and conversations of this team.'),
-    inbox_id: z.string().uuid().optional().describe('Only tickets and conversations of this inbox.'),
-    category_id: z.string().uuid().optional().describe('Only tickets in this category.'),
-    company_id: z.string().uuid().optional().describe('Only tickets of this customer (CRM company ID).'),
-    assignee_membership_id: z.string().uuid().optional().describe('Only tickets assigned to this member (membership ID).'),
-});
-export type AnalyticsQuery = z.infer<typeof AnalyticsQuerySchema>;
+import { AnalyticsQuery } from './dto/analytics-query.schema';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 const MAX_ROWS = 20000;
 
@@ -27,7 +18,6 @@ const median = (xs: number[]) => {
     const m = Math.floor(s.length / 2);
     return Math.round(s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2);
 };
-const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Support analytics (13 §9): volume, first response, resolution, SLA compliance, CSAT, backlog, breakdowns. */
 @Injectable()
@@ -85,11 +75,11 @@ export class SupportAnalyticsService {
 
         // Volume series (created vs resolved per day).
         const days: string[] = [];
-        for (let d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate())); d <= to; d = new Date(d.getTime() + 86400_000)) days.push(dayKey(d));
+        for (let d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate())); d <= to; d = new Date(d.getTime() + 86400_000)) days.push(isoDate(d));
         const createdBy = new Map<string, number>();
-        created.forEach((t) => createdBy.set(dayKey(t.created_at), (createdBy.get(dayKey(t.created_at)) ?? 0) + 1));
+        created.forEach((t) => createdBy.set(isoDate(t.created_at), (createdBy.get(isoDate(t.created_at)) ?? 0) + 1));
         const resolvedBy = new Map<string, number>();
-        resolved.forEach((t) => t.resolved_at && resolvedBy.set(dayKey(t.resolved_at), (resolvedBy.get(dayKey(t.resolved_at)) ?? 0) + 1));
+        resolved.forEach((t) => t.resolved_at && resolvedBy.set(isoDate(t.resolved_at), (resolvedBy.get(isoDate(t.resolved_at)) ?? 0) + 1));
 
         const frt = created.filter((t) => t.first_responded_at).map((t) => minutesBetween(t.created_at, t.first_responded_at as Date));
         const rt = resolved.filter((t) => t.resolved_at).map((t) => minutesBetween(t.created_at, t.resolved_at as Date));
@@ -112,7 +102,7 @@ export class SupportAnalyticsService {
         let agents: { agent: unknown; assigned: number; resolved: number; median_first_response_minutes: number | null }[] = [];
         if (isOrgWide(ctx, SUPPORT_PERMS.analyticsRead)) {
             const ids = [...new Set([...created.map((t) => t.assignee_membership_id), ...resolved.map((t) => t.assignee_membership_id)].filter(Boolean) as string[])];
-            const members = ids.length ? await this.prisma.membership.findMany({ where: { id: { in: ids } }, select: MEMBER_SELECT }) : [];
+            const members = ids.length ? await this.prisma.membership.findMany({ where: { id: { in: ids } }, select: MEMBER_SUMMARY_SELECT }) : [];
             agents = ids
                 .map((id) => ({
                     agent: members.find((m) => m.id === id) ?? null,

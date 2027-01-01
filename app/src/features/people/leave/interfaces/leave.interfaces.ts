@@ -1,4 +1,6 @@
-import type { Paginated, PersonUser, Ref } from "@/features/people/employees/interfaces/employees.interfaces";
+import type { Ref } from "@/features/people/employees/interfaces/employees.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
+import type { UserSummary } from "@/interfaces/person/person.interface";
 
 export type LeaveCategory = "VACATION" | "SICK" | "PERSONAL" | "MATERNITY" | "PATERNITY" | "PARENTAL" | "UNPAID" | "PUBLIC_HOLIDAY" | "COMPANY_HOLIDAY" | "TIME_OFF" | "OTHER";
 export type LeaveRequestStatus = "DRAFT" | "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED" | "WITHDRAWN";
@@ -53,8 +55,8 @@ export interface LeaveRequest {
     leave_type: { id: string; name: string; code: string; category: LeaveCategory; color: string | null; deducts_balance: boolean };
     employee: { id: string; employee_number: string; name: string; photo_url: string | null; is_me: boolean; department: Ref | null };
     covering_employee: { id: string; name: string } | null;
-    decided_by: { id: string; user: PersonUser } | null;
-    approvals: { id: string; step: number; decision: string; decided_at: string | null; comment: string | null; approver: { id: string; user: PersonUser } }[];
+    decided_by: { id: string; user: UserSummary } | null;
+    approvals: { id: string; step: number; decision: string; decided_at: string | null; comment: string | null; approver: { id: string; user: UserSummary } }[];
     can_decide: boolean;
     days?: { date: string; day_part: LeaveDayPart; hours: string | null }[];
 }

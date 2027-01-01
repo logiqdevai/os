@@ -14,7 +14,7 @@ import {
     useAcceptLibraryUpdate, useBoardLibraries, useBoardLibraryUpdates, useBoardPublishable, useInsertFromLibrary, usePublishLibrary, useSetLibraryArchived, useSetLibraryUse,
 } from "@/features/boards/hooks/use-board-collab";
 import type { BoardLibrary, BoardLibraryAssetType } from "@/features/boards/interfaces/board-collab.interfaces";
-import type { BoardLive } from "../../engine/board-live";
+import type { BoardLive } from "@/pages/boards/engine/board-live";
 import { graphOf, useLiveVersion, type Node } from "./design-utils";
 
 const ASSET_ICON: Record<BoardLibraryAssetType, typeof Component> = { COMPONENT: Diamond, COMPONENT_SET: LayoutGrid, STYLE: Palette, VARIABLE_COLLECTION: BookOpen };

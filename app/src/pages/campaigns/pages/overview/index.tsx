@@ -9,9 +9,9 @@ import { usePermission } from "@/hooks/use-permission";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { useAnalyticsSummary, useCommOverview } from "@/features/communications/hooks/use-communications";
 import type { ProviderChannelStatus } from "@/features/communications/interfaces/communications.interfaces";
-import { CampaignStatusBadge, ChannelBadge, pct } from "../../components/comm-badges";
-import { CampaignPaths } from "../../campaign-paths";
-import { DailySendsChart } from "../../components/daily-sends-chart";
+import { CampaignStatusBadge, ChannelBadge, pct } from "@/pages/campaigns/components/comm-badges";
+import { DailySendsChart } from "@/pages/campaigns/components/daily-sends-chart";
+import { Routes } from "@/routes/routes";
 
 function ProviderRow({ label, icon: Icon, status }: { label: string; icon: typeof Mail; status: ProviderChannelStatus }) {
     return (
@@ -51,7 +51,7 @@ export default function CampaignsOverviewPage() {
             <PageHeader
                 title="Campaigns overview"
                 description="What is sending, what is scheduled and how the last 30 days performed."
-                actions={<Can permission="communications.campaigns.create"><Button onClick={() => navigate(CampaignPaths.new)}><Plus /> New campaign</Button></Can>}
+                actions={<Can permission="communications.campaigns.create"><Button onClick={() => navigate(Routes.campaigns.new)}><Plus /> New campaign</Button></Can>}
             />
             <div className="space-y-6">
                 {canAnalytics && (
@@ -69,7 +69,7 @@ export default function CampaignsOverviewPage() {
                 </div>
 
                 {canAnalytics && s && (
-                    <Section title="Daily sends" description={`${s.from} – ${s.to}`} actions={<Button variant="ghost" size="sm" asChild><Link to={CampaignPaths.analytics}>Analytics</Link></Button>}>
+                    <Section title="Daily sends" description={`${s.from} – ${s.to}`} actions={<Button variant="ghost" size="sm" asChild><Link to={Routes.campaigns.analytics}>Analytics</Link></Button>}>
                         <div className="rounded-lg border border-border bg-card p-3">
                             <DailySendsChart series={s.series} />
                         </div>
@@ -83,7 +83,7 @@ export default function CampaignsOverviewPage() {
                                 <EmptyState compact icon={CalendarClock} title="Nothing scheduled" description="Scheduled, sending and paused campaigns show here." />
                             ) : (
                                 o.upcoming.map((c) => (
-                                    <Link key={c.id} to={CampaignPaths.detail(c.id)} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-accent">
+                                    <Link key={c.id} to={Routes.campaigns.detail(c.id)} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-accent">
                                         <div className="min-w-0 flex-1">
                                             <div className="truncate text-[13px] font-medium text-foreground">{c.name}</div>
                                             <div className="text-xs text-muted-foreground">
@@ -103,7 +103,7 @@ export default function CampaignsOverviewPage() {
                                 <EmptyState compact icon={MousePointerClick} title="No campaigns sent yet" description="Results appear here once a campaign finishes sending." />
                             ) : (
                                 o.recent.map((c) => (
-                                    <Link key={c.id} to={CampaignPaths.detail(c.id)} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-accent">
+                                    <Link key={c.id} to={Routes.campaigns.detail(c.id)} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-accent">
                                         <div className="min-w-0 flex-1">
                                             <div className="truncate text-[13px] font-medium text-foreground">{c.name}</div>
                                             <div className="text-xs text-muted-foreground">{formatDateTime(c.completed_at)} · {formatNumber(c.sent_count)} sent</div>

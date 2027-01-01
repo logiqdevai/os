@@ -12,6 +12,7 @@ import { useAssistantChat, useAssistantConversations, useAssistantStatus, useDel
 import type { AssistantMessage } from "@/features/assistant/interfaces/assistant.interfaces";
 import { AssistantToolCard } from "./assistant-tool-card";
 import { McpToolPermissionsView } from "@/components/mcp/mcp-tool-permissions-view";
+import { Routes } from "@/routes/routes";
 
 const LAST_KEY = "lq.assistant.conversation";
 const SUGGESTIONS = ["How do I issue an invoice to a lead?", "What can you do for me?", "Show my open tasks due this week", "How do I invite a teammate?"];
@@ -168,7 +169,7 @@ function AssistantBody({ open, docked, onClose }: { open: boolean; docked?: bool
                     ) : st && !st.configured ? (
                         <Notice title="Connect an AI provider first">
                             The assistant runs on your organization's own OpenAI or Anthropic (Claude) key.{" "}
-                            {st.can_manage_integrations ? <Link to="/admin/integrations" className="text-info hover:underline">Connect one in Integrations</Link> : "Ask an admin to connect one in Admin → Integrations."}
+                            {st.can_manage_integrations ? <Link to={Routes.admin.integrations} className="text-info hover:underline">Connect one in Integrations</Link> : "Ask an admin to connect one in Admin → Integrations."}
                         </Notice>
                     ) : st?.spend_limit_reached ? (
                         <Notice title="Monthly AI spend limit reached">The AI connection reached its monthly spend limit. An admin can raise it in Admin → Integrations.</Notice>
@@ -182,7 +183,7 @@ function AssistantBody({ open, docked, onClose }: { open: boolean; docked?: bool
                                     <button key={sug} type="button" onClick={() => submit(sug)} className="rounded-lg border border-border bg-card px-3 py-2 text-left text-[13px] transition-colors hover:border-border-strong">{sug}</button>
                                 ))}
                             </div>
-                            <Link to="/guide" target="_blank" className="mt-5 inline-block text-[12.5px] text-info hover:underline">Browse the Guide</Link>
+                            <Link to={Routes.guide.root} target="_blank" className="mt-5 inline-block text-[12.5px] text-info hover:underline">Browse the Guide</Link>
                         </div>
                     ) : (
                         chat.messages.map((m) => <MessageView key={m.id} message={m} busy={chat.busy} onDecide={(callId, d, always) => chat.decide(m.id, callId, d, always)} />)

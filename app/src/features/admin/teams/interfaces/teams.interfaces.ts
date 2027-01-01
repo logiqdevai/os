@@ -1,4 +1,3 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
 
 export const TeamKinds = {
     TEAM: "TEAM",
@@ -37,11 +36,6 @@ export interface TeamMemberRow {
 export interface TeamDetail extends Team {
     parent?: { id: string; name: string } | null;
     members: TeamMemberRow[];
-}
-
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
 }
 
 export interface CreateTeamDto {

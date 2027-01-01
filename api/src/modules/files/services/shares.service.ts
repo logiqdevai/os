@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
-import { createHash, randomBytes } from 'crypto';
+import { randomBytes } from 'crypto';
 import { AuditOutcome, DocumentShare, DocumentShareStatus, DocumentShareSubjectType, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { RedisService } from '@/core/databases/redis/redis.service';
@@ -13,8 +13,8 @@ import { FileSettingsService } from './file-settings.service';
 import { CreateShareDto, ShareQuery, UpdateShareDto } from '../dto/shares.dto';
 import { signDownloadToken } from '../utils/download-token.utils';
 import { canWatermark } from '../utils/watermark.utils';
-import { MEMBER_SELECT } from '../utils/serialize.utils';
-import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { USER_SUMMARY_SELECT, MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { sha256 } from '@/shared/utils/crypto/hash.utils';
 
 const SHARE_KEY = 'documents.documents.share';
 const LINK_TYPES: DocumentShareSubjectType[] = [DocumentShareSubjectType.PUBLIC_LINK, DocumentShareSubjectType.EXTERNAL_EMAIL];
@@ -23,18 +23,15 @@ const CUSTOMER_FACING: DocumentShareSubjectType[] = [...LINK_TYPES, DocumentShar
 const SHARE_INCLUDE = {
     document: { select: { id: true, title: true, filename: true, mimetype: true, is_sensitive: true } },
     folder: { select: { id: true, name: true } },
-    membership: { select: MEMBER_SELECT },
+    membership: { select: MEMBER_SUMMARY_SELECT },
     team: { select: { id: true, name: true } },
     portal_user: { select: USER_SUMMARY_SELECT },
-    shared_by: { select: MEMBER_SELECT },
+    shared_by: { select: MEMBER_SUMMARY_SELECT },
 } satisfies Prisma.DocumentShareInclude;
 
 type ShareRow = Prisma.DocumentShareGetPayload<{ include: typeof SHARE_INCLUDE }>;
 
 /** Shares of documents and folders (17 §9). Link tokens are shown once; password hashes are never returned. */
-
-/** Share links store only the sha256 of their token (the URL carries the token itself). */
-const hashLinkToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 @Injectable()
 export class SharesService {
@@ -95,7 +92,7 @@ export class SharesService {
                     ...(q && { user: { OR: [{ email: { contains: q, mode: 'insensitive' } }, { display_name: { contains: q, mode: 'insensitive' } }, { first_name: { contains: q, mode: 'insensitive' } }, { last_name: { contains: q, mode: 'insensitive' } }] } }),
                 },
                 take: 50,
-                select: MEMBER_SELECT,
+                select: MEMBER_SUMMARY_SELECT,
                 orderBy: { joined_at: 'asc' },
             }),
             this.prisma.team.findMany({
@@ -191,7 +188,7 @@ export class SharesService {
                 folder_id: folder?.id ?? null,
                 subject_type: dto.subject_type,
                 ...subject,
-                link_token_hash: token ? hashLinkToken(token) : null,
+                link_token_hash: token ? sha256(token) : null,
                 link_token_last4: token ? token.slice(-4) : null,
                 link_password_hash: dto.password ? await bcrypt.hash(dto.password, 10) : null,
                 permission: dto.permission ?? 'VIEW',
@@ -271,7 +268,7 @@ export class SharesService {
 
     private async activeLink(token: string) {
         const share = await this.prisma.documentShare.findUnique({
-            where: { link_token_hash: hashLinkToken(token) },
+            where: { link_token_hash: sha256(token) },
             include: {
                 document: { select: { id: true, title: true, filename: true, mimetype: true, size: true, current_version_id: true, deleted_at: true, updated_at: true, watermark_enabled: true } },
                 folder: { select: { id: true, name: true, deleted_at: true } },

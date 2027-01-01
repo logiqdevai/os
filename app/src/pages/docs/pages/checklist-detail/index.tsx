@@ -17,8 +17,9 @@ import { useAutosave } from "@/hooks/use-autosave";
 import { WikiChecklistAssigneeFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useArchiveChecklist, useChecklist, useReplaceChecklistItems, useStartChecklistRun, useUnarchiveChecklist, useUpdateChecklist } from "@/features/docs/hooks/use-docs";
 import type { ChecklistItemInput, WikiChecklistAssigneeKind } from "@/features/docs/interfaces/docs.interfaces";
-import { ChecklistKindBadge, DocsMemberPicker } from "../../components/docs-ui";
-import { ChecklistRunRecordPicker, defaultRunRecordType, useRunRecordTypes, type RunRecordValue } from "../../components/checklist-run-record";
+import { ChecklistKindBadge, DocsMemberPicker } from "@/components/docs/docs-ui";
+import { ChecklistRunRecordPicker, defaultRunRecordType, useRunRecordTypes, type RunRecordValue } from "@/pages/docs/components/checklist-run-record";
+import { Routes } from "@/routes/routes";
 
 /** An item being edited: `_key` is a client-only key so new items keep their identity until the server gives them an id. */
 type DraftItem = ChecklistItemInput & { _key: string };
@@ -93,7 +94,7 @@ export default function ChecklistDetailPage() {
     return (
         <Page width="narrow">
             <PageHeader
-                back={{ to: "/docs/checklists", label: "Checklists" }}
+                back={{ to: Routes.docs.checklists, label: "Checklists" }}
                 title={c.name}
                 description={c.description ?? undefined}
                 meta={<><ChecklistKindBadge checklist={c} />{c.archived_at && <Badge variant="warning">Archived</Badge>}</>}
@@ -167,7 +168,7 @@ export default function ChecklistDetailPage() {
                     </div>
                     <DialogFooter>
                         <Button variant="ghost" onClick={() => setStartOpen(false)} disabled={start.isPending}>Cancel</Button>
-                        <Button disabled={!canStart} loading={start.isPending} onClick={() => start.mutate({ id, subject_membership_id: subject[0], ...(record?.entity_id && { entity_type: record.entity_type, entity_id: record.entity_id }), due_at: dueAt ? new Date(dueAt).toISOString() : undefined }, { onSuccess: (r) => navigate(`/docs/checklist-runs/${r.id}`) })}>Start</Button>
+                        <Button disabled={!canStart} loading={start.isPending} onClick={() => start.mutate({ id, subject_membership_id: subject[0], ...(record?.entity_id && { entity_type: record.entity_type, entity_id: record.entity_id }), due_at: dueAt ? new Date(dueAt).toISOString() : undefined }, { onSuccess: (r) => navigate(Routes.docs.checklistRun(r.id)) })}>Start</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

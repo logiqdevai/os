@@ -11,8 +11,9 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { formatDateTime, formatRelative, personName } from "@/lib/format";
 import { useAddComment, useCommentAction, useDeleteComment, usePageComments, usePageLinks, usePageVersion, usePageVersions, useRestoreVersion } from "@/features/docs/hooks/use-docs";
 import type { WikiPageDetail } from "@/features/docs/interfaces/docs.interfaces";
-import { DocIcon } from "./doc-icons";
+import { DocIcon } from "@/components/docs/doc-icons";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { Routes } from "@/routes/routes";
 
 /** Side panels of a page (opened from the top bar): comments, version history, backlinks. */
 export function CommentsPanel({ page }: { page: WikiPageDetail }) {
@@ -102,7 +103,7 @@ export function LinksPanel({ pageId }: { pageId: string }) {
                         <h3 className="text-[13px] font-medium text-foreground">Linked from</h3>
                         {links.data.backlinks.length ? (
                             <ul className="divide-y divide-border rounded-md border border-border">
-                                {links.data.backlinks.map((b) => <li key={b.id}><Link to={`/docs/pages/${b.page.id}`} className="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-secondary"><DocIcon icon={b.page.icon} /><span className="truncate">{b.page.title}</span><span className="ml-auto text-xs text-muted-foreground">{b.page.space.name}</span></Link></li>)}
+                                {links.data.backlinks.map((b) => <li key={b.id}><Link to={Routes.docs.page(b.page.id)} className="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-secondary"><DocIcon icon={b.page.icon} /><span className="truncate">{b.page.title}</span><span className="ml-auto text-xs text-muted-foreground">{b.page.space.name}</span></Link></li>)}
                             </ul>
                         ) : <p className="text-xs text-muted-foreground">No page links here yet.</p>}
                     </div>
@@ -110,7 +111,7 @@ export function LinksPanel({ pageId }: { pageId: string }) {
                         <h3 className="text-[13px] font-medium text-foreground">Links to</h3>
                         {links.data.outgoing.length ? (
                             <ul className="divide-y divide-border rounded-md border border-border">
-                                {links.data.outgoing.map((o) => <li key={o.id} className="px-3 py-2 text-[13px]">{o.page ? <Link to={`/docs/pages/${o.page.id}`} className="hover:underline">{o.page.title}</Link> : <span className="text-muted-foreground">{o.label ?? `${o.entity_type} ${o.entity_id}`}</span>}</li>)}
+                                {links.data.outgoing.map((o) => <li key={o.id} className="px-3 py-2 text-[13px]">{o.page ? <Link to={Routes.docs.page(o.page.id)} className="hover:underline">{o.page.title}</Link> : <span className="text-muted-foreground">{o.label ?? `${o.entity_type} ${o.entity_id}`}</span>}</li>)}
                             </ul>
                         ) : <p className="text-xs text-muted-foreground">This page has no links.</p>}
                     </div>

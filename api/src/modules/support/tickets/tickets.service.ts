@@ -11,7 +11,7 @@ import { defaultStatus, ensureTaskStatuses } from '@/modules/tasks/utils/task-de
 import { nextTaskNumber, taskIdentifier } from '@/modules/tasks/utils/task-number.utils';
 import { SupportSetupService } from '../common/support-setup.service';
 import { ticketScopeWhere } from '../common/support-scope.utils';
-import { CLOSED_CATEGORIES, MEMBER_SELECT, OPEN_CATEGORIES, SUPPORT_PERMS, USER_PUBLIC_SELECT } from '../common/support.constants';
+import { CLOSED_CATEGORIES, OPEN_CATEGORIES, SUPPORT_PERMS } from '../common/support.constants';
 import { SlaService } from '../sla/sla.service';
 import { ConversationsService } from '../conversations/conversations.service';
 import { CsatService } from '../csat/csat.service';
@@ -29,6 +29,8 @@ import {
     TicketReplyDto,
     UpdateTicketDto,
 } from './dto/ticket.dto';
+import { PortalRequester } from './interfaces/tickets.interface';
+import { MEMBER_SUMMARY_SELECT, USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 type Tx = Prisma.TransactionClient;
 
@@ -52,20 +54,13 @@ const LIST_INCLUDE = {
     category: { select: { id: true, name: true, color: true } },
     inbox: { select: { id: true, name: true } },
     team: { select: { id: true, name: true } },
-    assignee: { select: MEMBER_SELECT },
+    assignee: { select: MEMBER_SUMMARY_SELECT },
     company: { select: { id: true, name: true } },
     requester: { select: { id: true, first_name: true, last_name: true, email: true } },
-    requester_user: { select: USER_PUBLIC_SELECT },
+    requester_user: { select: USER_SUMMARY_SELECT },
     project: { select: { id: true, name: true, code: true } },
     _count: { select: { task_links: true, followers: true } },
 } satisfies Prisma.TicketInclude;
-
-export interface PortalRequester {
-    user_id: string;
-    customer_id: string;
-    name: string | null;
-    email: string;
-}
 
 /**
  * Support tickets (13 §2, §4, §5). Ticket threads are SupportConversations (primary + linked); replies on a ticket
@@ -174,8 +169,8 @@ export class TicketsService {
                 branch: { select: { id: true, name: true } },
                 sla_policy: { select: { id: true, name: true, use_business_hours: true } },
                 sla_timers: { orderBy: { created_at: 'asc' } },
-                followers: { include: { membership: { select: MEMBER_SELECT } } },
-                task_links: { include: { task: { select: { id: true, number: true, title: true, priority: true, customer_visible: true, team: { select: { task_key: true } }, status: { select: { name: true, category: true, color: true } }, assignees: { select: { membership: { select: MEMBER_SELECT } } } } } } },
+                followers: { include: { membership: { select: MEMBER_SUMMARY_SELECT } } },
+                task_links: { include: { task: { select: { id: true, number: true, title: true, priority: true, customer_visible: true, team: { select: { task_key: true } }, status: { select: { name: true, category: true, color: true } }, assignees: { select: { membership: { select: MEMBER_SUMMARY_SELECT } } } } } } },
                 relations_from: { include: { target: { select: { id: true, reference: true, subject: true, status: { select: STATUS_SELECT } } } } },
                 relations_to: { include: { source: { select: { id: true, reference: true, subject: true, status: { select: STATUS_SELECT } } } } },
                 incident: { select: { id: true, title: true, status: true, severity: true, deleted_at: true } },
@@ -210,7 +205,7 @@ export class TicketsService {
         return this.prisma.supportMessage.findMany({
             where: { conversation_id: { in: ids }, deleted_at: null },
             orderBy: { created_at: 'asc' },
-            include: { author: { select: MEMBER_SELECT }, author_user: { select: USER_PUBLIC_SELECT }, attachments: true },
+            include: { author: { select: MEMBER_SUMMARY_SELECT }, author_user: { select: USER_SUMMARY_SELECT }, attachments: true },
         });
     }
 

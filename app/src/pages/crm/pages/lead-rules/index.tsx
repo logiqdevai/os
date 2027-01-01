@@ -24,8 +24,8 @@ import {
 import { useTeamOptions } from "@/features/crm/saved-views/hooks/use-saved-views";
 import { useCrmMembers } from "@/features/crm/settings/hooks/use-crm-settings";
 import type { AssignmentRule, AssignStrategy, AssignTo, RuleCondition, ScoringRule } from "@/features/crm/rules/interfaces/rules.interfaces";
-import { memberLabel } from "../../components/crm-ui";
-import { RuleConditionsEditor, useConditionSummary } from "../../components/rule-conditions";
+import { memberLabel } from "@/components/crm/crm-ui";
+import { RuleConditionsEditor, useConditionSummary } from "@/pages/crm/components/rule-conditions";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**

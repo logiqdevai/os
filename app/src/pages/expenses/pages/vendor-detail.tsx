@@ -20,8 +20,9 @@ import { useTaxRates } from "@/features/billing/hooks/use-billing";
 import { useSaveSupplierProfile, useSupplier } from "@/features/expenses/hooks/use-expenses";
 import { supplierProfileSchema, type SupplierProfileFormValues } from "@/features/expenses/validation-schemas/expenses.schema";
 import { formatMoney } from "@/lib/format";
-import { ChartCard, MonthlyMoneyChart } from "../components/money-charts";
+import { ChartCard, MonthlyMoneyChart } from "@/components/charts/money-charts";
 import { CategoryPicker } from "../components/ledger-ui";
+import { Routes } from "@/routes/routes";
 
 const NONE = "__none";
 
@@ -56,7 +57,7 @@ export default function VendorDetailPage() {
     const s = q.data;
     return (
         <Page width="wide">
-            <PageHeader back={{ to: "/expenses/vendors", label: "Vendors" }} title={s.name} description={s.legal_name ?? undefined} actions={<Can permission="finance.expenses.create"><Button asChild><Link to={`/expenses/new?company=${s.id}`}><Plus /> New expense</Link></Button></Can>} />
+            <PageHeader back={{ to: Routes.expenses.vendors, label: "Vendors" }} title={s.name} description={s.legal_name ?? undefined} actions={<Can permission="finance.expenses.create"><Button asChild><Link to={`${Routes.expenses.newRecord}?company=${s.id}`}><Plus /> New expense</Link></Button></Can>} />
             <StatGrid className="mb-4">
                 <StatCard label="Total spend" value={formatMoney(s.totals.spend, cur)} />
                 <StatCard label="Unpaid" value={formatMoney(s.totals.outstanding, cur)} tone={Number(s.totals.outstanding) > 0 ? "warning" : "default"} />
@@ -82,7 +83,7 @@ export default function VendorDetailPage() {
                     </Form>
                 </Section>
             </div>
-            <div className="mt-4"><Button variant="outline" asChild><Link to={`/expenses/ledger?company_id=${s.id}`}>See all records</Link></Button></div>
+            <div className="mt-4"><Button variant="outline" asChild><Link to={`${Routes.expenses.ledger}?company_id=${s.id}`}>See all records</Link></Button></div>
         </Page>
     );
 }

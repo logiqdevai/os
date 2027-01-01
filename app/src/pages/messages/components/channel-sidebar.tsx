@@ -14,7 +14,7 @@ import type { DirectoryMember, MyChannel } from "@/features/messaging/interfaces
 
 import { useMessaging } from "./messaging-context";
 import { PersonAvatar } from "./person-avatar";
-import { MessagesPaths } from "../messages-paths";
+import { Routes } from "@/routes/routes";
 
 const isDm = (c: MyChannel) => c.kind === "DIRECT" || c.kind === "GROUP_DIRECT";
 
@@ -34,7 +34,7 @@ function ChannelRow({ channel, onNavigate }: { channel: MyChannel; onNavigate?: 
     const muted = !!channel.muted_until && new Date(channel.muted_until) > new Date();
     return (
         <NavLink
-            to={MessagesPaths.channel(channel.id)}
+            to={Routes.messages.channel(channel.id)}
             onClick={onNavigate}
             className={({ isActive }) =>
                 cn(
@@ -68,7 +68,7 @@ function PersonRow({ member, onNavigate }: { member: DirectoryMember; onNavigate
     const openDm = useOpenDm();
     const open = () => {
         if (openDm.isPending) return;
-        openDm.mutate({ membership_ids: [member.membership_id] }, { onSuccess: (c) => { onNavigate?.(); navigate(MessagesPaths.channel(c.id)); } });
+        openDm.mutate({ membership_ids: [member.membership_id] }, { onSuccess: (c) => { onNavigate?.(); navigate(Routes.messages.channel(c.id)); } });
     };
     return (
         <button type="button" onClick={open} className="flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground">
@@ -133,13 +133,13 @@ export function ChannelSidebar({ onNewDm, onNavigate, className }: { onNewDm: ()
             </div>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-2">
                 <div className="space-y-0.5">
-                    {link(MessagesPaths.threads, "Threads", MessagesSquare)}
-                    {link(MessagesPaths.mentions, "Mentions", AtSign)}
-                    {link(MessagesPaths.saved, "Saved", Bookmark)}
-                    {(canSchedule || scheduledCount > 0) && link(MessagesPaths.scheduled, scheduledCount ? `Scheduled (${scheduledCount})` : "Scheduled", CalendarClock)}
-                    {link(MessagesPaths.search, "Search", Search)}
-                    {link(MessagesPaths.calls, "Huddles & calls", Headphones)}
-                    {(e2ee.bundle || (e2ee.policy?.enabled && e2ee.canUse)) && link(MessagesPaths.encryption, "Encryption", KeyRound)}
+                    {link(Routes.messages.threads, "Threads", MessagesSquare)}
+                    {link(Routes.messages.mentions, "Mentions", AtSign)}
+                    {link(Routes.messages.saved, "Saved", Bookmark)}
+                    {(canSchedule || scheduledCount > 0) && link(Routes.messages.scheduled, scheduledCount ? `Scheduled (${scheduledCount})` : "Scheduled", CalendarClock)}
+                    {link(Routes.messages.search, "Search", Search)}
+                    {link(Routes.messages.calls, "Huddles & calls", Headphones)}
+                    {(e2ee.bundle || (e2ee.policy?.enabled && e2ee.canUse)) && link(Routes.messages.encryption, "Encryption", KeyRound)}
                     {adminLink && link(adminLink.to, "Admin", Shield)}
                 </div>
                 {channels.isPending ? (
@@ -158,9 +158,9 @@ export function ChannelSidebar({ onNewDm, onNavigate, className }: { onNewDm: ()
                         {favorites.length > 0 && (
                             <Group title="Favorites">{favorites.map((c) => <ChannelRow key={c.id} channel={c} onNavigate={onNavigate} />)}</Group>
                         )}
-                        <Group title="Channels" action={<Can permission="messaging.channels.create"><Button variant="ghost" size="icon-sm" asChild aria-label="Create channel"><NavLink to={MessagesPaths.create} onClick={onNavigate}><Plus /></NavLink></Button></Can>}>
+                        <Group title="Channels" action={<Can permission="messaging.channels.create"><Button variant="ghost" size="icon-sm" asChild aria-label="Create channel"><NavLink to={Routes.messages.create} onClick={onNavigate}><Plus /></NavLink></Button></Can>}>
                             {rooms.map((c) => <ChannelRow key={c.id} channel={c} onNavigate={onNavigate} />)}
-                            <NavLink to={MessagesPaths.browse} onClick={onNavigate} className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-accent/60 hover:text-foreground">
+                            <NavLink to={Routes.messages.browse} onClick={onNavigate} className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-accent/60 hover:text-foreground">
                                 <Search className="size-4" /> Browse channels
                             </NavLink>
                         </Group>

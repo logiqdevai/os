@@ -7,6 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { FileSettingsService } from './file-settings.service';
 import { folderScopeWhere } from './folder-scope.utils';
 import { CreateFolderDto, FolderTreeQuery, UpdateFolderDto } from '../dto/folders.dto';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 /**
  * Folder hierarchy (17 §7). `path` holds the ancestor ids ("/a/b/") and `depth` the level; both are computed here,
@@ -241,7 +242,7 @@ export class FoldersService {
     }
 
     private rethrowUnique(error: unknown): never {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        if (isUniqueViolation(error)) {
             throw new ConflictException({ message: 'A folder with this name already exists here', code: 'folder_conflict' });
         }
         throw error;

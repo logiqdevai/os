@@ -10,37 +10,14 @@ import { SsoAccessSyncService } from '../../../auth/sso/sso-access-sync.service'
 import { emailDomain } from '../../../auth/sso/sso-enforcement.service';
 import { AdminAccessService } from '../../shared/admin-access.service';
 import { scimBaseUrl } from '../sso-config.utils';
-import type { ScimCaller } from './scim-auth.guard';
+import type { ScimCaller } from './interfaces/scim-auth.interface';
 import {
-    excludes,
-    FilterClause,
-    isScimId,
-    listResponse,
-    memberFilterValue,
-    memberIds,
-    normalizeAttr,
-    pageOf,
-    parseFilter,
-    patchOperations,
-    SCIM,
-    scimBoolean,
-    ScimError,
-    scimString,
+    excludes, isScimId, listResponse, memberFilterValue, memberIds, normalizeAttr, pageOf, parseFilter, patchOperations, SCIM, scimBoolean, ScimError, scimString,
 } from './scim.utils';
+import { UserChanges, FilterClause } from './interfaces/scim.interface';
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ACTIVE_STATUSES: MembershipStatus[] = [MembershipStatus.ACTIVE, MembershipStatus.INVITED];
-
-/** Attributes a SCIM create / replace / patch may change on a member. Anything else (addresses, phones, extensions) is ignored. */
-interface UserChanges {
-    user_name?: string | null;
-    active?: boolean;
-    first_name?: string | null;
-    last_name?: string | null;
-    display_name?: string | null;
-    job_title?: string | null;
-    external_id?: string | null;
-}
 
 const userInclude = (ssoConfigurationId: string) =>
     ({

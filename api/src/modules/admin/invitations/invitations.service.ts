@@ -6,28 +6,18 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { sha256 } from '@/shared/authorization/credentials.service';
+import { sha256 } from '@/shared/utils/crypto/hash.utils';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { formatExpiry } from '@/shared/utils/dates/format-expiry.utils';
 import { OrgMailService } from '@/modules/communications/delivery/org-mail.service';
 import { AdminAccessService, USER_SELECT } from '../shared/admin-access.service';
 import { CreateInvitationDto, InvitationQuery } from './dto/invitation.dto';
+import { InvitationSendResult } from './interfaces/invitations.interface';
+import { escapeHtml } from '@/shared/utils/html/escape-html.utils';
+import { invitationUrl } from '@/shared/config/app-urls';
 
 const MODULE = ModuleKey.ADMINISTRATION;
 const DAY = 24 * 60 * 60 * 1000;
-
-export interface InvitationSendResult {
-    email: string;
-    status: 'invited' | 'already_member' | 'already_invited';
-    invitation_id?: string;
-    /** Present only when the email could not be sent, so the admin can copy the link. Shown once. */
-    invite_url?: string;
-    email_sent?: boolean;
-    /** Why the email was not sent (e.g. no email provider connected in Admin → Integrations). */
-    email_error?: string;
-}
-
-const escapeHtml = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
 /**
  * Invitations (01 §65–66). Only the sha256 of the token is stored; the plain link exists once: in the email,
@@ -143,7 +133,7 @@ export class InvitationsService {
                     last_sent_at: new Date(),
                 },
             });
-            const url = this.inviteUrl(token);
+            const url = invitationUrl(this.config, token);
             const { sent, error } = await this.sendEmail(ctx.organization_id, dto.branch_id ?? null, email, url, org, inviter, roleName, expires_at, dto.message);
             await this.audit.record(ctx, 'invitation.sent', { resource_type: 'invitation', resource_id: invitation.id, branch_id: dto.branch_id ?? null, metadata: { email, type, role_id: dto.role_id ?? null, scope_type, scope_id, email_sent: sent } });
             if (type !== MembershipType.INTERNAL) await this.audit.record(ctx, 'external_collaborator.added', { resource_type: 'invitation', resource_id: invitation.id, metadata: { email, type } });
@@ -173,7 +163,7 @@ export class InvitationsService {
             include: { organization: { select: { display_name: true, default_timezone: true } }, role: { select: { name: true } } },
         });
         const inviter = ctx.user_id ? await this.prisma.user.findUnique({ where: { id: ctx.user_id }, select: USER_SELECT }) : null;
-        const url = this.inviteUrl(token);
+        const url = invitationUrl(this.config, token);
         const { sent, error } = await this.sendEmail(ctx.organization_id, updated.branch_id, updated.email, url, updated.organization, inviter, updated.role?.name ?? null, updated.expires_at, updated.message);
         await this.audit.record(ctx, 'invitation.sent', { resource_type: 'invitation', resource_id: id, metadata: { email: updated.email, resend: true, send_count: updated.send_count, email_sent: sent, expires_at: updated.expires_at, extended: !!expiresInDays } });
         this.events.publish(ctx, { event_key: 'users.invitation.sent', module: MODULE, entity_kind: 'invitation', entity_id: id, payload: { email: updated.email, resend: true } });
@@ -211,11 +201,6 @@ export class InvitationsService {
     /** PENDING rows past their expiry are shown as EXPIRED (the system job writes the final status). */
     private present<T extends { status: InvitationStatus; expires_at: Date }>(i: T): T {
         return i.status === 'PENDING' && i.expires_at <= new Date() ? { ...i, status: InvitationStatus.EXPIRED } : i;
-    }
-
-    private inviteUrl(token: string) {
-        const base = (this.config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/$/, '');
-        return `${base}/auth/invite/${token}`;
     }
 
     /** Sent through the organization's own email connection (Admin → Integrations); never fails the request. */

@@ -5,13 +5,15 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { NotificationsService } from '@/modules/notifications/notifications.service';
-import { BOARD_PERMS, BoardCapabilities, BoardsAccessService, roleRank } from './boards-access.service';
+import { BOARD_PERMS, BoardsAccessService, roleRank } from './boards-access.service';
 import { BoardDocumentService } from './board-document.service';
-import { BoardLibraryEngine, LibraryManifestJson } from '../engine/board-library-engine';
+import { BoardLibraryEngine } from '../engine/board-library-engine';
 import {
     CastVoteDto, CreateReviewDto, FacilitationDto, FacilitationState, LibraryInsertDto, LibraryUpdateDto, PublishLibraryDto, ReviewDecisionDto, ReviewListQuery, SetFrameStatusDto, StartVoteDto,
 } from '../dto/board-collab.dto';
 import { boardLink, memberName, membersById } from '../utils/boards.utils';
+import { LibraryManifestJson } from '../engine/interfaces/board-library-engine.interface';
+import { BoardCapabilities } from '../interfaces/boards-access.interface';
 
 const M = ModuleKey.BOARDS;
 const E = RecordEntityType.BOARD;

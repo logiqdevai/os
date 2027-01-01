@@ -24,6 +24,7 @@ import { ActorBoard, AppDonut, ChannelList, ErrorList, FeatureTable, ModelTable,
 import { Insights, LatencyHistogram, SpendLimits, UsageHeatmap } from "./components/ai-usage-patterns";
 import { AiUsageCalls } from "./components/ai-usage-calls";
 import { formatCompact } from "./components/ai-usage-format";
+import { Routes } from "@/routes/routes";
 
 /** Filters that narrow both the statistics and the call list (URL keys = API query keys). */
 const FILTER_KEYS = ["feature", "module", "channel", "membership_id", "provider", "model"] as const;
@@ -82,7 +83,7 @@ export default function AiUsagePage() {
         <PageHeader
             title="AI usage"
             description="Every AI call made on your organization's own AI keys: what it cost, who and which feature made it, and how it went. Costs are estimates from public model prices; prompts and answers are never stored."
-            actions={canSeeIntegrations && <Button variant="outline" asChild><Link to="/admin/integrations"><Plug /> AI connections</Link></Button>}
+            actions={canSeeIntegrations && <Button variant="outline" asChild><Link to={Routes.admin.integrations}><Plug /> AI connections</Link></Button>}
         />
     );
 
@@ -152,7 +153,7 @@ export default function AiUsagePage() {
                     icon={Sparkles}
                     title="No AI calls yet"
                     description="AI features (the assistant, proposal writing, support replies, board diagrams and more) run on your organization's own OpenAI or Anthropic key. Once one is connected and used, spend and activity show up here."
-                    action={canSeeIntegrations && <Button asChild><Link to="/admin/integrations"><Plug /> Connect an AI provider</Link></Button>}
+                    action={canSeeIntegrations && <Button asChild><Link to={Routes.admin.integrations}><Plug /> Connect an AI provider</Link></Button>}
                     card
                 />
             </Page>

@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { CalendarItem, CalendarSourceDefinition, CalendarSourceSync, SourceBusy } from './calendar-source.types';
+import { CalendarItem, CalendarSourceDefinition, CalendarSourceSync, SourceBusy } from './interfaces/calendar-source.interface';
 import { ReminderSources } from './reminder.sources';
 import { DateSources } from './date.sources';
 import { CalendarItemsQuery } from '../dto/calendar-sources.dto';

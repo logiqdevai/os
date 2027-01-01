@@ -13,8 +13,9 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { SharePermissionOptions, ShareSubjectTypeOptions } from "@/config/constants/dropdowns/files/files.options";
 import { useRevokeShare, useShares } from "@/features/files/hooks/use-files";
 import type { DocumentShare } from "@/features/files/interfaces/files.interfaces";
-import { FilesStatusBadge } from "../../components/files-ui";
+import { FilesStatusBadge } from "@/components/files/files-ui";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { Routes } from "@/routes/routes";
 
 /**
  * /files/shared?tab=with_me|by_org|links — shares (17 §9)
@@ -37,7 +38,7 @@ export default function SharedFilesPage() {
             header: "Item",
             cell: (s) => (
                 <div className="min-w-0">
-                    {s.document ? <Link to={`/files/documents/${s.document.id}`} className="truncate font-medium text-foreground hover:underline">{s.document.title ?? s.document.filename}</Link> : s.folder ? <Link to={`/files?folder=${s.folder.id}`} className="truncate font-medium text-foreground hover:underline">{s.folder.name}</Link> : "—"}
+                    {s.document ? <Link to={Routes.files.document(s.document.id)} className="truncate font-medium text-foreground hover:underline">{s.document.title ?? s.document.filename}</Link> : s.folder ? <Link to={`${Routes.files.root}?folder=${s.folder.id}`} className="truncate font-medium text-foreground hover:underline">{s.folder.name}</Link> : "—"}
                     <div className="truncate text-xs text-muted-foreground">by {s.shared_by ? personName(s.shared_by.user) : "—"} · {formatRelative(s.created_at)}</div>
                 </div>
             ),

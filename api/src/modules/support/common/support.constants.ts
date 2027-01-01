@@ -1,5 +1,4 @@
 import { SupportChannelType, TicketPriority, TicketStatusCategory } from 'generated/prisma';
-import { MEMBER_SUMMARY_SELECT, USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Permission keys of 13 Customer Support (api/prisma/seed/permission-catalog.ts). */
 export const SUPPORT_PERMS = {
@@ -58,11 +57,6 @@ export const DEFAULT_SLA_TARGETS: { priority: TicketPriority; first_response_min
 
 export const CLOSED_CATEGORIES: TicketStatusCategory[] = ['RESOLVED', 'CLOSED'];
 export const OPEN_CATEGORIES: TicketStatusCategory[] = ['NEW', 'OPEN', 'PENDING_CUSTOMER', 'ON_HOLD'];
-
-/** Minimal member projection for assignees / authors. Never includes personal data beyond name and photo. */
-export const MEMBER_SELECT = MEMBER_SUMMARY_SELECT;
-
-export const USER_PUBLIC_SELECT = USER_SUMMARY_SELECT;
 
 /** Customer-facing label on every automatic AI answer (13 §3: AI replies are clearly marked). */
 export const AI_REPLY_LABEL = 'Answered by our AI assistant. Reply "human" to talk to a person.';

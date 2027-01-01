@@ -7,9 +7,9 @@ import { DateTime } from 'luxon';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
-import { EventsService, PublishedEvent } from '@/shared/events/events.service';
+import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ComposioClient, ComposioError } from '@/integrations/composio/composio.client';
+import { ComposioClient } from '@/integrations/composio/composio.client';
 import { CalendarAccessService } from '../calendar-access.service';
 import { CalendarEventsService } from '../calendar-events.service';
 import { CalendarSourcesService } from '../sources/calendar-sources.service';
@@ -17,8 +17,12 @@ import { parseRRule, seriesEndsAt } from '../utils/recurrence.utils';
 import { isValidZone } from '../utils/availability.utils';
 import { GoogleCalendarAdapter } from './providers/google-calendar.adapter';
 import { MicrosoftCalendarAdapter } from './providers/microsoft-calendar.adapter';
-import { CalendarSyncQueue, SyncTrigger } from './calendar-sync.queue';
-import { CalendarProviderAdapter, RemoteEvent, RemoteEventInput, RemoteReminder, SYNC_FUTURE_DAYS, SYNC_PAST_DAYS } from './providers/provider.types';
+import { CalendarSyncQueue } from './calendar-sync.queue';
+import { SYNC_FUTURE_DAYS, SYNC_PAST_DAYS } from './providers/provider.types';
+import { SyncTrigger, LocalEvent, Desired, Counters } from './interfaces/calendar-sync.interface';
+import { CalendarProviderAdapter, RemoteEvent, RemoteEventInput, RemoteReminder } from './providers/interfaces/provider.interface';
+import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
+import { ComposioError } from '@/integrations/composio/composio.errors';
 
 const EVENT = 'calendar_event';
 const POLL_EVERY_MS = 5 * 60_000;
@@ -27,10 +31,6 @@ const DISCOVER_EVERY_MS = 60 * 60_000;
 type Connection = Prisma.CalendarConnectionGetPayload<{ include: { calendars: true } }>;
 type ConnCalendar = Connection['calendars'][number];
 type Mapping = Prisma.CalendarEventSyncMappingGetPayload<object>;
-type LocalEvent = Prisma.CalendarEventGetPayload<{ include: { reminders: true; attendees: { select: { membership_id: true; response: true } } } }>;
-interface Desired { source: string; id: string; updated_at: Date; input: Omit<RemoteEventInput, 'app_ref'>; event?: LocalEvent }
-interface Counters { pulled: number; pushed: number; deleted: number; conflicts: number; errors: string[] }
-
 /** Provider reminder ↔ app reminder method (19 §9). */
 const toRemoteMethod = (m: CalendarReminderMethod): RemoteReminder['method'] => (m === CalendarReminderMethod.EMAIL ? 'email' : 'popup');
 const toLocalMethod = (m: RemoteReminder['method']) => (m === 'email' ? CalendarReminderMethod.EMAIL : CalendarReminderMethod.NOTIFICATION);

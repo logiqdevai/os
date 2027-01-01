@@ -380,3 +380,24 @@ export const RoomLeaveSchema = z.object({
     peer_id: z.string().min(1).max(100).optional().describe('Tab that leaves. Omit to remove the whole connection from the room.'),
 });
 export type RoomLeaveDto = z.infer<typeof RoomLeaveSchema>;
+
+export const FindNodesSchema = z.object({
+    name: z.string().max(200).optional().describe('Match nodes by layer name (passed to the engine `find_nodes` tool).'),
+    type: z.string().max(40).optional().describe('Match nodes by type, e.g. `FRAME`, `TEXT`, `STICKY`, `RECTANGLE`.'),
+    text: z.string().max(200).optional().describe('Case-insensitive match on node text or name. Takes precedence over `name` and `type`.'),
+    selector: z.string().max(500).optional().describe('CSS-like selector run by the engine `query_nodes` tool. Takes precedence over every other filter.'),
+    limit: z.coerce.number().int().min(1).max(500).optional().describe('Maximum number of nodes to return (1–500). The `text` search returns 50 by default.'),
+});
+
+export const DirectoryQuerySchema = z.object({ q: z.string().max(100).optional().describe('Search term matched against member names and emails and team, branch and project names. Omit to list the organization.') });
+
+export const KindQuerySchema = z.object({ kind: z.nativeEnum(BoardKind).optional().describe('Only templates of this board kind.') });
+
+// --- Small queries ---------------------------------------------------------------------------------------------
+
+export const BoardSpaceListQuerySchema = z.object({ archived: z.enum(['true', 'false']).optional().describe('`true` lists archived spaces instead of active ones. Default `false`.') });
+export type BoardSpaceListQuery = z.infer<typeof BoardSpaceListQuerySchema>;
+export const BoardFolderListQuerySchema = z.object({ space_id: z.string().uuid().optional().describe('Space whose folders to list. Omit to list your personal folders.') });
+export type BoardFolderListQuery = z.infer<typeof BoardFolderListQuerySchema>;
+export const PreviewVersionQuerySchema = z.object({ page: z.string().max(64).optional().describe('Page ID to render. Defaults to the first page of the version.') });
+export type PreviewVersionQuery = z.infer<typeof PreviewVersionQuerySchema>;

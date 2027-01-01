@@ -25,26 +25,12 @@ import {
     ReassignItemInput,
     RequestedChanges,
 } from './dto/access-review.dto';
+import { AccessSnapshot } from './interfaces/access-reviews.interface';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 const READ = 'organizations.access_reviews.read';
 const MANAGE = 'organizations.access_reviews.manage';
 const DECIDE = 'organizations.access_reviews.decide';
-
-/** Shape of AccessReviewItem.access_snapshot (frozen on Start; `requested_changes` is added by a MODIFIED decision). */
-export interface AccessSnapshot {
-    status: string;
-    job_title: string | null;
-    roles: { assignment_id: string; role_id: string; role_name: string; scope_type: ScopeType; scope_id: string | null; valid_until: string | null }[];
-    grants: { grant_id: string; key: string; effect: string; scope_type: ScopeType; scope_id: string | null }[];
-    module_overrides: { module: string; enabled: boolean }[];
-    branches: { branch_id: string; name: string; is_primary: boolean }[];
-    teams: { team_id: string; name: string }[];
-    modules: string[];
-    permission_count: number;
-    mfa_enabled: boolean;
-    last_active_at: string | null;
-    requested_changes?: RequestedChanges;
-}
 
 const PERSON = { id: true, job_title: true, user: { select: USER_SELECT } } as const;
 
@@ -242,7 +228,7 @@ export class AccessReviewsService {
                 entity_label: review.name,
                 link: `/admin/access-reviews/${id}`,
                 notification_title: `Access review assigned to you: ${review.name}`,
-                notification_body: `Due ${review.due_at.toISOString().slice(0, 10)}`,
+                notification_body: `Due ${isoDate(review.due_at)}`,
             },
         });
         return this.get(ctx, id);

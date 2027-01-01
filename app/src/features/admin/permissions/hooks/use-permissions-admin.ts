@@ -1,8 +1,9 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { useEntityRemove } from "@/lib/query/optimistic";
 import { SESSION_QUERY_KEY } from "@/features/session/hooks/use-session";
 import { STALE } from "@/lib/query/stale";
 import * as service from "../services/permissions.services";
+import { useInvalidateKeys } from "@/lib/query/use-invalidate-keys";
 
 export const useCatalog = (params: Record<string, unknown> = {}, enabled = true) =>
     useQuery({ queryKey: ["admin", "permissions", "catalog", params], queryFn: () => service.getCatalog({ limit: 2000, ...params }), placeholderData: keepPreviousData, staleTime: STALE.static, enabled });
@@ -10,14 +11,8 @@ export const useCatalog = (params: Record<string, unknown> = {}, enabled = true)
 export const useGrants = (params: Record<string, unknown>, enabled = true) =>
     useQuery({ queryKey: ["admin", "grants", params], queryFn: () => service.getGrants(params), enabled });
 
-function useInvalidate() {
-    const qc = useQueryClient();
-    return () => {
-        qc.invalidateQueries({ queryKey: ["admin", "grants"] });
-        qc.invalidateQueries({ queryKey: ["admin", "members"] });
-        qc.invalidateQueries({ queryKey: SESSION_QUERY_KEY }); // the grant may be the caller's own
-    };
-}
+/** The grant may be the caller's own */
+const useInvalidate = () => useInvalidateKeys(["admin", "grants"], ["admin", "members"], SESSION_QUERY_KEY);
 
 export const useCreateGrant = () => {
     const invalidate = useInvalidate();

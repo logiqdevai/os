@@ -1,4 +1,4 @@
-import type { UserSummary } from "@/features/admin/members/interfaces/members.interfaces";
+import type { UserSummary } from "@/interfaces/person/person.interface";
 
 /** Blocks are null when the caller may not see that data. */
 export interface AdminOverview {

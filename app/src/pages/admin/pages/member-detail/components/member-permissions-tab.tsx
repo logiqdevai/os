@@ -12,7 +12,7 @@ import { useGrants, useRevokeGrant } from "@/features/admin/permissions/hooks/us
 import type { MemberDetail, PermissionScopeValue } from "@/features/admin/members/interfaces/members.interfaces";
 import type { PermissionGrant } from "@/features/admin/permissions/interfaces/permissions.interfaces";
 import { formatDate } from "@/lib/format";
-import { useScopeLabel } from "../../../components/use-scope-label";
+import { useScopeLabel } from "@/pages/admin/components/use-scope-label";
 import { GrantDialog } from "./grant-dialog";
 
 const scopeSummary = (s: PermissionScopeValue) => {

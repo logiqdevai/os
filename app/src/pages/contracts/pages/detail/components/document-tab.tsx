@@ -21,7 +21,7 @@ import {
     useApprovalPreview, useContractComments, useCreateComment, useDecideApproval, useDecideReview, useDownloadContractVersionPdf, useRequestReview, useResolveComment, useSaveSections, useSubmitForApproval,
 } from "@/features/contracts/hooks/use-contracts";
 import type { ContractDetail, ContractVersionDetail, SectionInput } from "@/features/contracts/interfaces/contracts.interfaces";
-import { ContractLookupPicker, Member } from "../../../components/contract-badges";
+import { ContractLookupPicker, Member } from "@/components/contracts/contract-badges";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 
 type Draft = SectionInput & { uid: string };

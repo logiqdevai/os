@@ -6,10 +6,12 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { PeopleAccessService } from '../common/people-access.service';
-import { P, addDays, isoDay, personName, toDay, today, userSelect, weekStart } from '../common/people.utils';
-import { AttendanceBoardQuery, AttendanceQuery, BreakDto, ClockInDto, ClockOutDto, EditRecordDto, EditSessionDto, ManualAttendanceDto } from './attendance.dto';
+import { P, personName, toDay, userSelect, weekStart } from '../common/people.utils';
+import { AttendanceBoardQuery, AttendanceQuery, BreakDto, ClockInDto, ClockOutDto, EditRecordDto, EditSessionDto, ManualAttendanceDto } from './dto/attendance.dto';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
-import { systemContext } from '@/modules/notifications/utils/system-context';
+import { backgroundContext } from '@/shared/authorization/utils/system-context.utils';
+import { addDays, todayUtc, isoDate } from '@/shared/utils/dates/date.utils';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const MIN = 60_000;
 const sessionsInclude = { sessions: { orderBy: { clock_in_at: 'asc' as const }, include: { breaks: { orderBy: { started_at: 'asc' as const } } } } };
@@ -30,17 +32,17 @@ export class AttendanceService {
     /** My clock card: today's record, the open session / break and this week's records. */
     async me(ctx: OrgContext) {
         const me = await this.access.meOrThrow(ctx);
-        const from = weekStart(today());
+        const from = weekStart(todayUtc());
         const records = await this.prisma.attendanceRecord.findMany({ where: { employee_id: me.id, date: { gte: from, lte: addDays(from, 6) } }, orderBy: { date: 'asc' }, include: sessionsInclude });
         const open = await this.openSession(me.id);
         const settings = await this.access.settings(ctx.organization_id);
         const calendar = await this.access.calendar(me, from, addDays(from, 6));
         return {
             employee: { id: me.id, name: personName(me as any) },
-            today: records.find((r) => isoDay(r.date) === isoDay(today())) ?? null,
+            today: records.find((r) => isoDate(r.date) === isoDate(todayUtc())) ?? null,
             open_session: open,
             open_break: open?.breaks.find((b) => !b.ended_at) ?? null,
-            week: calendar.map((d) => ({ date: isoDay(d.date), scheduled_hours: d.holiday ? 0 : d.hours, holiday: d.holiday?.name ?? null, record: records.find((r) => isoDay(r.date) === isoDay(d.date)) ?? null })),
+            week: calendar.map((d) => ({ date: isoDate(d.date), scheduled_hours: d.holiday ? 0 : d.hours, holiday: d.holiday?.name ?? null, record: records.find((r) => isoDate(r.date) === isoDate(d.date)) ?? null })),
             allowed_sources: settings.allowed_clock_sources,
         };
     }
@@ -52,7 +54,7 @@ export class AttendanceService {
         if (!settings.allowed_clock_sources.includes(source)) throw new ForbiddenException({ message: `Clocking in from ${source.toLowerCase()} is not allowed`, code: 'clock_source_not_allowed' });
         if (await this.openSession(me.id)) throw new ConflictException({ message: 'You are already clocked in', code: 'already_clocked_in' });
         const now = new Date();
-        const date = today();
+        const date = todayUtc();
         const [day] = await this.access.calendar(me, date, date);
         const scheduled = day.holiday ? 0 : Math.round(day.hours * 60);
         const record = await this.prisma.attendanceRecord.upsert({
@@ -112,7 +114,7 @@ export class AttendanceService {
 
     /** Records in range (read_all within scope, or own with read_own). */
     async records(ctx: OrgContext, query: AttendanceQuery) {
-        const to = query.to ? toDay(query.to) : today();
+        const to = query.to ? toDay(query.to) : todayUtc();
         const from = query.from ? toDay(query.from) : addDays(to, -13);
         const where: Prisma.AttendanceRecordWhereInput = {
             organization_id: ctx.organization_id,
@@ -136,7 +138,7 @@ export class AttendanceService {
 
     /** Who is in today: every employee in scope with today's record (or the reason they are not: leave, holiday, absent). */
     async board(ctx: OrgContext, query: AttendanceBoardQuery) {
-        const date = query.date ? toDay(query.date) : today();
+        const date = query.date ? toDay(query.date) : todayUtc();
         const employees = await this.prisma.employee.findMany({
             where: {
                 organization_id: ctx.organization_id, archived_at: null, employment_status: { in: ['ACTIVE', 'ONBOARDING', 'ON_LEAVE', 'OFFBOARDING'] },
@@ -164,7 +166,7 @@ export class AttendanceService {
             };
         });
         const count = (s: string) => rows.filter((r) => r.state === s).length;
-        return { date: isoDay(date), summary: { clocked_in: count('CLOCKED_IN') + count('ON_BREAK'), clocked_out: count('CLOCKED_OUT'), on_leave: count('ON_LEAVE'), not_in: count('NOT_IN'), late: rows.filter((r) => (r.record?.late_minutes ?? 0) > 0).length }, rows };
+        return { date: isoDate(date), summary: { clocked_in: count('CLOCKED_IN') + count('ON_BREAK'), clocked_out: count('CLOCKED_OUT'), on_leave: count('ON_LEAVE'), not_in: count('NOT_IN'), late: rows.filter((r) => (r.record?.late_minutes ?? 0) > 0).length }, rows };
     }
 
     async addManual(ctx: OrgContext, dto: ManualAttendanceDto) {
@@ -219,7 +221,7 @@ export class AttendanceService {
         if (!record.overtime_minutes) throw new ConflictException({ message: 'There is no overtime on this day', code: 'no_overtime' });
         const updated = await this.prisma.attendanceRecord.update({ where: { id: recordId }, data: { overtime_approved: true, overtime_approved_by_membership_id: ctx.membership_id, overtime_approved_at: new Date() } });
         await this.audit.record(ctx, 'attendance.overtime_approved', { resource_type: 'attendance_record', resource_id: recordId, metadata: { overtime_minutes: record.overtime_minutes } });
-        this.events.publish(ctx, { event_key: 'employees.attendance.overtime_approved', module: ModuleKey.EMPLOYEES, entity_type: RecordEntityType.EMPLOYEE, entity_id: record.employee_id, payload: { owner_membership_id: record.employee.membership_id, overtime_minutes: record.overtime_minutes, date: isoDay(record.date) } });
+        this.events.publish(ctx, { event_key: 'employees.attendance.overtime_approved', module: ModuleKey.EMPLOYEES, entity_type: RecordEntityType.EMPLOYEE, entity_id: record.employee_id, payload: { owner_membership_id: record.employee.membership_id, overtime_minutes: record.overtime_minutes, date: isoDate(record.date) } });
         return updated;
     }
 
@@ -248,7 +250,7 @@ export class AttendanceService {
                 where: { employee_id: { in: employees.map((e) => e.id) }, status: 'APPROVED', start_date: { lte: date }, end_date: { gte: date } },
                 select: { employee_id: true },
             })).map((r) => r.employee_id));
-            const ctx = systemContext(organization_id);
+            const ctx = backgroundContext(organization_id);
             for (const e of employees) {
                 const [day] = await this.access.calendar(e, date, date);
                 if (day.hours <= 0) continue;
@@ -257,18 +259,18 @@ export class AttendanceService {
                 const record = await this.prisma.attendanceRecord.create({
                     data: { organization_id, employee_id: e.id, date, status, work_location: e.work_location, scheduled_minutes: scheduled, note: status === 'ABSENT' ? 'No clock-in recorded' : null },
                 }).catch((error) => {
-                    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return null; // clocked in meanwhile
+                    if (isUniqueViolation(error)) return null; // clocked in meanwhile
                     throw error;
                 });
                 if (!record || status !== 'ABSENT') continue;
                 absent += 1;
                 this.events.publish(ctx, {
                     event_key: 'employees.attendance.absent', module: ModuleKey.EMPLOYEES, entity_kind: 'attendance_record', entity_id: record.id,
-                    dedupe_key: `employees.attendance.absent:${e.id}:${isoDay(date)}`,
+                    dedupe_key: `employees.attendance.absent:${e.id}:${isoDate(date)}`,
                     payload: {
-                        employee_id: e.id, date: isoDay(date), scheduled_minutes: scheduled,
+                        employee_id: e.id, date: isoDate(date), scheduled_minutes: scheduled,
                         recipient_membership_ids: [e.membership_id, ...(e.manager?.membership_id ? [e.manager.membership_id] : [])],
-                        notification_title: `No clock-in for ${personName(e)} on ${isoDay(date)}`,
+                        notification_title: `No clock-in for ${personName(e)} on ${isoDate(date)}`,
                         notification_body: 'Attendance is required on working days. The day is marked absent; HR can correct it.',
                         link: '/people/attendance',
                     },
@@ -286,9 +288,9 @@ export class AttendanceService {
         this.events.publish(ctx, {
             event_key: 'employees.attendance.overtime_pending', module: ModuleKey.EMPLOYEES, entity_type: RecordEntityType.EMPLOYEE, entity_id: employee.id,
             payload: {
-                employee_id: employee.id, attendance_record_id: record.id, date: isoDay(record.date), overtime_minutes: record.overtime_minutes,
+                employee_id: employee.id, attendance_record_id: record.id, date: isoDate(record.date), overtime_minutes: record.overtime_minutes,
                 approver_membership_ids: manager && manager.employment_status !== 'TERMINATED' ? [manager.membership_id] : [],
-                notification_title: `${personName(employee as any)} worked ${record.overtime_minutes} min of overtime on ${isoDay(record.date)}`,
+                notification_title: `${personName(employee as any)} worked ${record.overtime_minutes} min of overtime on ${isoDate(record.date)}`,
                 notification_body: 'Overtime needs approval before it counts.',
                 link: '/people/attendance',
             },

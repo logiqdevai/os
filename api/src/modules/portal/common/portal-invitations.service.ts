@@ -6,32 +6,15 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { sha256 } from '@/shared/authorization/credentials.service';
+import { sha256 } from '@/shared/utils/crypto/hash.utils';
 import { OrgMailService } from '@/modules/communications/delivery/org-mail.service';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 import { formatExpiry } from '@/shared/utils/dates/format-expiry.utils';
+import { PortalInviteInput, PortalInviteResult } from './interfaces/portal-invitations.interface';
+import { escapeHtml } from '@/shared/utils/html/escape-html.utils';
+import { invitationUrl } from '@/shared/config/app-urls';
 
 const DAY = 86400_000;
-
-const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
-
-export interface PortalInviteInput {
-    company_id: string;
-    /** One entry per person; role_id null/undefined = the client's (or portal's) default role. */
-    invitees: { email: string; role_id?: string | null }[];
-    message?: string | null;
-    expires_in_days?: number;
-}
-
-export interface PortalInviteResult {
-    email: string;
-    status: 'invited' | 'already_member' | 'already_invited';
-    invitation_id?: string;
-    email_sent?: boolean;
-    invite_url?: string;
-    /** Why the email was not sent (e.g. no email provider connected in Admin → Integrations). */
-    email_error?: string;
-}
 
 export const INVITATION_SELECT = {
     id: true, email: true, status: true, message: true, expires_at: true, accepted_at: true, cancelled_at: true, created_at: true,
@@ -155,7 +138,7 @@ export class PortalInvitationsService {
                     last_sent_at: new Date(),
                 },
             });
-            const url = this.inviteUrl(token);
+            const url = invitationUrl(this.config, token);
             const { sent, error } = await this.sendEmail(ctx.organization_id, email, url, org, company.name, inviter, role.name, expires_at, input.message);
             await this.audit.record(ctx, 'portal.invitation.sent', { resource_type: 'invitation', resource_id: invitation.id, metadata: { email, customer_id: company.id, role_id: role.id, email_sent: sent } });
             this.events.publish(ctx, { event_key: 'portal.invitation.sent', module: ModuleKey.CUSTOMER_PORTAL, entity_kind: 'invitation', entity_id: invitation.id, payload: { email, customer_id: company.id, role: role.slug } });
@@ -180,7 +163,7 @@ export class PortalInvitationsService {
             include: { organization: { select: { display_name: true, default_timezone: true } }, role: { select: { name: true } }, customer: { select: { name: true } } },
         });
         const inviter = ctx.user_id ? await this.prisma.user.findUnique({ where: { id: ctx.user_id }, select: USER_SUMMARY_SELECT }) : null;
-        const url = this.inviteUrl(token);
+        const url = invitationUrl(this.config, token);
         const { sent, error } = await this.sendEmail(ctx.organization_id, updated.email, url, updated.organization, updated.customer?.name ?? '', inviter, updated.role?.name ?? null, updated.expires_at, updated.message);
         await this.audit.record(ctx, 'portal.invitation.sent', { resource_type: 'invitation', resource_id: id, metadata: { email: updated.email, resend: true, send_count: updated.send_count, email_sent: sent, expires_at: updated.expires_at, extended: !!expiresInDays } });
         return { email: updated.email, status: 'invited', invitation_id: id, email_sent: sent, ...(sent ? {} : { invite_url: url, email_error: error }) };
@@ -199,11 +182,6 @@ export class PortalInvitationsService {
         const inv = await this.prisma.invitation.findFirst({ where: { id, organization_id: ctx.organization_id, audience: 'CUSTOMER_PORTAL', ...(customerId && { customer_id: customerId }) } });
         if (!inv) throw new NotFoundException({ message: 'Invitation not found', code: 'invitation_not_found' });
         return inv;
-    }
-
-    private inviteUrl(token: string) {
-        const base = (this.config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/$/, '');
-        return `${base}/auth/invite/${token}`;
     }
 
     /** Sent through the organization's own email connection (Admin → Integrations); never fails the request. */

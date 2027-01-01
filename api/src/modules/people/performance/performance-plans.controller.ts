@@ -4,19 +4,18 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { P } from '../common/people.utils';
 import { PerformancePlansService } from './performance-plans.service';
 import {
     CalibrateReviewDto, ClosePipDto, DeclineFeedbackRequestDto, FeedbackRequestDto, FeedbackRequestQuery, FeedbackRequestQuerySchema, PipDto, PipItemDto, PipQuery, PipQuerySchema,
     SubmitFeedbackRequestDto, UpdatePipDto, UpdatePipItemDto,
-} from './performance-plans.dto';
+} from './dto/performance-plans.dto';
+import { READ_PERFORMANCE } from './performance.constants';
 
 const uuid = new ParseUUIDPipe();
 const PLAN_ID = { name: 'id', description: 'ID of the improvement plan (UUID).' };
 const REQUEST_ID = { name: 'id', description: 'ID of the feedback request (UUID).' };
-const READ = [P.perfReadOwn, P.perfReadAll, P.perfManage];
-
 @ApiTags('People · Performance')
 @ApiBearerAuth()
 @Controller('people/performance')
@@ -27,7 +26,7 @@ export class PerformancePlansController {
     // ------------------------------------------------------------ improvement plans
 
     @Get('improvement-plans')
-    @RequireAnyPermission(...READ)
+    @RequireAnyPermission(...READ_PERFORMANCE)
     @ApiOperation({
         summary: 'List improvement plans',
         description: [
@@ -48,7 +47,7 @@ export class PerformancePlansController {
     })
     @ApiParam(PLAN_ID)
     @Get('improvement-plans/:id')
-    @RequireAnyPermission(...READ)
+    @RequireAnyPermission(...READ_PERFORMANCE)
     get(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: string) {
         return this.plans.plan(ctx, id);
     }
@@ -128,7 +127,7 @@ export class PerformancePlansController {
     // ------------------------------------------------------------ feedback requests
 
     @Get('feedback-requests')
-    @RequireAnyPermission(...READ)
+    @RequireAnyPermission(...READ_PERFORMANCE)
     @ApiOperation({
         summary: 'List feedback requests',
         description: [
@@ -162,7 +161,7 @@ export class PerformancePlansController {
     }
 
     @Post('feedback-requests/:id/submit')
-    @RequireAnyPermission(...READ)
+    @RequireAnyPermission(...READ_PERFORMANCE)
     @ApiOperation({
         summary: 'Answer a feedback request',
         description: 'Answers a pending request asked of you. The answer is stored as `PEER_FEEDBACK` about the employee, anonymous when the request was, and visible to the employee only if they asked for it themselves (otherwise managers only). The request becomes `SUBMITTED`, the requester is notified through `employees.feedback_request.submitted` and an audit event is recorded. Returns `{ request_id, feedback_id }`. Errors: `404` `feedback_request_not_found`; `409` `feedback_request_closed`.',
@@ -178,7 +177,7 @@ export class PerformancePlansController {
     })
     @ApiParam(REQUEST_ID)
     @Post('feedback-requests/:id/decline')
-    @RequireAnyPermission(...READ)
+    @RequireAnyPermission(...READ_PERFORMANCE)
     decline(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: string, @Body() dto: DeclineFeedbackRequestDto) {
         return this.plans.declineRequest(ctx, id, dto);
     }

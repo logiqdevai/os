@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, Check, ListChecks, ShieldAlert, Sparkles, X } from "lucide-react";
+import { Check, ListChecks, ShieldAlert, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,8 @@ import {
     useContractAiFindings, useContractAiStatus, useDecideContractAiFinding, useExtractContractObligations, useObligationSuggestions, useReviewObligationSuggestion, useRunContractAiReview,
 } from "@/features/contracts/hooks/use-contracts";
 import type { ContractAiFinding, ContractDetail, ContractRisk, ContractVersionDetail, ObligationSuggestion } from "@/features/contracts/interfaces/contracts.interfaces";
+import { WarningNote } from "@/components/ui/warning-note";
+import { Routes } from "@/routes/routes";
 
 const SEVERITY_TONE = { LOW: "neutral", MEDIUM: "warning", HIGH: "danger", CRITICAL: "danger" } as const;
 
@@ -74,8 +76,8 @@ export function AiTab({ contract, version }: { contract: ContractDetail; version
                     </div>
                 )}
             </div>
-            {notConfigured && <Warn>No AI provider is connected. An administrator can connect your OpenAI key in <Link className="underline" to="/admin/integrations">Admin → Integrations</Link>.</Warn>}
-            {problem && <Warn>{problem}</Warn>}
+            {notConfigured && <WarningNote>No AI provider is connected. An administrator can connect your OpenAI key in <Link className="underline" to={Routes.admin.integrations}>Admin → Integrations</Link>.</WarningNote>}
+            {problem && <WarningNote>{problem}</WarningNote>}
             {(review.isPending || extract.isPending) && <Skeleton className="h-24" />}
 
             {risk && (
@@ -192,6 +194,3 @@ function SuggestionRow({ contractId, o, canManage }: { contractId: string; o: Ob
     );
 }
 
-function Warn({ children }: { children: React.ReactNode }) {
-    return <div className="flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-[13px] text-warning"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><div>{children}</div></div>;
-}

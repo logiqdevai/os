@@ -17,7 +17,7 @@ import { NonBillableCategoryFormOptions, ProjectBillableDefaultOptions } from "@
 import { formatMinutes, personName } from "@/lib/format";
 import { useAutosave } from "@/hooks/use-autosave";
 import { SaveStatus } from "@/components/ui/save-status";
-import { ActivitySelect, NONE } from "../../components/pickers";
+import { ActivitySelect, NONE } from "@/components/time/pickers";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**

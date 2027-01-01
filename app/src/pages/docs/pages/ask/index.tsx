@@ -11,7 +11,8 @@ import { Can } from "@/components/access/can";
 import { formatRelative } from "@/lib/format";
 import { useAskDocs, useDocsAiStatus, useReindexDocsAi, useSpaces } from "@/features/docs/hooks/use-docs";
 import type { DocsAiAnswer } from "@/features/docs/interfaces/docs.interfaces";
-import { DocIcon } from "../../components/docs-ui";
+import { DocIcon } from "@/components/docs/docs-ui";
+import { Routes } from "@/routes/routes";
 
 const ALL = "__all";
 
@@ -62,7 +63,7 @@ export default function DocsAskPage() {
             {status.data && !status.data.ai_configured && (
                 <div className="mb-4 flex items-start gap-2 rounded-lg border border-border bg-card p-3 text-[13px] text-muted-foreground">
                     <Info className="mt-0.5 size-4 shrink-0" />
-                    <span>No AI provider is connected, so you get the best matching passages instead of a written answer. An admin can connect the organization's OpenAI key in <Link to="/admin/integrations" className="text-foreground underline-offset-2 hover:underline">Admin → Integrations</Link>.</span>
+                    <span>No AI provider is connected, so you get the best matching passages instead of a written answer. An admin can connect the organization's OpenAI key in <Link to={Routes.admin.integrations} className="text-foreground underline-offset-2 hover:underline">Admin → Integrations</Link>.</span>
                 </div>
             )}
 
@@ -128,7 +129,7 @@ function AnswerCard({ answer }: { answer: DocsAiAnswer }) {
                         <ol className="space-y-2">
                             {answer.citations.map((c) => (
                                 <li key={c.page_id}>
-                                    <Link to={`/docs/pages/${c.page_id}`} className="block rounded-md border border-border p-2.5 hover:bg-secondary">
+                                    <Link to={Routes.docs.page(c.page_id)} className="block rounded-md border border-border p-2.5 hover:bg-secondary">
                                         <div className="flex items-center gap-2 text-[13px]">
                                             <span className="grid size-5 shrink-0 place-items-center rounded-full bg-secondary text-[11px] tabular text-foreground">{c.index}</span>
                                             <DocIcon icon={c.icon} />
@@ -155,6 +156,6 @@ function withCitationLinks(text: string, byIndex: Map<number, { page_id: string;
         const m = part.match(/^\[(\d{1,2})\]$/);
         const c = m ? byIndex.get(Number(m[1])) : undefined;
         if (!c) return <Fragment key={i}>{part}</Fragment>;
-        return <Link key={i} to={`/docs/pages/${c.page_id}`} title={c.title} className="mx-0.5 rounded bg-secondary px-1 text-xs tabular text-foreground hover:underline">{m![1]}</Link>;
+        return <Link key={i} to={Routes.docs.page(c.page_id)} title={c.title} className="mx-0.5 rounded bg-secondary px-1 text-xs tabular text-foreground hover:underline">{m![1]}</Link>;
     });
 }

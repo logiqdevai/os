@@ -9,7 +9,7 @@ import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/paginatio
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { CreateApprovalRuleDto, CreateProposalTemplateDto, UpdateApprovalRuleDto, UpdateProposalTemplateDto } from './dto/proposal-template.dto';
 import { ProposalTemplateQuery } from './dto/proposal-query.schema';
-import { MEMBER_SELECT } from './proposals.service';
+import { MEMBER_SUMMARY_SELECT } from '../../shared/constants/person-select';
 
 const CONTENT_KEYS = ['sections', 'defaults', 'variables', 'default_validity_days'] as const;
 
@@ -146,7 +146,7 @@ export class ProposalTemplatesService {
     async rules(ctx: OrgContext) {
         const rules = await this.prisma.proposalApprovalRule.findMany({ where: { organization_id: ctx.organization_id }, orderBy: [{ priority: 'asc' }, { created_at: 'asc' }] });
         const ids = [...new Set(rules.flatMap((r) => ((r.steps ?? []) as { approver_membership_id?: string }[]).map((s) => s.approver_membership_id).filter(Boolean)))] as string[];
-        const members = await this.prisma.membership.findMany({ where: { id: { in: ids }, organization_id: ctx.organization_id }, select: MEMBER_SELECT });
+        const members = await this.prisma.membership.findMany({ where: { id: { in: ids }, organization_id: ctx.organization_id }, select: MEMBER_SUMMARY_SELECT });
         return rules.map((r) => ({ ...r, approvers: members.filter((m) => ((r.steps ?? []) as { approver_membership_id?: string }[]).some((s) => s.approver_membership_id === m.id)) }));
     }
 

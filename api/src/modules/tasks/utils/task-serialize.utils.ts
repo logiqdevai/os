@@ -1,6 +1,6 @@
 import { Prisma } from 'generated/prisma';
-import { MEMBER_SELECT } from '@/modules/projects/utils/projects.utils';
 import { taskIdentifier } from './task-number.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 export const TASK_READ = 'tasks.tasks.read';
 
@@ -12,7 +12,7 @@ export const TASK_LIST_INCLUDE = {
     project: { select: { id: true, name: true, color: true } },
     milestone: { select: { id: true, name: true } },
     cycle: { select: { id: true, number: true, name: true } },
-    assignees: { select: { membership: { select: MEMBER_SELECT } }, orderBy: { assigned_at: 'asc' as const } },
+    assignees: { select: { membership: { select: MEMBER_SUMMARY_SELECT } }, orderBy: { assigned_at: 'asc' as const } },
     labels: { select: { label: { select: { id: true, name: true, color: true } } } },
     _count: { select: { subtasks: true, comments: { where: { deleted_at: null } }, checklist_items: true, attachments: true } },
 } satisfies Prisma.TaskInclude;
@@ -34,7 +34,7 @@ export const TASK_REF_SELECT = {
     due_date: true,
     team: { select: { task_key: true } },
     status: { select: { id: true, name: true, category: true, color: true } },
-    assignees: { select: { membership: { select: MEMBER_SELECT } }, orderBy: { assigned_at: 'asc' as const } },
+    assignees: { select: { membership: { select: MEMBER_SUMMARY_SELECT } }, orderBy: { assigned_at: 'asc' as const } },
 } satisfies Prisma.TaskSelect;
 
 export function serializeRef<T extends { number: number; team?: { task_key: string | null } | null; assignees?: { membership: unknown }[] }>(task: T | null) {

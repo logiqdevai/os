@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { useFillableForm, useSubmitForm } from "@/features/docs/hooks/use-docs";
-import { FormRenderer } from "../../components/form-renderer";
+import { FormRenderer } from "@/pages/docs/components/form-renderer";
+import { Routes } from "@/routes/routes";
 
 /**
  * /docs/forms/:id/fill — answer a form as a member (15 §8)
@@ -25,10 +26,10 @@ export default function FormFillPage() {
 
     return (
         <Page width="narrow">
-            <PageHeader back={{ to: "/docs/forms", label: "Forms" }} title={f.name} description={f.description ?? undefined} />
+            <PageHeader back={{ to: Routes.docs.forms, label: "Forms" }} title={f.name} description={f.description ?? undefined} />
             {done !== null ? (
                 <div className="rounded-lg border border-border bg-card">
-                    <EmptyState icon={CheckCircle2} title="Thank you" description={done || "Your response was recorded."} action={<Button variant="outline" asChild><Link to="/docs/forms">Back to forms</Link></Button>} />
+                    <EmptyState icon={CheckCircle2} title="Thank you" description={done || "Your response was recorded."} action={<Button variant="outline" asChild><Link to={Routes.docs.forms}>Back to forms</Link></Button>} />
                 </div>
             ) : f.already_submitted && !f.allow_multiple_submissions ? (
                 <div className="rounded-lg border border-border bg-card"><EmptyState icon={CheckCircle2} title="Already submitted" description="You have answered this form." /></div>

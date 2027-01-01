@@ -8,43 +8,26 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import type { IncomingFile } from '@/modules/files/services/documents.service';
+import { ZParsed } from '@/shared/pipes/zod-validation.pipe';
+import type { IncomingFile } from '@/modules/files/interfaces/documents.interface';
 import { BOARD_PERMS } from './services/boards-access.service';
 import { BoardsService } from './services/boards.service';
 import { BoardSharesService } from './services/board-shares.service';
 import { BoardContentService } from './services/board-content.service';
 import { BoardCommentsService } from './services/board-comments.service';
 import { BoardVersionsService } from './services/board-versions.service';
-import { BoardSpacesService } from './services/board-spaces.service';
 import { BoardTransferService } from './services/board-transfer.service';
 import { BoardLinksService } from './services/board-links.service';
-import { BoardSettingsService } from './services/board-settings.service';
 import { BoardDocumentService } from './services/board-document.service';
 import { BoardsAccessService } from './services/boards-access.service';
 import {
     BatchDto, BatchSchema, BoardListQuery, BoardListQuerySchema, CodeQuery, CodeQuerySchema, CommentQuery, CommentQuerySchema, ConnectorDto, ConnectorSchema,
-    CreateAccessRequestDto, CreateAccessRequestSchema, CreateBoardDto, CreateBoardSchema, CreateCommentDto, CreateCommentSchema, CreateFolderDto, CreateFolderSchema,
-    CreateLinkDto, CreateLinkSchema, CreateNodeDto, CreateNodeSchema, CreatePageSchema, CreateShareDto, CreateShareSchema, CreateSpaceDto, CreateSpaceSchema,
-    CreateVersionDto, CreateVersionSchema, DecideAccessRequestSchema, DiagramDto, DiagramSchema, DocumentQuery, DocumentQuerySchema, DuplicateBoardDto,
+    CreateAccessRequestDto, CreateAccessRequestSchema, CreateBoardDto, CreateBoardSchema, CreateCommentDto, CreateCommentSchema, CreateLinkDto, CreateLinkSchema, CreateNodeDto, CreateNodeSchema, CreatePageSchema, CreateShareDto, CreateShareSchema, CreateVersionDto, CreateVersionSchema, DecideAccessRequestSchema, DiagramDto, DiagramSchema, DocumentQuery, DocumentQuerySchema, DuplicateBoardDto,
     DuplicateBoardSchema, ExportDto, ExportSchema, FavoriteSchema, GeneralAccessDto, GeneralAccessSchema, ImportDto, ImportSchema, LinkQuerySchema, ReactionSchema,
-    RenderDto, RenderSchema, ResolveCommentSchema, RoomJoinDto, RoomJoinSchema, RoomLeaveDto, RoomLeaveSchema, RoomMessagesDto, RoomMessagesSchema, SpaceMemberDto,
-    SpaceMemberSchema, StickiesBulkDto, StickiesBulkSchema, ToolCall, ToolCallSchema, TransferBoardDto, TransferBoardSchema, UpdateBoardDto, UpdateBoardSchema,
-    UpdateBoardSettingsDto, UpdateBoardSettingsSchema, UpdateCommentSchema, UpdateFolderDto, UpdateFolderSchema, UpdateNodeDto, UpdateNodeSchema, UpdateShareDto,
-    UpdateShareSchema, UpdateSpaceDto, UpdateSpaceSchema,
+    RenderDto, RenderSchema, ResolveCommentSchema, RoomJoinDto, RoomJoinSchema, RoomLeaveDto, RoomLeaveSchema, RoomMessagesDto, RoomMessagesSchema, StickiesBulkDto, StickiesBulkSchema, ToolCall, ToolCallSchema, TransferBoardDto, TransferBoardSchema, UpdateBoardDto, UpdateBoardSchema,
+    UpdateCommentSchema, UpdateNodeDto, UpdateNodeSchema, UpdateShareDto,
+    UpdateShareSchema, FindNodesSchema, DirectoryQuerySchema, KindQuerySchema, PreviewVersionQuery, PreviewVersionQuerySchema,
 } from './dto/boards.dto';
-
-const P = BOARD_PERMS;
-const v = <T extends z.ZodTypeAny>(s: T) => new ZodValidationPipe(s);
-const FindNodesSchema = z.object({
-    name: z.string().max(200).optional().describe('Match nodes by layer name (passed to the engine `find_nodes` tool).'),
-    type: z.string().max(40).optional().describe('Match nodes by type, e.g. `FRAME`, `TEXT`, `STICKY`, `RECTANGLE`.'),
-    text: z.string().max(200).optional().describe('Case-insensitive match on node text or name. Takes precedence over `name` and `type`.'),
-    selector: z.string().max(500).optional().describe('CSS-like selector run by the engine `query_nodes` tool. Takes precedence over every other filter.'),
-    limit: z.coerce.number().int().min(1).max(500).optional().describe('Maximum number of nodes to return (1–500). The `text` search returns 50 by default.'),
-});
-const DirectoryQuerySchema = z.object({ q: z.string().max(100).optional().describe('Search term matched against member names and emails and team, branch and project names. Omit to list the organization.') });
-const KindQuerySchema = z.object({ kind: z.nativeEnum(BoardKind).optional().describe('Only templates of this board kind.') });
 
 const BOARD_ID = 'ID of the board (UUID).';
 
@@ -69,7 +52,7 @@ export class BoardsController {
     // --- Collection ------------------------------------------------------------------------------------------------
 
     @Get()
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'List boards',
         description: [
@@ -84,12 +67,12 @@ export class BoardsController {
             'Holders of `boards.boards.manage_all` see every board of the organization, and every trashed board in the `trash` tab.',
         ].join('\n'),
     })
-    list(@CurrentOrg() ctx: OrgContext, @Query(v(BoardListQuerySchema)) q: BoardListQuery) {
+    list(@CurrentOrg() ctx: OrgContext, @Query(ZParsed(BoardListQuerySchema)) q: BoardListQuery) {
         return this.boards.list(ctx, q);
     }
 
     @Post()
-    @RequirePermission(P.create)
+    @RequirePermission(BOARD_PERMS.create)
     @ApiOperation({
         summary: 'Create a board',
         description: [
@@ -100,22 +83,22 @@ export class BoardsController {
             'Boards are owned by members, so a service account or an organization API key gets `400` `board_owner_required`. Other errors: `404` `board_template_not_found`, `400` `board_not_template`, `403` `board_space_forbidden` when you are not an editor of the space, `400` `board_folder_space_mismatch`. Records a `board.created` audit event and emits the `boards.board.created` event.',
         ].join('\n'),
     })
-    create(@CurrentOrg() ctx: OrgContext, @Body(v(CreateBoardSchema)) dto: CreateBoardDto) {
+    create(@CurrentOrg() ctx: OrgContext, @Body(ZParsed(CreateBoardSchema)) dto: CreateBoardDto) {
         return this.boards.create(ctx, dto);
     }
 
     @Get('templates')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'List board templates',
         description: 'Returns the template gallery in two lists: `builtin`, the templates that ship with the product (each with a `key` to pass as `template` when creating a board), and `organization`, the template boards of your organization that you can open (up to 100, sorted by title, with an inline preview when it is under 60 KB). Filter both by `kind`.',
     })
-    templates(@CurrentOrg() ctx: OrgContext, @Query(v(KindQuerySchema)) q: { kind?: BoardKind }) {
+    templates(@CurrentOrg() ctx: OrgContext, @Query(ZParsed(KindQuerySchema)) q: { kind?: BoardKind }) {
         return this.boards.templates(ctx, q.kind);
     }
 
     @Get('tools')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'List board engine tools',
         description: 'Returns the catalog of board engine tools you can call with the run-tool and batch endpoints. Each entry has `name`, `description`, `input_schema` (the JSON Schema of its `args`) and `mutates` (whether the tool changes the document). Tools that need the network, a browser viewport or a selection are left out.',
@@ -125,27 +108,27 @@ export class BoardsController {
     }
 
     @Get('directory')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'Search people and groups to share with',
         description: 'Returns members (active and invited, with their membership `type`), teams, branches and projects of the organization to pick share recipients from. Without `q` it returns up to 200 members and 50 of each group; with `q` it matches member names and emails and group names, and returns up to 20 members and 10 of each group.',
     })
-    directory(@CurrentOrg() ctx: OrgContext, @Query(v(DirectoryQuerySchema)) q: { q?: string }) {
+    directory(@CurrentOrg() ctx: OrgContext, @Query(ZParsed(DirectoryQuerySchema)) q: { q?: string }) {
         return this.shares.directory(ctx, q.q);
     }
 
     @Get('linked')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'List boards linked to a record',
         description: 'Returns the boards linked to one record of another module (for example a project, task or deal), newest link first, up to 100. Only boards you can open are included. Each item has the link `id`, the optional `node_id` and `label`, and a short `board` summary (`id`, `title`, `kind`, `last_edited_at`).',
     })
-    linked(@CurrentOrg() ctx: OrgContext, @Query(v(LinkQuerySchema)) q: { entity_type: RecordEntityType; entity_id: string }) {
+    linked(@CurrentOrg() ctx: OrgContext, @Query(ZParsed(LinkQuerySchema)) q: { entity_type: RecordEntityType; entity_id: string }) {
         return this.links.forRecord(ctx, q.entity_type, q.entity_id);
     }
 
     @Post('imports')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'Import a board from a file or text',
         description: [
@@ -156,12 +139,12 @@ export class BoardsController {
             'Every import is tracked as a transfer job and recorded as a `board.imported` audit event. Errors: `400` `board_import_source` (no source, or a binary format sent as text), `400` `board_import_too_large` (over 50 MB), `400` `board_import_empty` (a CSV without rows), `400` `board_import_failed`.',
         ].join('\n'),
     })
-    importFrom(@CurrentOrg() ctx: OrgContext, @Body(v(ImportSchema)) dto: ImportDto) {
+    importFrom(@CurrentOrg() ctx: OrgContext, @Body(ZParsed(ImportSchema)) dto: ImportDto) {
         return this.transfer.import(ctx, dto);
     }
 
     @Post('imports/upload')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiConsumes('multipart/form-data')
     @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 50 * 1024 * 1024, files: 1 } }))
     @ApiOperation({
@@ -188,12 +171,12 @@ export class BoardsController {
             },
         },
     })
-    importUpload(@CurrentOrg() ctx: OrgContext, @UploadedFile() file: IncomingFile, @Body(v(ImportSchema.partial())) dto: Partial<ImportDto>) {
+    importUpload(@CurrentOrg() ctx: OrgContext, @UploadedFile() file: IncomingFile, @Body(ZParsed(ImportSchema.partial())) dto: Partial<ImportDto>) {
         return this.transfer.importUpload(ctx, file, dto);
     }
 
     @Get('transfers')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'List my import and export jobs',
         description: 'Returns your 50 most recent import and export jobs (a service account sees the jobs it started), newest first, each with `direction`, `format`, `status` (`QUEUED`, `RUNNING`, `COMPLETED` or `FAILED`), the board, the source or result Document, a `report` and any `error`.',
@@ -205,7 +188,7 @@ export class BoardsController {
     // --- One board -------------------------------------------------------------------------------------------------
 
     @Get(':id')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'Get a board',
         description: [
@@ -235,13 +218,13 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Patch(':id')
-    @RequirePermission(P.update)
-    update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(UpdateBoardSchema)) dto: UpdateBoardDto) {
+    @RequirePermission(BOARD_PERMS.update)
+    update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(UpdateBoardSchema)) dto: UpdateBoardDto) {
         return this.boards.update(ctx, id, dto);
     }
 
     @Delete(':id')
-    @RequirePermission(P.delete)
+    @RequirePermission(BOARD_PERMS.delete)
     @ApiOperation({
         summary: 'Move a board to the trash',
         description: 'Moves a board to the Boards trash. Only the owner or a holder of `boards.boards.manage_all` can do it (`403` `board_role_required`). The board can be restored until `purge_at` in the response; after that it is deleted permanently. People with the board open are told it was deleted, and an audit event is recorded.',
@@ -257,13 +240,13 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Post(':id/restore')
-    @RequirePermission(P.delete)
+    @RequirePermission(BOARD_PERMS.delete)
     restore(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.boards.restore(ctx, id);
     }
 
     @Delete(':id/purge')
-    @RequireAnyPermission(P.delete, 'boards.trash.manage')
+    @RequireAnyPermission(BOARD_PERMS.delete, 'boards.trash.manage')
     @ApiOperation({
         summary: 'Delete a board permanently',
         description: [
@@ -283,19 +266,19 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Post(':id/duplicate')
-    @RequirePermission(P.create)
-    duplicate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(DuplicateBoardSchema)) dto: DuplicateBoardDto) {
+    @RequirePermission(BOARD_PERMS.create)
+    duplicate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(DuplicateBoardSchema)) dto: DuplicateBoardDto) {
         return this.boards.duplicate(ctx, id, dto);
     }
 
     @Post(':id/transfer')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'Transfer board ownership',
         description: 'Makes another active member of the organization the owner of the board and returns the board detail. Only the current owner or a holder of `boards.boards.manage_all` can transfer (`403` `board_owner_only`). The previous owner keeps editing through an Editor share, and any member share of the new owner is removed. The new owner is notified. Records a `board.ownership_transferred` audit event. `404` `member_not_found` when `membership_id` is not an active member.',
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    transferOwner(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(TransferBoardSchema)) dto: TransferBoardDto) {
+    transferOwner(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(TransferBoardSchema)) dto: TransferBoardDto) {
         return this.boards.transfer(ctx, id, dto);
     }
 
@@ -309,8 +292,8 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Put(':id/general-access')
-    @RequirePermission(P.share)
-    generalAccess(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(GeneralAccessSchema)) dto: GeneralAccessDto) {
+    @RequirePermission(BOARD_PERMS.share)
+    generalAccess(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(GeneralAccessSchema)) dto: GeneralAccessDto) {
         return this.boards.setGeneralAccess(ctx, id, dto);
     }
 
@@ -320,8 +303,8 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Put(':id/favorite')
-    @RequirePermission(P.read)
-    favorite(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(FavoriteSchema)) dto: { favorite: boolean }) {
+    @RequirePermission(BOARD_PERMS.read)
+    favorite(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(FavoriteSchema)) dto: { favorite: boolean }) {
         return this.boards.setFavorite(ctx, id, dto.favorite);
     }
 
@@ -331,7 +314,7 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Get(':id/preview.svg')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @Header('Content-Type', 'image/svg+xml')
     @Header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src data:")
     @Header('Cache-Control', 'private, max-age=30')
@@ -347,7 +330,7 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Get(':id/shares')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     listShares(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.shares.list(ctx, id);
     }
@@ -364,8 +347,8 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Post(':id/shares')
-    @RequirePermission(P.share)
-    addShare(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(CreateShareSchema)) dto: CreateShareDto) {
+    @RequirePermission(BOARD_PERMS.share)
+    addShare(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(CreateShareSchema)) dto: CreateShareDto) {
         return this.shares.create(ctx, id, dto);
     }
 
@@ -376,13 +359,13 @@ export class BoardsController {
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'shareId', description: 'ID of the share (UUID).' })
     @Patch(':id/shares/:shareId')
-    @RequirePermission(P.share)
-    updateShare(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('shareId', ParseUUIDPipe) shareId: string, @Body(v(UpdateShareSchema)) dto: UpdateShareDto) {
+    @RequirePermission(BOARD_PERMS.share)
+    updateShare(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('shareId', ParseUUIDPipe) shareId: string, @Body(ZParsed(UpdateShareSchema)) dto: UpdateShareDto) {
         return this.shares.update(ctx, id, shareId, dto);
     }
 
     @Delete(':id/shares/:shareId')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'Remove a share',
         description: 'Revokes a share. People who can share the board may remove any share; anyone may remove their own member share to leave the board. Open sessions of people who lost access are closed. Records a `board.share_revoked` audit event and emits `boards.board.share_revoked`.',
@@ -403,8 +386,8 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Post(':id/access-requests')
-    @RequirePermission(P.read)
-    requestAccess(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(CreateAccessRequestSchema)) dto: CreateAccessRequestDto) {
+    @RequirePermission(BOARD_PERMS.read)
+    requestAccess(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(CreateAccessRequestSchema)) dto: CreateAccessRequestDto) {
         return this.shares.request(ctx, id, dto);
     }
 
@@ -414,7 +397,7 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Get(':id/access-requests')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     listRequests(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.shares.listRequests(ctx, id);
     }
@@ -426,8 +409,8 @@ export class BoardsController {
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'requestId', description: 'ID of the access request (UUID).' })
     @Post(':id/access-requests/:requestId/approve')
-    @RequirePermission(P.share)
-    approve(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('requestId', ParseUUIDPipe) requestId: string, @Body(v(DecideAccessRequestSchema)) dto: { role?: 'EDITOR' | 'COMMENTER' | 'VIEWER' }) {
+    @RequirePermission(BOARD_PERMS.share)
+    approve(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('requestId', ParseUUIDPipe) requestId: string, @Body(ZParsed(DecideAccessRequestSchema)) dto: { role?: 'EDITOR' | 'COMMENTER' | 'VIEWER' }) {
         return this.shares.decide(ctx, id, requestId, true, dto.role);
     }
 
@@ -438,7 +421,7 @@ export class BoardsController {
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'requestId', description: 'ID of the access request (UUID).' })
     @Post(':id/access-requests/:requestId/decline')
-    @RequirePermission(P.share)
+    @RequirePermission(BOARD_PERMS.share)
     decline(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('requestId', ParseUUIDPipe) requestId: string) {
         return this.shares.decide(ctx, id, requestId, false);
     }
@@ -446,18 +429,18 @@ export class BoardsController {
     // --- Content ---------------------------------------------------------------------------------------------------
 
     @Get(':id/document')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'Get the scene graph of a board',
         description: 'Returns the scene graph of the board as JSON: pages and nodes with their geometry, styles and text. Narrow it to one page (`page`) or to the subtree of one node (`node`), and limit the nesting with `depth` (0–12, default 3). For a compact text view, use the outline endpoint.',
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    document(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query(v(DocumentQuerySchema)) q: DocumentQuery) {
+    document(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query(ZParsed(DocumentQuerySchema)) q: DocumentQuery) {
         return this.content.document(ctx, id, q);
     }
 
     @Get(':id/outline')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'Get a text outline of a board',
         description: 'Returns a compact text `outline` of the whole board (pages, frames, sticky notes and text) with its `pages` and `node_count`. Built for AI agents, search and summaries; much smaller than the scene graph.',
@@ -473,7 +456,7 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Get(':id/pages')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     pages(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.content.pages(ctx, id);
     }
@@ -484,13 +467,13 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Post(':id/pages')
-    @RequirePermission(P.update)
-    createPage(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(CreatePageSchema)) dto: { name: string }) {
+    @RequirePermission(BOARD_PERMS.update)
+    createPage(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(CreatePageSchema)) dto: { name: string }) {
         return this.content.createPage(ctx, id, dto.name);
     }
 
     @Get(':id/nodes')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'Find nodes on a board',
         description: [
@@ -504,7 +487,7 @@ export class BoardsController {
         ].join('\n'),
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    findNodes(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query(v(FindNodesSchema)) q: z.infer<typeof FindNodesSchema>) {
+    findNodes(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query(ZParsed(FindNodesSchema)) q: z.infer<typeof FindNodesSchema>) {
         return this.content.findNodes(ctx, id, q);
     }
 
@@ -518,19 +501,19 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Post(':id/nodes')
-    @RequirePermission(P.update)
-    createNode(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(CreateNodeSchema)) dto: CreateNodeDto) {
+    @RequirePermission(BOARD_PERMS.update)
+    createNode(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(CreateNodeSchema)) dto: CreateNodeDto) {
         return this.content.createNode(ctx, id, dto);
     }
 
     @Post(':id/nodes/batch')
-    @RequirePermission(P.update)
+    @RequirePermission(BOARD_PERMS.update)
     @ApiOperation({
         summary: 'Run several tools as one edit',
         description: 'Runs up to 200 engine tool calls (`{ tool, args }`) in order as one atomic edit and returns their `results`. If any call fails nothing is applied and the request answers `400` `board_edit_failed`; unknown tools answer `404` `board_tool_unknown`. Needs the Editor role, even when every call is read-only. The tool catalog endpoint lists the tools and their argument schemas.',
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    batch(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(BatchSchema)) dto: BatchDto) {
+    batch(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(BatchSchema)) dto: BatchDto) {
         return this.content.batch(ctx, id, dto);
     }
 
@@ -541,8 +524,8 @@ export class BoardsController {
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'nodeId', description: 'ID of the node in the scene graph, e.g. `12:345`.' })
     @Patch(':id/nodes/:nodeId')
-    @RequirePermission(P.update)
-    updateNode(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('nodeId') nodeId: string, @Body(v(UpdateNodeSchema)) dto: UpdateNodeDto) {
+    @RequirePermission(BOARD_PERMS.update)
+    updateNode(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('nodeId') nodeId: string, @Body(ZParsed(UpdateNodeSchema)) dto: UpdateNodeDto) {
         return this.content.updateNode(ctx, id, nodeId, dto);
     }
 
@@ -553,13 +536,13 @@ export class BoardsController {
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'nodeId', description: 'ID of the node in the scene graph, e.g. `12:345`.' })
     @Delete(':id/nodes/:nodeId')
-    @RequirePermission(P.update)
+    @RequirePermission(BOARD_PERMS.update)
     deleteNode(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('nodeId') nodeId: string) {
         return this.content.deleteNode(ctx, id, nodeId);
     }
 
     @Post(':id/stickies')
-    @RequirePermission(P.update)
+    @RequirePermission(BOARD_PERMS.update)
     @ApiOperation({
         summary: 'Add sticky notes in bulk',
         description: [
@@ -569,7 +552,7 @@ export class BoardsController {
         ].join('\n'),
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    stickies(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(StickiesBulkSchema)) dto: StickiesBulkDto) {
+    stickies(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(StickiesBulkSchema)) dto: StickiesBulkDto) {
         return this.content.stickiesBulk(ctx, id, dto);
     }
 
@@ -579,46 +562,46 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Post(':id/connectors')
-    @RequirePermission(P.update)
-    connector(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(ConnectorSchema)) dto: ConnectorDto) {
+    @RequirePermission(BOARD_PERMS.update)
+    connector(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(ConnectorSchema)) dto: ConnectorDto) {
         return this.content.connector(ctx, id, dto);
     }
 
     @Post(':id/diagram')
-    @RequirePermission(P.update)
+    @RequirePermission(BOARD_PERMS.update)
     @ApiOperation({
         summary: 'Draw a diagram from Mermaid',
         description: 'Turns a Mermaid flowchart (`flowchart LR`, `graph TD`, …) into editable shapes and connectors laid out without overlaps, at `x`, `y` or inside `parent_id`, and returns the created nodes. Subgraphs are not supported: a diagram that cannot be laid out answers `400` `board_diagram_layout_failed`. Needs the Editor role.',
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    diagram(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(DiagramSchema)) dto: DiagramDto) {
+    diagram(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(DiagramSchema)) dto: DiagramDto) {
         return this.content.diagram(ctx, id, dto);
     }
 
     @Post(':id/tools/run')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'Run a board engine tool',
         description: 'Runs one tool from the tool catalog with its `args` and returns `{ result }`. Read-only tools work with any role on the board; tools that change the document need the Editor role and `boards.boards.update` (`403` `board_read_only`). Unknown or unavailable tools answer `404` `board_tool_unknown`; a failing tool answers `400` (`board_read_failed` or `board_edit_failed`).',
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    runTool(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(ToolCallSchema)) dto: ToolCall) {
+    runTool(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(ToolCallSchema)) dto: ToolCall) {
         return this.content.runTool(ctx, id, dto);
     }
 
     @Post(':id/render')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'Render a board as SVG',
         description: 'Renders one page (`page`) or one node (`node`) of the board as SVG and returns `{ format, svg }`. `400` `board_render_failed` when the target cannot be rendered.',
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    render(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(RenderSchema)) dto: RenderDto) {
+    render(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(RenderSchema)) dto: RenderDto) {
         return this.content.render(ctx, id, dto);
     }
 
     @Get(':id/code')
-    @RequirePermission(P.export)
+    @RequirePermission(BOARD_PERMS.export)
     @ApiOperation({
         summary: 'Generate code for a node',
         description: [
@@ -628,14 +611,14 @@ export class BoardsController {
         ].join('\n'),
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    code(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query(v(CodeQuerySchema)) q: CodeQuery) {
+    code(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query(ZParsed(CodeQuerySchema)) q: CodeQuery) {
         return this.content.code(ctx, id, q);
     }
 
     // --- Export ----------------------------------------------------------------------------------------------------
 
     @Post(':id/exports')
-    @RequirePermission(P.export)
+    @RequirePermission(BOARD_PERMS.export)
     @ApiOperation({
         summary: 'Export a board to a file',
         description: [
@@ -647,18 +630,18 @@ export class BoardsController {
         ].join('\n'),
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    exportDoc(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(ExportSchema)) dto: ExportDto) {
+    exportDoc(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(ExportSchema)) dto: ExportDto) {
         return this.transfer.export(ctx, id, dto);
     }
 
     @Get(':id/export')
-    @RequirePermission(P.export)
+    @RequirePermission(BOARD_PERMS.export)
     @ApiOperation({
         summary: 'Download a board export',
         description: 'Exports the board and streams the file in the response as an attachment, without keeping a Document. Takes the same options as the export endpoint, as query parameters, with the same rules and errors. Records a `board.exported` audit event.',
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    async exportFile(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query(v(ExportSchema)) q: ExportDto, @Res() res: Response) {
+    async exportFile(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query(ZParsed(ExportSchema)) q: ExportDto, @Res() res: Response) {
         const file = await this.transfer.exportBytes(ctx, id, q);
         res.setHeader('Content-Type', file.mimetype);
         res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
@@ -678,8 +661,8 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Get(':id/comments')
-    @RequirePermission(P.read)
-    listComments(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query(v(CommentQuerySchema)) q: CommentQuery) {
+    @RequirePermission(BOARD_PERMS.read)
+    listComments(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query(ZParsed(CommentQuerySchema)) q: CommentQuery) {
         return this.comments.list(ctx, id, q);
     }
 
@@ -693,8 +676,8 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Post(':id/comments')
-    @RequirePermission(P.comment)
-    addComment(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(CreateCommentSchema)) dto: CreateCommentDto) {
+    @RequirePermission(BOARD_PERMS.comment)
+    addComment(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(CreateCommentSchema)) dto: CreateCommentDto) {
         return this.comments.create(ctx, id, dto);
     }
 
@@ -705,8 +688,8 @@ export class BoardsController {
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'commentId', description: 'ID of the comment or reply (UUID).' })
     @Patch(':id/comments/:commentId')
-    @RequirePermission(P.comment)
-    editComment(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('commentId', ParseUUIDPipe) commentId: string, @Body(v(UpdateCommentSchema)) dto: { body: string }) {
+    @RequirePermission(BOARD_PERMS.comment)
+    editComment(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('commentId', ParseUUIDPipe) commentId: string, @Body(ZParsed(UpdateCommentSchema)) dto: { body: string }) {
         return this.comments.update(ctx, id, commentId, dto.body);
     }
 
@@ -717,7 +700,7 @@ export class BoardsController {
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'commentId', description: 'ID of the comment or reply (UUID).' })
     @Delete(':id/comments/:commentId')
-    @RequirePermission(P.comment)
+    @RequirePermission(BOARD_PERMS.comment)
     deleteComment(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('commentId', ParseUUIDPipe) commentId: string) {
         return this.comments.remove(ctx, id, commentId);
     }
@@ -729,8 +712,8 @@ export class BoardsController {
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'commentId', description: 'ID of the thread, i.e. its first comment (UUID).' })
     @Post(':id/comments/:commentId/resolve')
-    @RequirePermission(P.comment)
-    resolve(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('commentId', ParseUUIDPipe) commentId: string, @Body(v(ResolveCommentSchema)) dto: { resolved: boolean }) {
+    @RequirePermission(BOARD_PERMS.comment)
+    resolve(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('commentId', ParseUUIDPipe) commentId: string, @Body(ZParsed(ResolveCommentSchema)) dto: { resolved: boolean }) {
         return this.comments.resolve(ctx, id, commentId, dto.resolved);
     }
 
@@ -741,8 +724,8 @@ export class BoardsController {
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'commentId', description: 'ID of the comment or reply (UUID).' })
     @Post(':id/comments/:commentId/reactions')
-    @RequirePermission(P.comment)
-    react(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('commentId', ParseUUIDPipe) commentId: string, @Body(v(ReactionSchema)) dto: { emoji: string }) {
+    @RequirePermission(BOARD_PERMS.comment)
+    react(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('commentId', ParseUUIDPipe) commentId: string, @Body(ZParsed(ReactionSchema)) dto: { emoji: string }) {
         return this.comments.react(ctx, id, commentId, dto.emoji);
     }
 
@@ -754,7 +737,7 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Get(':id/versions')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     listVersions(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.versions.list(ctx, id);
     }
@@ -765,8 +748,8 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Post(':id/versions')
-    @RequirePermission(P.update)
-    createVersion(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(CreateVersionSchema)) dto: CreateVersionDto) {
+    @RequirePermission(BOARD_PERMS.update)
+    createVersion(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(CreateVersionSchema)) dto: CreateVersionDto) {
         return this.versions.create(ctx, id, dto);
     }
 
@@ -777,8 +760,8 @@ export class BoardsController {
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'versionId', description: 'ID of the version (UUID).' })
     @Get(':id/versions/:versionId')
-    @RequirePermission(P.read)
-    previewVersion(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('versionId', ParseUUIDPipe) versionId: string, @Query(v(z.object({ page: z.string().max(64).optional().describe('Page ID to render. Defaults to the first page of the version.') }))) q: { page?: string }) {
+    @RequirePermission(BOARD_PERMS.read)
+    previewVersion(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('versionId', ParseUUIDPipe) versionId: string, @Query(ZParsed(PreviewVersionQuerySchema)) q: PreviewVersionQuery) {
         return this.versions.preview(ctx, id, versionId, q.page);
     }
 
@@ -789,7 +772,7 @@ export class BoardsController {
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'versionId', description: 'ID of the version to restore (UUID).' })
     @Post(':id/versions/:versionId/restore')
-    @RequirePermission(P.update)
+    @RequirePermission(BOARD_PERMS.update)
     restoreVersion(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('versionId', ParseUUIDPipe) versionId: string) {
         return this.versions.restore(ctx, id, versionId);
     }
@@ -802,7 +785,7 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Get(':id/links')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     listLinks(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
         return this.links.list(ctx, id);
     }
@@ -813,8 +796,8 @@ export class BoardsController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @Post(':id/links')
-    @RequirePermission(P.update)
-    addLink(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(CreateLinkSchema)) dto: CreateLinkDto) {
+    @RequirePermission(BOARD_PERMS.update)
+    addLink(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(CreateLinkSchema)) dto: CreateLinkDto) {
         return this.links.create(ctx, id, dto);
     }
 
@@ -825,7 +808,7 @@ export class BoardsController {
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'linkId', description: 'ID of the record link (UUID).' })
     @Delete(':id/links/:linkId')
-    @RequirePermission(P.update)
+    @RequirePermission(BOARD_PERMS.update)
     removeLink(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('linkId', ParseUUIDPipe) linkId: string) {
         return this.links.remove(ctx, id, linkId);
     }
@@ -833,7 +816,7 @@ export class BoardsController {
     // --- Realtime room (21 §9) -------------------------------------------------------------------------------------
 
     @Post(':id/room/join')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'Join the live collaboration room',
         description: [
@@ -845,13 +828,13 @@ export class BoardsController {
         ].join('\n'),
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    async join(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(RoomJoinSchema)) dto: RoomJoinDto) {
+    async join(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(RoomJoinSchema)) dto: RoomJoinDto) {
         const { board, caps } = await this.access.get(ctx, id);
         return this.docs.join(ctx, board, caps, dto.connection_id, { peer_id: dto.peer_id ?? dto.connection_id, name: dto.name ?? null, color: dto.color ?? null });
     }
 
     @Post(':id/room/messages')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'Send live collaboration messages',
         description: [
@@ -865,156 +848,21 @@ export class BoardsController {
         ].join('\n'),
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    async messages(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(RoomMessagesSchema)) dto: RoomMessagesDto) {
+    async messages(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(RoomMessagesSchema)) dto: RoomMessagesDto) {
         const { board, caps } = await this.access.get(ctx, id);
         return this.docs.relay(ctx, board, caps, dto.connection_id, dto.messages, dto.peer_id);
     }
 
     @Post(':id/room/leave')
-    @RequirePermission(P.read)
+    @RequirePermission(BOARD_PERMS.read)
     @ApiOperation({
         summary: 'Leave the live collaboration room',
         description: 'Removes one tab (`peer_id`) from the room; without `peer_id`, or when it was the last tab of the connection, the whole connection leaves. Connections that are not yours are ignored, so the call always returns `{ ok: true }`. When the last person leaves, a checkpoint of the board is saved.',
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    async leave(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(RoomLeaveSchema)) dto: RoomLeaveDto) {
+    async leave(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(RoomLeaveSchema)) dto: RoomLeaveDto) {
         if (await this.docs.ownsConnection(ctx, dto.connection_id)) await this.docs.leave(id, dto.connection_id, dto.peer_id);
         return { ok: true };
     }
 }
 
-/** 21 §4, §12 — spaces, folders and the organization's Boards settings. */
-@ApiTags('Boards · Spaces & settings')
-@ApiBearerAuth()
-@Controller('board-spaces')
-@UseGuards(JwtGuard, PermissionsGuard)
-export class BoardSpacesController {
-    constructor(private readonly spaces: BoardSpacesService, private readonly settings: BoardSettingsService) { }
-
-    @ApiOperation({
-        summary: 'List board spaces',
-        description: 'Returns the spaces you created or are a member of (directly or through a team, branch or project), sorted by name, each with `board_count` and `member_count`. Holders of `boards.spaces.manage` or `boards.boards.manage_all` see every space. Pass `archived=true` to list archived spaces instead of active ones.',
-    })
-    @Get()
-    @RequirePermission(P.read)
-    list(@CurrentOrg() ctx: OrgContext, @Query(v(z.object({ archived: z.enum(['true', 'false']).optional().describe('`true` lists archived spaces instead of active ones. Default `false`.') }))) q: { archived?: string }) {
-        return this.spaces.list(ctx, { archived: q.archived === 'true' });
-    }
-
-    @ApiOperation({
-        summary: 'Create a board space',
-        description: "Creates a space for a team's boards and returns it with its members and folders. Each entry of `members` gets its own `role`, or `default_role` (default `EDITOR`); you are added as an editor. Optionally tie the space to a `team_id`, `branch_id` or `project_id`. Unknown members answer `404` `principal_not_found`. Records a `board_space.created` audit event.",
-    })
-    @Post()
-    @RequirePermission(P.spaces)
-    create(@CurrentOrg() ctx: OrgContext, @Body(v(CreateSpaceSchema)) dto: CreateSpaceDto) {
-        return this.spaces.create(ctx, dto);
-    }
-
-    @ApiOperation({
-        summary: 'Get Boards settings',
-        description: "Returns the organization's Boards policy: whether boards can be public to the organization (`allow_organization_wide_boards`), the general access and role new boards start with, how long automatic checkpoints are kept (`checkpoint_retention_days`, default 90), `max_board_bytes` and `max_editors_per_board`. Defaults apply until settings are saved.",
-    })
-    @Get('settings')
-    @RequirePermission(P.read)
-    getSettings(@CurrentOrg() ctx: OrgContext) {
-        return this.settings.get(ctx);
-    }
-
-    @ApiOperation({
-        summary: 'Update Boards settings',
-        description: "Changes the organization's Boards policy and returns the full settings. Send only the fields to change. Turning off `allow_organization_wide_boards` stops boards from being made public to the organization; boards that already are keep their general access. Records a `board.settings_changed` audit event.",
-    })
-    @Patch('settings')
-    @RequirePermission(P.settings)
-    updateSettings(@CurrentOrg() ctx: OrgContext, @Body(v(UpdateBoardSettingsSchema)) dto: UpdateBoardSettingsDto) {
-        return this.settings.update(ctx, dto);
-    }
-
-    @Get('folders')
-    @RequirePermission(P.read)
-    @ApiOperation({
-        summary: 'List board folders',
-        description: 'Returns the folders of a space (`space_id`), or your personal folders when `space_id` is omitted, sorted by `sort_order` and then name, each with the number of boards it holds. A space you cannot see answers `404` `board_space_not_found`.',
-    })
-    folders(@CurrentOrg() ctx: OrgContext, @Query(v(z.object({ space_id: z.string().uuid().optional().describe('Space whose folders to list. Omit to list your personal folders.') }))) q: { space_id?: string }) {
-        return this.spaces.folders(ctx, q.space_id);
-    }
-
-    @ApiOperation({
-        summary: 'Create a board folder',
-        description: 'Creates a folder in a space (`space_id`; the space must be visible to you) or among your personal folders, optionally inside `parent_id`, and returns it. The parent must be in the same space or personal area (`400` `board_folder_parent_invalid`).',
-    })
-    @Post('folders')
-    @RequirePermission(P.create)
-    createFolder(@CurrentOrg() ctx: OrgContext, @Body(v(CreateFolderSchema)) dto: CreateFolderDto) {
-        return this.spaces.createFolder(ctx, dto);
-    }
-
-    @ApiOperation({
-        summary: 'Update a board folder',
-        description: 'Renames a folder, moves it under another `parent_id` (`null` for the top level) or changes its `sort_order`, and returns it. You can change the folders of spaces visible to you and your own personal folders; other folders answer `404` `board_folder_not_found`. The new parent must be a folder of the same space or personal area, and not the folder itself or one of its sub-folders (`400` `board_folder_parent_invalid`).',
-    })
-    @ApiParam({ name: 'folderId', description: 'ID of the folder (UUID).' })
-    @Patch('folders/:folderId')
-    @RequirePermission(P.create)
-    updateFolder(@CurrentOrg() ctx: OrgContext, @Param('folderId', ParseUUIDPipe) folderId: string, @Body(v(UpdateFolderSchema)) dto: UpdateFolderDto) {
-        return this.spaces.updateFolder(ctx, folderId, dto);
-    }
-
-    @ApiOperation({
-        summary: 'Move a board folder to the trash',
-        description: 'Moves a folder to the Boards trash and returns `purge_at`. Its boards and subfolders first move up to its parent folder (or the top level), so nothing inside is trashed; restoring brings the folder back empty, where it was. `404` `board_folder_not_found` for folders you cannot change.',
-    })
-    @ApiParam({ name: 'folderId', description: 'ID of the folder (UUID).' })
-    @Delete('folders/:folderId')
-    @RequirePermission(P.create)
-    deleteFolder(@CurrentOrg() ctx: OrgContext, @Param('folderId', ParseUUIDPipe) folderId: string) {
-        return this.spaces.deleteFolder(ctx, folderId);
-    }
-
-    @ApiOperation({
-        summary: 'Get a board space',
-        description: 'Returns a space with its members (with role and display name), its folders and `can_manage`. Spaces you are not a member of answer `404` `board_space_not_found`, unless you created the space or hold `boards.spaces.manage` or `boards.boards.manage_all`.',
-    })
-    @ApiParam({ name: 'id', description: 'ID of the space (UUID).' })
-    @Get(':id')
-    @RequirePermission(P.read)
-    get(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {
-        return this.spaces.get(ctx, id);
-    }
-
-    @ApiOperation({
-        summary: 'Update a board space',
-        description: 'Changes the name, description, icon, colour, default role or linked team, branch or project of a space; `archived: true` archives it and `archived: false` brings it back. Space membership gives no access to boards while the space is archived. Only the space creator or a holder of `boards.spaces.manage` can change a space (`403` `permission_denied`). Returns the updated space and records a `board_space.updated` audit event.',
-    })
-    @ApiParam({ name: 'id', description: 'ID of the space (UUID).' })
-    @Patch(':id')
-    @RequirePermission(P.read)
-    update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(UpdateSpaceSchema)) dto: UpdateSpaceDto) {
-        return this.spaces.update(ctx, id, dto);
-    }
-
-    @ApiOperation({
-        summary: 'Add a member to a board space',
-        description: 'Adds a member, team, branch, project or service account to the space with a `role` (default `EDITOR`), or changes their role when they are already a member. Space members get that role on every board in the space. Only the space creator or a holder of `boards.spaces.manage` can do this (`403` `permission_denied`). Returns the updated space and records a `board_space.member_added` audit event.',
-    })
-    @ApiParam({ name: 'id', description: 'ID of the space (UUID).' })
-    @Post(':id/members')
-    @RequirePermission(P.read)
-    addMember(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(SpaceMemberSchema)) dto: SpaceMemberDto) {
-        return this.spaces.addMember(ctx, id, dto);
-    }
-
-    @ApiOperation({
-        summary: 'Remove a member from a board space',
-        description: 'Removes an entry from the members of a space. Only the space creator or a holder of `boards.spaces.manage` can do this (`403` `permission_denied`). Returns the updated space and records a `board_space.member_removed` audit event.',
-    })
-    @ApiParam({ name: 'id', description: 'ID of the space (UUID).' })
-    @ApiParam({ name: 'memberId', description: 'ID of the space membership entry (the `id` of an item in the `members` of the space, UUID).' })
-    @Delete(':id/members/:memberId')
-    @RequirePermission(P.read)
-    removeMember(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('memberId', ParseUUIDPipe) memberId: string) {
-        return this.spaces.removeMember(ctx, id, memberId);
-    }
-}

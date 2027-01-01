@@ -1,27 +1,14 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { CrmLeadSource, CrmLeadStatus, CrmLifecycleStage, CrmLossReason, ModuleKey, Prisma } from 'generated/prisma';
+import { ModuleKey, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
-import { MEMBER_SELECT } from '../common/crm.constants';
 import { CrmDefaultsService } from '../common/crm-defaults.service';
 import { CreateSettingItemDto, SettingKind, UpdateSettingItemDto } from './dto/setting.dto';
-
-type SharedColumns = keyof CrmLeadSource & keyof CrmLeadStatus & keyof CrmLifecycleStage & keyof CrmLossReason;
-/** One option of any kind: the columns every kind has, plus the flags only some kinds have (is_default, color, …). */
-export type CrmSettingItem = Pick<CrmLeadSource, SharedColumns> &
-    Partial<Omit<CrmLeadSource, SharedColumns>> & Partial<Omit<CrmLeadStatus, SharedColumns>> & Partial<Omit<CrmLifecycleStage, SharedColumns>> & Partial<Omit<CrmLossReason, SharedColumns>>;
-
-/** The four option tables behind one interface (their Prisma delegates differ only in the flag columns). */
-type Delegate = {
-    findMany: (args: object) => Promise<CrmSettingItem[]>;
-    findFirst: (args: object) => Promise<CrmSettingItem | null>;
-    create: (args: object) => Promise<CrmSettingItem>;
-    update: (args: object) => Promise<CrmSettingItem>;
-    updateMany: (args: object) => Promise<Prisma.BatchPayload>;
-};
+import { Delegate } from './interfaces/settings.interface';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** 02 §4, §5, §9, §17 — configurable lead sources, lead statuses, lifecycle stages and loss reasons. */
 @Injectable()
@@ -131,7 +118,7 @@ export class CrmSettingsService {
                 type: 'INTERNAL',
                 ...(search && { user: { OR: [{ display_name: { contains: search, mode: 'insensitive' } }, { first_name: { contains: search, mode: 'insensitive' } }, { last_name: { contains: search, mode: 'insensitive' } }, { email: { contains: search, mode: 'insensitive' } }] } }),
             },
-            select: MEMBER_SELECT,
+            select: MEMBER_SUMMARY_SELECT,
             orderBy: { user: { first_name: 'asc' } },
             take: 200,
         });

@@ -7,15 +7,15 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
+import { ZBody } from '@/shared/pipes/zod-body.pipe';
 import { sendCsv } from '../common/send-csv';
 import { CrmImportsService } from './imports.service';
 import { ImportEntitySchema, ImportFieldsQuerySchema, ImportMappingInput, ImportMappingSchema, ImportQuery, ImportQuerySchema } from './dto/import.dto';
+import { withUtf8Name } from '@/shared/utils/files/upload-filename.utils';
+import { UploadBodySchema } from './dto/imports.dto';
 
 const KEY = 'crm.records.import';
-const UploadBodySchema = z.object({ entity_type: ImportEntitySchema });
-
 /**
  * 02 §22 — CSV import wizard (mockup `imports`). Every endpoint needs `crm.records.import` (sensitive); the service
  * also requires the record type's create key (and update key when matching rows are updated).
@@ -94,7 +94,7 @@ export class CrmImportsController {
         ].join('\n'),
     })
     upload(@CurrentOrg() ctx: OrgContext, @UploadedFile() file: { buffer: Buffer; originalname: string; size: number } | undefined, @Body(ZBody(UploadBodySchema)) body: z.infer<typeof UploadBodySchema>) {
-        if (file?.originalname) file.originalname = Buffer.from(file.originalname, 'latin1').toString('utf8');
+        withUtf8Name(file);
         return this.imports.upload(ctx, body.entity_type, file);
     }
 

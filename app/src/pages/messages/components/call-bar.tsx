@@ -10,7 +10,7 @@ import { useCallAction, useCalls, useStartCall } from "@/features/messaging/hook
 import type { ChannelCall } from "@/features/messaging/interfaces/messaging-admin.interfaces";
 import { PersonAvatar } from "./person-avatar";
 import { useMessaging } from "./messaging-context";
-import { MessagesPaths } from "../messages-paths";
+import { Routes } from "@/routes/routes";
 
 /**
  * "Start huddle" button for the conversation header. Starting also connects your microphone (WebRTC mesh).
@@ -199,7 +199,7 @@ function VideoGrid() {
  */
 export function OngoingCallStrip() {
     const { call: media, connected } = useMessaging();
-    const currentChannelId = useMatch(`${MessagesPaths.root}/c/:channelId`)?.params.channelId ?? null;
+    const currentChannelId = useMatch(`${Routes.messages.root}/c/:channelId`)?.params.channelId ?? null;
     const calls = useCalls({ status: "active" }, !!media.callId, connected);
     const call = calls.data?.data.find((c) => c.id === media.callId);
     const controls = useCallControls(call);
@@ -207,7 +207,7 @@ export function OngoingCallStrip() {
     return (
         <div className="fixed bottom-20 left-4 right-4 z-40 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-[13px] shadow-lg sm:left-auto sm:max-w-md" role="region" aria-label="Ongoing huddle">
             <Headphones className="size-4 text-success" />
-            <Link to={MessagesPaths.channel(call.channel_id)} className="min-w-0 truncate font-medium text-foreground hover:underline">
+            <Link to={Routes.messages.channel(call.channel_id)} className="min-w-0 truncate font-medium text-foreground hover:underline">
                 In a huddle · {call.channel.name ? `#${call.channel.name}` : "Direct message"}
             </Link>
             <div className="ml-auto flex items-center gap-1.5">

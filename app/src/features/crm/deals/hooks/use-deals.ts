@@ -1,8 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, type QueryClient } from "@tanstack/react-query";
-import { CRM_RECORD_KEYS, crmKeys, crmScopeKeys, useCrmArchive, useCrmMutation, useCrmPatchById, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
+import { CRM_RECORD_KEYS, crmKeys, crmScopeKeys, useCrmArchive, useCrmMutation, useCrmPatchById, useCrmRemove, useCrmUpdate } from "@/features/crm/common/hooks/use-crm-invalidate";
 import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import * as service from "../services/deals.services";
 import type { ChangeStageDto, DealBoard, DealStageRef } from "../interfaces/deals.interfaces";
+import type { ErrorToastMeta } from "@/lib/query/mutation-meta";
 
 const KEY = crmKeys.deals;
 const BOARD_KEY = [...KEY, "board"] as const;
@@ -13,7 +14,7 @@ export const useDealBoard = (params: Record<string, unknown>, enabled = true) =>
     useQuery({ queryKey: [...BOARD_KEY, params], queryFn: () => service.getDealBoard(params), placeholderData: keepPreviousData, enabled });
 export const useDeal = (id: string | undefined) => useQuery({ queryKey: [...KEY, "detail", id], queryFn: () => service.getDeal(id as string), enabled: !!id });
 
-export const useCreateDeal = (meta: CrmMutationMeta = { errorTitle: "Could not create deal" }) => useCrmMutation(service.createDeal, meta, "linked");
+export const useCreateDeal = (meta: ErrorToastMeta = { errorTitle: "Could not create deal" }) => useCrmMutation(service.createDeal, meta, "linked");
 /** Optimistic; pass display objects through `optimistic` (e.g. `{ owner }`). */
 export const useUpdateDeal = () => useCrmUpdate(KEY, service.updateDeal, { errorTitle: "Could not update deal" });
 export const useAssignDeal = () => useCrmUpdate(KEY, service.assignDeal, { errorTitle: "Could not assign deal" });

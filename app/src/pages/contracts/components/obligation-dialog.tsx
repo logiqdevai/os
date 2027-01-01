@@ -9,7 +9,7 @@ import { personName } from "@/lib/format";
 import { ObligationFrequencyOptions, ObligationStatusFormOptions, ObligationTypeFormOptions } from "@/config/constants/dropdowns/contracts/contract-obligation.options";
 import { useCreateObligation, useUpdateObligation } from "@/features/contracts/hooks/use-contracts";
 import type { ContractObligationStatus, ContractObligationType, Obligation } from "@/features/contracts/interfaces/contracts.interfaces";
-import { ContractLookupPicker } from "./contract-badges";
+import { ContractLookupPicker } from "@/components/contracts/contract-badges";
 
 const NONE = "__none";
 

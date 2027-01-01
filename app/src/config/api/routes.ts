@@ -28,7 +28,6 @@ import { TrashApiRoutes } from "./modules/trash.routes";
  * and is added here with one import line and one key.
  */
 export const ApiRoutes = {
-    health: { prefix: "/health" },
     /** Shared realtime stream (SSE) of every module: see components/providers/realtime-provider.tsx. */
     realtime: { stream: "/realtime/stream" },
     auth: {

@@ -8,7 +8,7 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { NumberingService } from '@/modules/numbering/numbering.service';
-import { dec, max0, round2, sum } from '@/modules/finance-shared/money.utils';
+import { dec, max0, round2, sum } from '@/shared/utils/money/money.utils';
 import { LedgerConfigService } from './ledger-config.service';
 import { LedgerRecordsService } from './ledger-records.service';
 

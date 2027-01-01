@@ -1,7 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MessageKind, RecordEntityType, TicketPriority, TicketType } from 'generated/prisma';
-import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
@@ -12,7 +11,9 @@ import { ticketScopeWhere } from '@/modules/support/common/support-scope.utils';
 import { taskIdentifier } from '@/modules/tasks/utils/task-number.utils';
 import { MessagesService } from './messages.service';
 import { UNSENT_STATUSES } from '../utils/message-status.utils';
-import { WorkKindSchema, workFields } from '@/modules/support/ai/work-item.schemas';
+import { MessageWorkKind, DraftMessageWorkItemInput, CreateMessageWorkItemInput } from '../dto/message-work.dto';
+import { WorkItemDraftSchema } from '@/modules/support/ai/dto/work-item.dto';
+import { appBaseUrl } from '@/shared/config/app-urls';
 
 /** Messages read before / after the chosen one (same thread, or the channel's top level), so the AI sees the context. */
 const CONTEXT_BEFORE = 12;
@@ -21,36 +22,6 @@ const BODY_CHARS = 2000;
 
 const TASK_CREATE = 'tasks.tasks.create';
 const TICKET_CREATE = 'support.tickets.create';
-
-export const MessageWorkKindSchema = WorkKindSchema;
-export type MessageWorkKind = z.infer<typeof MessageWorkKindSchema>;
-
-const DraftSchema = z.object({
-    title: z.string().trim().min(3).max(200),
-    description: z.string().trim().max(4000),
-    priority: z.enum(['LOW', 'NORMAL', 'HIGH', 'URGENT']),
-    ticket_type: z.nativeEnum(TicketType),
-});
-
-export const DraftMessageWorkItemSchema = z.object({
-    id: z.string().uuid().describe('Message id'),
-    kind: MessageWorkKindSchema,
-});
-export type DraftMessageWorkItemInput = z.infer<typeof DraftMessageWorkItemSchema>;
-
-/** Ticket or task from the dialog (the app's shared task and ticket forms) or an MCP client. */
-export const CreateMessageWorkItemSchema = z.object({
-    id: z.string().uuid().describe('Message id'),
-    kind: MessageWorkKindSchema,
-    ...workFields,
-});
-export type CreateMessageWorkItemInput = z.infer<typeof CreateMessageWorkItemSchema>;
-
-/** REST bodies (the message id is in the path). */
-export const DraftMessageWorkItemBodySchema = DraftMessageWorkItemSchema.omit({ id: true });
-export type DraftMessageWorkItemBody = z.infer<typeof DraftMessageWorkItemBodySchema>;
-export const CreateMessageWorkItemBodySchema = CreateMessageWorkItemSchema.omit({ id: true });
-export type CreateMessageWorkItemBody = z.infer<typeof CreateMessageWorkItemBodySchema>;
 
 type ContextMessage = { id: string; body_plain: string | null; body: string; created_at: Date; author: { user: { display_name: string | null; first_name: string | null; last_name: string | null } | null } | null; author_user: { display_name: string | null } | null };
 
@@ -166,7 +137,7 @@ export class MessageWorkService {
         const where = channel.kind === 'DIRECT' || channel.kind === 'GROUP_DIRECT' ? 'a direct message' : `the channel #${channel.display_name ?? channel.name ?? 'channel'}`;
         const project = channel.project ? `"${channel.project.name}"${channel.project.company ? ` (client ${channel.project.company.name})` : ''}` : null;
         const res = await generateOrgAiObject(this.prisma, ctx.organization_id, {
-            schema: DraftSchema,
+            schema: WorkItemDraftSchema,
             system: SYSTEM(input.kind, channel.organization.display_name, where, project),
             prompt: threadText(messages, message.id),
             maxTokens: 1500,
@@ -190,7 +161,7 @@ export class MessageWorkService {
         const defaults = fields.project_id === undefined || fields.team_id === undefined ? await this.defaults(ctx, channel) : null;
         const projectId = fields.project_id === undefined ? defaults?.project?.id ?? null : fields.project_id;
         const teamId = fields.team_id === undefined ? defaults?.team?.id ?? null : fields.team_id;
-        const appUrl = (this.config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '');
+        const appUrl = appBaseUrl(this.config);
         const link = message.parent_message_id ? `${appUrl}/messages/c/${channel.id}?thread=${message.parent_message_id}` : `${appUrl}/messages/c/${channel.id}`;
         const description = `${(fields.description ?? '').trim()}\n\n— From [a message in Messages](${link})`.trim();
 

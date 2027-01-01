@@ -13,8 +13,8 @@ import type { TeamWeekRow } from "@/features/time/timesheets/interfaces/timeshee
 import { TimesheetStatusFormOptions, TimesheetStatusTone } from "@/config/constants/dropdowns/time/time-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatMinutes } from "@/lib/format";
-import { TimePaths } from "../../paths";
 import { MemberCell } from "@/components/ui/member-avatar";
+import { Routes } from "@/routes/routes";
 
 /**
  * /time/team — every member's timesheet for a week (members without a row show "Not started").
@@ -64,7 +64,7 @@ export default function TeamTimesheetsPage() {
                         <StatCard label="Submitted" value={q.data.counts.SUBMITTED ?? 0} tone="info" />
                         <StatCard label="Approved" value={(q.data.counts.APPROVED ?? 0) + (q.data.counts.LOCKED ?? 0)} tone="success" />
                     </StatGrid>
-                    <DataTable columns={columns} data={q.data.rows} rowKey={(r) => r.membership.id} onRowClick={(r) => r.timesheet && navigate(TimePaths.timesheet(r.timesheet.id))} />
+                    <DataTable columns={columns} data={q.data.rows} rowKey={(r) => r.membership.id} onRowClick={(r) => r.timesheet && navigate(Routes.time.timesheet(r.timesheet.id))} />
                 </div>
             )}
         </Page>

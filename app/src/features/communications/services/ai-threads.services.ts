@@ -1,7 +1,8 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import type { CommMessageDetail, Paginated } from "../interfaces/communications.interfaces";
+import type { CommMessageDetail } from "../interfaces/communications.interfaces";
 import type { CommAiInput, CommAiResult, CommAiStatus, CommThreadDetail, CommThreadListItem } from "../interfaces/ai-threads.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 
 const R = ApiRoutes.communications;
 

@@ -8,6 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { usePermission } from "@/hooks/use-permission";
 import { useConversationTasks, useRejectAiSuggestion, useWorkSuggestions } from "@/features/support/hooks/use-support";
 import type { AiSuggestion, SupportMessage, WorkKind } from "@/features/support/interfaces/support.interfaces";
+import { Routes } from "@/routes/routes";
 
 /**
  * "…" on a message (ours or the customer's): create a ticket or a task from it with AI (13 §3, §4).
@@ -78,7 +79,7 @@ export function ConversationTasksSection({ conversationId }: { conversationId: s
             <ul className="space-y-2">
                 {tasks.data.map((t) => (
                     <li key={t.id}>
-                        <Link to={`/tasks/${t.identifier}`} className="block rounded-md border border-border p-2 transition-colors hover:bg-secondary/60">
+                        <Link to={Routes.tasks.task(t.identifier)} className="block rounded-md border border-border p-2 transition-colors hover:bg-secondary/60">
                             <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                 <ListTodo className="size-3.5" /> {t.identifier}
                                 {t.status && <Badge className="ml-auto" variant={t.done ? "success" : "neutral"}>{t.status.name}</Badge>}

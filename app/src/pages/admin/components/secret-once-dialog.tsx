@@ -1,7 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { CopyField } from "./copy-field";
+import { CopyField } from "@/components/ui/copy-field";
 
 /** Shows a secret exactly once (API keys, SCIM tokens). Closing it discards the value from memory. */
 export function SecretOnceDialog({ secret, title, onClose, warning = "Anyone with this key acts with its permissions. Revoke it if it leaks." }: { secret: string | null; title: string; onClose: () => void; warning?: string }) {

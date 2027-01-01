@@ -15,8 +15,9 @@ import type { WikiPageListItem } from "@/features/docs/interfaces/docs.interface
 import { usePurgeTrashItem, useRestoreTrashItem, useTrash, useTrashSettings } from "@/features/trash/hooks/use-trash";
 import type { TrashItem } from "@/features/trash/interfaces/trash.interfaces";
 import { getTrashRetentionLabel } from "@/config/constants/dropdowns/shared/trash-retention.options";
-import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
-import { DocIcon } from "../../components/docs-ui";
+import { TrashRetentionCard } from "@/components/trash/trash-retention-card";
+import { DocIcon } from "@/components/docs/docs-ui";
+import { Routes } from "@/routes/routes";
 
 const DAY = 86_400_000;
 /** Keys that open the shared trash settings (GET /trash/settings) for Docs. */
@@ -100,7 +101,7 @@ export default function DocsTrashPage() {
             {shared ? (
                 <SharedTrashTab key={shared} tab={shared} page={params.page as number} limit={params.limit as number} canManage={canManage} onPageChange={setPage} />
             ) : (
-                <DataTable columns={columns} data={trash.data?.data} rowKey={(pg) => pg.id} loading={trash.isFetching} error={trash.error} onRetry={() => trash.refetch()} pagination={trash.data?.pagination} onPageChange={setPage} empty={{ icon: Trash2, title: tab === "archived" ? "No archived pages" : "Trash is empty", description: <>Pages you {tab === "archived" ? "archive" : "delete"} show up here. <Link className="text-info hover:underline" to="/docs">Back to Docs</Link></> }} />
+                <DataTable columns={columns} data={trash.data?.data} rowKey={(pg) => pg.id} loading={trash.isFetching} error={trash.error} onRetry={() => trash.refetch()} pagination={trash.data?.pagination} onPageChange={setPage} empty={{ icon: Trash2, title: tab === "archived" ? "No archived pages" : "Trash is empty", description: <>Pages you {tab === "archived" ? "archive" : "delete"} show up here. <Link className="text-info hover:underline" to={Routes.docs.root}>Back to Docs</Link></> }} />
             )}
             <ConfirmationDialog
                 isOpen={!!deleting}

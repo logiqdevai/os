@@ -6,15 +6,16 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { TrashService } from '@/shared/trash/trash.service';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { COMPANY_REF_SELECT, MEMBER_SELECT } from '../common/crm.constants';
+import { COMPANY_REF_SELECT } from '../common/crm.constants';
 import { activityScopeWhere, ownerFilter, pick } from '../common/crm-scope.utils';
 import { CrmRefsService } from '../common/crm-refs.service';
 import { ActivityQuery, CreateActivityDto, UpdateActivityDto } from './dto/activity.dto';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const READ = 'crm.activities.read';
 
 const INCLUDE = {
-    owner: { select: MEMBER_SELECT },
+    owner: { select: MEMBER_SUMMARY_SELECT },
     company: { select: COMPANY_REF_SELECT },
     deal: { select: { id: true, name: true } },
     lead: { select: { id: true, name: true } },

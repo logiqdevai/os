@@ -17,8 +17,9 @@ import { useConnectProvider, useProviderAction, useProviders } from "@/features/
 import type { ProviderConnection } from "@/features/billing/interfaces/billing.interfaces";
 import { connectProviderSchema, type ConnectProviderFormValues } from "@/features/billing/validation-schemas/billing.schema";
 import { formatDateTime, formatMoney } from "@/lib/format";
-import { ProviderStatusBadge } from "../components/billing-badges";
+import { ProviderStatusBadge } from "@/components/billing/billing-badges";
 import { CopyButton } from "@/components/ui/copy-button";
+import { Routes } from "@/routes/routes";
 
 /**
  * /billing/providers — payment provider connections (BYOK: the organization's own Stripe keys, stored encrypted, never shown again).
@@ -35,7 +36,7 @@ export default function ProvidersPage() {
             <PageHeader title="Payment providers" description="Collect card payments with your own Stripe account. Several accounts can be routed by currency." actions={
                     <>
                         {/* Every provider key of the organization (AI, email, SMS, payments) lives in Admin → Integrations; open it on Payments. */}
-                        <Can permission="organizations.integrations.read"><Button variant="outline" asChild><Link to="/admin/integrations?category=PAYMENTS"><Settings2 /> Manage in Integrations</Link></Button></Can>
+                        <Can permission="organizations.integrations.read"><Button variant="outline" asChild><Link to={`${Routes.admin.integrations}?category=PAYMENTS`}><Settings2 /> Manage in Integrations</Link></Button></Can>
                         <Can permission="finance.payment_providers.manage"><Button onClick={() => setConnecting(true)}><Plus /> Connect Stripe</Button></Can>
                     </>
                 } />

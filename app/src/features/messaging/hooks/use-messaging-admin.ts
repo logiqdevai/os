@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { patchEntity, removeEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import * as s from "../services/messaging-admin.services";
 import type { MessageReportStatus } from "../interfaces/messaging-admin.interfaces";
+import type { ErrorToastMeta } from "@/lib/query/mutation-meta";
 
 const K = {
     calls: ["messaging", "calls"] as const,
@@ -11,18 +12,16 @@ const K = {
     messages: ["messaging", "messages"] as const,
 };
 
-type Meta = { errorTitle?: string; errorToast?: boolean };
-
 /**
  * Mutation without an optimistic change: refreshes `keys` when it settles. No success toast (the page shows the
  * result); a failure is toasted once globally with `errorTitle`.
  */
-function useAdminMutation<TVars, TData>(fn: (v: TVars) => Promise<TData>, keys: (readonly string[])[], meta: Meta) {
+function useAdminMutation<TVars, TData>(fn: (v: TVars) => Promise<TData>, keys: (readonly string[])[], meta: ErrorToastMeta) {
     const qc = useQueryClient();
     return useMutation({ mutationFn: fn, meta, onSettled: () => Promise.all(keys.map((queryKey) => qc.invalidateQueries({ queryKey }))) });
 }
 /** Optimistic patch / removal of one row by id under `root`, rolled back if the API refuses. */
-const usePatch = <TVars, TData>(root: readonly string[], fn: (v: TVars) => Promise<TData>, idOf: (v: TVars) => string, patch: ((v: TVars) => object) | "remove", meta: Meta, also: (readonly string[])[] = []) =>
+const usePatch = <TVars, TData>(root: readonly string[], fn: (v: TVars) => Promise<TData>, idOf: (v: TVars) => string, patch: ((v: TVars) => object) | "remove", meta: ErrorToastMeta, also: (readonly string[])[] = []) =>
     useOptimisticMutation<TData, TVars>({
         roots: [root],
         alsoInvalidate: also,

@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { PaymentMethodType, PaymentProvider, PaymentProviderConnection, PaymentProviderConnectionStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { decryptJson } from '@/shared/utils/crypto/secret-box.utils';
-import { PaymentProviderAdapter, ProviderCredentials } from '@/integrations/payments/payment-provider.adapter';
+import { PaymentProviderAdapter, ProviderCredentials } from '@/integrations/payments/interfaces/payment-provider.interface';
 import { StripePaymentAdapter } from '@/integrations/payments/stripe/stripe-payment.adapter';
 
 /**

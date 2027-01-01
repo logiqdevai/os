@@ -7,10 +7,12 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { BaseListQuery, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { TrashService } from '@/shared/trash/trash.service';
 import { PeopleAccessService } from '../common/people-access.service';
-import { P, dates, defined, employeeSearch, num, personName, round2, toDay, userSelect } from '../common/people.utils';
+import { P, dates, employeeSearch, num, personName, toDay, userSelect } from '../common/people.utils';
 import {
     CycleDto, FeedbackDto, FeedbackQuery, GoalDto, GoalQuery, GoalUpdateDto, LaunchCycleDto, ReviewDto, ReviewQuery, UpdateCycleDto, UpdateGoalDto, UpdateReviewDto,
-} from './performance.dto';
+} from './dto/performance.dto';
+import { roundTo2 } from '@/shared/utils/numbers/round.utils';
+import { defined } from '@/shared/utils/objects/defined.utils';
 
 const employeeSelect = { id: true, employee_number: true, preferred_name: true, legal_first_name: true, legal_last_name: true, membership_id: true, job_title: true, manager_employee_id: true, membership: { select: { user: { select: userSelect } } } } as const;
 /** A review with its employee; the detail view also includes the feedback (author names, visibility). */
@@ -175,7 +177,7 @@ export class PerformanceService {
             for (const f of managerChanges) data[f] = (dates({ [f]: dto[f] } as any, ['due_date', 'next_review_date']) as any)[f];
             if (dto.ratings && dto.overall_rating === undefined) {
                 const values = Object.values(dto.ratings).map(Number).filter((n) => !Number.isNaN(n));
-                if (values.length) data.overall_rating = round2(values.reduce((s, n) => s + n, 0) / values.length);
+                if (values.length) data.overall_rating = roundTo2(values.reduce((s, n) => s + n, 0) / values.length);
             }
         }
         if (!Object.keys(data).length) throw new BadRequestException({ message: 'Nothing to change', code: 'no_changes' });
@@ -310,7 +312,7 @@ export class PerformanceService {
     async addGoalUpdate(ctx: OrgContext, id: string, dto: GoalUpdateDto) {
         const g = await this.goalRow(ctx, id, true);
         let progress = dto.progress_percent;
-        if (progress === undefined && dto.current_value !== undefined && g.target_value && num(g.target_value) !== 0) progress = Math.min(100, Math.max(0, round2((dto.current_value / num(g.target_value)) * 100)));
+        if (progress === undefined && dto.current_value !== undefined && g.target_value && num(g.target_value) !== 0) progress = Math.min(100, Math.max(0, roundTo2((dto.current_value / num(g.target_value)) * 100)));
         const status = dto.status ?? (progress === 100 ? 'ACHIEVED' : g.status === 'NOT_STARTED' && progress ? 'IN_PROGRESS' : undefined);
         const [update] = await this.prisma.$transaction([
             this.prisma.performanceGoalUpdate.create({ data: { goal_id: id, author_membership_id: ctx.membership_id, progress_percent: progress, current_value: dto.current_value, status, note: dto.note } }),
@@ -448,7 +450,7 @@ export class PerformanceService {
         if (!children.length) return;
         const weights = children.map((c) => (c.weight_percent ? num(c.weight_percent) : 1));
         const sum = weights.reduce((s, w) => s + w, 0);
-        const progress = round2(children.reduce((s, c, i) => s + num(c.progress_percent) * weights[i], 0) / sum);
+        const progress = roundTo2(children.reduce((s, c, i) => s + num(c.progress_percent) * weights[i], 0) / sum);
         await this.prisma.performanceGoal.update({ where: { id: parentId }, data: { progress_percent: progress, ...(progress > 0 && { status: progress >= 100 ? 'ACHIEVED' : 'IN_PROGRESS' }) } });
     }
 }

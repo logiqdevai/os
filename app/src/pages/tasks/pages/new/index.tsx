@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { useQuickCreate } from "../../components/quick-create";
+import { useQuickCreate } from "@/pages/tasks/components/quick-create";
 import AllTasksPage from "../all";
+import { Routes } from "@/routes/routes";
 
 /**
  * /tasks/new?team=&project=&parent=&status= — opens the New task dialog over the All tasks list (Linear style).
@@ -22,7 +23,7 @@ export default function NewTaskPage() {
     useEffect(() => {
         quick.open(
             { team_id: team, project_id: project, parent_task_id: parent, status_id: status },
-            () => (cameFromApp ? navigate(-1) : navigate("/tasks/all", { replace: true })),
+            () => (cameFromApp ? navigate(-1) : navigate(Routes.tasks.all, { replace: true })),
         );
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [team, project, parent, status]);

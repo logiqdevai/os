@@ -26,10 +26,10 @@ import { SaveStatus } from "@/components/ui/save-status";
 import { useFormAutosave } from "@/hooks/use-autosave";
 import type { ChannelDetail, ChannelMemberRow } from "@/features/messaging/interfaces/messaging.interfaces";
 import { ChannelMemberRoleOptions, CreatableChannelKindOptions } from "@/config/constants/dropdowns/messaging/messaging.options";
-import { MessagesPaths } from "../messages-paths";
 import { PeoplePicker } from "./people-picker";
 import { PersonAvatar } from "./person-avatar";
 import { useMessaging } from "./messaging-context";
+import { Routes } from "@/routes/routes";
 
 const channelSchema = z.object({
     name: z.string().trim().min(1, "Give the channel a name").max(80).regex(/^[^#\s].*$/, "Leave out the #"),
@@ -65,7 +65,7 @@ export function CreateChannelDialog({ open, onOpenChange }: { open: boolean; onO
     };
     const submit = form.handleSubmit((v) =>
         create.mutate({ name: v.name, kind: v.kind, description: v.description || undefined, membership_ids: members, team_id: teamId === NONE ? undefined : teamId, project_id: projectId === NONE ? undefined : projectId, ...(encrypted && v.kind === "PRIVATE" && { encrypted: true }) }, {
-            onSuccess: (c) => { onOpenChange(false); navigate(MessagesPaths.channel(c.id)); },
+            onSuccess: (c) => { onOpenChange(false); navigate(Routes.messages.channel(c.id)); },
         }),
     );
     return (
@@ -157,7 +157,7 @@ export function NewDmDialog({ open, onOpenChange }: { open: boolean; onOpenChang
     useEffect(() => { if (open) { setPeople([]); setEncrypted(false); } }, [open]);
     const start = () =>
         openDm.mutate({ membership_ids: people, ...(encrypted && { encrypted: true }) }, {
-            onSuccess: (c) => { onOpenChange(false); navigate(MessagesPaths.channel(c.id)); },
+            onSuccess: (c) => { onOpenChange(false); navigate(Routes.messages.channel(c.id)); },
         });
     return (
         <Dialog open={open} onOpenChange={(o) => !openDm.isPending && onOpenChange(o)}>

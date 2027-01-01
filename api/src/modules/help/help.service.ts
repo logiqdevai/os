@@ -3,48 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ArticleFrontmatter, Bm25Index, headingsOf, parseArticleSource } from './help-content.utils';
-
-export interface HelpCategory {
-    slug: string;
-    title: string;
-    description: string;
-    icon: string;
-    /** ModuleKey the category documents; null for cross-module categories. */
-    module: string | null;
-}
-
-export interface HelpArticle extends ArticleFrontmatter {
-    slug: string;
-    category: string;
-    body: string;
-    /** Root-relative Guide URL, e.g. `/guide/billing/create-an-invoice`. */
-    path: string;
-}
-
-interface AppMapNavItem {
-    section: string | null;
-    label: string;
-    to: string;
-    permissions: string[];
-}
-
-interface AppMapApp {
-    id: string;
-    label: string;
-    basePath: string;
-    module: string | null;
-    hidden: boolean;
-    viewPermissions: string[];
-    newAction: { label: string; to: string; permission: string | null } | null;
-    nav: AppMapNavItem[];
-}
-
-interface AppMap {
-    apps: AppMapApp[];
-    routes: string[];
-    public_routes: string[];
-}
+import { Bm25Index, headingsOf, parseArticleSource } from './help-content.utils';
+import { HelpCategory, HelpArticle, AppMap } from './interfaces/help.interface';
+import { appBaseUrl, apiBaseUrl } from '@/shared/config/app-urls';
 
 /** Folder of the Guide content: src/assets/help in development, dist/assets/help in a build. */
 // nest build copies src/assets to dist/src/assets while the code lands in dist/modules/help (same as the PDF fonts).
@@ -67,8 +28,8 @@ export class HelpService implements OnModuleInit {
     private readonly apiUrl: string;
 
     constructor(config: ConfigService) {
-        this.appUrl = (config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '');
-        this.apiUrl = (config.get<string>('API_URL') ?? 'http://localhost:3000').replace(/\/+$/, '');
+        this.appUrl = appBaseUrl(config);
+        this.apiUrl = apiBaseUrl(config);
     }
 
     onModuleInit() {

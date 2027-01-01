@@ -2,35 +2,17 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { LedgerPlLine, LedgerRecordStatus, LedgerRecordType, LedgerReportBasis, LedgerSettlementKind, Prisma, TimeEntryStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { dec, num, todayUtc, toDateOnly } from '@/modules/finance-shared/money.utils';
+import { dec, num, toDateOnly } from '@/shared/utils/money/money.utils';
 import { LedgerConfigService } from './ledger-config.service';
 import { LedgerRecordsService, recordKey } from './ledger-records.service';
 import { ProfitabilityQuery, ReportRange } from '../dto/ledger.schemas';
 import { toCsv } from '@/shared/utils/csv/csv.utils';
-import { scopeFilter } from '@/modules/finance-shared/finance-scope.utils';
-
-export interface ReportRow {
-    type: LedgerRecordType;
-    date: Date;
-    net: number;
-    vat: number;
-    gross: number;
-    vat_percent: number;
-    category_id: string | null;
-    category_name: string;
-    pl_line: LedgerPlLine;
-    is_operating: boolean;
-    company_id: string | null;
-    company_name: string | null;
-    project_id: string | null;
-    source: string;
-    recurring: boolean;
-}
+import { scopeFilter } from '@/shared/authorization/utils/scope-filter.utils';
+import { ReportRow } from '../interfaces/ledger-reports.interface';
+import { todayUtc, monthKey, isoDate } from '@/shared/utils/dates/date.utils';
+import { roundTo2 } from '@/shared/utils/numbers/round.utils';
 
 export const PL_LINES: LedgerPlLine[] = ['REVENUE', 'COST_OF_OPERATIONS', 'EMPLOYEE_EXPENSES', 'OFFICE_EXPENSES', 'SOFTWARE_EXPENSES', 'MARKETING_EXPENSES', 'PROFESSIONAL_EXPENSES', 'OTHER_OPERATING_EXPENSES'];
-
-const monthKey = (d: Date) => d.toISOString().slice(0, 7);
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * 09 reporting — dashboard, profit & loss, VAT, profitability and cash flow, computed live from posted ledger records.
@@ -116,10 +98,10 @@ export class LedgerReportsService {
             }
         }
         return {
-            total_income: r2(income), gross_income: r2(grossIncome), total_expenses: r2(expenses), net_profit: r2(income - expenses),
-            margin_percent: income ? r2(((income - expenses) / income) * 100) : null,
-            vat_collected: r2(vatCollected), vat_paid: r2(vatPaid), net_vat: r2(vatCollected - vatPaid),
-            payroll_expenses: r2(payroll), recurring_expenses: r2(recurring), operating_expenses: r2(operating),
+            total_income: roundTo2(income), gross_income: roundTo2(grossIncome), total_expenses: roundTo2(expenses), net_profit: roundTo2(income - expenses),
+            margin_percent: income ? roundTo2(((income - expenses) / income) * 100) : null,
+            vat_collected: roundTo2(vatCollected), vat_paid: roundTo2(vatPaid), net_vat: roundTo2(vatCollected - vatPaid),
+            payroll_expenses: roundTo2(payroll), recurring_expenses: roundTo2(recurring), operating_expenses: roundTo2(operating),
         };
     }
 
@@ -136,7 +118,7 @@ export class LedgerReportsService {
             if (r.type === 'INCOME') m.income += r.net;
             else m.expenses += r.net;
         }
-        return months.map((m) => ({ month: m.month, income: r2(m.income), expenses: r2(m.expenses), profit: r2(m.income - m.expenses) }));
+        return months.map((m) => ({ month: m.month, income: roundTo2(m.income), expenses: roundTo2(m.expenses), profit: roundTo2(m.income - m.expenses) }));
     }
 
     private byCategory(rows: ReportRow[], type: LedgerRecordType) {
@@ -148,7 +130,7 @@ export class LedgerReportsService {
             cur.vat += r.vat;
             map.set(k, cur);
         }
-        return [...map.values()].map((c) => ({ ...c, amount: r2(c.amount), vat: r2(c.vat) })).sort((a, b) => b.amount - a.amount);
+        return [...map.values()].map((c) => ({ ...c, amount: roundTo2(c.amount), vat: roundTo2(c.vat) })).sort((a, b) => b.amount - a.amount);
     }
 
     // --- Dashboard ---------------------------------------------------------------------------------------
@@ -169,8 +151,8 @@ export class LedgerReportsService {
         return {
             currency,
             basis: r.basis ?? 'ACCRUAL',
-            from: from.toISOString().slice(0, 10),
-            to: to.toISOString().slice(0, 10),
+            from: isoDate(from),
+            to: isoDate(to),
             can: { income: ctx.can(recordKey('INCOME', 'read')), expenses: ctx.can(recordKey('EXPENSE', 'read')), payroll: ctx.can('finance.payroll.read'), vat: ctx.can('finance.vat.read') },
             totals: this.totals(rows),
             receivables: { amount: num(pick(outstanding, 'INCOME')?._sum.amount_remaining), count: pick(outstanding, 'INCOME')?._count._all ?? 0, overdue_amount: num(pick(overdue, 'INCOME')?._sum.amount_remaining), overdue_count: pick(overdue, 'INCOME')?._count._all ?? 0 },
@@ -201,7 +183,7 @@ export class LedgerReportsService {
                 const inflow = s.record.type === 'INCOME' ? s.kind !== 'REFUND' : s.kind === 'REFUND';
                 balance = inflow ? balance.plus(s.amount) : balance.minus(s.amount);
             }
-            out.push({ id: m.id, name: m.name, type: m.type, currency: m.currency, balance: num(balance), as_of: todayUtc().toISOString().slice(0, 10) });
+            out.push({ id: m.id, name: m.name, type: m.type, currency: m.currency, balance: num(balance), as_of: isoDate(todayUtc()) });
         }
         return out;
     }
@@ -224,10 +206,10 @@ export class LedgerReportsService {
                 cTo = new Date(from.getTime() - 86_400_000);
                 cFrom = new Date(cTo.getTime() - span + 86_400_000);
             }
-            compareRange = { from: cFrom.toISOString().slice(0, 10), to: cTo.toISOString().slice(0, 10) };
+            compareRange = { from: isoDate(cFrom), to: isoDate(cTo) };
             comparison = await this.plFor(ctx, { ...r, ...compareRange });
         }
-        return { currency: await this.config.reportingCurrency(ctx.organization_id), basis: r.basis ?? 'ACCRUAL', from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10), ...current, comparison, compare_range: compareRange };
+        return { currency: await this.config.reportingCurrency(ctx.organization_id), basis: r.basis ?? 'ACCRUAL', from: isoDate(from), to: isoDate(to), ...current, comparison, compare_range: compareRange };
     }
 
     private async plFor(ctx: OrgContext, r: ReportRange) {
@@ -241,11 +223,11 @@ export class LedgerReportsService {
                 c.amount += x.net;
                 cats.set(k, c);
             }
-            return { line, amount: r2(lineRows.reduce((a, x) => a + x.net, 0)), categories: [...cats.values()].map((c) => ({ ...c, amount: r2(c.amount) })).sort((a, b) => b.amount - a.amount) };
+            return { line, amount: roundTo2(lineRows.reduce((a, x) => a + x.net, 0)), categories: [...cats.values()].map((c) => ({ ...c, amount: roundTo2(c.amount) })).sort((a, b) => b.amount - a.amount) };
         });
         const revenue = lines[0].amount;
-        const totalExpenses = r2(lines.slice(1).reduce((a, l) => a + l.amount, 0));
-        return { lines, revenue, total_expenses: totalExpenses, net_operating_result: r2(revenue - totalExpenses), margin_percent: revenue ? r2(((revenue - totalExpenses) / revenue) * 100) : null };
+        const totalExpenses = roundTo2(lines.slice(1).reduce((a, l) => a + l.amount, 0));
+        return { lines, revenue, total_expenses: totalExpenses, net_operating_result: roundTo2(revenue - totalExpenses), margin_percent: revenue ? roundTo2(((revenue - totalExpenses) / revenue) * 100) : null };
     }
 
     // --- VAT ----------------------------------------------------------------------------------------------------
@@ -269,10 +251,10 @@ export class LedgerReportsService {
             }
             map.set(key, cur);
         }
-        const groups = [...map.values()].map((g) => ({ ...g, income_net: r2(g.income_net), vat_collected: r2(g.vat_collected), expense_net: r2(g.expense_net), vat_paid: r2(g.vat_paid), net_vat: r2(g.vat_collected - g.vat_paid) }));
+        const groups = [...map.values()].map((g) => ({ ...g, income_net: roundTo2(g.income_net), vat_collected: roundTo2(g.vat_collected), expense_net: roundTo2(g.expense_net), vat_paid: roundTo2(g.vat_paid), net_vat: roundTo2(g.vat_collected - g.vat_paid) }));
         groups.sort((a, b) => (group === 'month' ? a.key.localeCompare(b.key) : Math.abs(b.net_vat) - Math.abs(a.net_vat)));
         const returns = await this.prisma.vatReturn.findMany({ where: { organization_id: ctx.organization_id }, orderBy: { created_at: 'desc' }, take: 12, include: { period: { select: { id: true, name: true, start_date: true, end_date: true, status: true } } } });
-        return { currency: await this.config.reportingCurrency(ctx.organization_id), basis: r.basis ?? 'ACCRUAL', from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10), group_by: group, vat_collected: t.vat_collected, vat_paid: t.vat_paid, net_vat: t.net_vat, groups, returns };
+        return { currency: await this.config.reportingCurrency(ctx.organization_id), basis: r.basis ?? 'ACCRUAL', from: isoDate(from), to: isoDate(to), group_by: group, vat_collected: t.vat_collected, vat_paid: t.vat_paid, net_vat: t.net_vat, groups, returns };
     }
 
     // --- Profitability ------------------------------------------------------------------------------------------
@@ -328,15 +310,15 @@ export class LedgerReportsService {
             const totalCost = s.direct_expenses + l.cost;
             return {
                 id, name: n?.name ?? 'Unknown', customer: n?.company?.name ?? null,
-                revenue: r2(s.revenue), payments_received: num(rec?._sum.amount_paid), outstanding_revenue: num(rec?._sum.amount_remaining),
-                direct_expenses: r2(s.direct_expenses), employee_costs: r2(l.cost), hours: r2(l.minutes / 60), total_cost: r2(totalCost),
-                gross_profit: r2(s.revenue - totalCost), margin_percent: s.revenue ? r2(((s.revenue - totalCost) / s.revenue) * 100) : null,
+                revenue: roundTo2(s.revenue), payments_received: num(rec?._sum.amount_paid), outstanding_revenue: num(rec?._sum.amount_remaining),
+                direct_expenses: roundTo2(s.direct_expenses), employee_costs: roundTo2(l.cost), hours: roundTo2(l.minutes / 60), total_cost: roundTo2(totalCost),
+                gross_profit: roundTo2(s.revenue - totalCost), margin_percent: s.revenue ? roundTo2(((s.revenue - totalCost) / s.revenue) * 100) : null,
             };
         });
         items.sort((a, b) => b.gross_profit - a.gross_profit);
-        const sumOf = (k: 'revenue' | 'total_cost' | 'gross_profit' | 'employee_costs' | 'direct_expenses') => r2(items.reduce((a, x) => a + x[k], 0));
+        const sumOf = (k: 'revenue' | 'total_cost' | 'gross_profit' | 'employee_costs' | 'direct_expenses') => roundTo2(items.reduce((a, x) => a + x[k], 0));
         return {
-            scope, currency: await this.config.reportingCurrency(ctx.organization_id), from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10), employee_cost_detail: showNames,
+            scope, currency: await this.config.reportingCurrency(ctx.organization_id), from: isoDate(from), to: isoDate(to), employee_cost_detail: showNames,
             totals: { revenue: sumOf('revenue'), direct_expenses: sumOf('direct_expenses'), employee_costs: sumOf('employee_costs'), total_cost: sumOf('total_cost'), gross_profit: sumOf('gross_profit') },
             items,
         };
@@ -348,7 +330,7 @@ export class LedgerReportsService {
         const { from, to } = this.range(r);
         const rows = await this.rows(ctx, { ...r, basis: 'CASH' });
         const months = this.byMonth(rows.map((x) => ({ ...x, net: x.gross })), from, to);
-        return { currency: await this.config.reportingCurrency(ctx.organization_id), from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10), months: months.map((m) => ({ month: m.month, inflow: m.income, outflow: m.expenses, net: m.profit })) };
+        return { currency: await this.config.reportingCurrency(ctx.organization_id), from: isoDate(from), to: isoDate(to), months: months.map((m) => ({ month: m.month, inflow: m.income, outflow: m.expenses, net: m.profit })) };
     }
 
     async aging(ctx: OrgContext, type: LedgerRecordType) {
@@ -368,7 +350,7 @@ export class LedgerReportsService {
             buckets[bucket] += amount;
             return { ...x, days_overdue: Math.max(0, days), bucket };
         });
-        return { type, buckets: Object.fromEntries(Object.entries(buckets).map(([k, v]) => [k, r2(v)])), rows: rowsOut };
+        return { type, buckets: Object.fromEntries(Object.entries(buckets).map(([k, v]) => [k, roundTo2(v)])), rows: rowsOut };
     }
 
     /** Ledger report as CSV (export needs the export key of each record type). */

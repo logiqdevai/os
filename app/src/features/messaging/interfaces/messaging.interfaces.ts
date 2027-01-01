@@ -1,4 +1,4 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 import type { WorkFields } from "@/features/support/interfaces/support.interfaces";
 
 export const ChannelKinds = {
@@ -305,11 +305,6 @@ export interface Draft {
     /** 12 §56 — draft of an encrypted message. */
     encrypted: { ciphertext: string; iv: string; epoch: number } | null;
     updated_at: string;
-}
-
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
 }
 
 export interface CreateChannelDto {

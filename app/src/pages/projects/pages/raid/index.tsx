@@ -14,7 +14,8 @@ import { IssueStatusFormOptions, RaidKindOptions, RiskStatusFormOptions, Severit
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { ProjectDot, SeverityBadge } from "../../components/project-badges";
+import { ProjectDot, SeverityBadge } from "@/components/projects/project-badges";
+import { Routes } from "@/routes/routes";
 
 type Row = (Risk | Issue | Decision) & { project?: { id: string; name: string; color: string | null } };
 
@@ -31,7 +32,7 @@ export default function RaidPage() {
     const raid = useRaid<Row>(query);
 
     const project = (r: Row) => r.project && (
-        <Link to={`/projects/${r.project.id}?tab=raid`} className="flex items-center gap-1.5 truncate text-xs text-muted-foreground hover:text-foreground"><ProjectDot color={r.project.color} />{r.project.name}</Link>
+        <Link to={`${Routes.projects.project(r.project.id)}?tab=raid`} className="flex items-center gap-1.5 truncate text-xs text-muted-foreground hover:text-foreground"><ProjectDot color={r.project.color} />{r.project.name}</Link>
     );
     const columns: DataTableColumn<Row>[] = [
         { key: "title", header: kind === "risks" ? "Risk" : kind === "issues" ? "Issue" : "Decision", cell: (r) => <div className="min-w-0"><div className="flex items-center gap-2"><span className="truncate font-medium text-foreground">{r.title}</span>{"kind" in r && r.kind === "BLOCKER" && <Badge variant="danger">Blocker</Badge>}</div>{project(r)}</div> },
@@ -88,7 +89,7 @@ export default function RaidPage() {
                 onRetry={() => raid.refetch()}
                 pagination={raid.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(r) => `/projects/${r.project_id}?tab=raid`}
+                rowHref={(r) => `${Routes.projects.project(r.project_id)}?tab=raid`}
                 empty={{ icon: ShieldAlert, title: kind === "risks" ? "No open risks" : kind === "issues" ? "No open issues" : "No decisions recorded" }}
             />
         </Page>

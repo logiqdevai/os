@@ -1,4 +1,4 @@
-import { MENTION_TOKEN } from "../../utils/message-body";
+import { MENTION_TOKEN } from "@/pages/messages/utils/message-body";
 
 /**
  * 12 §56 — the server cannot read an encrypted message, so the browser names who it mentions (for notifications and

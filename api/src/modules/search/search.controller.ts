@@ -4,8 +4,9 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireOrgMember } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { GlobalSearchQuery, GlobalSearchQuerySchema, GlobalSearchService } from '@/shared/search/search.service';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
+import { GlobalSearchQuery, GlobalSearchQuerySchema } from '@/shared/search/dto/global-search.schema';
+import { GlobalSearchService } from '@/shared/search/search.service';
 
 /**
  * Global search (app bar). Open to every member: each record type is searched only with one of its read keys, in the

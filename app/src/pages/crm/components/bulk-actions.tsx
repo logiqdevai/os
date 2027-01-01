@@ -17,8 +17,8 @@ import { useTags } from "@/features/crm/tags/hooks/use-tags";
 import { usePipelines } from "@/features/crm/pipelines/hooks/use-pipelines";
 import type { BulkAction, BulkActionDto, BulkEntity, BulkResult } from "@/features/crm/bulk/interfaces/bulk.interfaces";
 import type { TagRef } from "@/features/crm/common/interfaces/crm-common.interfaces";
-import { CrmPaths } from "../crm-paths";
-import { memberLabel } from "./crm-ui";
+import { memberLabel } from "@/components/crm/crm-ui";
+import { Routes } from "@/routes/routes";
 
 const RES: Record<BulkEntity, string> = { CRM_COMPANY: "companies", CRM_CONTACT: "contacts", CRM_LEAD: "leads", CRM_DEAL: "deals" };
 
@@ -163,7 +163,7 @@ export function BulkActionBar({ entity, sel, archived, rows }: { entity: BulkEnt
                     {p.can(`crm.${r}.archive`) && (archived
                         ? <Button size="sm" variant="outline" loading={run.isPending} onClick={() => exec({ action: "restore" }, "Restore")}><ArchiveRestore /> Restore</Button>
                         : <Button size="sm" variant="outline" onClick={() => setDialog({ action: "archive", title: `Archive ${ids.length} record${ids.length === 1 ? "" : "s"}?` })}><Archive /> Archive</Button>)}
-                    {canMerge && <Button size="sm" variant="outline" onClick={() => navigate(CrmPaths.merge(entity, ids))}><GitMerge /> Merge</Button>}
+                    {canMerge && <Button size="sm" variant="outline" onClick={() => navigate(Routes.crm.merge(entity, ids))}><GitMerge /> Merge</Button>}
                 </div>
                 <Button size="icon-sm" variant="ghost" className="ml-auto" aria-label="Clear selection" onClick={sel.clear}><X /></Button>
             </div>

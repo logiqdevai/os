@@ -1,16 +1,13 @@
 import { Body, Controller, HttpCode, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { z } from 'zod';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZParsed } from '@/shared/pipes/zod-validation.pipe';
 import { BOARD_PERMS } from './services/boards-access.service';
 import { BoardAiService } from './services/board-ai.service';
 import { AiAskDto, AiAskSchema, AiGenerateDto, AiGenerateSchema, AiLintDto, AiLintFixDto, AiLintFixSchema, AiLintSchema, AiSummarizeDto, AiSummarizeSchema } from './dto/board-ai.dto';
-
-const v = <T extends z.ZodTypeAny>(s: T) => new ZodValidationPipe(s);
 
 const BOARD_ID = 'ID of the board (UUID).';
 const AI_ERRORS = '`400` `ai_not_connected` (the organization has no AI connection), `400` `ai_key_unreadable`, `400` `ai_spend_limit_reached`, `502` `ai_provider_error`';
@@ -45,7 +42,7 @@ export class BoardAiController {
         ].join('\n'),
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    generate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(AiGenerateSchema)) dto: AiGenerateDto) {
+    generate(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(AiGenerateSchema)) dto: AiGenerateDto) {
         return this.ai.generate(ctx, id, dto);
     }
 
@@ -61,7 +58,7 @@ export class BoardAiController {
         ].join('\n'),
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    summarize(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(AiSummarizeSchema)) dto: AiSummarizeDto) {
+    summarize(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(AiSummarizeSchema)) dto: AiSummarizeDto) {
         return this.ai.summarize(ctx, id, dto);
     }
 
@@ -73,7 +70,7 @@ export class BoardAiController {
         description: "Checks a page (`page`, default the first page), or one layer and its children (`node`), against design rules such as colour contrast, touch target size, spacing and off-token colours. Returns `counts`, up to `limit` `issues` (rule, severity, message, node, suggestion and whether it is `fixable`) and the page's `spacing` and `colors` analysis. `preset` is `recommended` (default), `strict` or `accessibility`; `rules` narrows the check to specific rules. Runs in the board engine without AI, so it needs no AI connection and costs nothing.",
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    lint(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(AiLintSchema)) dto: AiLintDto) {
+    lint(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(AiLintSchema)) dto: AiLintDto) {
         return this.ai.lint(ctx, id, dto);
     }
 
@@ -85,7 +82,7 @@ export class BoardAiController {
         description: "Applies the automatic fixes for design lint issues on a page, or only on the layers in `ids` and their children, optionally limited to some `rules`. With `suggestions: true` it also applies each issue's first suggestion (snap radius and spacing to the scale, raise small text, turn groups into frames, delete hidden layers). Needs the Editor role (`403` `board_read_only`); no AI connection is used. The changes are live for everyone with the board open. Records a `board.ai_lint_fixed` audit event.",
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    lintFix(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(AiLintFixSchema)) dto: AiLintFixDto) {
+    lintFix(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(AiLintFixSchema)) dto: AiLintFixDto) {
         return this.ai.lintFix(ctx, id, dto);
     }
 
@@ -97,7 +94,7 @@ export class BoardAiController {
         description: "Answers a `question` about the board with AI, based on the board's text outline (very large outlines are cut off). Pass `page` to say which page you are looking at. Returns `answer`, `model` and token `usage` with cost. Errors: " + AI_ERRORS + '. Records a `board.ai_asked` audit event.',
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    ask(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(AiAskSchema)) dto: AiAskDto) {
+    ask(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(AiAskSchema)) dto: AiAskDto) {
         return this.ai.ask(ctx, id, dto);
     }
 }

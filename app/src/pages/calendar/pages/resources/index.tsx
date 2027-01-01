@@ -22,9 +22,10 @@ import { usePermission } from "@/hooks/use-permission";
 import { useArchiveResource, useCreateResource, useDecideResourceRequest, useResourceRequests, useResources, useRestoreResource, useUpdateResource } from "@/features/calendar/hooks/use-calendar";
 import type { Resource } from "@/features/calendar/interfaces/calendar.interfaces";
 import { resourceFormSchema, type ResourceFormValues } from "@/features/calendar/validation-schemas/calendar.schema";
-import { CalendarArchivedFilterOptions, ResourceKindFilterOptions, ResourceKindFormOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
+import { ResourceKindFilterOptions, ResourceKindFormOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDateTime } from "@/lib/format";
+import { ArchivedStateOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
 
 /** New resource (explicit "Create resource") or edit one (autosaves valid changes; "Done" closes). */
 function ResourceFormDialog({ open, onOpenChange, resource }: { open: boolean; onOpenChange: (o: boolean) => void; resource: Resource | null }) {
@@ -172,7 +173,7 @@ export default function ResourcesPage() {
                 </Select>
                 <Select value={filters.archived ?? "all"} onValueChange={(v) => setFilter("archived", v)}>
                     <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
-                    <SelectContent>{CalendarArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>{ArchivedStateOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
             <DataTable

@@ -6,6 +6,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { SupportSetupService } from '../common/support-setup.service';
 import { CreateSlaPolicyDto, SlaTargetDto, UpdateSlaPolicyDto } from './dto/sla-policy.dto';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 /** SLA policy configuration (13 §2, §7). Timers are run by SlaService. */
 @Injectable()
@@ -123,7 +124,7 @@ export class SlaPoliciesService {
     }
 
     private rethrow(e: unknown): never {
-        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'A policy with this name already exists', code: 'sla_policy_conflict' });
+        if (isUniqueViolation(e)) throw new ConflictException({ message: 'A policy with this name already exists', code: 'sla_policy_conflict' });
         throw e;
     }
 }

@@ -4,29 +4,9 @@ import { DateTime } from 'luxon';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AvailabilityService } from './availability.service';
 import { CalendarAccessService } from './calendar-access.service';
-import { Interval, isValidZone, slotsIn, subtractIntervals } from './utils/availability.utils';
-
-export interface BookingSlot extends Interval {
-    host_ids: string[];
-}
-
-export interface SlotLink {
-    id: string;
-    organization_id: string;
-    duration_minutes: number;
-    slot_interval_minutes: number;
-    buffer_before_minutes: number;
-    buffer_after_minutes: number;
-    min_notice_minutes: number;
-    max_days_ahead: number;
-    available_from: Date | null;
-    available_until: Date | null;
-    max_bookings_per_day: number | null;
-    host_assignment: BookingHostAssignment;
-    availability_schedule_id: string | null;
-    timezone: string | null;
-    hosts: { membership_id: string; priority: number; availability_schedule_id: string | null }[];
-}
+import { isValidZone, slotsIn, subtractIntervals } from './utils/availability.utils';
+import { BookingSlot, SlotLink } from './interfaces/booking-slots.interface';
+import { Interval } from './interfaces/availability.interface';
 
 /**
  * 19 §6 — slot computation for booking links: host availability schedule, minus busy events (with buffers),

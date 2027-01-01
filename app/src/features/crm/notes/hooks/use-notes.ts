@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { crmKeys, useCrmMutation, useCrmRemove, useCrmUpdate } from "../../common/hooks/use-crm-invalidate";
+import { crmKeys, useCrmMutation, useCrmRemove, useCrmUpdate } from "@/features/crm/common/hooks/use-crm-invalidate";
 import * as service from "../services/notes.services";
 import type { NoteEntityType } from "../interfaces/notes.interfaces";
 

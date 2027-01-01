@@ -12,6 +12,7 @@ import { BookingStatusFormOptions } from "@/config/constants/dropdowns/calendar/
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDateTime } from "@/lib/format";
 import { BOOKING_STATUS_VARIANT } from "./booking-status";
+import { Routes } from "@/routes/routes";
 
 /**
  * /calendar/bookings/:id — 19 §6.
@@ -26,14 +27,14 @@ export default function BookingDetailPage() {
     const [reason, setReason] = useState("");
 
     if (q.isLoading) return <PageSkeleton />;
-    if (q.error || !q.data) return <Page><PageHeader title="Booking" back={{ to: "/calendar/bookings", label: "Bookings" }} /><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
+    if (q.error || !q.data) return <Page><PageHeader title="Booking" back={{ to: Routes.calendar.bookings, label: "Bookings" }} /><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
     const b = q.data;
     const future = new Date(b.starts_at) > new Date();
 
     return (
         <Page width="narrow">
             <PageHeader
-                back={{ to: "/calendar/bookings", label: "Bookings" }}
+                back={{ to: Routes.calendar.bookings, label: "Bookings" }}
                 title={b.invitee_name}
                 documentTitle="Booking"
                 meta={<Badge variant={BOOKING_STATUS_VARIANT[b.status]}>{getDropdownOptionLabel(BookingStatusFormOptions, b.status)}</Badge>}
@@ -57,7 +58,7 @@ export default function BookingDetailPage() {
                         { label: "Booking link", value: b.booking_link.name },
                         { label: "Host", value: b.host_name },
                         { label: "Booked", value: formatDateTime(b.created_at) },
-                        { label: "Event", value: b.event_id ? <Link className="hover:underline" to={`/calendar/events/${b.event_id}`}>Open in calendar</Link> : null },
+                        { label: "Event", value: b.event_id ? <Link className="hover:underline" to={Routes.calendar.event(b.event_id)}>Open in calendar</Link> : null },
                     ]} />
                 </div>
                 {(b.notes || (b.answers && Object.keys(b.answers).length > 0)) && (

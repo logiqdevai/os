@@ -17,6 +17,7 @@ import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { ClaimStatusBadge } from "../components/ledger-ui";
 import { ClaimReceipt, ClaimReceiptsPreview } from "../components/ledger-files";
 import { claimReceiptFiles } from "../utils/receipts";
+import { Routes } from "@/routes/routes";
 
 const NONE = "__none";
 
@@ -47,7 +48,7 @@ export default function ClaimDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/expenses/claims", label: "Expense claims" }}
+                back={{ to: Routes.expenses.claims, label: "Expense claims" }}
                 title={c.title}
                 meta={<ClaimStatusBadge status={c.status} />}
                 description={`${c.number} · ${c.claimant_name_snapshot ?? "Member"}`}
@@ -73,7 +74,7 @@ export default function ClaimDetailPage() {
                         { label: "Submitted", value: formatDateTime(c.submitted_at) },
                         { label: "Decided", value: formatDateTime(c.decided_at) },
                         { label: "Reimbursed", value: formatDateTime(c.paid_at) },
-                        { label: "Expense record", value: c.payroll_entry?.ledger_record_id ? <Link className="hover:underline" to={`/expenses/records/${c.payroll_entry.ledger_record_id}`}>Open record</Link> : null },
+                        { label: "Expense record", value: c.payroll_entry?.ledger_record_id ? <Link className="hover:underline" to={Routes.expenses.record(c.payroll_entry.ledger_record_id)}>Open record</Link> : null },
                     ]} />
                     {c.notes && <p className="mt-3 whitespace-pre-wrap text-[13px] text-body">{c.notes}</p>}
                 </div>

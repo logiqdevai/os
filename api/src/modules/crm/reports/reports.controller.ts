@@ -5,9 +5,10 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { sendCsv } from '../common/send-csv';
-import { CrmReportsService, REPORT_KEYS, ReportKey, ReportQuery, ReportQuerySchema } from './reports.service';
+import { CrmReportsService } from './reports.service';
+import { REPORT_KEYS, ReportKey, ReportQuery, ReportQuerySchema } from './dto/reports-query.schema';
 
 const ReportParam = new ParseEnumPipe(Object.fromEntries(REPORT_KEYS.map((k) => [k, k])));
 

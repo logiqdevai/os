@@ -9,19 +9,8 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ModuleKeyOptions } from "@/config/constants/dropdowns/automation/automation.options";
 import type { BlockLibrary, ToolBlockEntry } from "@/features/automation/interfaces/automation.interfaces";
 import { iconFor } from "./block-node";
-
-const CATEGORY_LABEL: Record<string, string> = {
-    logic: "Logic", flow: "Flow control", data: "Data", ai: "AI", people: "People", communication: "Communication", module: "App actions",
-};
-const CATEGORY_ORDER = ["logic", "flow", "data", "ai", "people", "communication", "module"];
-
-type ToolKind = "all" | "read" | "write" | "usable";
-const KIND_OPTIONS: { value: ToolKind; label: string }[] = [
-    { value: "all", label: "All actions" },
-    { value: "read", label: "Read only" },
-    { value: "write", label: "Changes data" },
-    { value: "usable", label: "I can use" },
-];
+import type { ToolKind } from "@/config/constants/dropdowns/automation/workflow-builder.options";
+import { BlockCategoryOptions, ToolKindOptions } from "@/config/constants/dropdowns/automation/workflow-builder.options";
 
 interface Item {
     key: string;
@@ -67,7 +56,7 @@ export function BlockLibraryPanel({ library, onAdd, disabled }: { library: Block
         const rows: { group: string; item: Item }[] =
             tab === "blocks"
                 ? (library?.blocks ?? []).map((b) => ({
-                    group: CATEGORY_LABEL[b.category] ?? b.category,
+                    group: getDropdownOptionLabel(BlockCategoryOptions, b.category),
                     item: {
                         key: b.key, name: b.name, description: b.description, sub: null,
                         disabled: !b.available || !b.module_enabled, badge: !b.available ? "soon" : !b.module_enabled ? "module off" : !b.can_use ? "no access" : null,
@@ -87,7 +76,7 @@ export function BlockLibraryPanel({ library, onAdd, disabled }: { library: Block
         const filtered = needle ? rows.filter(({ item: i }) => `${i.name} ${i.key} ${i.description} ${i.sub ?? ""}`.toLowerCase().includes(needle)) : rows;
         const map = new Map<string, Item[]>();
         filtered.forEach(({ group, item }) => map.set(group, [...(map.get(group) ?? []), item]));
-        const order = tab === "blocks" ? CATEGORY_ORDER.map((c) => CATEGORY_LABEL[c]) : [...map.keys()].sort((a, b) => a.localeCompare(b));
+        const order = tab === "blocks" ? BlockCategoryOptions.map((c) => c.label) : [...map.keys()].sort((a, b) => a.localeCompare(b));
         return order
             .filter((g) => map.has(g))
             .map((g) => {
@@ -136,7 +125,7 @@ export function BlockLibraryPanel({ library, onAdd, disabled }: { library: Block
                             <Select value={kind} onValueChange={(v) => setKind(v as ToolKind)}>
                                 <SelectTrigger className="h-8 w-full min-w-0" aria-label="Kind of action"><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    {KIND_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                                    {ToolKindOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                         </div>

@@ -7,9 +7,9 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { normalizeAddress, notFound, randomToken } from '../common/comm.utils';
 import { CommDispatchService } from '../delivery/comm-dispatch.service';
-import { systemContext } from '@/modules/finance-shared/system-context.utils';
+import { systemContext } from '@/shared/authorization/utils/system-context.utils';
 import { ConsentQuery, CreateSuppressionDto, SetConsentDto, SuppressionQuery } from './dto/audience.dto';
-import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
+import { withServiceAccountNames } from '@/shared/audit/audit-actors.utils';
 
 /** Days a double opt-in confirmation link stays valid. */
 const CONFIRM_DAYS = 7;

@@ -16,9 +16,9 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ConversationStatusFilterOptions, ConversationViewOptions, SupportChannelTypeOptions } from "@/config/constants/dropdowns/support/support.options";
 import { useChannels, useConversationCounts, useConversations } from "@/features/support/hooks/use-support";
 import type { ConversationCounts, ConversationListItem } from "@/features/support/interfaces/support.interfaces";
-import { PriorityBadge, SlaChip } from "../../../components/support-badges";
-import { LogCallDialog } from "../../../components/log-call-dialog";
-import { SUPPORT_PATHS } from "../../../support-paths";
+import { PriorityBadge, SlaChip } from "@/components/support/support-badges";
+import { LogCallDialog } from "@/pages/support/components/log-call-dialog";
+import { Routes } from "@/routes/routes";
 
 interface ConversationListProps {
     selectedId?: string;
@@ -77,7 +77,7 @@ export function ConversationList({ selectedId, live = false, view, status, searc
                 </Tabs>
                 <Input value={search} onChange={(e) => onSearch(e.target.value)} placeholder="Search conversations…" className="h-8" aria-label="Search conversations" />
             </div>
-            {hasPhone && <LogCallDialog open={callOpen} onOpenChange={setCallOpen} onLogged={(id) => navigate(SUPPORT_PATHS.conversation(id))} />}
+            {hasPhone && <LogCallDialog open={callOpen} onOpenChange={setCallOpen} onLogged={(id) => navigate(Routes.support.conversation(id))} />}
             <div className="min-h-0 flex-1 overflow-y-auto">
                 {list.isLoading ? (
                     <ListSkeleton rows={8} />

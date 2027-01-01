@@ -27,10 +27,10 @@ import { ChannelDetailsDialog, ChannelMembersDialog } from "../components/messag
 import { useMessaging } from "../components/messaging-context";
 import { PersonAvatar } from "../components/person-avatar";
 import { ActiveCallBar, StartHuddleButton } from "../components/call-bar";
-import { MessagesPaths } from "../messages-paths";
 import { useE2EE } from "../components/encryption/e2ee-context";
 import { ConversationSearch } from "../components/search/conversation-search";
 import { toast } from "@/hooks/use-toast";
+import { Routes } from "@/routes/routes";
 
 /**
  * /messages/c/:channelId(?thread=<rootId>)(&message=<id>) — one conversation (scrolled to `message` when given: search results, links): header, messages with day separators, composer, thread panel.
@@ -158,7 +158,7 @@ export default function ConversationPage() {
     const conversation = (
         <div className="flex h-full min-w-0 flex-1 flex-col">
             <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-2 md:px-4">
-                <Button variant="ghost" size="icon-sm" className="md:hidden" onClick={() => navigate(MessagesPaths.root)} aria-label="Back to channels"><ChevronLeft /></Button>
+                <Button variant="ghost" size="icon-sm" className="md:hidden" onClick={() => navigate(Routes.messages.root)} aria-label="Back to channels"><ChevronLeft /></Button>
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 text-[17px] font-bold text-foreground">
                         {isDm ? other && <PersonAvatar size="sm" name={other.name} src={other.profile_photo_url} presence={presenceOf(other.membership_id)} /> : <Icon className="size-4 shrink-0" />}
@@ -166,7 +166,7 @@ export default function ConversationPage() {
                         {archived && <span className="rounded-xs bg-secondary px-1.5 text-[11px] font-medium text-muted-foreground">Archived</span>}
                         {c.is_encrypted && <span className="inline-flex shrink-0 items-center gap-1 rounded-xs bg-success-soft px-1.5 text-[11px] font-medium text-success" title="End-to-end encrypted"><LockKeyhole className="size-3" /> Encrypted</span>}
                         {c.project && (
-                            <Link to={`/projects/${c.project.id}`} className="inline-flex shrink-0 items-center gap-1 rounded-xs bg-info-soft px-1.5 text-[11px] font-medium text-info hover:underline" title={`Channel for project ${c.project.name}`}>
+                            <Link to={Routes.projects.project(c.project.id)} className="inline-flex shrink-0 items-center gap-1 rounded-xs bg-info-soft px-1.5 text-[11px] font-medium text-info hover:underline" title={`Channel for project ${c.project.name}`}>
                                 <FolderKanban className="size-3" /> {c.project.code ?? c.project.name}
                             </Link>
                         )}
@@ -287,7 +287,7 @@ export default function ConversationPage() {
                 description={c.kind === "PRIVATE" ? "You will need an invitation to come back." : "You can join again from Browse channels."}
                 confirmText="Leave"
                 variant="destructive"
-                onConfirm={() => { leave.mutate(c.id); setConfirmLeave(false); navigate(MessagesPaths.root); }}
+                onConfirm={() => { leave.mutate(c.id); setConfirmLeave(false); navigate(Routes.messages.root); }}
             />
             <ConfirmationDialog
                 isOpen={confirmEncrypt}
@@ -313,7 +313,7 @@ export default function ConversationPage() {
                 description="It is removed for everyone in it. This cannot be undone."
                 confirmText="Delete"
                 variant="destructive"
-                onConfirm={() => { deleteGroup.mutate(c.id); setConfirmDelete(false); navigate(MessagesPaths.root); }}
+                onConfirm={() => { deleteGroup.mutate(c.id); setConfirmDelete(false); navigate(Routes.messages.root); }}
             />
         </div>
     );
@@ -322,7 +322,7 @@ export default function ConversationPage() {
 export function ConversationNotSelected() {
     return (
         <div className="hidden h-full flex-1 items-center justify-center md:flex">
-            <EmptyState icon={Hash} title="Pick a conversation" description={<>Choose a channel or a person on the left, or <Link className="text-primary hover:underline" to={MessagesPaths.browse}>browse channels</Link>.</>} />
+            <EmptyState icon={Hash} title="Pick a conversation" description={<>Choose a channel or a person on the left, or <Link className="text-primary hover:underline" to={Routes.messages.browse}>browse channels</Link>.</>} />
         </div>
     );
 }

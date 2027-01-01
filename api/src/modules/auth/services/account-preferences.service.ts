@@ -1,17 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
+import { AccountPreferencesDto } from '../interfaces/account-preferences.interface';
 
 /** Most sidebar favorites a person can keep. */
 export const NAV_FAVORITES_MAX = 50;
 /** Most favorite apps (the rail lists about 20 apps). */
 export const APP_FAVORITES_MAX = 30;
-
-export interface AccountPreferencesDto {
-    /** Ordered in-app paths of sidebar items (e.g. "/crm/deals"); replaces the whole list. */
-    nav_favorites?: string[];
-    /** Ordered app ids of the main rail's Favorites group (e.g. "crm"); replaces the whole list. */
-    app_favorites?: string[];
-}
 
 /**
  * 01 §127 — the signed-in user's own preferences (UserPreference, one row per user; no row = defaults).

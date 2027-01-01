@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Param, ParseUUIDPipe, Patch, PipeTransform, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
@@ -6,13 +6,7 @@ import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/au
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { CrmSettingsService } from './settings.service';
 import { CreateSettingItemDto, ReorderSettingDto, SETTING_KINDS, SettingKind, UpdateSettingItemDto } from './dto/setting.dto';
-
-class SettingKindPipe implements PipeTransform<string, SettingKind> {
-    transform(value: string): SettingKind {
-        if (!(SETTING_KINDS as readonly string[]).includes(value)) throw new BadRequestException({ message: `Unknown settings list ${value}`, code: 'invalid_kind' });
-        return value as SettingKind;
-    }
-}
+import { SettingKindPipe } from './pipes/setting-kind.pipe';
 
 const ANY_CRM_READ = ['crm.deals.read', 'crm.leads.read', 'crm.companies.read', 'crm.contacts.read', 'crm.activities.read', 'crm.settings.manage'];
 

@@ -15,7 +15,8 @@ import { useCompleteCycle, useCycle, useUpdateCycle } from "@/features/tasks/hoo
 import { CarryOverOptions, CycleStatusFormOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatNumber } from "@/lib/format";
-import { TaskList } from "../../components/task-list";
+import { TaskList } from "@/pages/tasks/components/task-list";
+import { Routes } from "@/routes/routes";
 
 /**
  * /tasks/cycles/:cycleId — cycle with progress, burndown and its tasks.
@@ -32,7 +33,7 @@ export default function CycleDetailPage() {
     const [carry, setCarry] = useState<"next" | "backlog">("next");
 
     if (cycle.isPending) return <PageSkeleton />;
-    if (cycle.error) return <Page><PageHeader title="Cycle" back={{ to: "/tasks/cycles", label: "Cycles" }} /><ErrorState error={cycle.error} onRetry={() => cycle.refetch()} /></Page>;
+    if (cycle.error) return <Page><PageHeader title="Cycle" back={{ to: Routes.tasks.cycles, label: "Cycles" }} /><ErrorState error={cycle.error} onRetry={() => cycle.refetch()} /></Page>;
     const c = cycle.data;
     const pr = c.progress;
     const chart = c.burndown.map((b) => ({ day: formatDate(b.date, "d MMM"), remaining: b.remaining, ideal: b.ideal }));
@@ -41,7 +42,7 @@ export default function CycleDetailPage() {
     return (
         <Page>
             <PageHeader
-                back={{ to: "/tasks/cycles", label: "Cycles" }}
+                back={{ to: Routes.tasks.cycles, label: "Cycles" }}
                 title={c.name ?? `Cycle ${c.number}`}
                 description={`${c.team?.name ?? "No team"} · ${formatDate(c.starts_at)} – ${formatDate(c.ends_at)}`}
                 meta={<Badge variant={c.status === "ACTIVE" ? "info" : c.status === "COMPLETED" ? "success" : "neutral"}>{getDropdownOptionLabel(CycleStatusFormOptions, c.status)}</Badge>}

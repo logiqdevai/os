@@ -2,31 +2,14 @@ import { BadRequestException, Injectable, Logger, OnApplicationBootstrap, OnModu
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { CronJob, validateCronExpression } from 'cron';
 import { hostname } from 'os';
-import { ModuleKey, Prisma, ScheduledJob, ScheduledJobKind, ScheduledJobRunStatus, ScheduledJobStatus } from 'generated/prisma';
+import { Prisma, ScheduledJob, ScheduledJobKind, ScheduledJobRunStatus, ScheduledJobStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { backoffSeconds } from '../engine/engine.utils';
 import { JobHandlerRegistry } from './job-handler.registry';
+import { EnsureJobInput } from './interfaces/scheduler.interface';
 
 const DEFAULT_LEASE_SECONDS = 600;
 const name = (id: string) => `automation-job:${id}`;
-
-export interface EnsureJobInput {
-    organization_id: string;
-    module: ModuleKey;
-    key: string;
-    name: string;
-    description?: string | null;
-    handler: string;
-    kind: ScheduledJobKind;
-    cron_expression?: string | null;
-    interval_seconds?: number | null;
-    run_at?: Date | null;
-    timezone?: string;
-    payload?: Record<string, unknown> | null;
-    rule_id?: string | null;
-    branch_id?: string | null;
-    status?: ScheduledJobStatus;
-}
 
 /**
  * 20 §7 — hosts module-owned scheduled jobs and the schedules of SCHEDULE rules. Each ACTIVE job is registered in

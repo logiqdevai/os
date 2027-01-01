@@ -17,7 +17,8 @@ import { ChecklistAssigneeFormOptions, ChecklistKindFormOptions, ChecklistRunSta
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Panel } from "../../../components/person";
+import { Panel } from "@/components/people/person";
+import { Routes } from "@/routes/routes";
 
 /**
  * Profile tab "Onboarding" — checklist runs (15 Business Docs) of the employee with progress.
@@ -93,7 +94,7 @@ function RunCard({ run, employeeId }: { run: EmployeeChecklistRun; employeeId: s
                 })}
             </ul>
             <div className="mt-3 flex justify-end">
-                <Button size="sm" variant="ghost" asChild><Link to={`/docs/checklist-runs/${run.id}`}><ExternalLink /> Open in Docs</Link></Button>
+                <Button size="sm" variant="ghost" asChild><Link to={Routes.docs.checklistRun(run.id)}><ExternalLink /> Open in Docs</Link></Button>
             </div>
         </Panel>
     );

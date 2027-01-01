@@ -16,9 +16,10 @@ import { proposalFormSchema, type ProposalFormValues } from "@/features/proposal
 import { usePermission } from "@/hooks/use-permission";
 import { useDeal } from "@/features/crm/deals/hooks/use-deals";
 import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
-import { LookupPicker } from "../../components/lookup-picker";
+import { LookupPicker } from "@/pages/proposals/components/lookup-picker";
 import { DealLinesPreview } from "./components/deal-lines-preview";
 import { canCopyDealLines } from "./utils/deal-lines.utils";
+import { Routes } from "@/routes/routes";
 
 const NONE = "__none";
 
@@ -98,13 +99,13 @@ export default function NewProposalPage() {
                 requires_contract: v.requires_contract,
                 ...(v.deal_id ? { copy_deal_line_items: copiesDealLines } : {}),
             },
-            { onSuccess: (p) => navigate(`/proposals/${p.id}`) } // the editor opens; failures toast globally
+            { onSuccess: (p) => navigate(Routes.proposals.proposal(p.id)) } // the editor opens; failures toast globally
         )
     );
 
     return (
         <Page width="narrow">
-            <PageHeader back={fromDeal ? { to: `/crm/deals/${fromDeal.id}`, label: fromDeal.name } : { to: "/proposals", label: "Proposals" }} title="New proposal" description="Create a draft. The number is assigned when you save; you add content and pricing in the editor." />
+            <PageHeader back={fromDeal ? { to: Routes.crm.deal(fromDeal.id), label: fromDeal.name } : { to: Routes.proposals.root, label: "Proposals" }} title="New proposal" description="Create a draft. The number is assigned when you save; you add content and pricing in the editor." />
             <Form {...form}>
                 <form onSubmit={submit} className="space-y-5 rounded-lg border border-border bg-card p-4 md:p-5">
                     <FormField control={form.control} name="title" render={({ field }) => (
@@ -209,7 +210,7 @@ export default function NewProposalPage() {
                         )} />
                     </div>
                     <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
-                        <Button type="button" variant="ghost" onClick={() => navigate("/proposals")} disabled={create.isPending}>Cancel</Button>
+                        <Button type="button" variant="ghost" onClick={() => navigate(Routes.proposals.root)} disabled={create.isPending}>Cancel</Button>
                         <Button type="submit" loading={create.isPending}>Create and open editor</Button>
                     </div>
                 </form>

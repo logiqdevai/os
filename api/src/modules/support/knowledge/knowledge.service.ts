@@ -7,9 +7,11 @@ import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
-import { INBOX_PROJECT_SELECT, MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
+import { INBOX_PROJECT_SELECT, SUPPORT_PERMS } from '../common/support.constants';
 import { ArticleFeedbackDto, ArticleQuery, CreateArticleDto, CreateKnowledgeCategoryDto, PublicArticleQuery, UpdateArticleDto, UpdateKnowledgeCategoryDto } from './dto/knowledge.dto';
 import { organizationLogoUrl } from '@/shared/media/media-urls';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const PUBLIC_ARTICLE_SELECT = {
     id: true, title: true, slug: true, summary: true, is_faq: true, locale: true, published_at: true, updated_at: true, keywords: true,
@@ -120,7 +122,7 @@ export class KnowledgeService {
                     view_count: true, helpful_count: true, not_helpful_count: true, published_at: true, updated_at: true, created_at: true, ai_generated: true,
                     category: { select: { id: true, name: true } },
                     project: { select: INBOX_PROJECT_SELECT },
-                    author: { select: MEMBER_SELECT },
+                    author: { select: MEMBER_SUMMARY_SELECT },
                 },
             }),
             this.prisma.knowledgeArticle.count({ where }),
@@ -135,7 +137,7 @@ export class KnowledgeService {
             include: {
                 category: { select: { id: true, name: true, slug: true } },
                 project: { select: INBOX_PROJECT_SELECT },
-                author: { select: MEMBER_SELECT },
+                author: { select: MEMBER_SUMMARY_SELECT },
                 source_ticket: { select: { id: true, reference: true, subject: true } },
                 versions: { orderBy: { version: 'desc' }, take: 50, select: { id: true, version: true, title: true, change_note: true, author_membership_id: true, ai_generated: true, created_at: true } },
                 feedback: { orderBy: { created_at: 'desc' }, take: 20, select: { id: true, is_helpful: true, comment: true, created_at: true } },
@@ -390,7 +392,7 @@ export class KnowledgeService {
 
     /** Slug taken (organization + slug + language): say so when the article holding it is in the trash. */
     private async rethrow(e: unknown, ctx: OrgContext, slug?: string, locale?: string): Promise<never> {
-        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        if (isUniqueViolation(e)) {
             const trashed = slug ? await this.prisma.knowledgeArticle.findFirst({ where: { organization_id: ctx.organization_id, slug, ...(locale && { locale }), deleted_at: { not: null } }, select: { id: true } }) : null;
             if (trashed) throw new ConflictException({ message: 'An article with this slug is in the trash — restore it or delete it permanently', code: 'knowledge_slug_in_trash' });
             throw new ConflictException({ message: 'Another article already uses this slug in this language', code: 'knowledge_slug_taken' });

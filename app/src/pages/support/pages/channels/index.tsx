@@ -19,15 +19,16 @@ import { SaveStatus } from "@/components/ui/save-status";
 import { useFormAutosave } from "@/hooks/use-autosave";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { cn } from "@/lib/utils";
-import { RoutingStrategyOptions, SupportArchivedFilterOptions, SupportChannelTypeDescriptionOptions, SupportChannelTypeOptions } from "@/config/constants/dropdowns/support/support.options";
+import { RoutingStrategyOptions, SupportChannelTypeDescriptionOptions, SupportChannelTypeOptions } from "@/config/constants/dropdowns/support/support.options";
 import { useArchiveInbox, useChannels, useCreateInbox, useInboxes, useRestoreInbox, useUpdateInbox } from "@/features/support/hooks/use-support";
 import { inboxFormSchema, type InboxFormValues } from "@/features/support/validation-schemas/support.schema";
 import type { Inbox } from "@/features/support/interfaces/support.interfaces";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ChannelDialog } from "./components/channel-dialog";
-import { SUPPORT_PATHS } from "../../support-paths";
-import { SignatureField } from "../../components/signature-field";
-import { TicketProjectPicker } from "../../components/support-pickers";
+import { SignatureField } from "@/pages/support/components/signature-field";
+import { TicketProjectPicker } from "@/components/support/support-pickers";
+import { ArchivedStateOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * Inboxes and channels — /support/channels?tab=inboxes|channels (mockup 13-support `channels`, `channel-create`, `widget`).
@@ -70,7 +71,7 @@ function InboxesTab() {
             <div className="mb-3 flex justify-end gap-2">
                 <Select value={view} onValueChange={setView}>
                     <SelectTrigger className="w-32" aria-label="Archived"><SelectValue /></SelectTrigger>
-                    <SelectContent>{SupportArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>{ArchivedStateOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
                 <Can permission="support.inboxes.manage"><Button onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New inbox</Button></Can>
             </div>
@@ -198,7 +199,7 @@ function ChannelsTab() {
                 <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
                     {channels.data.map((c) => (
                         <li key={c.id}>
-                            <Link to={SUPPORT_PATHS.channel(c.id)} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60 focus-visible:outline-none">
+                            <Link to={Routes.support.channel(c.id)} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60 focus-visible:outline-none">
                                 <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <span className="font-medium text-foreground">{c.name}</span>
@@ -216,7 +217,7 @@ function ChannelsTab() {
                     ))}
                 </ul>
             )}
-            <ChannelDialog open={open} onOpenChange={setOpen} onCreated={(c) => navigate(SUPPORT_PATHS.channel(c.id))} />
+            <ChannelDialog open={open} onOpenChange={setOpen} onCreated={(c) => navigate(Routes.support.channel(c.id))} />
         </>
     );
 }

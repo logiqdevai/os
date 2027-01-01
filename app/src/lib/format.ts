@@ -64,3 +64,5 @@ export const personName = (p: { display_name?: string | null; first_name?: strin
 /** Postal address lines on one line: "Line 1, Line 2, 1010 City, Region, Country" (country code shown by name). */
 export const formatAddress = (a: { line1?: string | null; line2?: string | null; postal_code?: string | null; city?: string | null; region?: string | null; country?: string | null } | null | undefined) =>
     a ? [a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(" "), a.region, a.country ? countryName(a.country) : null].filter(Boolean).join(", ") : "";
+
+export const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;

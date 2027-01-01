@@ -1,30 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { CommChannel, CommMessageKind, ModuleKey, Prisma } from 'generated/prisma';
-import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { BaseListQuerySchema, boolish, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
+import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { branchScopeWhere, notFound } from '../common/comm.utils';
-import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { MEMBER_PERSON } from '@/shared/constants/person-select';
+import { ThreadQuery } from './dto/comm-threads.dto';
 
 const READ = 'communications.messages.read';
-
-export const ThreadQuerySchema = BaseListQuerySchema.extend({
-    channel: z.nativeEnum(CommChannel).optional().describe('Only threads of this channel.'),
-    contact_id: z.string().uuid().optional().describe('Only threads with this CRM contact (UUID).'),
-    company_id: z.string().uuid().optional().describe('Only threads linked to this CRM company (UUID).'),
-    project_id: z.string().uuid().optional().describe('Only threads linked to this project (UUID).'),
-    archived: boolish.describe('`true` returns only archived threads; otherwise only active threads are returned.'),
-});
-export type ThreadQuery = z.infer<typeof ThreadQuerySchema>;
 
 /** "Re: Fwd: Hello" → "hello" (thread matching ignores reply prefixes and case). */
 export const normalizeSubject = (s: string | null | undefined) =>
     (s ?? '').replace(/^(\s*(re|fwd?|aw|wg|sv|antw)\s*:\s*)+/i, '').trim().toLowerCase();
-
-const PERSON = { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } as const;
 
 /**
  * Conversation threads of one-off email / SMS (11 "Communication History", CommThread): every customer message joins a
@@ -134,7 +123,7 @@ export class CommThreadsService {
                     select: {
                         id: true, channel: true, kind: true, status: true, subject: true, body_html: true, body_text: true, to_address: true, to_name: true, from_address: true, from_name: true,
                         in_reply_to_message_id: true, created_at: true, scheduled_at: true, sent_at: true, delivered_at: true, first_opened_at: true, replied_at: true, failure_reason: true,
-                        sent_by: PERSON,
+                        sent_by: MEMBER_PERSON,
                     },
                 },
             },

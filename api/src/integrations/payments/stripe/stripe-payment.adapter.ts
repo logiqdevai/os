@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import Stripe from 'stripe';
-import { CheckoutInput, CheckoutResult, NormalizedProviderEvent, PaymentProviderAdapter, ProviderAccountInfo, ProviderCredentials } from '../payment-provider.adapter';
+import { CheckoutInput, CheckoutResult, NormalizedProviderEvent, PaymentProviderAdapter, ProviderAccountInfo, ProviderCredentials } from '../interfaces/payment-provider.interface';
 
 /**
  * Stripe adapter for 08 Billing (BYOK): a Stripe client is created per call from the organization's own secret key and

@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import Redis, { RedisOptions } from 'ioredis';
 import { REDIS_OPTIONS } from '@/core/databases/redis/redis.constants';
-import type { PublishOptions, RealtimeEnvelope } from './realtime.types';
+import type { PublishOptions, RealtimeEnvelope } from './interfaces/realtime.interface';
 
 type Handler = (envelope: RealtimeEnvelope) => void;
 

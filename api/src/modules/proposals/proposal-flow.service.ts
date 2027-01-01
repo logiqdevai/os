@@ -10,15 +10,17 @@ import { ContractsService } from '@/modules/contracts/contracts/contracts.servic
 import { TasksService } from '@/modules/tasks/services/tasks.service';
 import { taskIdentifier } from '@/modules/tasks/utils/task-number.utils';
 import { personName } from './utils/person-name.utils';
-import { CLOSED_STATUSES, INTERNAL_COMMENTS, LIVE_STATUSES, MEMBER_SELECT, ProposalsService } from './proposals.service';
+import { CLOSED_STATUSES, INTERNAL_COMMENTS, LIVE_STATUSES, ProposalsService } from './proposals.service';
 import { ProposalMailer } from './proposal-mailer.service';
 import { ProposalPdfService } from './proposal-pdf.service';
 import { ApprovalDecisionDto, ConvertProposalDto, CreateProposalCommentDto, CreateTaskFromCommentDto, SendProposalDto, SubmitForReviewDto } from './dto/proposal.dto';
 import { ProposalAnalyticsQuery } from './dto/proposal-query.schema';
-import { addDays, dateOnly, issueAccessToken, num, revokeAccessTokens, round2, sha256 } from './utils/proposal.utils';
-
-interface RuleCondition { field: string; operator: string; value: number | string | boolean }
-interface RuleStep { step: number; name?: string; approver_membership_id?: string; approver?: { membership_id?: string } }
+import { issueAccessToken, num, revokeAccessTokens, round2 } from './utils/proposal.utils';
+import { RuleCondition, RuleStep } from './interfaces/proposal-flow.interface';
+import { sha256 } from '../../shared/utils/crypto/hash.utils';
+import { addDays, startOfUtcDay } from '../../shared/utils/dates/date.utils';
+import { MEMBER_SUMMARY_SELECT } from '../../shared/constants/person-select';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 /**
  * 03 Proposals — internal review & approval, sending (delivery + public link), comments, conversion to a contract, analytics.
@@ -89,7 +91,7 @@ export class ProposalFlowService {
             }
         }
         steps.sort((a, b) => a.step - b.step);
-        const members = await this.prisma.membership.findMany({ where: { id: { in: steps.map((s) => s.approver_membership_id) }, organization_id: ctx.organization_id }, select: MEMBER_SELECT });
+        const members = await this.prisma.membership.findMany({ where: { id: { in: steps.map((s) => s.approver_membership_id) }, organization_id: ctx.organization_id }, select: MEMBER_SUMMARY_SELECT });
         return {
             metrics,
             matched_rules: matched.map((r) => ({ id: r.id, name: r.name, priority: r.priority })),
@@ -149,7 +151,7 @@ export class ProposalFlowService {
         await this.proposals.getRecord(ctx, proposalId);
         const approval = await this.prisma.proposalApproval.findFirst({
             where: { id: approvalId, version: { proposal_id: proposalId } },
-            include: { approver: { select: MEMBER_SELECT }, version: { select: { id: true, version_number: true, status: true, gross_total: true, discount_total: true, net_total: true } } },
+            include: { approver: { select: MEMBER_SUMMARY_SELECT }, version: { select: { id: true, version_number: true, status: true, gross_total: true, discount_total: true, net_total: true } } },
         });
         if (!approval) throw new NotFoundException({ message: 'Approval not found', code: 'proposal_approval_not_found' });
         return approval;
@@ -255,7 +257,7 @@ export class ProposalFlowService {
             ready: checks.every((c) => c.ok || !c.blocking),
             checks,
             email_enabled: await this.mailer.enabled(ctx.organization_id, detail.branch_id),
-            default_valid_until: dateOnly(addDays(new Date(), v.validity_days ?? 30)).toISOString().slice(0, 10),
+            default_valid_until: startOfUtcDay(addDays(new Date(), v.validity_days ?? 30)).toISOString().slice(0, 10),
             recipients: detail.contact ? [{ contact_id: detail.contact.id, name: `${detail.contact.first_name} ${detail.contact.last_name ?? ''}`.trim(), email: detail.contact.email }] : [],
         };
     }
@@ -280,8 +282,8 @@ export class ProposalFlowService {
         ].filter((r, i, all) => all.findIndex((x) => x.email === r.email) === i);
         if (dto.channels.includes(ProposalDeliveryChannel.EMAIL) && !recipients.length) throw new BadRequestException({ message: 'Add at least one recipient with an email address', code: 'proposal_no_recipients' });
 
-        const validUntil = dto.valid_until ? dateOnly(new Date(dto.valid_until)) : new Date(preview.default_valid_until);
-        if (validUntil.getTime() < dateOnly(new Date()).getTime()) throw new BadRequestException({ message: 'Valid until must be today or later', code: 'proposal_valid_until_past' });
+        const validUntil = dto.valid_until ? startOfUtcDay(new Date(dto.valid_until)) : new Date(preview.default_valid_until);
+        if (validUntil.getTime() < startOfUtcDay(new Date()).getTime()) throw new BadRequestException({ message: 'Valid until must be today or later', code: 'proposal_valid_until_past' });
 
         const full = await this.prisma.proposalVersion.findUniqueOrThrow({
             where: { id: versionId },
@@ -323,7 +325,7 @@ export class ProposalFlowService {
                 }
             }
             await tx.proposalDelivery.createMany({ data: rows });
-            await tx.proposalEvent.create({ data: { proposal_id: proposalId, version_id: versionId, type: ProposalEventType.SENT, actor_user_id: ctx.user_id, metadata: { channels: dto.channels, recipients: recipients.map((r) => r.email), resend: isResend, valid_until: validUntil.toISOString().slice(0, 10) } } });
+            await tx.proposalEvent.create({ data: { proposal_id: proposalId, version_id: versionId, type: ProposalEventType.SENT, actor_user_id: ctx.user_id, metadata: { channels: dto.channels, recipients: recipients.map((r) => r.email), resend: isResend, valid_until: isoDate(validUntil) } } });
             await this.audit.record(ctx, 'proposal.sent', { resource_type: 'proposal', resource_id: proposalId, branch_id: proposal.branch_id, metadata: { version_id: versionId, channels: dto.channels, recipients: recipients.map((r) => r.email), content_hash: contentHash, resend: isResend } }, tx);
             return tx.proposalDelivery.findMany({ where: { proposal_id: proposalId, version_id: versionId, created_at: { gte: now } } });
         });
@@ -350,7 +352,7 @@ export class ProposalFlowService {
                         ctx.organization_id,
                         d.recipient_email as string,
                         dto.subject || `Proposal ${proposal.number}: ${proposal.title}`,
-                        [dto.message || `${org?.display_name ?? 'We'} sent you the proposal "${proposal.title}". It is valid until ${validUntil.toISOString().slice(0, 10)}.`],
+                        [dto.message || `${org?.display_name ?? 'We'} sent you the proposal "${proposal.title}". It is valid until ${isoDate(validUntil)}.`],
                         { label: 'View proposal', url: publicUrl },
                         { branchId: proposal.branch_id, fromName: org?.display_name },
                     );
@@ -366,7 +368,7 @@ export class ProposalFlowService {
             module: ModuleKey.PROPOSALS,
             entity_kind: 'proposal',
             entity_id: proposalId,
-            payload: { number: proposal.number, title: proposal.title, version_id: versionId, channels: dto.channels, valid_until: validUntil.toISOString().slice(0, 10), owner_membership_id: proposal.owner_membership_id, deal_id: proposal.deal_id, company_id: proposal.company_id, gross_total: num(full.gross_total) },
+            payload: { number: proposal.number, title: proposal.title, version_id: versionId, channels: dto.channels, valid_until: isoDate(validUntil), owner_membership_id: proposal.owner_membership_id, deal_id: proposal.deal_id, company_id: proposal.company_id, gross_total: num(full.gross_total) },
             activity: { summary: `Proposal ${proposal.number} sent`, entity_label: proposal.title, company_id: proposal.company_id, branch_id: proposal.branch_id },
         });
         const finalDeliveries = await this.prisma.proposalDelivery.findMany({ where: { id: { in: deliveries.map((d) => d.id) } } });
@@ -390,7 +392,7 @@ export class ProposalFlowService {
     private async resolveVariables(organizationId: string, proposalId: string, validUntil: Date) {
         const p = await this.prisma.proposal.findUniqueOrThrow({
             where: { id: proposalId },
-            include: { company: { select: { name: true } }, contact: { select: { first_name: true, last_name: true, email: true } }, owner: { select: MEMBER_SELECT }, organization: { select: { display_name: true, legal_name: true } } },
+            include: { company: { select: { name: true } }, contact: { select: { first_name: true, last_name: true, email: true } }, owner: { select: MEMBER_SUMMARY_SELECT }, organization: { select: { display_name: true, legal_name: true } } },
         });
         const project = p.project_id ? await this.prisma.project.findFirst({ where: { id: p.project_id, organization_id: organizationId }, select: { name: true } }) : null;
         const contactName = p.contact ? `${p.contact.first_name} ${p.contact.last_name ?? ''}`.trim() : '';
@@ -403,7 +405,7 @@ export class ProposalFlowService {
             'contact.email': p.contact?.email ?? '',
             'proposal.number': p.number,
             'proposal.title': p.title,
-            'proposal.valid_until': validUntil.toISOString().slice(0, 10),
+            'proposal.valid_until': isoDate(validUntil),
             'proposal.owner': p.owner ? personName(p.owner.user) : '',
             'project.name': project?.name ?? '',
             'project.manager': p.owner ? personName(p.owner.user) : '',
@@ -423,7 +425,7 @@ export class ProposalFlowService {
                 ...(q.section_id && { section_id: q.section_id }),
                 ...(q.resolved !== undefined && { resolved_at: q.resolved ? { not: null } : null }),
             },
-            include: { author: { select: MEMBER_SELECT }, section: { select: { id: true, title: true } }, version: { select: { version_number: true } } },
+            include: { author: { select: MEMBER_SUMMARY_SELECT }, section: { select: { id: true, title: true } }, version: { select: { version_number: true } } },
             orderBy: { created_at: 'asc' },
         });
         const tasksByComment = await this.commentTasks(ctx, comments.map((c) => c.id));
@@ -479,7 +481,7 @@ export class ProposalFlowService {
         if (dto.parent_comment_id && !(await this.prisma.proposalComment.findFirst({ where: { id: dto.parent_comment_id, proposal_id: proposalId } }))) throw new NotFoundException({ message: 'Comment not found', code: 'reference_not_found' });
         const comment = await this.prisma.proposalComment.create({
             data: { proposal_id: proposalId, version_id: dto.version_id ?? proposal.current_version_id, section_id: dto.section_id ?? null, parent_comment_id: dto.parent_comment_id ?? null, author_membership_id: ctx.membership_id, author_user_id: ctx.user_id, is_internal: internal, body: dto.body },
-            include: { author: { select: MEMBER_SELECT } },
+            include: { author: { select: MEMBER_SUMMARY_SELECT } },
         });
         await this.audit.record(ctx, 'proposal.comment.created', { resource_type: 'proposal', resource_id: proposalId, metadata: { comment_id: comment.id, is_internal: internal } });
         this.events.publish(ctx, { event_key: 'proposals.proposal.commented', module: ModuleKey.PROPOSALS, entity_kind: 'proposal', entity_id: proposalId, payload: { number: proposal.number, comment_id: comment.id, is_internal: internal, owner_membership_id: proposal.owner_membership_id } });
@@ -610,7 +612,7 @@ export class ProposalFlowService {
             });
         }
         const ownerIds = [...new Set(rows.map((r) => r.owner_membership_id).filter(Boolean))] as string[];
-        const owners = await this.prisma.membership.findMany({ where: { id: { in: ownerIds } }, select: MEMBER_SELECT });
+        const owners = await this.prisma.membership.findMany({ where: { id: { in: ownerIds } }, select: MEMBER_SUMMARY_SELECT });
         const byOwner = ownerIds.map((id) => {
             const mine = (list: typeof rows) => list.filter((r) => r.owner_membership_id === id);
             const a = mine(accepted);
@@ -626,7 +628,7 @@ export class ProposalFlowService {
         }).sort((x, y) => y.accepted_value - x.accepted_value);
 
         return {
-            range: { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) },
+            range: { from: isoDate(from), to: isoDate(to) },
             created: rows.filter((r) => inRange(r.created_at)).length,
             sent: sent.length,
             viewed_rate: sent.length ? round2((viewed.length / sent.length) * 100) : null,

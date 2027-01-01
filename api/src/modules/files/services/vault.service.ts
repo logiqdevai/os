@@ -7,8 +7,8 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { decryptJson, encryptJson } from '@/shared/utils/crypto/secret-box.utils';
 import { CreateVaultEntryDto, CreateVaultGrantDto, UpdateVaultEntryDto, VaultQuery } from '../dto/vault.dto';
-import { MEMBER_SELECT } from '../utils/serialize.utils';
-import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { USER_SUMMARY_SELECT, MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { VaultRequestMeta } from '../interfaces/vault.interface';
 
 const VAULT_READ = 'documents.vault.read';
 const VAULT_REVEAL = 'documents.vault.reveal';
@@ -21,16 +21,11 @@ const ENTRY_SELECT = {
     id: true, organization_id: true, scope: true, company_id: true, project_id: true, name: true, type: true, username: true, url: true, notes: true,
     secret_hint: true, file_name: true, file_mimetype: true, file_size_bytes: true, expires_at: true, owner_membership_id: true, created_by_user_id: true,
     portal_visible: true, last_rotated_at: true, last_revealed_at: true, reveal_count: true, archived_at: true, created_at: true, updated_at: true,
-    owner: { select: MEMBER_SELECT },
+    owner: { select: MEMBER_SUMMARY_SELECT },
     company: { select: { id: true, name: true } },
     project: { select: { id: true, name: true } },
     _count: { select: { grants: { where: { revoked_at: null } } } },
 } satisfies Prisma.VaultEntrySelect;
-
-export interface VaultRequestMeta {
-    ip_address?: string | null;
-    user_agent?: string | null;
-}
 
 /**
  * Secure credential vault (17 §12). Secrets are AES-256-GCM encrypted (shared secret-box helper) and only leave the
@@ -139,7 +134,7 @@ export class VaultService {
             this.prisma.vaultEntryGrant.findMany({
                 where: { entry_id: id, revoked_at: null },
                 orderBy: { created_at: 'asc' },
-                include: { membership: { select: MEMBER_SELECT }, team: { select: { id: true, name: true } }, portal_user: { select: USER_SUMMARY_SELECT } },
+                include: { membership: { select: MEMBER_SUMMARY_SELECT }, team: { select: { id: true, name: true } }, portal_user: { select: USER_SUMMARY_SELECT } },
             }),
             this.canReveal(ctx, id),
             this.canManage(ctx, entry),

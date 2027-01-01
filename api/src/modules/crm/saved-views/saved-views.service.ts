@@ -1,45 +1,21 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { IsBoolean, IsEnum, IsObject, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
-import { Prisma, RecordEntityType, SavedViewVisibility } from 'generated/prisma';
-import { z } from 'zod';
+import { Prisma, SavedViewVisibility } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { SavedViewQuery } from './dto/saved-views-query.schema';
+import { CreateSavedViewDto, UpdateSavedViewDto } from './dto/saved-views.dto';
+import { currentTeamIds } from '@/shared/authorization/utils/team-membership.utils';
 
 export const MANAGE_SHARED = 'platform.saved_views.manage_shared';
-
-export class CreateSavedViewDto {
-    @ApiProperty({ enum: RecordEntityType, description: 'Type of records the view lists, for example `CRM_DEAL`.' }) @IsEnum(RecordEntityType) entity_type: RecordEntityType;
-    @ApiProperty({ description: 'Name of the view (1–80 characters).', example: 'My open deals' }) @IsString() @MinLength(1) @MaxLength(80) name: string;
-    @ApiProperty({ required: false, description: 'How the list is shown: `table`, `kanban`, `pipeline`, `list`, `timeline`, `calendar` or `forecast`.', example: 'kanban' }) @IsOptional() @IsString() @MaxLength(20) layout?: string;
-    @ApiProperty({ enum: SavedViewVisibility, required: false, description: '`PERSONAL` (default) is visible only to you; `TEAM` to members of `team_id`; `ORGANIZATION` to everyone. `TEAM` and `ORGANIZATION` need `platform.saved_views.manage_shared`.' }) @IsOptional() @IsEnum(SavedViewVisibility) visibility?: SavedViewVisibility;
-    @ApiProperty({ required: false, description: 'Team that sees a `TEAM` view.' }) @IsOptional() @IsUUID() team_id?: string;
-    @ApiProperty({ required: false, description: 'Filter values keyed like the query parameters of the matching list endpoint, for example `{ "status": ["OPEN"], "owner": "me" }`.' }) @IsOptional() @IsObject() filters?: Record<string, unknown>;
-    @ApiProperty({ required: false, description: 'Sort settings, for example `{ "order_by": "value", "order_direction": "desc" }`. Stored as given.' }) @IsOptional() @IsObject() sorting?: Record<string, unknown>;
-    @ApiProperty({ required: false, description: 'Grouping settings for board and list layouts. Stored as given.' }) @IsOptional() @IsObject() grouping?: Record<string, unknown>;
-    @ApiProperty({ required: false, description: 'Visible columns and their order. Stored as given.' }) @IsOptional() @IsObject() columns?: Record<string, unknown>;
-    @ApiProperty({ required: false, description: 'Saved search text.' }) @IsOptional() @IsString() @MaxLength(200) search?: string;
-    @ApiProperty({ required: false, description: 'Make this your default view for the entity type; your other views of that type stop being default.' }) @IsOptional() @IsBoolean() is_default?: boolean;
-}
-export class UpdateSavedViewDto extends PartialType(CreateSavedViewDto) { }
-
-export const SavedViewQuerySchema = z.object({ entity_type: z.nativeEnum(RecordEntityType).describe('Type of records, for example `CRM_DEAL` or `CRM_COMPANY`.') });
-export type SavedViewQuery = z.infer<typeof SavedViewQuerySchema>;
 
 /** 02 §29 — saved list/board views: personal, team or organization-wide. */
 @Injectable()
 export class SavedViewsService {
     constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) { }
 
-    private async myTeamIds(ctx: OrgContext) {
-        if (!ctx.membership_id) return [];
-        const rows = await this.prisma.teamMembership.findMany({ where: { membership_id: ctx.membership_id, ended_at: null }, select: { team_id: true } });
-        return rows.map((r) => r.team_id);
-    }
-
     async findAll(ctx: OrgContext, query: SavedViewQuery) {
-        const teams = await this.myTeamIds(ctx);
+        const teams = await currentTeamIds(this.prisma, ctx);
         const views = await this.prisma.savedView.findMany({
             where: {
                 organization_id: ctx.organization_id,

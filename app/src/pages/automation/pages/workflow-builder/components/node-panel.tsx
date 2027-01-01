@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useTestNode, useToolBlock } from "@/features/automation/hooks/use-automation";
 import type { BlockEntry, BlockField, GraphNode, JsonSchema, NodeTestResult, ToolBlockDetail } from "@/features/automation/interfaces/automation.interfaces";
-import { JsonBlock, MemberPicker } from "../../../components/automation-ui";
+import { JsonBlock, MemberPicker } from "@/components/automation/automation-ui";
 import { blockInfo, portLabel, TOOL_PREFIX } from "../graph-model";
 import { BlockFieldInput, JsonInput, RecordPicker, TemplateInput, VariablePicker, type FieldContext } from "./block-fields";
 import { iconFor } from "./block-node";

@@ -14,7 +14,8 @@ import {
     StartChecklistRunDto,
     UpdateChecklistDto,
 } from '../dto/checklist.dto';
-import { MEMBER_SELECT } from '../utils/docs.utils';
+import { ChecklistRunRecord } from '../interfaces/checklists.interface';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const MANAGE = 'docs.checklists.manage';
 const DAY = 86_400_000;
@@ -30,9 +31,6 @@ const OPEN_RUN = [WikiChecklistRunStatus.NOT_STARTED, WikiChecklistRunStatus.IN_
 const MEMBER_KINDS: WikiChecklistKind[] = [WikiChecklistKind.ONBOARDING, WikiChecklistKind.OFFBOARDING];
 
 type RecordRef = { entity_type: RecordEntityType | null; entity_id: string | null };
-/** The record a run is about, as returned to clients. `label` is null when the reader cannot read that record type. */
-export type ChecklistRunRecord = { entity_type: ChecklistRunRecordType; entity_id: string; label: string | null };
-
 /**
  * Checklists and their runs (15 §3). Definitions need `docs.checklists.manage`. A run is about a member, a business
  * record (customer, contact, deal, project, contract) or both. Readers see runs they are the subject of, started or
@@ -235,7 +233,7 @@ export class DocsChecklistsService {
                 where,
                 ...skipTake(query),
                 orderBy: orderBy(query, ['created_at', 'due_at', 'progress_percent'], 'created_at'),
-                include: { checklist: { select: { id: true, name: true, kind: true } }, subject: { select: MEMBER_SELECT }, _count: { select: { items: true } } },
+                include: { checklist: { select: { id: true, name: true, kind: true } }, subject: { select: MEMBER_SUMMARY_SELECT }, _count: { select: { items: true } } },
             }),
             this.prisma.wikiChecklistRun.count({ where }),
         ]);
@@ -248,7 +246,7 @@ export class DocsChecklistsService {
             where: { id, organization_id: ctx.organization_id },
             include: {
                 checklist: { select: { id: true, name: true, kind: true, description: true, guide_page: { select: { id: true, title: true } } } },
-                subject: { select: MEMBER_SELECT },
+                subject: { select: MEMBER_SUMMARY_SELECT },
                 items: {
                     include: {
                         checklist_item: { include: { page: { select: { id: true, title: true } }, form: { select: { id: true, name: true } } } },

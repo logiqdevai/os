@@ -7,15 +7,15 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { DocumentsService } from './documents.service';
 import { ApprovalDecisionDto, ApprovalQuery, CreateApprovalDto } from '../dto/approvals.dto';
-import { MEMBER_SELECT } from '../utils/serialize.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const APPROVE = 'documents.documents.approve';
 
 const APPROVAL_INCLUDE = {
     document: { select: { id: true, title: true, filename: true, mimetype: true, current_version_id: true } },
     version: { select: { id: true, version_number: true, filename: true } },
-    requested_by: { select: MEMBER_SELECT },
-    approvers: { orderBy: { sort_order: 'asc' }, include: { membership: { select: MEMBER_SELECT } } },
+    requested_by: { select: MEMBER_SUMMARY_SELECT },
+    approvers: { orderBy: { sort_order: 'asc' }, include: { membership: { select: MEMBER_SUMMARY_SELECT } } },
 } satisfies Prisma.DocumentApprovalInclude;
 
 /** Document-level approvals bound to one exact version (17 §10). Contract approval stays in 04. */

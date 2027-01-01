@@ -15,9 +15,9 @@ import { useCampaignAction, useCampaigns, useDeleteCampaign } from "@/features/c
 import type { Campaign } from "@/features/communications/interfaces/communications.interfaces";
 import { CampaignStatusFilterOptions } from "@/config/constants/dropdowns/communications/campaign-status-filter.options";
 import { CommChannelFilterOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
-import { CommArchivedFilterOptions } from "@/config/constants/dropdowns/communications/comm-archived-filter.options";
-import { CampaignStatusBadge, ChannelBadge, pct } from "../../components/comm-badges";
-import { CampaignPaths } from "../../campaign-paths";
+import { CampaignStatusBadge, ChannelBadge, pct } from "@/pages/campaigns/components/comm-badges";
+import { ArchivedStateOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 const EDITABLE = ["DRAFT", "PENDING_APPROVAL", "APPROVED"];
 
@@ -38,7 +38,7 @@ export default function CampaignsListPage() {
     const [deleting, setDeleting] = useState<Campaign | null>(null);
 
     const duplicate = (c: Campaign) =>
-        action.mutate({ id: c.id, action: "duplicate" }, { onSuccess: (copy) => navigate(CampaignPaths.edit(copy.id)) });
+        action.mutate({ id: c.id, action: "duplicate" }, { onSuccess: (copy) => navigate(Routes.campaigns.edit(copy.id)) });
 
     const columns: DataTableColumn<Campaign>[] = [
         {
@@ -75,7 +75,7 @@ export default function CampaignsListPage() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         {can("communications.campaigns.update") && EDITABLE.includes(c.status) && (
-                            <DropdownMenuItem onSelect={() => navigate(CampaignPaths.edit(c.id))}><Pencil /> Edit</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => navigate(Routes.campaigns.edit(c.id))}><Pencil /> Edit</DropdownMenuItem>
                         )}
                         {can("communications.campaigns.create") && <DropdownMenuItem onSelect={() => duplicate(c)}><Copy /> Duplicate</DropdownMenuItem>}
                         {can("communications.campaigns.archive") && (c.archived_at
@@ -97,7 +97,7 @@ export default function CampaignsListPage() {
                 description="Bulk email and SMS to lists and segments, with approval, scheduling and tracking."
                 actions={
                     <Can permission="communications.campaigns.create">
-                        <Button onClick={() => navigate(CampaignPaths.new)}><Plus /> New campaign</Button>
+                        <Button onClick={() => navigate(Routes.campaigns.new)}><Plus /> New campaign</Button>
                     </Can>
                 }
             />
@@ -112,7 +112,7 @@ export default function CampaignsListPage() {
                 </Select>
                 <Select value={archived ? "true" : "all"} onValueChange={(v) => setFilter("archived", v)}>
                     <SelectTrigger className="h-8 w-full sm:w-32" aria-label="Active or archived"><SelectValue /></SelectTrigger>
-                    <SelectContent>{CommArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>{ArchivedStateOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
             <DataTable
@@ -124,12 +124,12 @@ export default function CampaignsListPage() {
                 onRetry={() => campaigns.refetch()}
                 pagination={campaigns.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(c) => CampaignPaths.detail(c.id)}
+                rowHref={(c) => Routes.campaigns.detail(c.id)}
                 empty={{
                     icon: Layers,
                     title: search || filters.status || filters.channel ? "No campaigns match your filters" : archived ? "No archived campaigns" : "No campaigns yet",
                     description: "Create a campaign, pick a list or segment, write the message and send or schedule it.",
-                    action: can("communications.campaigns.create") && !search && !archived ? <Button size="sm" onClick={() => navigate(CampaignPaths.new)}><Plus /> New campaign</Button> : undefined,
+                    action: can("communications.campaigns.create") && !search && !archived ? <Button size="sm" onClick={() => navigate(Routes.campaigns.new)}><Plus /> New campaign</Button> : undefined,
                 }}
             />
             <ConfirmationDialog

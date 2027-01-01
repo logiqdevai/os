@@ -12,10 +12,10 @@ import type { TimeEntry } from "@/features/time/entries/interfaces/time-entries.
 import { TimeEntryStatusFormOptions, TimeEntryStatusTone, TimesheetStatusFormOptions, TimesheetStatusTone } from "@/config/constants/dropdowns/time/time-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatDateTime, formatMinutes, personName } from "@/lib/format";
-import { Panel } from "@/pages/people/components/person";
-import { TimePaths } from "../../paths";
-import { DecideDialog } from "../../components/decide-dialog";
+import { Panel } from "@/components/people/person";
+import { DecideDialog } from "@/pages/time/components/decide-dialog";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { Routes } from "@/routes/routes";
 
 /**
  * /time/timesheets/:id — one member's period with its entries and history. OPEN → SUBMITTED → APPROVED | REJECTED;
@@ -31,7 +31,7 @@ export default function TimesheetDetailPage() {
     const unlock = useUnlockTimesheet();
     const [mode, setMode] = useState<"approve" | "reject" | "unlock" | null>(null);
     if (q.isLoading) return <PageSkeleton />;
-    if (q.error || !q.data) return <Page><PageHeader title="Timesheet" back={{ to: TimePaths.approvals, label: "Approvals" }} /><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
+    if (q.error || !q.data) return <Page><PageHeader title="Timesheet" back={{ to: Routes.time.approvals, label: "Approvals" }} /><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
     const t = q.data;
     const columns: DataTableColumn<TimeEntry>[] = [
         { key: "date", header: "Date", cell: (e) => <span className="tabular">{formatDate(e.date, "EEE d MMM")}</span> },
@@ -43,7 +43,7 @@ export default function TimesheetDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: TimePaths.approvals, label: "Approvals" }}
+                back={{ to: Routes.time.approvals, label: "Approvals" }}
                 title={`${personName(t.membership?.user)} · ${formatDate(t.period_start, "d MMM")} – ${formatDate(t.period_end, "d MMM yyyy")}`}
                 meta={<Badge variant={TimesheetStatusTone[t.status]}>{getDropdownOptionLabel(TimesheetStatusFormOptions, t.status)}</Badge>}
                 actions={

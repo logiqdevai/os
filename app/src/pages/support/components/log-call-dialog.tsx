@@ -12,7 +12,7 @@ import { usePermission } from "@/hooks/use-permission";
 import { useChannels, useLogCall, useLogCallConversation } from "@/features/support/hooks/use-support";
 import type { ConversationDetail } from "@/features/support/interfaces/support.interfaces";
 import { CallDirectionOptions } from "@/config/constants/dropdowns/support/support.options";
-import { ContactPicker } from "@/pages/crm/components/crm-pickers";
+import { ContactPicker } from "@/components/crm/crm-pickers";
 
 const PHONE = /^\+?[0-9 ()./-]{3,40}$/;
 

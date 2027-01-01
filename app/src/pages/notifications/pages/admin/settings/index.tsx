@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
@@ -12,20 +12,10 @@ import { DigestFrequencyFormOptions, HourOptions, NotificationLevelFormOptions, 
 import { useOrgNotificationSettings, useUpdateOrgNotificationSettings } from "@/features/notifications/hooks/use-notification-admin";
 import type { OrgSettingsDto } from "@/features/notifications/interfaces/notification-admin.interfaces";
 import type { DigestFrequency, NotificationLevel } from "@/features/notifications/interfaces/notifications.interfaces";
+import { SettingRow } from "@/pages/notifications/components/setting-row";
+import { Routes } from "@/routes/routes";
 
 const NONE = "__none";
-
-function Row({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
-    return (
-        <div className="flex flex-col gap-2 border-b border-border-soft px-4 py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-                <p className="text-[13px] font-medium text-foreground">{title}</p>
-                {description && <p className="text-xs text-muted-foreground">{description}</p>}
-            </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">{children}</div>
-        </div>
-    );
-}
 
 /**
  * /notifications/admin/settings — organization channels, sender, digest defaults, retries, retention (14 §5, §8, §11).
@@ -55,7 +45,7 @@ export default function NotificationSettingsPage() {
         set({ enabled_channels: [...new Set(["IN_APP" as const, ...s.enabled_channels.filter((c) => c !== channel), ...(on ? [channel] : [])])] });
     const providerNote = (connected: boolean, label: string, provider: string) => connected
         ? <span className="inline-flex items-center gap-1 text-success"><CheckCircle2 className="size-3.5" /> {provider} connected</span>
-        : <span className="inline-flex items-center gap-1 text-warning"><AlertTriangle className="size-3.5" /> Not available: <Link to="/admin/integrations" className="underline">connect {provider} in Integrations</Link>. {label} are skipped until then.</span>;
+        : <span className="inline-flex items-center gap-1 text-warning"><AlertTriangle className="size-3.5" /> Not available: <Link to={Routes.admin.integrations} className="underline">connect {provider} in Integrations</Link>. {label} are skipped until then.</span>;
 
     return (
         <Page width="narrow">
@@ -67,13 +57,13 @@ export default function NotificationSettingsPage() {
             <div className="space-y-8">
                 <Section title="Channels">
                     <div className="rounded-lg border border-border bg-card">
-                        <Row title="In-app" description="Always on.">
+                        <SettingRow title="In-app" description="Always on.">
                             <Switch checked disabled aria-label="In-app" />
-                        </Row>
-                        <Row title="Email" description={providerNote(q.data.providers.email.connected, "Emails", "an email provider")}>
+                        </SettingRow>
+                        <SettingRow title="Email" description={providerNote(q.data.providers.email.connected, "Emails", "an email provider")}>
                             <Switch checked={emailOn} onCheckedChange={(on) => toggle("EMAIL", on)} aria-label="Email" />
-                        </Row>
-                        <Row title="Sender" description="Verified sender identity from Campaigns → Senders; else the connection's default from address.">
+                        </SettingRow>
+                        <SettingRow title="Sender" description="Verified sender identity from Campaigns → Senders; else the connection's default from address.">
                             <Select value={s.email_sender_identity_id ?? NONE} onValueChange={(v) => set({ email_sender_identity_id: v === NONE ? null : v })} disabled={!emailOn}>
                                 <SelectTrigger className="h-8 w-full sm:w-64" aria-label="Email sender"><SelectValue /></SelectTrigger>
                                 <SelectContent>
@@ -81,14 +71,14 @@ export default function NotificationSettingsPage() {
                                     {q.data.sender_identities.map((i) => <SelectItem key={i.id} value={i.id}>{i.display_name ? `${i.display_name} · ${i.address}` : i.address}</SelectItem>)}
                                 </SelectContent>
                             </Select>
-                        </Row>
-                        <Row title="Push" description={`Browser notifications through Web Push. ${q.data.providers.push.active_browsers} member browser${q.data.providers.push.active_browsers === 1 ? "" : "s"} registered.`}>
+                        </SettingRow>
+                        <SettingRow title="Push" description={`Browser notifications through Web Push. ${q.data.providers.push.active_browsers} member browser${q.data.providers.push.active_browsers === 1 ? "" : "s"} registered.`}>
                             <Switch checked={pushOn} onCheckedChange={(on) => toggle("PUSH", on)} aria-label="Push" />
-                        </Row>
-                        <Row title="SMS" description={<>Opt-in per member (mobile number on their profile). {providerNote(q.data.providers.sms.connected, "Texts", "Twilio")}</>}>
+                        </SettingRow>
+                        <SettingRow title="SMS" description={<>Opt-in per member (mobile number on their profile). {providerNote(q.data.providers.sms.connected, "Texts", "Twilio")}</>}>
                             <Switch checked={smsOn} onCheckedChange={(on) => toggle("SMS", on)} aria-label="SMS" />
-                        </Row>
-                        <Row title="SMS sender" description="Sender from Campaigns → Senders; else the Twilio connection's number or messaging service.">
+                        </SettingRow>
+                        <SettingRow title="SMS sender" description="Sender from Campaigns → Senders; else the Twilio connection's number or messaging service.">
                             <Select value={s.sms_sender_identity_id ?? NONE} onValueChange={(v) => set({ sms_sender_identity_id: v === NONE ? null : v })} disabled={!smsOn}>
                                 <SelectTrigger className="h-8 w-full sm:w-64" aria-label="SMS sender"><SelectValue /></SelectTrigger>
                                 <SelectContent>
@@ -96,18 +86,18 @@ export default function NotificationSettingsPage() {
                                     {q.data.sms_sender_identities.map((i) => <SelectItem key={i.id} value={i.id}>{i.display_name ? `${i.display_name} · ${i.address}` : i.address}</SelectItem>)}
                                 </SelectContent>
                             </Select>
-                        </Row>
+                        </SettingRow>
                     </div>
                 </Section>
                 <Section title="Defaults for members" description="Used until a member changes their own preferences.">
                     <div className="rounded-lg border border-border bg-card">
-                        <Row title="Level">
+                        <SettingRow title="Level">
                             <Select value={s.default_level} onValueChange={(v) => set({ default_level: v as NotificationLevel })}>
                                 <SelectTrigger className="h-8 w-full sm:w-56" aria-label="Default level"><SelectValue /></SelectTrigger>
                                 <SelectContent>{NotificationLevelFormOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                             </Select>
-                        </Row>
-                        <Row title="Email digest" description="Daily and weekly digests are sent at this local time.">
+                        </SettingRow>
+                        <SettingRow title="Email digest" description="Daily and weekly digests are sent at this local time.">
                             <Select value={s.default_digest_frequency} onValueChange={(v) => set({ default_digest_frequency: v as DigestFrequency })}>
                                 <SelectTrigger className="h-8 w-full sm:w-40" aria-label="Default digest"><SelectValue /></SelectTrigger>
                                 <SelectContent>{DigestFrequencyFormOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
@@ -122,23 +112,23 @@ export default function NotificationSettingsPage() {
                                     <SelectContent>{WeekdayShortOptions.map((o) => <SelectItem key={o.id} value={String(o.id)}>{o.label}</SelectItem>)}</SelectContent>
                                 </Select>
                             )}
-                        </Row>
-                        <Row title="Hide previews" description="Emails say “New notification” instead of the content.">
+                        </SettingRow>
+                        <SettingRow title="Hide previews" description="Emails say “New notification” instead of the content.">
                             <Switch checked={s.hide_previews_by_default} onCheckedChange={(on) => set({ hide_previews_by_default: on })} aria-label="Hide previews" />
-                        </Row>
+                        </SettingRow>
                     </div>
                 </Section>
                 <Section title="Delivery and retention">
                     <div className="rounded-lg border border-border bg-card">
-                        <Row title="Delivery attempts" description="Failed emails, texts and pushes are retried with backoff.">
+                        <SettingRow title="Delivery attempts" description="Failed emails, texts and pushes are retried with backoff.">
                             <Input type="number" min={1} max={10} className="h-8 w-24" value={s.max_delivery_attempts} onChange={(e) => set({ max_delivery_attempts: Number(e.target.value) })} aria-label="Max attempts" />
-                        </Row>
-                        <Row title="Keep notifications (days)" description="Read and archived notifications older than this are deleted every night (mandatory ones are kept). Empty keeps everything.">
+                        </SettingRow>
+                        <SettingRow title="Keep notifications (days)" description="Read and archived notifications older than this are deleted every night (mandatory ones are kept). Empty keeps everything.">
                             <Input type="number" min={7} max={3650} className="h-8 w-28" placeholder="Forever" value={s.retention_days ?? ""} onChange={(e) => set({ retention_days: e.target.value ? Number(e.target.value) : null })} aria-label="Retention days" />
-                        </Row>
-                        <Row title="Webhook events" description="Publish notification.created, .delivered, .failed and .read to outbound webhooks and automation.">
+                        </SettingRow>
+                        <SettingRow title="Webhook events" description="Publish notification.created, .delivered, .failed and .read to outbound webhooks and automation.">
                             <Switch checked={s.webhook_events_enabled} onCheckedChange={(on) => set({ webhook_events_enabled: on })} aria-label="Webhook events" />
-                        </Row>
+                        </SettingRow>
                     </div>
                 </Section>
             </div>

@@ -14,7 +14,7 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { CannedScopeFilterOptions, CannedScopeOptions } from "@/config/constants/dropdowns/support/support.options";
 import { useCannedResponses, useDeleteCannedResponse } from "@/features/support/hooks/use-support";
 import type { CannedResponse } from "@/features/support/interfaces/support.interfaces";
-import { CannedResponseDialog } from "../../components/canned-response-dialog";
+import { CannedResponseDialog } from "@/pages/support/components/canned-response-dialog";
 
 /**
  * Saved replies — /support/macros (mockup 13-support `macros`).

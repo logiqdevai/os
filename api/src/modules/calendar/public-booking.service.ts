@@ -3,12 +3,14 @@ import { BookingHostAssignment, BookingLinkAudience, BookingLinkStatus, Calendar
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
-import { displayName, memberUserSelect, systemContext } from '@/modules/notifications/utils/system-context';
+import { displayName } from '@/shared/utils/people/display-name.utils';
 import { BookingSlotsService } from './booking-slots.service';
 import { CalendarEventsService } from './calendar-events.service';
 import { PublicBookingDto, PublicSlotsQuery } from './dto/booking.dto';
 import { isValidZone } from './utils/availability.utils';
 import { profilePhotoUrl, organizationLogoUrl } from '@/shared/media/media-urls';
+import { backgroundContext } from '@/shared/authorization/utils/system-context.utils';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 type Bucket = { count: number; reset: number };
 
@@ -44,7 +46,7 @@ export class PublicBookingService {
         const link = await this.prisma.bookingLink.findFirst({
             where: { ...where, audience: BookingLinkAudience.PUBLIC },
             include: {
-                hosts: { orderBy: { priority: 'asc' }, include: { membership: { select: { id: true, status: true, user: { select: memberUserSelect } } } } },
+                hosts: { orderBy: { priority: 'asc' }, include: { membership: { select: { id: true, status: true, user: { select: USER_SUMMARY_SELECT } } } } },
                 organization: { select: { id: true, display_name: true, logo_key: true, slug: true, default_timezone: true } },
             },
         });
@@ -97,7 +99,7 @@ export class PublicBookingService {
         }
         const hostIds = await this.pickHosts(link, slot.host_ids);
         const organizer = hostIds[0];
-        const ctx = systemContext(link.organization_id, null, 'api');
+        const ctx = backgroundContext(link.organization_id, null, 'api');
         const pending = link.requires_confirmation;
         const title = (link.event_title_template ?? '{invitee_name} × {link_name}').replace('{invitee_name}', dto.name).replace('{link_name}', link.name).replace('{host_name}', displayName(link.hosts.find((h) => h.membership_id === organizer)?.membership.user));
 

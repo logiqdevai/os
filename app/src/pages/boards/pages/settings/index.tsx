@@ -6,8 +6,8 @@ import { ErrorState } from "@/components/ui/states";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BoardGeneralAccessFormOptions, BoardShareRoleFormOptions } from "@/config/constants/dropdowns/boards/boards.options";
 import { useBoardSettings, useUpdateBoardSettings } from "@/features/boards/hooks/use-boards";
-import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
-import { PluginsSettings } from "../../components/extensions-dialog";
+import { TrashRetentionCard } from "@/components/trash/trash-retention-card";
+import { PluginsSettings } from "@/pages/boards/components/extensions-dialog";
 import type { BoardGeneralAccess, BoardRole } from "@/features/boards/interfaces/boards.interfaces";
 
 const RETENTION = [30, 90, 180, 365];

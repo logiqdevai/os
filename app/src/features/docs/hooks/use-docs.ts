@@ -5,32 +5,26 @@ import { memberOptionsKey } from "@/features/admin/members/hooks/use-members";
 import * as service from "../services/docs.services";
 import { useNavigate } from "react-router-dom";
 import { useRealtimeEvent } from "@/hooks/use-realtime";
-import type { MemberRef, WikiChecklistRunDetail, WikiPoll, WikiPageComment, WikiPageDetail, WikiTreeNode } from "../interfaces/docs.interfaces";
+import type { WikiChecklistRunDetail, WikiPoll, WikiPageComment, WikiPageDetail, WikiTreeNode } from "../interfaces/docs.interfaces";
+import type { MemberRef } from "@/interfaces/person/person.interface";
+import type { UnknownRecord } from "@/interfaces/api/unknown-record.interface";
+import { mutationFor } from "@/lib/query/use-refresh-mutation";
+import { Routes } from "@/routes/routes";
 
 export const DOCS_KEY = ["docs"] as const;
 const KEY = DOCS_KEY;
-type Params = Record<string, unknown>;
-
-/**
- * Plain docs mutation: refreshes the docs cache when it settles. No success toast (the UI shows the result); a failure is
- * toasted once by the global MutationCache with `errorTitle` (or shown inline when `errorToast` is false).
- */
-function mutation<TVars, TData>(fn: (v: TVars) => Promise<TData>, errorTitle: string, errorToast = true) {
-    return () => {
-        const qc = useQueryClient();
-        return useMutation({ mutationFn: fn, meta: { errorTitle, errorToast }, onSettled: () => qc.invalidateQueries({ queryKey: KEY }) });
-    };
-}
+/** Plain docs mutation: refreshes the docs cache when it settles; failures are toasted by the global MutationCache. */
+const mutation = mutationFor(KEY);
 
 type PageAction = Parameters<typeof service.pageAction>[0]["action"];
 const commentsKey = (pageId: string) => [...KEY, "page", pageId, "comments"];
 
 export const useDocsHome = () => useQuery({ queryKey: [...KEY, "home"], queryFn: service.getHome });
-export const useDocsSearch = (params: Params, enabled: boolean) => useQuery({ queryKey: [...KEY, "search", params], queryFn: () => service.searchPages(params), enabled, placeholderData: keepPreviousData });
-export const useDocsTrash = (params: Params) => useQuery({ queryKey: [...KEY, "trash", params], queryFn: () => service.getTrash(params), placeholderData: keepPreviousData });
+export const useDocsSearch = (params: UnknownRecord, enabled: boolean) => useQuery({ queryKey: [...KEY, "search", params], queryFn: () => service.searchPages(params), enabled, placeholderData: keepPreviousData });
+export const useDocsTrash = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "trash", params], queryFn: () => service.getTrash(params), placeholderData: keepPreviousData });
 export const useDocsDirectory = (enabled = true) => useQuery({ queryKey: memberOptionsKey("docs"), queryFn: () => service.getDirectory(), enabled, staleTime: STALE.options });
 
-export const useSpaces = (params: Params) => useQuery({ queryKey: [...KEY, "spaces", params], queryFn: () => service.getSpaces(params), placeholderData: keepPreviousData });
+export const useSpaces = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "spaces", params], queryFn: () => service.getSpaces(params), placeholderData: keepPreviousData });
 export const useSpace = (id: string | undefined) => useQuery({ queryKey: [...KEY, "space", id], queryFn: () => service.getSpace(id as string), enabled: !!id });
 export const useSpaceTree = (id: string | undefined) => useQuery({ queryKey: [...KEY, "space", id, "tree"], queryFn: () => service.getSpaceTree(id as string), enabled: !!id });
 export const useCreateSpace = mutation(service.createSpace, "Could not create the space");
@@ -46,7 +40,7 @@ export const useUnarchiveSpace = () =>
         apply: (qc, id) => { removeEntity(qc, [...KEY, "spaces"], id); patchEntity(qc, [...KEY, "space", id], id, { archived_at: null }); },
     });
 
-export const usePages = (params: Params, enabled = true) => useQuery({ queryKey: [...KEY, "pages", params], queryFn: () => service.getPages(params), enabled, placeholderData: keepPreviousData });
+export const usePages = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "pages", params], queryFn: () => service.getPages(params), enabled, placeholderData: keepPreviousData });
 export const usePage = (id: string | undefined) => useQuery({ queryKey: [...KEY, "page", id], queryFn: () => service.getPage(id as string), enabled: !!id });
 export const useCreatePage = mutation(service.createPage, "Could not create the page");
 /**
@@ -108,7 +102,7 @@ export const useCreateUntitledPage = () => {
             create.mutate({ ...opts, title: "" }, {
                 onSuccess: (pg) => {
                     try { localStorage.setItem("docs:last-space", opts.space_id); } catch { /* storage blocked */ }
-                    navigate(`/docs/pages/${pg.id}?new=1`);
+                    navigate(`${Routes.docs.page(pg.id)}?new=1`);
                     after?.();
                 },
             }),
@@ -178,7 +172,7 @@ export const usePageLinks = (id: string | undefined) => useQuery({ queryKey: [..
 export const usePagePermissions = (id: string | undefined, enabled = true) => useQuery({ queryKey: [...KEY, "page", id, "permissions"], queryFn: () => service.getPagePermissions(id as string), enabled: !!id && enabled });
 /** Autosaved permissions panel: failures show in its <SaveStatus />. */
 export const useSetPagePermissions = mutation(service.setPagePermissions, "Could not save permissions", false);
-export const useDocTemplates = (params: Params) => useQuery({ queryKey: [...KEY, "templates", params], queryFn: () => service.getTemplates(params) });
+export const useDocTemplates = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "templates", params], queryFn: () => service.getTemplates(params) });
 export const useCreateDocTemplate = mutation(service.createTemplate, "Could not create the template");
 /** Autosaved template edit dialog: optimistic, failures show in its <SaveStatus />. */
 export const useUpdateDocTemplate = () => useEntityUpdate({ root: KEY, mutationFn: service.updateTemplate, meta: { errorTitle: "Could not save the template", errorToast: false } });
@@ -188,7 +182,7 @@ export const useArchiveDocTemplate = () => useEntityRemove({ root: [...KEY, "tem
 /** Unarchive: the template leaves the Archived list and is back in the gallery. */
 export const useUnarchiveDocTemplate = () => useEntityRemove({ root: [...KEY, "templates"], mutationFn: service.unarchiveTemplate, alsoInvalidate: [KEY], meta: { errorTitle: "Could not unarchive the template" } });
 
-export const useChecklists = (params: Params) => useQuery({ queryKey: [...KEY, "checklists", params], queryFn: () => service.getChecklists(params), placeholderData: keepPreviousData });
+export const useChecklists = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "checklists", params], queryFn: () => service.getChecklists(params), placeholderData: keepPreviousData });
 export const useChecklist = (id: string | undefined) => useQuery({ queryKey: [...KEY, "checklist", id], queryFn: () => service.getChecklist(id as string), enabled: !!id });
 export const useCreateChecklist = mutation(service.createChecklist, "Could not create the checklist");
 export const useUpdateChecklist = () => useEntityUpdate({ root: KEY, mutationFn: service.updateChecklist, meta: { errorTitle: "Could not update the checklist" } });
@@ -200,7 +194,7 @@ export const useArchiveChecklist = () =>
 export const useUnarchiveChecklist = () =>
     useOptimisticMutation({ roots: [KEY], meta: { errorTitle: "Could not unarchive the checklist" }, mutationFn: service.unarchiveChecklist, apply: (qc, id) => patchEntity(qc, KEY, id, { archived_at: null }) });
 export const useStartChecklistRun = mutation(service.startChecklistRun, "Could not start the checklist");
-export const useChecklistRuns = (params: Params) => useQuery({ queryKey: [...KEY, "runs", params], queryFn: () => service.getChecklistRuns(params), placeholderData: keepPreviousData });
+export const useChecklistRuns = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "runs", params], queryFn: () => service.getChecklistRuns(params), placeholderData: keepPreviousData });
 export const useChecklistRun = (id: string | undefined) => useQuery({ queryKey: [...KEY, "run", id], queryFn: () => service.getChecklistRun(id as string), enabled: !!id });
 const ITEM_STATUS = { complete: "COMPLETED", reopen: "PENDING", skip: "SKIPPED" } as const;
 /** Optimistic: the item ticks / unticks / skips at once (progress refreshes when the request settles). */
@@ -217,7 +211,7 @@ export const useRunItemAction = () =>
 export const useCancelChecklistRun = () =>
     useOptimisticMutation({ roots: [KEY], meta: { errorTitle: "Could not cancel the run" }, mutationFn: service.cancelChecklistRun, apply: (qc, id) => patchEntity(qc, KEY, id, { status: "CANCELLED" }) });
 
-export const useForms = (params: Params, enabled = true) => useQuery({ queryKey: [...KEY, "forms", params], queryFn: () => service.getForms(params), placeholderData: keepPreviousData, enabled });
+export const useForms = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "forms", params], queryFn: () => service.getForms(params), placeholderData: keepPreviousData, enabled });
 export const useAssignedForms = () => useQuery({ queryKey: [...KEY, "forms", "assigned"], queryFn: service.getAssignedForms });
 export const useForm = (id: string | undefined) => useQuery({ queryKey: [...KEY, "form", id], queryFn: () => service.getForm(id as string), enabled: !!id });
 export const useCreateForm = mutation(service.createForm, "Could not create the form");
@@ -237,7 +231,7 @@ export const useFormAssignments = (id: string | undefined) => useQuery({ queryKe
 export const useCreateFormAssignment = mutation(service.createFormAssignment, "Could not assign the form");
 export const useFillableForm = (id: string | undefined) => useQuery({ queryKey: [...KEY, "form", id, "fill"], queryFn: () => service.getFillableForm(id as string), enabled: !!id });
 export const useSubmitForm = mutation(service.submitForm, "Could not submit");
-export const useFormResponses = (id: string | undefined, params: Params) => useQuery({ queryKey: [...KEY, "form", id, "responses", params], queryFn: () => service.getFormResponses(id as string, params), enabled: !!id, placeholderData: keepPreviousData });
+export const useFormResponses = (id: string | undefined, params: UnknownRecord) => useQuery({ queryKey: [...KEY, "form", id, "responses", params], queryFn: () => service.getFormResponses(id as string, params), enabled: !!id, placeholderData: keepPreviousData });
 export const useFormSummary = (id: string | undefined) => useQuery({ queryKey: [...KEY, "form", id, "summary"], queryFn: () => service.getFormSummary(id as string), enabled: !!id });
 /** Optimistic: the response's status changes at once. */
 export const useReviewResponse = () =>
@@ -255,7 +249,7 @@ export const useSubmitPublicForm = () => useMutation({ mutationFn: service.submi
 export const useAskDocs = () => useMutation({ mutationFn: service.askDocs, meta: { errorTitle: "Could not answer" } });
 export const useDocsAiStatus = (enabled = true) => useQuery({ queryKey: [...KEY, "ai-status"], queryFn: service.getDocsAiStatus, enabled, staleTime: STALE.options });
 export const useReindexDocsAi = mutation(service.reindexDocsAi, "Could not rebuild the index");
-export const useDocsAnalytics = (params: Params) => useQuery({ queryKey: [...KEY, "analytics", params], queryFn: () => service.getDocsAnalytics(params), placeholderData: keepPreviousData });
+export const useDocsAnalytics = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "analytics", params], queryFn: () => service.getDocsAnalytics(params), placeholderData: keepPreviousData });
 /** The browser download is the feedback. */
 export const useExportDocs = () => useMutation({ mutationFn: service.exportDocs, meta: { errorTitle: "Export failed" } });
 /** The import dialog shows the result (and the error) inline. */
@@ -267,7 +261,7 @@ export const useRemoveSpaceMember = mutation(service.removeSpaceMember, "Could n
 
 // --- Polls (15 §5b) -------------------------------------------------------------------
 export const pollKey = (id: string) => [...KEY, "poll", id] as const;
-export const usePolls = (params: Params) => useQuery({ queryKey: [...KEY, "polls", params], queryFn: () => service.getPolls(params), placeholderData: keepPreviousData });
+export const usePolls = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "polls", params], queryFn: () => service.getPolls(params), placeholderData: keepPreviousData });
 /** One poll; live: votes anywhere refetch it (the API sends only the id, the refetch applies the caller's permissions). */
 export const usePoll = (id: string | undefined) => {
     const qc = useQueryClient();

@@ -1,7 +1,8 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Response } from 'express';
 import type { RequestPrincipal } from '@/shared/authorization/interfaces/org-context.interface';
-import { McpOAuthProvider, McpTokenExtra } from './mcp-oauth.provider';
+import { McpOAuthProvider } from './mcp-oauth.provider';
+import { McpTokenExtra } from './interfaces/mcp-oauth.interface';
 
 /**
  * Authenticates /mcp with an OAuth access token only (MCP authorization spec). API keys and app user tokens are

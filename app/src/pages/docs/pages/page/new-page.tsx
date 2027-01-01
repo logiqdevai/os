@@ -4,6 +4,7 @@ import { Page } from "@/components/ui/page";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { BookOpen } from "lucide-react";
 import { useCreatePage, useSpaces } from "@/features/docs/hooks/use-docs";
+import { Routes } from "@/routes/routes";
 
 /** Space for a new page without context: the last one used, else the first space the member can see. */
 export function lastSpaceId(): string | null {
@@ -33,7 +34,7 @@ export default function NewPageRedirect() {
         create.mutateAsync({ space_id: spaceId, parent_page_id: sp.get("parent") ?? undefined, template_id: sp.get("template") ?? undefined, title: "" }).then(
             (pg) => {
                 try { localStorage.setItem("docs:last-space", spaceId); } catch { /* storage blocked */ }
-                navigate(`/docs/pages/${pg.id}?new=1`, { replace: true });
+                navigate(`${Routes.docs.page(pg.id)}?new=1`, { replace: true });
             },
             (e) => setFailure(e),
         );
@@ -43,6 +44,6 @@ export default function NewPageRedirect() {
     if (!explicit && spaces.data && !spaces.data.data.length) {
         return <Page><EmptyState card icon={BookOpen} title="Create a space first" description="Pages live in spaces. Ask a docs manager to create one." /></Page>;
     }
-    if (spaces.error) return <Navigate to="/docs" replace />;
+    if (spaces.error) return <Navigate to={Routes.docs.root} replace />;
     return <PageSkeleton />;
 }

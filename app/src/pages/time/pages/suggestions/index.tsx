@@ -14,7 +14,7 @@ import { SuggestionSourceFormOptions } from "@/config/constants/dropdowns/time/t
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatMinutes } from "@/lib/format";
 import { toast } from "@/hooks/use-toast";
-import { ActivitySelect, ProjectSelect, TaskSelect, parseDuration, toClock } from "../../components/pickers";
+import { ActivitySelect, ProjectSelect, TaskSelect, parseDuration, toClock } from "@/components/time/pickers";
 
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null);
 

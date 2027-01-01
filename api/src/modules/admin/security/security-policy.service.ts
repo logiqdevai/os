@@ -3,11 +3,14 @@ import { InvitationPolicy, MembershipStatus, MfaPolicy, ModuleKey, OrganizationS
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
-import { CredentialsService, ipMatches, sha256 } from '@/shared/authorization/credentials.service';
+import { CredentialsService } from '@/shared/authorization/credentials.service';
 import { MfaRequirementService } from '@/shared/authorization/mfa-requirement.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { UpdateSecurityPolicyInput } from './dto/security-policy.dto';
 import { countryOfIp } from '@/shared/utils/geo/ip-country.utils';
+import { PasswordRules } from './interfaces/security-policy.interface';
+import { sha256 } from '@/shared/utils/crypto/hash.utils';
+import { ipMatches } from '@/shared/utils/network/ip-range.utils';
 
 /** Mirrors the column defaults of OrganizationSecurityPolicy: an organization without a row follows these. */
 export const SECURITY_POLICY_DEFAULTS = {
@@ -29,11 +32,6 @@ export const SECURITY_POLICY_DEFAULTS = {
 
 /** Platform floor when no organization policy applies (e.g. signing up and creating a new organization). */
 const PLATFORM_PASSWORD_RULES = { min_length: 8, require_symbols: false };
-
-export interface PasswordRules {
-    min_length: number;
-    require_symbols: boolean;
-}
 
 type PolicyShape = Omit<OrganizationSecurityPolicy, 'updated_at'> & { updated_at: Date | null; is_default: boolean };
 

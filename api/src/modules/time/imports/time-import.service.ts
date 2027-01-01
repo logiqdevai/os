@@ -6,10 +6,15 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake, BaseListQuery } from '@/shared/utils/pagination/pagination.utils';
-import { StorageService } from '@/modules/files/storage/storage.service';
-import { parseCsv } from '@/modules/crm/common/csv.utils';
-import { MEMBER_SELECT, TimeAccessService } from '../common/time-access.service';
+import { StorageService } from '@/shared/services/storage/storage.service';
+import { parseCsv } from '@/shared/utils/csv/csv-parse.utils';
+import { TimeAccessService } from '../common/time-access.service';
 import { TimeEntriesService } from '../entries/time-entries.service';
+import { UploadTimeImportSchema } from './dto/time-import.dto';
+import { Planned } from './interfaces/time-import.interface';
+import { readStoredCsv } from '@/shared/utils/csv/stored-csv.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { RowError } from '@/shared/utils/csv/interfaces/csv.interface';
 
 export const TIME_IMPORT_FIELDS = [
     { key: 'date', label: 'Date (YYYY-MM-DD)', required: true },
@@ -27,18 +32,7 @@ export const TIME_IMPORT_FIELDS = [
 ] as const;
 type Field = (typeof TIME_IMPORT_FIELDS)[number]['key'];
 
-export const UploadTimeImportSchema = z.object({
-    file_name: z.string().max(200).optional().describe('Original file name, shown in the import history. Defaults to `time.csv`.'),
-    csv: z.string().min(1).max(5_300_000).describe('The CSV file content as text (UTF-8, comma-separated, header row first, at most 10,000 data rows).'),
-});
-export const TimeImportMappingSchema = z.object({
-    columns: z.record(z.string(), z.string()).meta({ description: 'Column mapping: CSV header name → target field key (see the import fields endpoint). Columns left out are ignored.', example: { Date: 'date', Hours: 'hours', Project: 'project', Email: 'email' } }),
-});
-
 const MAX_ROWS = 10_000;
-export interface RowError { row: number; field?: string; message: string }
-interface Planned { row: number; ref: string; dto: Record<string, unknown> }
-
 /**
  * 18 §10 — CSV import of time entries (TimeImportJob): upload (file kept in storage) → column mapping → dry-run preview →
  * background run. Every row goes through TimeEntriesService.create (same validation, rates, timesheets and the
@@ -60,7 +54,7 @@ export class TimeImportService {
     async list(ctx: OrgContext, query: BaseListQuery) {
         const where: Prisma.TimeImportJobWhereInput = { organization_id: ctx.organization_id };
         const [items, total] = await Promise.all([
-            this.prisma.timeImportJob.findMany({ where, ...skipTake(query), orderBy: { created_at: 'desc' }, include: { created_by: { select: MEMBER_SELECT } } }),
+            this.prisma.timeImportJob.findMany({ where, ...skipTake(query), orderBy: { created_at: 'desc' }, include: { created_by: { select: MEMBER_SUMMARY_SELECT } } }),
             this.prisma.timeImportJob.count({ where }),
         ]);
         return paginate(items, total, query);
@@ -222,12 +216,8 @@ export class TimeImportService {
         return { planned, errors };
     }
 
-    private async rows(job: { id: string; organization_id: string }) {
-        const stream = await this.storage.getStream(this.key(job.organization_id, job.id)).catch(() => null);
-        if (!stream) throw new NotFoundException({ message: 'The uploaded file is no longer available. Upload it again.', code: 'import_file_missing' });
-        const chunks: Buffer[] = [];
-        for await (const c of stream) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
-        return parseCsv(Buffer.concat(chunks).toString('utf8'));
+    private rows(job: { id: string; organization_id: string }) {
+        return readStoredCsv(this.storage, this.key(job.organization_id, job.id));
     }
 
     private key(orgId: string, jobId: string) {
@@ -235,7 +225,7 @@ export class TimeImportService {
     }
 
     private async job(ctx: OrgContext, id: string) {
-        const job = await this.prisma.timeImportJob.findFirst({ where: { id, organization_id: ctx.organization_id }, include: { created_by: { select: MEMBER_SELECT } } });
+        const job = await this.prisma.timeImportJob.findFirst({ where: { id, organization_id: ctx.organization_id }, include: { created_by: { select: MEMBER_SUMMARY_SELECT } } });
         if (!job) throw new NotFoundException({ message: 'Import not found', code: 'import_not_found' });
         return job;
     }

@@ -1,6 +1,7 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsEmail, IsInt, IsOptional, IsString, IsUrl, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from 'class-validator';
+import { ModuleKey } from 'generated/prisma';
 import { z } from 'zod';
 
 /** Postal address of the organization (the country is the separate `country` field). Empty strings clear a line. */
@@ -89,3 +90,7 @@ export const UpdateOrganizationSchema = z.object({
     default_currency: z.string().regex(/^[A-Z]{3}$/).optional(),
     default_timezone: z.string().max(64).optional(),
 });
+
+/** Path parameters. */
+export const LogoVariantSchema = z.enum(['light', 'dark']);
+export const ModuleKeySchema = z.nativeEnum(ModuleKey);

@@ -1,9 +1,8 @@
-import { lazy, Suspense, type ReactElement } from "react";
+import { lazy } from "react";
 import { Route, Routes } from "react-router-dom";
-import { PageSkeleton } from "@/components/ui/states";
-import ErrorBoundary from "@/components/ui/error-boundary";
 import PortalShell from "./components/portal-shell";
 import { PortalGate } from "./components/portal-ui";
+import { page } from "@/routes/page-boundary";
 
 const Dashboard = lazy(() => import("./pages/dashboard"));
 const Approvals = lazy(() => import("./pages/approvals"));
@@ -22,12 +21,6 @@ const Billing = lazy(() => import("./pages/documents-billing").then((m) => ({ de
 const Help = lazy(() => import("./pages/help").then((m) => ({ default: m.PortalHelpPage })));
 const Notifications = lazy(() => import("./pages/notifications"));
 const HelpArticle = lazy(() => import("./pages/help").then((m) => ({ default: m.PortalHelpArticlePage })));
-
-const page = (el: ReactElement) => (
-    <ErrorBoundary>
-        <Suspense fallback={<PageSkeleton />}>{el}</Suspense>
-    </ErrorBoundary>
-);
 
 /**
  * Customer portal — /portal/* (07), registered in routes/public-routes.tsx outside the agency shell.

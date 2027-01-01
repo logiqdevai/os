@@ -14,9 +14,10 @@ import type { TaskDetail, TaskRecurrence, TaskRecurrenceFrequency, TaskRecurrenc
 import { TaskRepeatEndOptions, TaskRepeatFrequencyOptions, TaskRepeatWeekdayOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { toDateInput } from "@/lib/datetime-input";
+import { Routes } from "@/routes/routes";
 
-const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return ymd(d); };
+const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return toDateInput(d); };
 
 /**
  * Repeat property of a task (06 §3 recurring tasks): the rule summary and next due day, or "Does not repeat".
@@ -41,7 +42,7 @@ export function TaskRepeatProp({ task }: { task: TaskDetail }) {
         <div className="min-w-0 space-y-0.5">
             {isCopy && (
                 <div className="truncate text-xs text-muted-foreground">
-                    Copy of <Link to={`/tasks/${r.template!.identifier}`} className="text-foreground hover:underline">{r.template!.identifier}</Link>
+                    Copy of <Link to={Routes.tasks.task(r.template!.identifier)} className="text-foreground hover:underline">{r.template!.identifier}</Link>
                 </div>
             )}
             <button
@@ -76,7 +77,7 @@ function TaskRepeatDialog({ taskId, identifier, recurrence, dueDate, onClose }: 
     const current = recurrence.rule;
     const [stopping, setStopping] = useState(false);
     // A new rule starts the day after the task is due (the task itself is the first one), or tomorrow.
-    const defaultStart = dueDate && dueDate.slice(0, 10) >= ymd(new Date()) ? (() => { const d = new Date(`${dueDate.slice(0, 10)}T00:00:00`); d.setDate(d.getDate() + 1); return ymd(d); })() : tomorrow();
+    const defaultStart = dueDate && dueDate.slice(0, 10) >= toDateInput(new Date()) ? (() => { const d = new Date(`${dueDate.slice(0, 10)}T00:00:00`); d.setDate(d.getDate() + 1); return toDateInput(d); })() : tomorrow();
     const startDay = new Date(`${current?.starts_on ?? defaultStart}T00:00:00`);
     const [frequency, setFrequency] = useState<TaskRecurrenceFrequency>(current?.frequency ?? "WEEKLY");
     const [every, setEvery] = useState(String(current?.interval ?? 1));

@@ -1,6 +1,7 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import type { CreateTeamDto, Paginated, Team, TeamDetail, UpdateTeamDto } from "../interfaces/teams.interfaces";
+import type { CreateTeamDto, Team, TeamDetail, UpdateTeamDto } from "../interfaces/teams.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 
 export const getTeams = async (params: Record<string, unknown>): Promise<Paginated<Team>> => (await axiosInstance.get(ApiRoutes.admin.teams.list, { params })).data;
 export const getTeam = async (id: string): Promise<TeamDetail> => (await axiosInstance.get(ApiRoutes.admin.teams.detail(id))).data;

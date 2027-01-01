@@ -28,9 +28,9 @@ import {
 import { useAttachIncidentTickets, useDeleteIncident, useDetachIncidentTicket, useIncident, usePostIncidentUpdate, useTickets, useUpdateIncident } from "@/features/support/hooks/use-support";
 import { incidentUpdateFormSchema, type IncidentUpdateFormValues } from "@/features/support/validation-schemas/support.schema";
 import type { IncidentDetail, IncidentStatus } from "@/features/support/interfaces/support.interfaces";
-import { PriorityBadge, TicketStatusBadge } from "../../components/support-badges";
-import { SUPPORT_PATHS } from "../../support-paths";
+import { PriorityBadge, TicketStatusBadge } from "@/components/support/support-badges";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { Routes } from "@/routes/routes";
 
 /**
  * Incident — /support/incidents/:id (13 §3, §5; mockup 13-support `incident`).
@@ -55,7 +55,7 @@ export default function IncidentPage() {
     if (incident.error) {
         const status = getApiErrorStatus(incident.error);
         if (status === 403) return <NoAccessState />;
-        if (status === 404) return <Page><EmptyState title="Incident not found" description="It may have been removed or is outside your scope." action={<Button asChild size="sm" variant="outline"><Link to={SUPPORT_PATHS.incidents}>All incidents</Link></Button>} /></Page>;
+        if (status === 404) return <Page><EmptyState title="Incident not found" description="It may have been removed or is outside your scope." action={<Button asChild size="sm" variant="outline"><Link to={Routes.support.incidents}>All incidents</Link></Button>} /></Page>;
         return <Page><ErrorState error={incident.error} onRetry={() => incident.refetch()} /></Page>;
     }
     const inc = incident.data as IncidentDetail;
@@ -65,7 +65,7 @@ export default function IncidentPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: SUPPORT_PATHS.incidents, label: "Incidents" }}
+                back={{ to: Routes.support.incidents, label: "Incidents" }}
                 title={inc.title}
                 meta={
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -145,7 +145,7 @@ export default function IncidentPage() {
                                 {inc.tickets.map((t) => (
                                     <li key={t.id} className="flex items-start gap-2 p-2.5">
                                         <div className="min-w-0 flex-1">
-                                            <Link to={SUPPORT_PATHS.ticket(t.reference)} className="block truncate text-[13px] font-medium text-foreground hover:underline">{t.reference} · {t.subject}</Link>
+                                            <Link to={Routes.support.ticket(t.reference)} className="block truncate text-[13px] font-medium text-foreground hover:underline">{t.reference} · {t.subject}</Link>
                                             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                                                 <TicketStatusBadge status={t.status ? { id: t.id, ...t.status } : null} />
                                                 <PriorityBadge priority={t.priority} />
@@ -172,7 +172,7 @@ export default function IncidentPage() {
                 description="The incident and its timeline are hidden, including updates shown to customers. Its tickets stay linked, so a restore brings everything back. You can restore it from the Support trash until the trash period ends."
                 confirmText="Move to trash"
                 variant="destructive"
-                onConfirm={() => { remove.mutate(inc.id); setDeleting(false); navigate(SUPPORT_PATHS.incidents); }}
+                onConfirm={() => { remove.mutate(inc.id); setDeleting(false); navigate(Routes.support.incidents); }}
             />
         </Page>
     );

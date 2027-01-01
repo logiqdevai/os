@@ -7,13 +7,8 @@
  * are strings / numbers / booleans, text children — and written out again with every value as a JSON literal. Only that
  * rewritten JSX is rendered; anything else (expressions, spreads, objects, unknown elements) is rejected.
  */
+import { JsxValue, JsxTree } from '../interfaces/board-ai-jsx.interface';
 
-export type JsxValue = string | number | boolean;
-export interface JsxTree {
-    tag: string;
-    attrs: Record<string, JsxValue>;
-    children: (JsxTree | string)[];
-}
 
 /** Elements a wireframe may use (layout, shapes, text, whiteboard notes). No icons / images (network), no components. */
 export const SAFE_JSX_ELEMENTS = new Set(['Frame', 'Text', 'Span', 'Paragraph', 'Rectangle', 'Ellipse', 'Line', 'Star', 'Polygon', 'Group', 'Section', 'Sticky', 'Shape', 'Connector', 'View', 'Rect']);

@@ -12,7 +12,7 @@ import { useFormAutosave } from "@/hooks/use-autosave";
 import { useCreateApprovalPolicy, useScopeOptions, useUpdateApprovalPolicy } from "@/features/automation/hooks/use-automation";
 import type { ApprovalPolicy } from "@/features/automation/interfaces/automation.interfaces";
 import { approvalPolicySchema, type ApprovalPolicyFormValues } from "@/features/automation/validation-schemas/approval-policy.schema";
-import { MemberPicker, OptionMultiPicker } from "../../../components/automation-ui";
+import { MemberPicker, OptionMultiPicker } from "@/components/automation/automation-ui";
 
 interface Props {
     open: boolean;

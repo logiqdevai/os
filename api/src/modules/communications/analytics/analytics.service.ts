@@ -1,19 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { CampaignStatus, CommChannel, CommMessageKind, Prisma } from 'generated/prisma';
-import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { utcDay } from '../common/comm.utils';
 import { CommProviderService } from '../delivery/comm-provider.service';
-
-export const AnalyticsQuerySchema = z.object({
-    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().meta({ description: 'First day of the period (UTC, `YYYY-MM-DD`, inclusive). Defaults to 29 days before `to`, giving a 30-day period.', example: '2026-11-01' }),
-    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().meta({ description: 'Last day of the period (UTC, `YYYY-MM-DD`, inclusive). Defaults to today.', example: '2026-11-30' }),
-    channel: z.nativeEnum(CommChannel).optional().describe('Only count messages of this channel. Also limits `top_campaigns`.'),
-    kind: z.nativeEnum(CommMessageKind).optional().describe('Only count messages of this kind. When omitted, every kind except `NOTIFICATION` is counted.'),
-    campaign_id: z.string().uuid().optional().describe('Only count messages of this campaign (UUID).'),
-});
-export type AnalyticsQuery = z.infer<typeof AnalyticsQuerySchema>;
+import { AnalyticsQuery } from './dto/analytics-query.schema';
+import { startOfUtcDay, isoDate } from '@/shared/utils/dates/date.utils';
 
 const FIELDS = ['sent_count', 'delivered_count', 'opened_count', 'unique_opened_count', 'clicked_count', 'unique_clicked_count', 'replied_count', 'bounced_count', 'failed_count', 'complained_count', 'unsubscribed_count'] as const;
 type Totals = Record<(typeof FIELDS)[number], number>;
@@ -41,7 +32,7 @@ export class AnalyticsService {
     ) { }
 
     private range(query: AnalyticsQuery) {
-        const to = query.to ? new Date(`${query.to}T00:00:00.000Z`) : utcDay(new Date());
+        const to = query.to ? new Date(`${query.to}T00:00:00.000Z`) : startOfUtcDay(new Date());
         const from = query.from ? new Date(`${query.from}T00:00:00.000Z`) : new Date(to.getTime() - 29 * DAY);
         return { from, to };
     }
@@ -69,11 +60,11 @@ export class AnalyticsService {
         const rows = await this.prisma.commDailyStat.groupBy({ by: ['date', 'channel'], where, _sum: { sent_count: true, delivered_count: true, unique_opened_count: true, unique_clicked_count: true, bounced_count: true } });
         const byDay = new Map<string, { date: string; sent: number; delivered: number; opened: number; clicked: number; bounced: number; email: number; sms: number }>();
         for (let d = from.getTime(); d <= to.getTime(); d += DAY) {
-            const k = new Date(d).toISOString().slice(0, 10);
+            const k = isoDate(new Date(d));
             byDay.set(k, { date: k, sent: 0, delivered: 0, opened: 0, clicked: 0, bounced: 0, email: 0, sms: 0 });
         }
         for (const r of rows) {
-            const k = r.date.toISOString().slice(0, 10);
+            const k = isoDate(r.date);
             const row = byDay.get(k);
             if (!row) continue;
             row.sent += r._sum.sent_count ?? 0;
@@ -91,8 +82,8 @@ export class AnalyticsService {
             select: { id: true, name: true, channel: true, status: true, sent_count: true, delivered_count: true, opened_count: true, clicked_count: true, bounced_count: true, started_at: true },
         });
         return {
-            from: from.toISOString().slice(0, 10),
-            to: to.toISOString().slice(0, 10),
+            from: isoDate(from),
+            to: isoDate(to),
             totals,
             rates: rates(totals),
             previous: { totals: previous.totals, rates: rates(previous.totals) },

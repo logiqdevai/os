@@ -9,6 +9,7 @@ import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { getApiErrorStatus } from "@/lib/api-error";
 import { formatDate } from "@/lib/format";
 import { useHelpArticleFeedback, usePublicHelpArticle } from "@/features/support/hooks/use-support";
+import { Routes } from "@/routes/routes";
 
 /**
  * /help/:orgSlug/articles/:slug — public help-center article (13 §6). No login, no app shell. AI answers in the chat widget
@@ -69,7 +70,7 @@ export default function HelpArticlePage() {
                                 <h2 className="text-sm font-semibold">Related articles</h2>
                                 <ul className="space-y-1 text-[14px]">
                                     {article.data.related.map((r) => (
-                                        <li key={r.id}><Link className="text-info hover:underline" to={`/help/${encodeURIComponent(orgSlug ?? "")}/articles/${encodeURIComponent(r.slug)}`}>{r.title}</Link></li>
+                                        <li key={r.id}><Link className="text-info hover:underline" to={Routes.guide.helpCenterArticle(encodeURIComponent(orgSlug ?? ""), encodeURIComponent(r.slug))}>{r.title}</Link></li>
                                     ))}
                                 </ul>
                             </section>

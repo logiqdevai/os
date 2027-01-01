@@ -1,10 +1,4 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
 import type { CreateTaskDto } from "@/features/tasks/interfaces/tasks.interfaces";
-
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
-}
 
 // --- Enums (Prisma) ------------------------------------------------------------------------------
 
@@ -756,3 +750,6 @@ export interface LogCallConversationDto extends LogCallDto {
     customer_email?: string;
     customer_phone?: string;
 }
+
+/** A reply or note the agent sent that the server has not confirmed yet (kept outside the refetched support queries). */
+export type OutgoingMessage = SupportMessage & { local_state: "sending" | "failed" };

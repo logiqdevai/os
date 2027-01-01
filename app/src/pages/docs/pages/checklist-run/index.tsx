@@ -12,8 +12,9 @@ import { formatDate, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { WikiChecklistAssigneeFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useCancelChecklistRun, useChecklistRun, useRunItemAction } from "@/features/docs/hooks/use-docs";
-import { DocsStatusBadge } from "../../components/docs-ui";
-import { RunRecordLink, runSubjectTitle } from "../../components/checklist-run-record";
+import { DocsStatusBadge } from "@/components/docs/docs-ui";
+import { RunRecordLink, runSubjectTitle } from "@/pages/docs/components/checklist-run-record";
+import { Routes } from "@/routes/routes";
 
 /**
  * /docs/checklist-runs/:id — complete a checklist run (15 §7)
@@ -38,7 +39,7 @@ export default function ChecklistRunPage() {
     return (
         <Page width="narrow">
             <PageHeader
-                back={{ to: "/docs/checklists?tab=runs", label: "Checklist runs" }}
+                back={{ to: `${Routes.docs.checklists}?tab=runs`, label: "Checklist runs" }}
                 title={`${r.checklist.name} — ${runSubjectTitle(r.record, r.subject ? personName(r.subject.user) : null)}`}
                 meta={<DocsStatusBadge status={r.status} />}
                 actions={r.can_manage && open && <Button variant="outline" onClick={() => setCancelling(true)}><CircleSlash /> Cancel run</Button>}
@@ -52,7 +53,7 @@ export default function ChecklistRunPage() {
                         {r.subject && <span>Member: {personName(r.subject.user)}</span>}
                     </div>
                 )}
-                <div className="text-xs text-muted-foreground">{r.due_at ? `Due ${formatDate(r.due_at)}` : "No due date"}{r.checklist.guide_page && <> · Guide: <Link className="text-info hover:underline" to={`/docs/pages/${r.checklist.guide_page.id}`}>{r.checklist.guide_page.title}</Link></>}</div>
+                <div className="text-xs text-muted-foreground">{r.due_at ? `Due ${formatDate(r.due_at)}` : "No due date"}{r.checklist.guide_page && <> · Guide: <Link className="text-info hover:underline" to={Routes.docs.page(r.checklist.guide_page.id)}>{r.checklist.guide_page.title}</Link></>}</div>
             </div>
             <ol className="space-y-2">
                 {r.items.map((it) => {
@@ -74,8 +75,8 @@ export default function ChecklistRunPage() {
                                 {it.checklist_item.description && <p className="text-xs text-muted-foreground">{it.checklist_item.description}</p>}
                                 <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                                     <span>{getDropdownOptionLabel(WikiChecklistAssigneeFormOptions, it.checklist_item.assignee_kind)}</span>
-                                    {it.checklist_item.page && <Link className="text-info hover:underline" to={`/docs/pages/${it.checklist_item.page.id}`}>{it.checklist_item.page.title}</Link>}
-                                    {it.checklist_item.form && <Link className="text-info hover:underline" to={`/docs/forms/${it.checklist_item.form.id}/fill`}>{it.checklist_item.form.name}</Link>}
+                                    {it.checklist_item.page && <Link className="text-info hover:underline" to={Routes.docs.page(it.checklist_item.page.id)}>{it.checklist_item.page.title}</Link>}
+                                    {it.checklist_item.form && <Link className="text-info hover:underline" to={Routes.docs.fillForm(it.checklist_item.form.id)}>{it.checklist_item.form.name}</Link>}
                                     {it.completed_at && <span>Done {formatDate(it.completed_at)}</span>}
                                     {it.skipped_reason && <span>Skipped: {it.skipped_reason}</span>}
                                 </div>

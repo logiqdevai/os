@@ -27,7 +27,7 @@ import { ChangeRequestStatusFormOptions, ProjectHealthFormOptions, ProjectPriori
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatRelative } from "@/lib/format";
 import { Markdown } from "@/components/ui/markdown";
-import { HealthBadge, ProjectPriorityBadge } from "../../../components/project-badges";
+import { HealthBadge, ProjectPriorityBadge } from "@/components/projects/project-badges";
 
 /** What the status-update dialog edits: a new update (optionally prefilled) or an existing draft. */
 type Composer = { mode: "new"; prefill?: StatusUpdateDraftFields; note?: string } | { mode: "edit"; update: StatusUpdate; note?: string };

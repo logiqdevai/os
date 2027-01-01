@@ -13,9 +13,9 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { SupportChannelTypeOptions } from "@/config/constants/dropdowns/support/support.options";
 import { useSummarizeConversation, useUpdateConversation } from "@/features/support/hooks/use-support";
 import type { ConversationDetail } from "@/features/support/interfaces/support.interfaces";
-import { ConversationStatusBadge, SlaChip, TicketStatusBadge } from "../../../components/support-badges";
-import { SUPPORT_PATHS } from "../../../support-paths";
+import { ConversationStatusBadge, SlaChip, TicketStatusBadge } from "@/components/support/support-badges";
 import { ConversationTasksSection } from "./work-items";
+import { Routes } from "@/routes/routes";
 
 /** Right pane of the inbox (and a sheet on smaller screens): customer, linked tickets, history, AI summary. */
 export function ConversationDetails({ conversation: c }: { conversation: ConversationDetail }) {
@@ -36,10 +36,10 @@ export function ConversationDetails({ conversation: c }: { conversation: Convers
                     {c.customer_email && <div className="flex items-center gap-1.5 text-muted-foreground"><Mail className="size-3.5" /> <span className="truncate">{c.customer_email}</span></div>}
                     {c.customer_phone && <a href={`tel:${c.customer_phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground"><Phone className="size-3.5" /> <span className="truncate">{c.customer_phone}</span></a>}
                     {c.form_submission_id && c.channel?.form_id && (
-                        <Link to={`/docs/forms/${c.channel.form_id}?tab=responses`} className="flex items-center gap-1.5 text-info hover:underline"><ClipboardList className="size-3.5" /> Form response</Link>
+                        <Link to={`${Routes.docs.form(c.channel.form_id)}?tab=responses`} className="flex items-center gap-1.5 text-info hover:underline"><ClipboardList className="size-3.5" /> Form response</Link>
                     )}
                     {c.company && (
-                        <Link to={`/crm/companies/${c.company.id}`} className="flex items-center gap-1.5 text-info hover:underline"><Building2 className="size-3.5" /> {c.company.name}</Link>
+                        <Link to={Routes.crm.company(c.company.id)} className="flex items-center gap-1.5 text-info hover:underline"><Building2 className="size-3.5" /> {c.company.name}</Link>
                     )}
                     <div className="text-xs text-muted-foreground">
                         {getDropdownOptionLabel(SupportChannelTypeOptions, c.channel_type)}{c.inbox ? ` · ${c.inbox.name}` : ""} · started {formatDate(c.created_at)}
@@ -72,11 +72,11 @@ export function ConversationDetails({ conversation: c }: { conversation: Convers
             {c.inbox?.project && (
                 <Section title="Project">
                     <div className="space-y-1.5 text-[13px]">
-                        <Link to={`/projects/${c.inbox.project.id}`} className="flex items-center gap-1.5 text-info hover:underline">
+                        <Link to={Routes.projects.project(c.inbox.project.id)} className="flex items-center gap-1.5 text-info hover:underline">
                             <FolderKanban className="size-3.5" /> {c.inbox.project.name}{c.inbox.project.code ? ` (${c.inbox.project.code})` : ""}
                         </Link>
                         {c.inbox.project.company && (
-                            <Link to={`/crm/companies/${c.inbox.project.company.id}`} className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground hover:underline"><Building2 className="size-3.5" /> Client: {c.inbox.project.company.name}</Link>
+                            <Link to={Routes.crm.company(c.inbox.project.company.id)} className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground hover:underline"><Building2 className="size-3.5" /> Client: {c.inbox.project.company.name}</Link>
                         )}
                         <p className="text-xs text-muted-foreground">From the {c.inbox.name} inbox. The AI assistant answers about this project.</p>
                     </div>
@@ -113,7 +113,7 @@ export function ConversationDetails({ conversation: c }: { conversation: Convers
                 title="Tickets"
                 actions={
                     <Can permission="support.tickets.create">
-                        <Button size="sm" variant="outline" onClick={() => navigate(`${SUPPORT_PATHS.newTicket}?conversation=${c.id}`)}>
+                        <Button size="sm" variant="outline" onClick={() => navigate(`${Routes.support.newTicket}?conversation=${c.id}`)}>
                             <Plus /> Ticket
                         </Button>
                     </Can>
@@ -123,7 +123,7 @@ export function ConversationDetails({ conversation: c }: { conversation: Convers
                     <ul className="space-y-2">
                         {tickets.map((t) => (
                             <li key={t.id}>
-                                <Link to={SUPPORT_PATHS.ticket(t.reference)} className="block rounded-md border border-border p-2 transition-colors hover:bg-secondary/60">
+                                <Link to={Routes.support.ticket(t.reference)} className="block rounded-md border border-border p-2 transition-colors hover:bg-secondary/60">
                                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                         <Ticket className="size-3.5" /> {t.reference}
                                         <span className="ml-auto"><TicketStatusBadge status={t.status} /></span>
@@ -183,7 +183,7 @@ export function ConversationDetails({ conversation: c }: { conversation: Convers
                     <ul className="space-y-1.5">
                         {c.customer_history.map((h) => (
                             <li key={h.id}>
-                                <Link to={SUPPORT_PATHS.conversation(h.id)} className="flex items-center gap-2 text-[13px] hover:underline">
+                                <Link to={Routes.support.conversation(h.id)} className="flex items-center gap-2 text-[13px] hover:underline">
                                     <span className="min-w-0 flex-1 truncate">{h.subject || "No subject"}</span>
                                     <ConversationStatusBadge status={h.status} />
                                 </Link>

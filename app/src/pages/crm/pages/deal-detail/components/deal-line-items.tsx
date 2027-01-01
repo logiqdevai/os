@@ -16,7 +16,7 @@ import { formatNumber } from "@/lib/format";
 import { useReplaceLineItems } from "@/features/crm/deals/hooks/use-deals";
 import { lineItemsSchema, type LineItemsValues } from "@/features/crm/deals/validation-schemas/deals.schema";
 import type { DealDetail } from "@/features/crm/deals/interfaces/deals.interfaces";
-import { Money } from "../../../components/crm-ui";
+import { Money } from "@/components/crm/crm-ui";
 
 const num = (v: string | undefined) => (v ? Number(v) : 0);
 /** Display-only estimate while editing; the saved amounts always come from the API. */

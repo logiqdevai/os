@@ -15,7 +15,7 @@ import { getApiErrorStatus } from "@/lib/api-error";
 import { useEmptyTrash, usePurgeTrashItem, useRestoreTrashItem, useTrash } from "@/features/trash/hooks/use-trash";
 import type { TrashItem, TrashModule } from "@/features/trash/interfaces/trash.interfaces";
 import { getTrashRetentionLabel } from "@/config/constants/dropdowns/shared/trash-retention.options";
-import { TrashRetentionCard } from "./components/trash-retention-card";
+import { TrashRetentionCard } from "@/components/trash/trash-retention-card";
 
 interface TrashPageProps {
     module: TrashModule;

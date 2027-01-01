@@ -6,43 +6,15 @@ import { AiOperation, AiUsageStatus, IntegrationProvider, Prisma } from 'generat
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { decryptJson } from '@/shared/utils/crypto/secret-box.utils';
 import { ANTHROPIC_DEFAULT_MODEL, ANTHROPIC_STRONG_MODEL, OPENAI_DEFAULT_MODEL, OPENAI_STRONG_MODEL } from '@/shared/constants/integration-providers';
-import { AiTokenUsage, modelPrices } from '../pricing/model-pricing.service';
+import { modelPrices } from '../pricing/model-pricing.service';
 
-/** Providers whose usage is priced (models.dev provider ids, plus TypeSafe's local rate card). */
-export type PricedAiProvider = 'openai' | 'anthropic' | 'typesafe';
 import { anthropicClient } from '../utils/anthropic.utils';
 import { integrationUsageEvents, monthToDateUsage } from '../../integration-usage.utils';
 import { AI_FEATURES } from '../ai-features';
-import { aiCallActor, AiCallOutcome, AiCallTrack } from '../ai-usage-tracking';
-
-export type OrgAiProvider = 'openai' | 'anthropic';
-
-/** The organization's own AI connection (01 §157, BYOK). Secrets never leave the integration layer. */
-export interface OrgAiConnection {
-    id: string;
-    provider: OrgAiProvider;
-    model: string;
-    /** The assistant's model for hard requests (smart routing); equal to `model` when the connection never switches. */
-    strong_model: string;
-    /** OpenAI only (Anthropic has no embeddings API). */
-    embedding_model: string;
-    apiKey: string;
-    /** OpenAI only: proxy / Azure base URL, organization and project headers from the connection config. */
-    baseUrl?: string;
-    openaiOrganization?: string;
-    openaiProject?: string;
-    usage_limits: { monthly_spend_limit_usd?: number | null } | null;
-}
-
-export type OrgAiUnavailableReason = 'ai_not_configured' | 'ai_provider_error' | 'ai_spend_limit_reached';
-
-export type OrgAiTextResult =
-    | { available: true; text: string; model: string; provider: OrgAiProvider; input_tokens: number | null; output_tokens: number | null; cost: number | null; latency_ms: number }
-    | { available: false; reason: OrgAiUnavailableReason; message: string };
-
-export type OrgAiEmbedResult =
-    | { available: true; vectors: number[][]; model: string; input_tokens: number | null }
-    | { available: false; reason: OrgAiUnavailableReason; message: string };
+import { aiCallActor } from '../ai-usage-tracking';
+import { AiCallOutcome, AiCallTrack } from '../interfaces/ai-usage-tracking.interface';
+import { AiTokenUsage } from '../pricing/interfaces/model-pricing.interface';
+import { PricedAiProvider, OrgAiProvider, OrgAiConnection, OrgAiTextResult, OrgAiEmbedResult } from '../interfaces/org-ai.interface';
 
 export const AI_NOT_CONFIGURED_MESSAGE = 'No AI provider connected. Connect your OpenAI or Anthropic key in Admin → Integrations.';
 export const AI_EMBEDDINGS_NOT_CONFIGURED_MESSAGE = 'Semantic search needs an OpenAI connection in Admin → Integrations (Anthropic has no embeddings).';

@@ -6,6 +6,7 @@
 cd "$(dirname "$0")/.."
 QUIET=${QUIET:-6}
 BOOT_TIMEOUT=${BOOT_TIMEOUT:-150}
+HANG_TIMEOUT=${HANG_TIMEOUT:-120}
 PID=""
 SLOT=""
 GOOD=""
@@ -55,9 +56,13 @@ while true; do
     now=$(date +%s)
     if [ $((now - newest)) -ge "$QUIET" ]; then build_and_start; fi
   fi
-  # restart the last good build if the API process died
+  # Restart the last good build if the API process died, or hangs for HANG_TIMEOUT. A live process that is only busy is
+  # left alone: heavy work (a very large board, for example) can block the API for a while.
   if ! healthy; then
-    sleep 5
+    waited=5; sleep 5
+    while ! healthy && [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null && [ $waited -lt "$HANG_TIMEOUT" ]; do
+      sleep 3; waited=$((waited+3))
+    done
     if ! healthy; then
       if [ -n "$GOOD" ]; then echo "[dev] API down, restarting $GOOD"; run_slot "$GOOD"; else build_and_start; fi
     fi

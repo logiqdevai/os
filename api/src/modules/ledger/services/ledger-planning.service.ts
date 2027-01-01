@@ -9,8 +9,8 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { TrashService } from '@/shared/trash/trash.service';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { dec, todayUtc, toDateOnly } from '@/modules/finance-shared/money.utils';
-import { systemContext } from '@/modules/finance-shared/system-context.utils';
+import { dec, toDateOnly } from '@/shared/utils/money/money.utils';
+import { systemContext } from '@/shared/authorization/utils/system-context.utils';
 import { LedgerConfigService } from './ledger-config.service';
 import { LedgerReportsService } from './ledger-reports.service';
 import { LedgerRecordsService } from './ledger-records.service';
@@ -18,11 +18,11 @@ import { CreateBudgetDto, InsightQuery, UpdateBudgetDto } from '../dto/ledger.sc
 import { z } from 'zod';
 import { CreatePeriodSchema, GeneratePeriodsSchema } from '../dto/ledger.schemas';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { todayUtc, isoDate, MONTH_NAMES } from '@/shared/utils/dates/date.utils';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 type CreatePeriodDto = z.infer<typeof CreatePeriodSchema>;
 type GeneratePeriodsDto = z.infer<typeof GeneratePeriodsSchema>;
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const iso = (d: Date) => d.toISOString().slice(0, 10);
 const BUDGETS_READ = 'finance.budgets.read';
 const BUDGETS_MANAGE = 'finance.budgets.manage';
 
@@ -158,7 +158,7 @@ export class LedgerPlanningService {
             this.events.publish(ctx, { event_key: 'finance.budget.created', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'ledger_budget', entity_id: b.id, payload: { name: b.name } });
             return this.getBudget(ctx, b.id);
         } catch (e) {
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw await this.budgetConflict(ctx, dto.name, dto.fiscal_year);
+            if (isUniqueViolation(e)) throw await this.budgetConflict(ctx, dto.name, dto.fiscal_year);
             throw e;
         }
     }
@@ -179,7 +179,7 @@ export class LedgerPlanningService {
                 await tx.ledgerBudget.update({ where: { id }, data: rest });
             });
         } catch (e) {
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw await this.budgetConflict(ctx, dto.name ?? before.name, dto.fiscal_year ?? before.fiscal_year);
+            if (isUniqueViolation(e)) throw await this.budgetConflict(ctx, dto.name ?? before.name, dto.fiscal_year ?? before.fiscal_year);
             throw e;
         }
         await this.audit.record(ctx, 'ledger.budget.updated', { resource_type: 'ledger_budget', resource_id: id, metadata: { before: { name: before.name, status: before.status, lines: before.lines.length }, after: { ...dto, lines: lines?.length } } });
@@ -240,7 +240,7 @@ export class LedgerPlanningService {
         const p = await this.prisma.financialPeriod.findFirst({ where: { id, organization_id: ctx.organization_id }, include: { summaries: { where: { scope_key: 'org' } }, vat_returns: true } });
         if (!p) throw new NotFoundException({ message: 'Period not found', code: 'period_not_found' });
         const stored = p.summaries.find((s) => s.basis === basis && s.is_final);
-        const live = stored ? null : await this.reports.dashboard(ctx, { from: iso(p.start_date), to: iso(p.end_date), basis });
+        const live = stored ? null : await this.reports.dashboard(ctx, { from: isoDate(p.start_date), to: isoDate(p.end_date), basis });
         return { ...p, summary: stored ?? (live ? { basis, currency: live.currency, ...live.totals, trend: live.trend, expenses_by_category: live.expenses_by_category, income_by_category: live.income_by_category, is_final: false } : null) };
     }
 
@@ -255,7 +255,7 @@ export class LedgerPlanningService {
             this.events.publish(ctx, { event_key: 'finance.period.created', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'financial_period', entity_id: p.id, payload: { name: p.name } });
             return p;
         } catch (e) {
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'This period already exists', code: 'period_conflict' });
+            if (isUniqueViolation(e)) throw new ConflictException({ message: 'This period already exists', code: 'period_conflict' });
             throw e;
         }
     }
@@ -272,7 +272,7 @@ export class LedgerPlanningService {
             for (let i = 0; i < 12; i += step) {
                 const start = new Date(Date.UTC(dto.fiscal_year, sm + i, 1));
                 const end = new Date(Date.UTC(dto.fiscal_year, sm + i + step, 0));
-                specs.push({ name: type === 'MONTH' ? `${MONTHS[start.getUTCMonth()]} ${start.getUTCFullYear()}` : `Q${i / 3 + 1} ${dto.fiscal_year}`, start, end });
+                specs.push({ name: type === 'MONTH' ? `${MONTH_NAMES[start.getUTCMonth()]} ${start.getUTCFullYear()}` : `Q${i / 3 + 1} ${dto.fiscal_year}`, start, end });
             }
         }
         let created = 0;
@@ -318,9 +318,9 @@ export class LedgerPlanningService {
     async materializeSummaries(ctx: OrgContext, periodId: string, final: boolean) {
         const p = await this.prisma.financialPeriod.findUniqueOrThrow({ where: { id: periodId } });
         for (const basis of [LedgerReportBasis.ACCRUAL, LedgerReportBasis.CASH]) {
-            const d = await this.reports.dashboard(systemContext(ctx.organization_id), { from: iso(p.start_date), to: iso(p.end_date), basis });
-            const pl = await this.reports.profitLoss(systemContext(ctx.organization_id), { from: iso(p.start_date), to: iso(p.end_date), basis });
-            const vat = await this.reports.vat(systemContext(ctx.organization_id), { from: iso(p.start_date), to: iso(p.end_date), basis, group_by: 'category' });
+            const d = await this.reports.dashboard(systemContext(ctx.organization_id), { from: isoDate(p.start_date), to: isoDate(p.end_date), basis });
+            const pl = await this.reports.profitLoss(systemContext(ctx.organization_id), { from: isoDate(p.start_date), to: isoDate(p.end_date), basis });
+            const vat = await this.reports.vat(systemContext(ctx.organization_id), { from: isoDate(p.start_date), to: isoDate(p.end_date), basis, group_by: 'category' });
             const data = {
                 organization_id: ctx.organization_id, currency: d.currency, total_income: d.totals.total_income, total_expenses: d.totals.total_expenses, net_profit: d.totals.net_profit, gross_income: d.totals.gross_income,
                 outstanding_income: d.receivables.amount, outstanding_expenses: d.payables.amount, vat_collected: d.totals.vat_collected, vat_paid: d.totals.vat_paid, net_vat: d.totals.net_vat,
@@ -343,7 +343,7 @@ export class LedgerPlanningService {
         // A filed or paid return is final: check before computing or writing anything, so its amounts are never overwritten.
         const existing = await this.prisma.vatReturn.findUnique({ where: { period_id_basis: { period_id: periodId, basis } }, select: { id: true, status: true } });
         if (existing && existing.status !== VatReturnStatus.DRAFT) throw filed();
-        const v = await this.reports.vat(systemContext(ctx.organization_id), { from: iso(p.start_date), to: iso(p.end_date), basis });
+        const v = await this.reports.vat(systemContext(ctx.organization_id), { from: isoDate(p.start_date), to: isoDate(p.end_date), basis });
         const amounts = { currency: v.currency, vat_collected: v.vat_collected, vat_paid: v.vat_paid, net_vat: v.net_vat };
         let row: VatReturn;
         if (existing) {
@@ -355,7 +355,7 @@ export class LedgerPlanningService {
             try {
                 row = await this.prisma.vatReturn.create({ data: { organization_id: ctx.organization_id, period_id: periodId, basis, ...amounts } });
             } catch (e) {
-                if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return this.createVatReturn(ctx, periodId, basis);
+                if (isUniqueViolation(e)) return this.createVatReturn(ctx, periodId, basis);
                 throw e;
             }
         }

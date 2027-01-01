@@ -78,3 +78,12 @@ export const UpdateTimeSettingsSchema = z.object({
     require_description: z.boolean().optional(),
     default_expected_hours_per_week: z.number().min(1).max(80).optional(),
 });
+
+export const LookupQuerySchema = z.object({
+    search: z.string().trim().optional().describe('Case-insensitive text to match (project name or code, task title, ticket subject or reference). Ignored by the members and activity types lists.'),
+    project_id: z.string().uuid().optional().describe('For tasks and tickets: only those of this project (tickets without a project are included too).'),
+    scope: z.enum(['mine', 'team', 'all']).optional().describe('For members: whose names to list, capped at your read permission. Default `all`.'),
+    include_archived: z.enum(['true', 'false']).optional().describe('For activity types: `true` to include archived ones. Default `false`.'),
+});
+
+export type LookupQuery = z.infer<typeof LookupQuerySchema>;

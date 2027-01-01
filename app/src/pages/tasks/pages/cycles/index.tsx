@@ -20,8 +20,8 @@ import { CycleStatusFormOptions } from "@/config/constants/dropdowns/tasks/task-
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
 import { ProgressBar } from "@/components/ui/progress-bar";
-
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+import { Routes } from "@/routes/routes";
+import { isoDate } from "@/lib/datetime-input";
 
 /**
  * /tasks/cycles?team= — sprints per team with progress.
@@ -56,7 +56,7 @@ export default function CyclesPage() {
             ) : (
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                     {cycles.data.data.map((c) => (
-                        <Link key={c.id} to={`/tasks/cycles/${c.id}`} className="space-y-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-border-strong">
+                        <Link key={c.id} to={Routes.tasks.cycle(c.id)} className="space-y-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-border-strong">
                             <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
                                     <div className="truncate text-[13px] font-medium text-foreground">{c.name ?? `Cycle ${c.number}`}</div>
@@ -85,7 +85,7 @@ function CycleDialog({ open, onOpenChange, teams, defaultTeam }: { open: boolean
     useEffect(() => {
         if (open) {
             const start = new Date();
-            form.reset({ team_id: defaultTeam, name: "", goal: "", starts_at: iso(start), ends_at: iso(new Date(start.getTime() + 13 * 86_400_000)) });
+            form.reset({ team_id: defaultTeam, name: "", goal: "", starts_at: isoDate(start), ends_at: isoDate(new Date(start.getTime() + 13 * 86_400_000)) });
         }
     }, [open, defaultTeam, form]);
     const submit = form.handleSubmit((v) => create.mutate({ ...v, name: v.name || undefined, goal: v.goal || undefined }, { onSuccess: () => onOpenChange(false) }));

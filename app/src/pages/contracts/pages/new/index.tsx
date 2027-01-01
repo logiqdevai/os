@@ -13,7 +13,8 @@ import { useCreateContract, useContractTemplates, useContractTypes } from "@/fea
 import { contractFormSchema, type ContractFormValues } from "@/features/contracts/validation-schemas/contracts.schema";
 import { BillingFrequencyOptions, ContractRenewalTypeFormOptions } from "@/config/constants/dropdowns/contracts/contract-terms.options";
 import { usePermission } from "@/hooks/use-permission";
-import { ContractLookupPicker } from "../../components/contract-badges";
+import { ContractLookupPicker } from "@/components/contracts/contract-badges";
+import { Routes } from "@/routes/routes";
 
 const NONE = "__none";
 const optNum = (v: string) => (v.trim() === "" ? undefined : Number(v));
@@ -61,7 +62,7 @@ export default function NewContractPage() {
                 ...(canSeeValue && { total_value: optNum(v.total_value), recurring_value: optNum(v.recurring_value), billing_frequency: optStr(v.billing_frequency), payment_terms: v.payment_terms || undefined }),
                 processes_personal_data: v.processes_personal_data,
             },
-            { onSuccess: (c) => navigate(`/contracts/${c.id}`) } // the new contract opens; failures toast globally
+            { onSuccess: (c) => navigate(Routes.contracts.contract(c.id)) } // the new contract opens; failures toast globally
         )
     );
 
@@ -97,7 +98,7 @@ export default function NewContractPage() {
 
     return (
         <Page width="narrow">
-            <PageHeader back={{ to: "/contracts", label: "Contracts" }} title="New contract" description="Create a draft. The number is assigned on save; the document is generated from the template." />
+            <PageHeader back={{ to: Routes.contracts.root, label: "Contracts" }} title="New contract" description="Create a draft. The number is assigned on save; the document is generated from the template." />
             <Form {...form}>
                 <form onSubmit={submit} className="space-y-5 rounded-lg border border-border bg-card p-4 md:p-5">
                     <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Title</FormLabel><FormControl><Input autoFocus placeholder="Master services agreement — Acme" {...field} /></FormControl><FormMessage /></FormItem>)} />
@@ -131,7 +132,7 @@ export default function NewContractPage() {
                         <FormItem className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2"><FormLabel className="m-0 font-normal">Involves processing personal data (adds DPA clauses when the template has them)</FormLabel><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>
                     )} />
                     <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
-                        <Button type="button" variant="ghost" onClick={() => navigate("/contracts")} disabled={create.isPending}>Cancel</Button>
+                        <Button type="button" variant="ghost" onClick={() => navigate(Routes.contracts.root)} disabled={create.isPending}>Cancel</Button>
                         <Button type="submit" loading={create.isPending}>Create contract</Button>
                     </div>
                 </form>

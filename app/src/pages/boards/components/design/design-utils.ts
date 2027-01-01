@@ -4,7 +4,7 @@
  */
 import { useEffect, useReducer } from "react";
 import type { SceneNode } from "@open-pencil/scene-graph";
-import type { BoardLive } from "../../engine/board-live";
+import type { BoardLive } from "@/pages/boards/engine/board-live";
 
 export type Rgba = { r: number; g: number; b: number; a: number };
 export type Node = SceneNode;

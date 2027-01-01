@@ -12,7 +12,8 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ContractStatusFormOptions } from "@/config/constants/dropdowns/contracts/contract-status.options";
 import { useContractDashboard, useMyContractApprovals } from "@/features/contracts/hooks/use-contracts";
 import type { ContractListItem } from "@/features/contracts/interfaces/contracts.interfaces";
-import { ContractStatusBadge } from "../../components/contract-badges";
+import { ContractStatusBadge } from "@/components/contracts/contract-badges";
+import { Routes } from "@/routes/routes";
 
 /**
  * /contracts/dashboard — counts per status, expiring windows, signatures in progress, obligations, approvals waiting on me.
@@ -26,13 +27,13 @@ export default function ContractsDashboardPage() {
 
     return (
         <Page>
-            <PageHeader title="Contracts dashboard" description="What needs attention across your agreements." actions={<Can permission="contracts.contracts.create"><Button onClick={() => navigate("/contracts/new")}><Plus /> New contract</Button></Can>} />
+            <PageHeader title="Contracts dashboard" description="What needs attention across your agreements." actions={<Can permission="contracts.contracts.create"><Button onClick={() => navigate(Routes.contracts.newContract)}><Plus /> New contract</Button></Can>} />
             {q.isPending ? (
                 <div className="space-y-4"><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[86px]" />)}</div><Skeleton className="h-64" /></div>
             ) : q.error ? (
                 <ErrorState error={q.error} onRetry={() => q.refetch()} />
             ) : !d || d.total === 0 ? (
-                <EmptyState card icon={PenLine} title="No contracts yet" description="Create your first contract or convert an accepted proposal." action={<Can permission="contracts.contracts.create"><Button size="sm" onClick={() => navigate("/contracts/new")}><Plus /> New contract</Button></Can>} />
+                <EmptyState card icon={PenLine} title="No contracts yet" description="Create your first contract or convert an accepted proposal." action={<Can permission="contracts.contracts.create"><Button size="sm" onClick={() => navigate(Routes.contracts.newContract)}><Plus /> New contract</Button></Can>} />
             ) : (
                 <div className="space-y-6">
                     <StatGrid>
@@ -52,7 +53,7 @@ export default function ContractsDashboardPage() {
                         <div className="rounded-lg border border-border bg-card p-3">
                             <div className="mb-2 flex items-center gap-2 text-[13px] font-medium text-foreground"><ClipboardCheck className="size-4 text-warning" /> Waiting for your approval</div>
                             {approvals.data.data.map((a) => (
-                                <Link key={a.id} to={`/contracts/${a.version.contract.id}?tab=document`} className="flex flex-wrap items-center gap-x-3 rounded-md px-2 py-1.5 text-[13px] hover:bg-accent">
+                                <Link key={a.id} to={`${Routes.contracts.contract(a.version.contract.id)}?tab=document`} className="flex flex-wrap items-center gap-x-3 rounded-md px-2 py-1.5 text-[13px] hover:bg-accent">
                                     <span className="font-mono text-xs text-muted-foreground">{a.version.contract.number}</span>
                                     <span className="min-w-0 flex-1 truncate text-foreground">{a.version.contract.title}</span>
                                     <span className="text-xs text-muted-foreground">{a.version.label} · step {a.step}{a.step_name ? ` (${a.step_name})` : ""}</span>
@@ -66,7 +67,7 @@ export default function ContractsDashboardPage() {
                             <ul className="divide-y divide-border rounded-lg border border-border bg-card">
                                 {Object.entries(d.by_status).filter(([, n]) => n).map(([k, n]) => (
                                     <li key={k}>
-                                        <Link to={`/contracts?status=${k}`} className="flex justify-between px-3 py-2 text-[13px] hover:bg-accent">
+                                        <Link to={`${Routes.contracts.root}?status=${k}`} className="flex justify-between px-3 py-2 text-[13px] hover:bg-accent">
                                             <span className="text-muted-foreground">{getDropdownOptionLabel(ContractStatusFormOptions, k)}</span><span className="tabular text-foreground">{n}</span>
                                         </Link>
                                     </li>
@@ -90,7 +91,7 @@ function ContractMiniList({ items, date, empty }: { items: ContractListItem[]; d
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
             {items.map((c) => (
                 <li key={c.id}>
-                    <Link to={`/contracts/${c.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-[13px] hover:bg-accent">
+                    <Link to={Routes.contracts.contract(c.id)} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-[13px] hover:bg-accent">
                         <span className="font-mono text-xs text-muted-foreground">{c.number}</span>
                         <span className="min-w-0 flex-1 truncate text-foreground">{c.title}</span>
                         <ContractStatusBadge status={c.status} />

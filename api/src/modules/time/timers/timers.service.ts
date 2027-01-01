@@ -6,9 +6,10 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { TimeAccessService } from '../common/time-access.service';
 import { TimeLedgerService } from '../common/time-ledger.service';
-import { isoDate, toDateOnly } from '../common/time-dates';
+import { toDateOnly } from '../common/time-dates';
 import { ENTRY_INCLUDE } from '../entries/time-entries.service';
 import { StartTimerDto, UpdateTimerDto } from './dto/timer.dto';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 const TIMER_INCLUDE = {
     project: { select: { id: true, name: true, code: true, color: true } },

@@ -1,7 +1,8 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type { Task } from "@/features/tasks/interfaces/tasks.interfaces";
-import type { Paginated, ProjectListItem } from "@/features/projects/interfaces/projects.interfaces";
+import type { ProjectListItem } from "@/features/projects/interfaces/projects.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 
 /**
  * Home aggregates read-only summaries from the modules that own the data (no Home tables). Each call is made only when the

@@ -7,7 +7,8 @@ import { CreateNoteSchema, NoteQuerySchema } from './notes/dto/note.dto';
 import { CrmSettingsService } from './settings/settings.service';
 import { CrmPipelinesService } from './pipelines/pipelines.service';
 import { CreatePipelineSchema } from './pipelines/dto/pipeline.dto';
-import { CrmInsightsService, DashboardQuerySchema, ForecastQuerySchema } from './insights/insights.service';
+import { CrmInsightsService } from './insights/insights.service';
+import { DashboardQuerySchema, ForecastQuerySchema } from './insights/dto/insights-query.schema';
 
 /** MCP tools for CRM configuration, notes, dashboards and forecast (same services as REST). */
 @Injectable()

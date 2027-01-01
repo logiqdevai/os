@@ -12,7 +12,8 @@ import {
     useMarkNotificationsSeen, useNotificationAction, useNotificationCounts, useNotifications, useOpenNotification, useReadAllNotifications, useUpdateNotification,
 } from "@/features/notifications/hooks/use-notifications";
 import type { NotificationItem } from "@/features/notifications/interfaces/notifications.interfaces";
-import { NotificationRow } from "@/pages/notifications/components/notification-row";
+import { NotificationRow } from "@/components/notifications/notification-row";
+import { Routes } from "@/routes/routes";
 
 const LATEST = { state: "all", page: 1, limit: 10 } as const;
 
@@ -42,7 +43,7 @@ export function NotificationsButton({ active }: { active?: boolean }) {
         navigate(to);
     };
     const onOpenRow = (n: NotificationItem) =>
-        openNotification.mutate(n.id, { onSuccess: (res) => go(res.action_url && res.action_url.startsWith("/") ? res.action_url : `/notifications/${n.id}`) });
+        openNotification.mutate(n.id, { onSuccess: (res) => go(res.action_url && res.action_url.startsWith("/") ? res.action_url : Routes.notifications.notification(n.id)) });
 
     const rows = list.data?.data ?? [];
     const unreadCount = counts.data?.unread ?? 0;
@@ -70,7 +71,7 @@ export function NotificationsButton({ active }: { active?: boolean }) {
                     <Can permission="notifications.preferences.manage_own">
                         <Tooltip>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon-sm" aria-label="Notification preferences" onClick={() => go("/notifications/preferences")}>
+                                <Button variant="ghost" size="icon-sm" aria-label="Notification preferences" onClick={() => go(Routes.notifications.preferences)}>
                                     <Settings />
                                 </Button>
                             </TooltipTrigger>
@@ -102,7 +103,7 @@ export function NotificationsButton({ active }: { active?: boolean }) {
                 <div className="flex items-center gap-2 border-t border-border px-4 py-2.5">
                     <span className="flex-1 text-xs text-muted-foreground tabular">{unreadCount ? `${unreadCount} unread` : "No unread notifications"}</span>
                     <Button size="sm" variant="outline" asChild>
-                        <Link to="/notifications" onClick={() => setOpen(false)}>
+                        <Link to={Routes.notifications.root} onClick={() => setOpen(false)}>
                             View all <ArrowRight />
                         </Link>
                     </Button>

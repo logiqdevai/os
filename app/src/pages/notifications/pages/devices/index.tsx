@@ -10,7 +10,8 @@ import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { formatRelative } from "@/lib/format";
 import { usePushDevices, useTestPushDevice } from "@/features/notifications/hooks/use-notifications";
 import type { PushDevice } from "@/features/notifications/interfaces/notifications.interfaces";
-import { useBrowserPush } from "../../components/use-browser-push";
+import { useBrowserPush } from "@/pages/notifications/components/use-browser-push";
+import { Routes } from "@/routes/routes";
 
 const PLATFORM_ICON = { WEB: Globe, IOS: Smartphone, ANDROID: Smartphone, DESKTOP: Laptop } as const;
 
@@ -57,7 +58,7 @@ export default function PushDevicesPage() {
             <PageHeader
                 title="Devices"
                 description="Where push notifications can reach you."
-                back={{ to: "/notifications/preferences", label: "Preferences" }}
+                back={{ to: Routes.notifications.preferences, label: "Preferences" }}
                 actions={
                     <Button onClick={() => void push.enable()} loading={push.busy} disabled={!canEnable || !push.config.data || !!push.thisDeviceId}>
                         <BellRing /> {enableLabel}
@@ -123,7 +124,7 @@ export default function PushDevicesPage() {
                     </div>
                 </Section>
                 <p className="text-xs text-muted-foreground">
-                    Which notifications are pushed follows your <Link to="/notifications/preferences" className="underline">preferences</Link> (Push column, quiet hours and previews).
+                    Which notifications are pushed follows your <Link to={Routes.notifications.preferences} className="underline">preferences</Link> (Push column, quiet hours and previews).
                     Lock-screen previews are hidden when “Show message previews” is off.
                 </p>
             </div>

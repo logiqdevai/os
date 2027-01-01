@@ -1,4 +1,5 @@
-import type { MembershipStatus, UserSummary } from "@/features/admin/members/interfaces/members.interfaces";
+import type { MembershipStatus } from "@/features/admin/members/interfaces/members.interfaces";
+import type { UserSummary } from "@/interfaces/person/person.interface";
 
 /** GET /sessions row — UserSession of a member (token_hash is never returned). */
 export interface AdminSessionRow {

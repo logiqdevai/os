@@ -15,7 +15,7 @@ import { formatDateTime, formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { MfaRequiredReasonOptions } from "@/config/constants/dropdowns/admin/security-form.options";
 import { PinInput } from "@/components/ui/pin-input";
-import { MfaEnrollment, RecoveryCodesList } from "../../components/mfa/mfa-enrollment";
+import { MfaEnrollment, RecoveryCodesList } from "@/pages/settings/components/mfa/mfa-enrollment";
 
 /**
  * Settings → Security — /settings/security (01 §74)

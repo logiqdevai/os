@@ -4,7 +4,7 @@ import { Check, Contact, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCreateEmployee } from "@/features/people/employees/hooks/use-employees";
-import { PeoplePaths } from "@/pages/people/paths";
+import { Routes } from "@/routes/routes";
 
 /** Guess a name from the address ("ana.papadopoulou@…" → Ana / Papadopoulou) to save typing; always editable. */
 function nameFromEmail(email: string) {
@@ -54,7 +54,7 @@ function EmployeeRow({ email }: { email: string }) {
                 <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">{email}</span>
                 {createdId ? (
                     <Button asChild size="sm" variant="ghost">
-                        <Link to={PeoplePaths.employee(createdId)}><Check className="text-success" /> <Contact /> View employee</Link>
+                        <Link to={Routes.people.employee(createdId)}><Check className="text-success" /> <Contact /> View employee</Link>
                     </Button>
                 ) : (
                     !open && <Button size="sm" variant="outline" onClick={() => setOpen(true)}><UserPlus /> Create employee</Button>

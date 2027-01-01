@@ -10,10 +10,11 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { WikiPageTypeFormOptions, WikiTemplateCategoryFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useDuplicateDocTemplate, useSpaces } from "@/features/docs/hooks/use-docs";
 import type { WikiTemplate } from "@/features/docs/interfaces/docs.interfaces";
-import { DocIcon } from "../../components/docs-ui";
-import { BlockEditor } from "../../components/editor/block-editor";
+import { DocIcon } from "@/components/docs/docs-ui";
+import { BlockEditor } from "@/pages/docs/components/editor/block-editor";
 import { lastSpaceId } from "../page/new-page";
 import { CATEGORY_ICONS, PREVIEW_ENV } from "./template-utils";
+import { Routes } from "@/routes/routes";
 
 /**
  * Notion's template preview: the full page rendered read-only, with "Use template" (pick the space, then the page is
@@ -39,7 +40,7 @@ export function TemplatePreviewDialog({ template, onOpenChange, onEdit, onArchiv
 
     if (!template) return null;
     const CatIcon = CATEGORY_ICONS[template.category] ?? CATEGORY_ICONS.OTHER;
-    const use = () => spaceId && navigate(`/docs/pages/new?space=${spaceId}&template=${template.id}`);
+    const use = () => spaceId && navigate(`${Routes.docs.newPage}?space=${spaceId}&template=${template.id}`);
     const used = template._count?.pages ?? 0;
 
     return (

@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { CRM_KEY, CRM_RECORD_KEYS, crmKeys, useCrmMutation, useCrmRemove, useCrmUpdate } from "../../common/hooks/use-crm-invalidate";
+import { CRM_KEY, CRM_RECORD_KEYS, crmKeys, useCrmMutation, useCrmRemove, useCrmUpdate } from "@/features/crm/common/hooks/use-crm-invalidate";
 import { STALE } from "@/lib/query/stale";
 import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import type { SetTaggingsDto } from "../interfaces/tags.interfaces";
-import type { TagRef } from "../../common/interfaces/crm-common.interfaces";
+import type { TagRef } from "@/features/crm/common/interfaces/crm-common.interfaces";
 import * as service from "../services/tags.services";
 
 /** Records show the tag chips (name, colour): renaming or deleting a tag refreshes them too. */

@@ -28,10 +28,11 @@ import { ScopeTypeFormOptions } from "@/config/constants/dropdowns/admin/scope-t
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, personName } from "@/lib/format";
 import { toast } from "@/hooks/use-toast";
-import { PersonCell } from "../../components/person-cell";
+import { PersonCell } from "@/pages/admin/components/person-cell";
 import { AccessReviewDecisionBadge, AccessReviewStatusBadge } from "../access-reviews/components/review-badges";
 import { ItemSheet } from "./components/item-sheet";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { Routes } from "@/routes/routes";
 
 type Action = "start" | "apply" | "complete" | "cancel";
 
@@ -55,7 +56,7 @@ export default function AccessReviewDetailPage() {
     const [openItem, setOpenItem] = useState<AccessReviewItem | null>(null);
 
     if (review.isPending) return <PageSkeleton />;
-    if (review.error || !review.data) return <Page><PageHeader title="Access review" back={{ to: "/admin/access-reviews", label: "Access reviews" }} /><ErrorState error={review.error} onRetry={() => review.refetch()} /></Page>;
+    if (review.error || !review.data) return <Page><PageHeader title="Access review" back={{ to: Routes.admin.accessReviews, label: "Access reviews" }} /><ErrorState error={review.error} onRetry={() => review.refetch()} /></Page>;
 
     const r = review.data;
     const st = r.stats;
@@ -115,7 +116,7 @@ export default function AccessReviewDetailPage() {
     return (
         <Page>
             <PageHeader
-                back={{ to: "/admin/access-reviews", label: "Access reviews" }}
+                back={{ to: Routes.admin.accessReviews, label: "Access reviews" }}
                 title={r.name}
                 meta={<AccessReviewStatusBadge status={r.status} />}
                 description={[

@@ -37,16 +37,16 @@ import {
 } from "@/features/support/hooks/use-support";
 import { useSessionData } from "@/features/session/hooks/use-session";
 import type { TicketDetail, TicketPriority } from "@/features/support/interfaces/support.interfaces";
-import { PriorityBadge, SlaChip, slaRemaining, TicketStatusBadge } from "../../components/support-badges";
-import { MessageThread } from "../../components/message-thread";
-import { ReplyComposer } from "../../components/reply-composer";
+import { PriorityBadge, SlaChip, slaRemaining, TicketStatusBadge } from "@/components/support/support-badges";
+import { MessageThread } from "@/pages/support/components/message-thread";
+import { ReplyComposer } from "@/pages/support/components/reply-composer";
 import { ConvertToTaskDialog } from "./components/convert-to-task-dialog";
 import { EscalateTicketDialog } from "./components/escalate-ticket-dialog";
 import { MergeTicketDialog } from "./components/merge-ticket-dialog";
 import { TicketTimeSection } from "./components/ticket-time-section";
-import { TicketCustomerPicker, TicketProjectPicker } from "../../components/support-pickers";
-import { SUPPORT_PATHS } from "../../support-paths";
-import { RunWorkflowButton } from "@/features/automation/components/run-workflow-button";
+import { TicketCustomerPicker, TicketProjectPicker } from "@/components/support/support-pickers";
+import { RunWorkflowButton } from "@/components/automation/run-workflow-button";
+import { Routes } from "@/routes/routes";
 
 const NONE = "__none";
 
@@ -101,7 +101,7 @@ function TicketView({ t }: { t: TicketDetail }) {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: SUPPORT_PATHS.tickets, label: "Tickets" }}
+                back={{ to: Routes.support.tickets, label: "Tickets" }}
                 title={t.subject}
                 documentTitle={`${t.reference} · ${t.subject}`}
                 meta={
@@ -160,7 +160,7 @@ function TicketView({ t }: { t: TicketDetail }) {
 
             {t.merged_into && (
                 <div className="mb-4 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-[13px]">
-                    Merged into <Link className="text-info hover:underline" to={SUPPORT_PATHS.ticket(t.merged_into.reference)}>{t.merged_into.reference}</Link>.
+                    Merged into <Link className="text-info hover:underline" to={Routes.support.ticket(t.merged_into.reference)}>{t.merged_into.reference}</Link>.
                 </div>
             )}
 
@@ -241,7 +241,7 @@ function TicketView({ t }: { t: TicketDetail }) {
                                 <SelectContent>{TicketTypeFormOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                             </Select>
                         </Field>
-                        <Field label="Customer" action={t.company && <Link className="text-xs text-info hover:underline" to={`/crm/companies/${t.company.id}`}>Open</Link>}>
+                        <Field label="Customer" action={t.company && <Link className="text-xs text-info hover:underline" to={Routes.crm.company(t.company.id)}>Open</Link>}>
                             <TicketCustomerPicker
                                 value={t.company?.id ?? null}
                                 known={t.company}
@@ -307,7 +307,7 @@ function TicketView({ t }: { t: TicketDetail }) {
                                 {t.task_links.map((l) => (
                                     <li key={l.id} className="rounded-md border border-border px-3 py-2 text-[13px]">
                                         <div className="flex items-center gap-2">
-                                            <Link className="text-info hover:underline tabular" to={`/tasks/${l.task.identifier}`}>{l.task.identifier}</Link>
+                                            <Link className="text-info hover:underline tabular" to={Routes.tasks.task(l.task.identifier)}>{l.task.identifier}</Link>
                                             {l.task.status && <Badge variant="neutral">{l.task.status.name}</Badge>}
                                         </div>
                                         <div className="truncate">{l.task.title}</div>
@@ -324,7 +324,7 @@ function TicketView({ t }: { t: TicketDetail }) {
                             <ul className="space-y-1.5">
                                 {mergedIn.map((r) => (
                                     <li key={r.id} className="truncate text-[13px]">
-                                        <Link className="text-info hover:underline tabular" to={SUPPORT_PATHS.ticket(r.source.reference)}>{r.source.reference}</Link>
+                                        <Link className="text-info hover:underline tabular" to={Routes.support.ticket(r.source.reference)}>{r.source.reference}</Link>
                                         <span className="text-muted-foreground"> · {r.source.subject}</span>
                                     </li>
                                 ))}
@@ -350,7 +350,7 @@ function TicketView({ t }: { t: TicketDetail }) {
                 description="Archived tickets are hidden from lists and their SLA timers stop."
                 confirmText="Archive"
                 variant="destructive"
-                onConfirm={() => { archive.mutate(t.id); setArchiving(false); navigate(SUPPORT_PATHS.tickets); }}
+                onConfirm={() => { archive.mutate(t.id); setArchiving(false); navigate(Routes.support.tickets); }}
             />
             <ConfirmationDialog
                 isOpen={deleting}
@@ -359,7 +359,7 @@ function TicketView({ t }: { t: TicketDetail }) {
                 description="You can restore the ticket from the Support trash. After the trash period it is deleted permanently with its history, SLA timers and task links. Linked conversations stay in the inbox."
                 confirmText="Move to trash"
                 variant="destructive"
-                onConfirm={() => { remove.mutate(t.id); setDeleting(false); navigate(SUPPORT_PATHS.tickets); }}
+                onConfirm={() => { remove.mutate(t.id); setDeleting(false); navigate(Routes.support.tickets); }}
             />
         </Page>
     );

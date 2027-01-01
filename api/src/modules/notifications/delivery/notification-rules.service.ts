@@ -1,24 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import {
-    ModuleKey, NotificationChannel, NotificationCoalesceKey, NotificationDeliveryRule, NotificationDeliveryRuleKind, NotificationDeliveryStatus, NotificationSkipReason, Prisma,
+    NotificationChannel, NotificationCoalesceKey, NotificationDeliveryRule, NotificationDeliveryRuleKind, NotificationDeliveryStatus, NotificationSkipReason, Prisma,
 } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-
-export interface RuleSubject {
-    organization_id: string;
-    event_type_id: string;
-    event_key: string;
-    module: ModuleKey;
-    entity_type?: string | null;
-    entity_id?: string | null;
-    actor_membership_id?: string | null;
-}
-
-export interface CoalesceUpdate {
-    title: string;
-    body?: string | null;
-    link?: string | null;
-}
+import { RuleSubject, CoalesceUpdate } from './interfaces/notification-rules.interface';
 
 const CACHE_MS = 30_000;
 

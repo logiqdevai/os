@@ -1,6 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ChannelCallKind, ChannelCallStatus, ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
-import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -8,26 +7,12 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { MEMBERSHIP_PERSON_SELECT, MessagingAccessService } from './messaging-access.service';
 import { MessagesService } from './messages.service';
 import { MessagingRealtimeService } from './messaging-realtime.service';
+import { StartCallInput, CallQuery } from '../dto/calls.dto';
 
 /** WebRTC mesh: every peer sends its media to every other peer, so the media part of a call is capped (12 §44). */
 export const MAX_MEDIA_PEERS = 6;
 /** Public STUN only; there is no TURN configuration in the schema, so peers behind symmetric NATs fall back to "who is in the call". */
 export const CALL_ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
-
-export const StartCallSchema = z.object({
-    kind: z.nativeEnum(ChannelCallKind).default(ChannelCallKind.HUDDLE).describe('`HUDDLE` (default, a lightweight audio room), `VOICE` or `VIDEO`.'),
-    title: z.string().trim().max(120).optional().describe('Optional title, shown in the call and in the system message (up to 120 characters).'),
-    /** External meeting link (Meet, Zoom, Teams …) when the organization uses one; media is not hosted by the platform. */
-    meeting_url: z.string().url().max(500).optional().describe('Link to an external meeting (Google Meet, Zoom, Teams…). When set, media is not hosted by the platform.'),
-});
-export type StartCallInput = z.infer<typeof StartCallSchema>;
-
-export const CallQuerySchema = z.object({
-    status: z.enum(['active', 'recent']).default('active').describe('`active` (default): ringing or in progress. `recent`: calls that have finished.'),
-    channel_id: z.string().uuid().optional().describe('Only calls in this channel or conversation.'),
-    limit: z.coerce.number().int().min(1).max(100).default(30).describe('Maximum number of calls (1–100, default 30).'),
-});
-export type CallQuery = z.infer<typeof CallQuerySchema>;
 
 const LIVE: ChannelCallStatus[] = [ChannelCallStatus.RINGING, ChannelCallStatus.IN_PROGRESS];
 

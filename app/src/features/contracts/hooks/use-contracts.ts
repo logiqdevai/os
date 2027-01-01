@@ -6,6 +6,7 @@ import { BILLING_KEY } from "@/features/billing/hooks/query-keys";
 import { projectKeys } from "@/features/projects/hooks/query-keys";
 import * as s from "../services/contracts.services";
 import { CONTRACTS_KEY, PUBLIC_SIGN_KEY } from "./query-keys";
+import type { ErrorToastMeta } from "@/lib/query/mutation-meta";
 
 const KEY = CONTRACTS_KEY;
 
@@ -22,26 +23,24 @@ const LINKED: QueryKey[] = [...RECORDS, crmKeys.companies, crmKeys.contacts, crm
 /** A setup write refreshes the whole area: records show type / template names. */
 const ALL: QueryKey[] = [KEY];
 
-type Meta = { errorTitle?: string; errorToast?: boolean };
-
 /**
  * Plain Contracts write: refreshes `keys` (contract records by default) when it settles. No success toast — the UI shows
  * the result; a failure is toasted once by the global MutationCache with `meta.errorTitle` (or inline when `errorToast` is false).
  */
-function useInvalidating<TVars, TData>(fn: (v: TVars) => Promise<TData>, meta: Meta, keys: QueryKey[] = RECORDS) {
+function useInvalidating<TVars, TData>(fn: (v: TVars) => Promise<TData>, meta: ErrorToastMeta, keys: QueryKey[] = RECORDS) {
     const qc = useQueryClient();
     return useMutation<TData, Error, TVars>({ mutationFn: fn, meta, onSettled: () => { for (const queryKey of keys) qc.invalidateQueries({ queryKey }); } });
 }
 
 /** Optimistic by-id action with a known outcome (`patch` applied to the record everywhere under KEY). Called as `mutate(id)`. */
-function usePatchById<TData>(fn: (id: string) => Promise<TData>, patch: () => Record<string, unknown>, meta: Meta, removeFromLists = false, keys: QueryKey[] = RECORDS) {
+function usePatchById<TData>(fn: (id: string) => Promise<TData>, patch: () => Record<string, unknown>, meta: ErrorToastMeta, removeFromLists = false, keys: QueryKey[] = RECORDS) {
     return useOptimisticMutation<TData, string>({
         roots: keys, meta, mutationFn: fn,
         apply: (qc, id) => { if (removeFromLists) removeEntity(qc, KEY, id); patchEntity(qc, KEY, id, patch()); },
     });
 }
 /** Optimistic update of a contract record by id (`optimistic` carries display objects, never sent). */
-function useRecordUpdate<TBody extends object, TData>(mutationFn: (v: TBody & { id: string }) => Promise<TData>, meta: Meta, keys: QueryKey[] = RECORDS) {
+function useRecordUpdate<TBody extends object, TData>(mutationFn: (v: TBody & { id: string }) => Promise<TData>, meta: ErrorToastMeta, keys: QueryKey[] = RECORDS) {
     return useOptimisticMutation<TData, TBody & { id: string; optimistic?: Record<string, unknown> }>({
         roots: keys, meta,
         mutationFn: ({ optimistic: _o, ...body }) => mutationFn(body as TBody & { id: string }),
@@ -80,7 +79,7 @@ export const useApprovalRules = (enabled = true) => useQuery({ queryKey: [...KEY
 // Mutations — Linear-style: no success toasts; optimistic where the outcome is known.
 export const useCreateContract = () => useInvalidating(s.createContract, { errorTitle: "Could not create the contract" }, LINKED);
 /** Optimistic: title, owner, dates, renewal settings… change everywhere at once; pass display objects through `optimistic`. */
-export const useUpdateContract = (meta: Meta = { errorTitle: "Could not save the contract" }) => useRecordUpdate(s.updateContract, meta, LINKED);
+export const useUpdateContract = (meta: ErrorToastMeta = { errorTitle: "Could not save the contract" }) => useRecordUpdate(s.updateContract, meta, LINKED);
 export const useSetParties = () => useInvalidating(s.setParties, { errorTitle: "Could not save the parties" }, LINKED);
 export const useLinkProject = () => useInvalidating(s.linkProject, { errorTitle: "Could not link the project" }, LINKED);
 /** Optimistic: the project leaves the contract's linked projects at once. */
@@ -147,7 +146,7 @@ export const useDeleteApprovalRule = () => useEntityRemove({ root: KEY, mutation
 const SIGN = PUBLIC_SIGN_KEY;
 export const useSigningState = (token: string | undefined) => useQuery({ queryKey: [...SIGN, token], queryFn: () => s.getSigningState(token as string), enabled: !!token, retry: false });
 export const usePublicCertificate = (token: string | undefined, enabled: boolean) => useQuery({ queryKey: [...SIGN, token, "certificate"], queryFn: () => s.getPublicCertificate(token as string), enabled: !!token && enabled, retry: false });
-function usePublic<TVars, TData>(fn: (v: TVars) => Promise<TData>, meta: Meta) {
+function usePublic<TVars, TData>(fn: (v: TVars) => Promise<TData>, meta: ErrorToastMeta) {
     const qc = useQueryClient();
     return useMutation<TData, Error, TVars>({ mutationFn: fn, meta, onSettled: () => qc.invalidateQueries({ queryKey: SIGN }) });
 }

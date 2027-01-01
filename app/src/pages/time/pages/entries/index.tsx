@@ -18,7 +18,7 @@ import type { TimeEntry, TimeScope } from "@/features/time/entries/interfaces/ti
 import { BillableFilterOptions, TimeEntryStatusFilterOptions, TimeEntryStatusFormOptions, TimeEntryStatusTone, TimeScopeOptions } from "@/config/constants/dropdowns/time/time-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatMinutes, formatMoney } from "@/lib/format";
-import { EntryFormDialog } from "../../components/entry-form-dialog";
+import { EntryFormDialog } from "@/components/time/entry-form-dialog";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 
 /**

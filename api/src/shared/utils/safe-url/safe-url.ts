@@ -1,6 +1,7 @@
 import { lookup as dnsLookup, LookupAddress } from 'dns';
 import { BlockList, isIP } from 'net';
 import { Agent, fetch as undiciFetch, Headers, RequestInit as UndiciRequestInit, Response as UndiciResponse } from 'undici';
+import { SafeFetchInit } from './interfaces/safe-url.interface';
 
 /**
  * SSRF protection for every outbound request to a URL that a user, an organization or an external party controls
@@ -127,13 +128,6 @@ export function guardedLookup(hostname: string, options: any, callback: (err: No
 }
 
 const agent = new Agent({ connect: { lookup: guardedLookup as any }, connectTimeout: 10_000 });
-
-export type SafeFetchInit = Omit<UndiciRequestInit, 'dispatcher' | 'redirect'> & {
-    /** Follow up to 3 redirects (each hop re-checked). Default false: a 3xx is returned as is. */
-    followRedirects?: boolean;
-    /** Abort after this many ms (default 15 s) unless a `signal` is given. */
-    timeoutMs?: number;
-};
 
 /**
  * fetch() for user-controlled URLs. Throws UnsafeUrlError for blocked targets (before or during connection).

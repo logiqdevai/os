@@ -16,8 +16,8 @@ import { CustomFieldEntityOptions } from "@/config/constants/dropdowns/crm/custo
 import { ImportStatusOptions } from "@/config/constants/dropdowns/crm/crm-import.options";
 import { useImports, useUploadImport } from "@/features/crm/imports/hooks/use-imports";
 import type { ImportEntity, ImportJobListItem } from "@/features/crm/imports/interfaces/imports.interfaces";
-import { CrmPaths } from "../../crm-paths";
-import { MemberChip, Panel } from "../../components/crm-ui";
+import { MemberChip, Panel } from "@/components/crm/crm-ui";
+import { Routes } from "@/routes/routes";
 
 const MAX_MB = 5;
 
@@ -50,7 +50,7 @@ export default function ImportsPage() {
     const start = () => {
         if (!file) return setError("Choose a CSV file first");
         upload.mutate({ file, entity_type: entity }, {
-            onSuccess: (job) => navigate(CrmPaths.import(job.id)),
+            onSuccess: (job) => navigate(Routes.crm.import(job.id)),
             onError: (e) => setError(getApiErrorMessage(e)),
         });
     };
@@ -65,7 +65,7 @@ export default function ImportsPage() {
 
     return (
         <Page width="wide">
-            <PageHeader back={{ to: CrmPaths.root, label: "CRM" }} title="Import" description="Bring companies, contacts, leads or deals in from a CSV file. Nothing is written until you confirm the preview." />
+            <PageHeader back={{ to: Routes.crm.root, label: "CRM" }} title="Import" description="Bring companies, contacts, leads or deals in from a CSV file. Nothing is written until you confirm the preview." />
             <Panel title="1 · Upload" className="mb-5">
                 <div className="grid gap-4 md:grid-cols-[14rem_1fr]">
                     <div className="space-y-1.5">
@@ -105,7 +105,7 @@ export default function ImportsPage() {
                 onRetry={() => history.refetch()}
                 pagination={history.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(j) => CrmPaths.import(j.id)}
+                rowHref={(j) => Routes.crm.import(j.id)}
                 empty={{ icon: FileUp, title: "No imports yet", description: "Your imports and their results appear here." }}
             />
         </Page>

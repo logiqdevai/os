@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { z } from 'zod';
 import { FinancialPeriodStatus, LedgerCategoryKind, LedgerPaymentStatus, LedgerRecordStatus, LedgerRecordType, MembershipStatus, ModuleKey, Prisma, RecurringExpenseStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -8,31 +7,20 @@ import { EventsService } from '@/shared/events/events.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { generateOrgAiObject, orgAiConfigured } from '@/integrations/ai/utils/org-ai-structured.utils';
-import { addDays, todayUtc } from '@/modules/finance-shared/money.utils';
-import { systemContext } from '@/modules/finance-shared/system-context.utils';
+import { systemContext } from '@/shared/authorization/utils/system-context.utils';
 import { LedgerConfigService } from './ledger-config.service';
 import { LedgerReportsService } from './ledger-reports.service';
 import { recordKey } from './ledger-records.service';
+import { AiCategories, AiCategorySchema } from '../dto/ledger-ai-output.schema';
+import { Scoped } from '../interfaces/ledger-automation.interface';
+import { addDays, todayUtc, isoDate, MONTH_NAMES } from '@/shared/utils/dates/date.utils';
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
 const money = (v: Prisma.Decimal | number | string, currency: string) => `${Number(v).toFixed(2)} ${currency}`;
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** Lines listed in one notification body; the rest is summarized as "and N more". */
 const LIST_MAX = 5;
 /** AI categorization: records per model call, and the confidence (0–100) needed to set the category. */
 const AI_BATCH = 25;
 const AI_APPLY_CONFIDENCE = 60;
-
-interface Scoped { branch_id: string | null; company_id: string | null; project_id: string | null }
-
-const AiCategorySchema = z.object({
-    items: z.array(z.object({
-        record_id: z.string().describe('Id of the expense record, exactly as given.'),
-        category_id: z.string().nullable().describe('Id of the best matching category from the list (a subcategory when one fits), or null when none fits.'),
-        confidence: z.number().describe('How sure you are, 0 to 100.'),
-        reason: z.string().describe('One short sentence explaining the choice.'),
-    })),
-});
 
 /**
  * 09 "Automation" and "AI Financial Assistant" — the ledger settings that act on their own:
@@ -144,8 +132,8 @@ export class LedgerAutomationService {
             if (!lines.length) continue;
             this.notify(organizationId, ctx.membership_id!, {
                 event_key: 'finance.expenses.upcoming_reminder', category: 'DUE_DATE', link: '/expenses',
-                title: `${lines.length} expense${lines.length === 1 ? '' : 's'} due ${when} (${iso(target)})`, lines,
-                dedupe: `ledger-upcoming:${organizationId}:${iso(target)}`, extra: { due_date: iso(target), count: lines.length },
+                title: `${lines.length} expense${lines.length === 1 ? '' : 's'} due ${when} (${isoDate(target)})`, lines,
+                dedupe: `ledger-upcoming:${organizationId}:${isoDate(target)}`, extra: { due_date: isoDate(target), count: lines.length },
             });
             sent++;
         }
@@ -177,7 +165,7 @@ export class LedgerAutomationService {
                 event_key: 'finance.records.overdue', category: 'DUE_DATE', link: '/expenses/ledger',
                 title: `${parts} became overdue`,
                 lines: mine.map((r) => `${r.number} ${r.counterparty_name ?? r.description}: ${money(r.amount_remaining, r.currency)} ${r.type === LedgerRecordType.INCOME ? 'to collect' : 'to pay'}`),
-                dedupe: `ledger-overdue:${organizationId}:${iso(yesterday)}`, extra: { count: mine.length },
+                dedupe: `ledger-overdue:${organizationId}:${isoDate(yesterday)}`, extra: { count: mine.length },
             });
             sent++;
         }
@@ -207,9 +195,9 @@ export class LedgerAutomationService {
         const to = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 0));
         const any = await this.prisma.ledgerRecord.count({ where: { organization_id: organizationId, deleted_at: null, status: LedgerRecordStatus.POSTED, transaction_date: { gte: from, lte: to } } });
         if (!any) return 0;
-        const d = await this.reports.dashboard(systemContext(organizationId), { from: iso(from), to: iso(to), basis: 'ACCRUAL' });
+        const d = await this.reports.dashboard(systemContext(organizationId), { from: isoDate(from), to: isoDate(to), basis: 'ACCRUAL' });
         const t = d.totals;
-        const label = `${MONTHS[from.getUTCMonth()]} ${from.getUTCFullYear()}`;
+        const label = `${MONTH_NAMES[from.getUTCMonth()]} ${from.getUTCFullYear()}`;
         const top = d.expenses_by_category.slice(0, 3).map((c) => `${c.name} ${money(c.amount, d.currency)}`).join(', ');
         const lines = [
             `Income ${money(t.total_income, d.currency)} · Expenses ${money(t.total_expenses, d.currency)}`,
@@ -223,8 +211,8 @@ export class LedgerAutomationService {
         for (const ctx of await this.holders(organizationId, KEY)) {
             if (!ctx.scopeOf(KEY)?.organization) continue;
             this.notify(organizationId, ctx.membership_id!, {
-                event_key: 'finance.summary.monthly', category: 'GENERAL', link: `/expenses/pnl?from=${iso(from)}&to=${iso(to)}`,
-                title: `Financial summary for ${label}`, lines, dedupe: `ledger-monthly:${organizationId}:${iso(from)}`,
+                event_key: 'finance.summary.monthly', category: 'GENERAL', link: `/expenses/pnl?from=${isoDate(from)}&to=${isoDate(to)}`,
+                title: `Financial summary for ${label}`, lines, dedupe: `ledger-monthly:${organizationId}:${isoDate(from)}`,
                 extra: { period: label, ...t, currency: d.currency },
             });
             sent++;
@@ -295,7 +283,7 @@ export class LedgerAutomationService {
             this.logger.debug(`AI categorization skipped for ${organizationId}: ${result.message}`);
             return { categorized: 0, suggested: 0 };
         }
-        const answers = new Map((result.object as z.infer<typeof AiCategorySchema>).items.map((i) => [i.record_id, i]));
+        const answers = new Map((result.object as AiCategories).items.map((i) => [i.record_id, i]));
         const ctx = systemContext(organizationId);
         const model = `${result.provider}:${result.model}`;
         let categorized = 0;

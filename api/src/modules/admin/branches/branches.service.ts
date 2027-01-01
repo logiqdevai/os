@@ -8,6 +8,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { USER_SELECT } from '../shared/admin-access.service';
 import { BranchQuery, CreateBranchDto, UpdateBranchDto } from './dto/branch.dto';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const READ = 'organizations.branches.read';
 const MODULE = ModuleKey.ADMINISTRATION;
@@ -173,7 +174,7 @@ export class BranchesService {
     }
 
     private rethrowUnique(error: unknown): never {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        if (isUniqueViolation(error)) {
             throw new ConflictException({ message: 'Another branch already uses this code', code: 'branch_code_taken' });
         }
         throw error;

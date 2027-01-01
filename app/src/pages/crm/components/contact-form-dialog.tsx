@@ -17,12 +17,12 @@ import type { Contact, CreateContactDto } from "@/features/crm/contacts/interfac
 import { useCrmSettings } from "@/features/crm/settings/hooks/use-crm-settings";
 import { usePermission } from "@/hooks/use-permission";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { CrmPaths } from "../crm-paths";
 import { CustomFieldInputs, useCustomFieldValues } from "./custom-fields";
-import { CompanyPicker, MemberSelect } from "./crm-pickers";
+import { CompanyPicker, MemberSelect } from "@/components/crm/crm-pickers";
 import { DuplicateNotice, getDuplicates, type DuplicateMatch } from "./crm-actions";
 import { FromLeadField, splitContactName, useFromLead } from "./from-lead-field";
 import type { Lead } from "@/features/crm/leads/interfaces/leads.interfaces";
+import { Routes } from "@/routes/routes";
 
 const NONE = "__none";
 
@@ -125,7 +125,7 @@ export function ContactFormDialog({ open, onOpenChange, contact, company, onCrea
                         fromLead.link("contact_id", c.id);
                         onOpenChange(false);
                         if (onCreated) onCreated(c);
-                        else navigate(CrmPaths.contact(c.id));
+                        else navigate(Routes.crm.contact(c.id));
                     },
                     onError,
                 });
@@ -218,7 +218,7 @@ export function ContactFormDialog({ open, onOpenChange, contact, company, onCrea
                             <CustomFieldInputs state={cf} disabled={pending} />
                         </div>
                         {formError && <p role="alert" className="text-[13px] text-danger">{formError}</p>}
-                        {duplicates && <DuplicateNotice matches={duplicates} hrefOf={CrmPaths.contact} />}
+                        {duplicates && <DuplicateNotice matches={duplicates} hrefOf={Routes.crm.contact} />}
                         <DialogFooter>
                             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>Cancel</Button>
                             {duplicates && !contact && <Button type="button" variant="outline" loading={pending} onClick={() => save(true)}>Create anyway</Button>}

@@ -4,10 +4,10 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { AdminBody } from '../shared/zod-body.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { DelegationsService } from './delegations.service';
 import { CreateDelegationInput, CreateDelegationSchema, DelegationQuery, DelegationQuerySchema, RevokeDelegationInput, RevokeDelegationSchema } from './dto/delegation.dto';
+import { AdminBody } from '@/shared/pipes/zod-body.pipe';
 
 /** Temporary delegations (01 §94). Organization-wide holders see all; others only their own. */
 @ApiTags('Admin · Delegations')

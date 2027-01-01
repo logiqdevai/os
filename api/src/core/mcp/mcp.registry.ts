@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
 import { z } from 'zod';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { McpResourceProvider } from './interfaces/mcp.interface';
 
 export interface McpTool<S extends z.ZodTypeAny = z.ZodTypeAny> {
     /** `<module>_<resource>_<action>`, e.g. `crm_deals_update`. */
@@ -25,26 +26,6 @@ export interface McpTool<S extends z.ZodTypeAny = z.ZodTypeAny> {
     /** Only reads data. Derived from the tool name's verb when omitted (see `isReadOnlyTool`); set it to override. */
     read_only?: boolean;
     handler: (ctx: OrgContext, args: z.infer<S>) => Promise<unknown>;
-}
-
-/** One readable MCP resource (`resources/list`). */
-export interface McpResource {
-    uri: string;
-    name: string;
-    title?: string;
-    description?: string;
-    mimeType: string;
-}
-
-/**
- * A source of MCP resources (e.g. the Guide registers `guide://` articles). `permission` gates the whole provider like a
- * tool's permission; `read` returns null when the URI is not one of its resources.
- */
-export interface McpResourceProvider {
-    scheme: string;
-    permission: string;
-    list(ctx: OrgContext): McpResource[];
-    read(ctx: OrgContext, uri: string): { uri: string; mimeType: string; text: string } | null;
 }
 
 /** Last name segments (`<module>_<resource>_<verb>`) of tools that only read data. */

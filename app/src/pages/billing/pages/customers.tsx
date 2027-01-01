@@ -9,7 +9,8 @@ import { usePermission } from "@/hooks/use-permission";
 import { useBillingProfiles } from "@/features/billing/hooks/use-billing";
 import type { BillingProfile } from "@/features/billing/interfaces/billing.interfaces";
 import { formatMoney } from "@/lib/format";
-import { BillingProfileDialog } from "../components/billing-profile-dialog";
+import { BillingProfileDialog } from "@/components/billing/billing-profile-dialog";
+import { Routes } from "@/routes/routes";
 
 /**
  * /billing/customers — billing profiles of CRM companies.
@@ -33,7 +34,7 @@ export default function CustomersPage() {
         <Page>
             <PageHeader title="Customer billing" description="Billing details, payment terms and balances per customer." actions={<Can permission="finance.billing_profiles.manage"><Button onClick={() => setOpen(true)}><Plus /> New billing profile</Button></Can>} />
             <TableToolbar search={search} onSearch={setSearch} placeholder="Search customers…" />
-            <DataTable columns={columns} data={list.data?.data} rowKey={(p) => p.id} loading={list.isFetching} error={list.error} onRetry={() => list.refetch()} pagination={list.data?.pagination} onPageChange={setPage} rowHref={(p) => `/billing/customers/${p.id}`}
+            <DataTable columns={columns} data={list.data?.data} rowKey={(p) => p.id} loading={list.isFetching} error={list.error} onRetry={() => list.refetch()} pagination={list.data?.pagination} onPageChange={setPage} rowHref={(p) => Routes.billing.customer(p.id)}
                 empty={{ icon: Building2, title: search ? "No customers match" : "No billing profiles yet", description: "Create a billing profile for a CRM company before invoicing it.", action: canManage && !search ? <Button size="sm" onClick={() => setOpen(true)}><Plus /> New billing profile</Button> : undefined }} />
             <BillingProfileDialog open={open} onOpenChange={setOpen} />
         </Page>

@@ -2,7 +2,7 @@
  * Client-side export of one layer with the board's own engine (21 §7 "Export assets per layer"): raster at a scale,
  * SVG or PDF; also the code emitters used by Inspect mode. Loaded on demand (the IO formats are large).
  */
-import type { BoardLive } from "../../engine/board-live";
+import type { BoardLive } from "@/pages/boards/engine/board-live";
 
 type Registry = { exportContent(format: string, request: unknown, options: unknown, context?: unknown): Promise<{ data: Uint8Array | string; mimeType?: string } | Uint8Array | string | null> };
 

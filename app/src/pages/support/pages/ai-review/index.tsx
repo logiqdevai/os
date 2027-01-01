@@ -17,8 +17,9 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { AiSuggestionKindFilterOptions, AiSuggestionKindOptions, AiSuggestionStatusFilterOptions } from "@/config/constants/dropdowns/support/support.options";
 import { useAcceptAiSuggestion, useAiStatus, useAiSuggestions, useRejectAiSuggestion } from "@/features/support/hooks/use-support";
 import type { AiSuggestion } from "@/features/support/interfaces/support.interfaces";
-import { SUPPORT_PATHS, workItemPath } from "../../support-paths";
-import { WorkItemDialog } from "../../components/work-item-dialog";
+import { WorkItemDialog } from "@/pages/support/components/work-item-dialog";
+import { workItemPath } from "@/routes/work-item-path";
+import { Routes } from "@/routes/routes";
 
 const MESSAGE_KINDS = ["REPLY", "REWRITE", "TRANSLATION", "FOLLOW_UP_QUESTION", "TROUBLESHOOTING"];
 const WORK_KINDS = ["TICKET_CREATION", "TASK_CREATION"];
@@ -99,11 +100,11 @@ function SuggestionCard({ suggestion: s }: { suggestion: AiSuggestion }) {
                 {s.confidence !== null && <span className="tabular">{Math.round(s.confidence * 100)}% confident</span>}
                 <span>{formatRelative(s.created_at)}</span>
                 {s.conversation && (
-                    <Link to={SUPPORT_PATHS.conversation(s.conversation.id)} className="min-w-0 truncate font-medium text-foreground hover:underline">
+                    <Link to={Routes.support.conversation(s.conversation.id)} className="min-w-0 truncate font-medium text-foreground hover:underline">
                         {s.conversation.subject ?? "Conversation"}{s.conversation.customer_name ? ` · ${s.conversation.customer_name}` : ""}
                     </Link>
                 )}
-                {s.ticket && <Link to={SUPPORT_PATHS.ticket(s.ticket.reference)} className="font-medium text-foreground hover:underline">{s.ticket.reference}</Link>}
+                {s.ticket && <Link to={Routes.support.ticket(s.ticket.reference)} className="font-medium text-foreground hover:underline">{s.ticket.reference}</Link>}
             </div>
             {work ? (
                 <div className="mt-3 space-y-1">

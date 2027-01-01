@@ -28,18 +28,18 @@ import {
     useReopenConversation,
     useSnoozeConversation,
 } from "@/features/support/hooks/use-support";
-import { ConversationStatusBadge, PriorityBadge } from "../../../components/support-badges";
-import { MessageThread } from "../../../components/message-thread";
-import { ReplyComposer } from "../../../components/reply-composer";
+import { ConversationStatusBadge, PriorityBadge } from "@/components/support/support-badges";
+import { MessageThread } from "@/pages/support/components/message-thread";
+import { ReplyComposer } from "@/pages/support/components/reply-composer";
 import { ConversationDetails } from "./conversation-details";
 import { AiSessionBanner } from "./ai-session-banner";
 import { OtherConversationsBanner } from "./other-conversations-banner";
 import { TypingLine } from "./typing-line";
 import { MessageWorkMenu, WorkProposals } from "./work-items";
-import { WorkItemDialog, type WorkItemSource } from "../../../components/work-item-dialog";
-import { LogCallDialog } from "../../../components/log-call-dialog";
+import { WorkItemDialog, type WorkItemSource } from "@/pages/support/components/work-item-dialog";
+import { LogCallDialog } from "@/pages/support/components/log-call-dialog";
 import type { SupportTypingEvent } from "@/features/support/interfaces/support.interfaces";
-import { SUPPORT_PATHS } from "../../../support-paths";
+import { Routes } from "@/routes/routes";
 
 function snoozeUntil(option: string): string {
     const d = new Date();
@@ -96,7 +96,7 @@ export function ConversationPane({ id, live = false, showDetailsInline, typing =
             <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
                     <Button asChild variant="ghost" size="icon-sm" className="md:hidden" aria-label="Back to inbox">
-                        <Link to={SUPPORT_PATHS.inbox}><ChevronLeft /></Link>
+                        <Link to={Routes.support.inbox}><ChevronLeft /></Link>
                     </Button>
                     <div className="min-w-0 flex-1">
                         <h2 className="truncate text-[14px] font-medium text-foreground">{c.subject || "No subject"}</h2>
@@ -169,7 +169,7 @@ export function ConversationPane({ id, live = false, showDetailsInline, typing =
                 <div className="min-h-0 flex-1 overflow-y-auto bg-background px-3 py-4 md:px-6">
                     {c.merged_into && (
                         <div className="mb-4 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-[13px] text-foreground">
-                            Merged into <Link className="text-info hover:underline" to={SUPPORT_PATHS.conversation(c.merged_into.id)}>{c.merged_into.subject || "another conversation"}</Link>. Reply there.
+                            Merged into <Link className="text-info hover:underline" to={Routes.support.conversation(c.merged_into.id)}>{c.merged_into.subject || "another conversation"}</Link>. Reply there.
                         </div>
                     )}
                     <OtherConversationsBanner conversation={c} />

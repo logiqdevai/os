@@ -3,6 +3,7 @@ import type { HLJSApi } from "highlight.js";
 import { CopyButton } from "@/components/ui/copy-button";
 import { cn } from "@/lib/utils";
 import "./code-highlight.css";
+import { escapeHtml } from "@/lib/escape-html";
 
 /** Languages CodeBlock can colour, with the label shown in its header. */
 export type CodeLanguage = "html" | "javascript" | "typescript" | "php" | "python" | "csharp" | "bash" | "json";
@@ -48,8 +49,6 @@ function loadHighlighter() {
     })();
     return loading;
 }
-
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /**
  * Read-only code sample: language label, copy button, syntax colours that follow light / dark mode (code-highlight.css).

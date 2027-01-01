@@ -35,8 +35,9 @@ import {
 import type { TaskLabel, TaskStatus, TaskStatusCategory, TaskType } from "@/features/tasks/interfaces/tasks.interfaces";
 import { TaskStatusCategoryFormOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { LabelDot, StatusIcon } from "../../components/task-badges";
-import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
+import { LabelDot, StatusIcon } from "@/components/tasks/task-badges";
+import { TrashRetentionCard } from "@/components/trash/trash-retention-card";
+import { ShowArchivedSwitch } from "@/components/ui/show-archived-switch";
 
 /**
  * /tasks/settings?tab=statuses|types|labels|trash — workflows per team, task types, labels and the trash period.
@@ -64,11 +65,6 @@ export default function TaskSettingsPage() {
             </Tabs>
         </Page>
     );
-}
-
-/** "Show archived" toggle used by every setup list. */
-function ShowArchivedSwitch({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: (v: boolean) => void }) {
-    return <label className="flex items-center gap-2 text-[13px] text-muted-foreground"><Switch checked={checked} onCheckedChange={onCheckedChange} /> Show archived</label>;
 }
 
 function WorkflowSection() {

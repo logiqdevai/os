@@ -5,10 +5,11 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ContractsService } from '../contracts/contracts.service';
-import { INTERNAL_COMMENTS_READ, MEMBER_SELECT, assertNoUnresolvedVariables, matchesConditions, sectionsHash } from '../shared/contracts.utils';
+import { INTERNAL_COMMENTS_READ, assertNoUnresolvedVariables, matchesConditions, sectionsHash } from '../shared/contracts.utils';
 import {
     ApprovalDecisionDto, CommentsQuery, CompareQuery, CreateCommentDto, CreateVersionDto, RequestReviewDto, ResolveCommentDto, ReviewDecisionDto, SubmitApprovalDto, UpdateSectionsDto, UpdateVersionDto,
 } from './dto/version.dto';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 type DiffLine = { op: 'same' | 'add' | 'del'; text: string };
 
@@ -58,8 +59,8 @@ export class ContractVersionsService {
             where: { id: versionId },
             include: {
                 sections: { orderBy: { sort_order: 'asc' }, include: { clause_version: { select: { id: true, version_number: true, clause: { select: { id: true, key: true, name: true } } } } } },
-                approvals: { orderBy: [{ step: 'asc' }, { requested_at: 'asc' }], include: { approver: { select: MEMBER_SELECT } } },
-                reviews: { orderBy: { requested_at: 'asc' }, include: { reviewer: { select: MEMBER_SELECT }, reviewer_contact: { select: { id: true, first_name: true, last_name: true, email: true } } } },
+                approvals: { orderBy: [{ step: 'asc' }, { requested_at: 'asc' }], include: { approver: { select: MEMBER_SUMMARY_SELECT } } },
+                reviews: { orderBy: { requested_at: 'asc' }, include: { reviewer: { select: MEMBER_SUMMARY_SELECT }, reviewer_contact: { select: { id: true, first_name: true, last_name: true, email: true } } } },
                 template_version: { select: { id: true, version_number: true, template: { select: { id: true, name: true } } } },
                 signature_requests: { orderBy: { created_at: 'desc' }, select: { id: true, status: true, created_at: true, completed_at: true } },
             },
@@ -263,7 +264,7 @@ export class ContractVersionsService {
             }
         }
         steps.sort((a, b) => a.step - b.step);
-        const members = await this.prisma.membership.findMany({ where: { id: { in: steps.map((s) => s.approver_membership_id) } }, select: MEMBER_SELECT });
+        const members = await this.prisma.membership.findMany({ where: { id: { in: steps.map((s) => s.approver_membership_id) } }, select: MEMBER_SUMMARY_SELECT });
         return {
             source, matched_rules: matched.map((r) => ({ id: r.id, name: r.name })),
             steps: steps.map((s) => ({ ...s, approver: members.find((m) => m.id === s.approver_membership_id) ?? null })),
@@ -390,7 +391,7 @@ export class ContractVersionsService {
                 ...(!ctx.can(INTERNAL_COMMENTS_READ) && { is_internal: false }),
             },
             orderBy: { created_at: 'asc' },
-            include: { author: { select: MEMBER_SELECT }, section: { select: { id: true, key: true, title: true } }, version: { select: { id: true, label: true } } },
+            include: { author: { select: MEMBER_SUMMARY_SELECT }, section: { select: { id: true, key: true, title: true } }, version: { select: { id: true, label: true } } },
         });
         return { data: rows, current_version_id: contract.current_version_id };
     }
@@ -411,7 +412,7 @@ export class ContractVersionsService {
         }
         const row = await this.prisma.contractComment.create({
             data: { version_id: version.id, section_id: dto.section_id, parent_comment_id: dto.parent_comment_id, author_membership_id: ctx.membership_id, author_user_id: ctx.user_id, is_internal: isInternal, is_blocking: dto.is_blocking ?? false, body: dto.body },
-            include: { author: { select: MEMBER_SELECT }, section: { select: { id: true, key: true, title: true } } },
+            include: { author: { select: MEMBER_SUMMARY_SELECT }, section: { select: { id: true, key: true, title: true } } },
         });
         await this.audit.record(ctx, 'contract.comment_created', { resource_type: 'contract', resource_id: contractId, metadata: { comment_id: row.id, version_id: version.id, is_internal: isInternal, is_blocking: row.is_blocking } });
         this.events.publish(ctx, { event_key: 'contracts.comment.created', module: ModuleKey.CONTRACTS, entity_kind: 'contract', entity_id: contractId, payload: { number: contract.number, comment_id: row.id, is_internal: isInternal, is_blocking: row.is_blocking, owner_membership_id: contract.owner_membership_id } });

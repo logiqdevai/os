@@ -1,31 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from 'generated/prisma';
-import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { CRM_FINANCIALS, COMPANY_REF_SELECT, MEMBER_SELECT } from '../common/crm.constants';
+import { CRM_FINANCIALS, COMPANY_REF_SELECT } from '../common/crm.constants';
 import { activityScopeWhere, dealScopeWhere, leadScopeWhere, ownerFilter, toNumber } from '../common/crm-scope.utils';
 import { CrmDefaultsService } from '../common/crm-defaults.service';
 import { CrmPipelinesService } from '../pipelines/pipelines.service';
+import { DashboardQuery, ForecastQuery } from './dto/insights-query.schema';
+import { monthKey, isoDate } from '@/shared/utils/dates/date.utils';
+import { roundTo2 } from '@/shared/utils/numbers/round.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
-export const DashboardQuerySchema = z.object({
-    pipeline_id: z.string().uuid().optional().describe('Only deals in this pipeline. The stage breakdown uses this pipeline, or the default pipeline when omitted.'),
-    owner: z.string().optional().describe('`me` for your own records, `unassigned` for records without an owner, or a membership ID.'),
-    team_id: z.string().uuid().optional().describe('Only deals of this team.'),
-});
-export type DashboardQuery = z.infer<typeof DashboardQuerySchema>;
-
-export const ForecastQuerySchema = z.object({
-    pipeline_id: z.string().uuid().optional().describe('Only deals in this pipeline.'),
-    owner: z.string().optional().describe('`me` for your own records, `unassigned` for records without an owner, or a membership ID.'),
-    team_id: z.string().uuid().optional().describe('Only deals of this team.'),
-    /** Number of future months (including the current one). */
-    months: z.coerce.number().int().min(1).max(24).optional().default(6).describe('Number of monthly buckets, starting with the current month (1–24, default 6).'),
-});
-export type ForecastQuery = z.infer<typeof ForecastQuerySchema>;
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
-const monthKey = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 const startOfMonth = (d = new Date()) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 const addMonths = (d: Date, n: number) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));
 
@@ -75,7 +60,7 @@ export class CrmInsightsService {
                 where: { ...base, status: 'OPEN', expected_close_date: { not: null } },
                 orderBy: { expected_close_date: 'asc' },
                 take: 6,
-                select: { id: true, name: true, value: true, currency: true, probability: true, expected_close_date: true, company: { select: COMPANY_REF_SELECT }, stage: { select: { id: true, name: true, color: true } }, owner: { select: MEMBER_SELECT } },
+                select: { id: true, name: true, value: true, currency: true, probability: true, expected_close_date: true, company: { select: COMPANY_REF_SELECT }, stage: { select: { id: true, name: true, color: true } }, owner: { select: MEMBER_SUMMARY_SELECT } },
             }),
             this.prisma.crmDeal.findMany({ where: { ...base, status: 'WON', actual_close_date: { gte: sixMonthsAgo } }, select: { value: true, actual_close_date: true } }),
             ctx.can('crm.activities.read')
@@ -95,7 +80,7 @@ export class CrmInsightsService {
         for (let i = 0; i < 6; i++) {
             const m = monthKey(addMonths(sixMonthsAgo, i));
             const rows = wonHistory.filter((d) => d.actual_close_date && monthKey(d.actual_close_date) === m);
-            months.push({ month: m, count: rows.length, value: money ? round2(rows.reduce((n, d) => n + toNumber(d.value), 0)) : null });
+            months.push({ month: m, count: rows.length, value: money ? roundTo2(rows.reduce((n, d) => n + toNumber(d.value), 0)) : null });
         }
         const now = Date.now();
         return {
@@ -103,13 +88,13 @@ export class CrmInsightsService {
             financials_hidden: !money,
             kpis: {
                 open_deals: open.length,
-                pipeline_value: money ? round2(openValue) : null,
-                weighted_value: money ? round2(weighted) : null,
+                pipeline_value: money ? roundTo2(openValue) : null,
+                weighted_value: money ? roundTo2(weighted) : null,
                 won_this_month: wonMonth._count._all,
-                won_value_this_month: money ? round2(toNumber(wonMonth._sum.value)) : null,
+                won_value_this_month: money ? roundTo2(toNumber(wonMonth._sum.value)) : null,
                 lost_this_month: lostMonth,
                 win_rate_90d: closed90 ? Math.round((won90._count._all / closed90) * 100) : null,
-                avg_won_deal_90d: money && won90._count._all ? round2(toNumber(won90._sum.value) / won90._count._all) : null,
+                avg_won_deal_90d: money && won90._count._all ? roundTo2(toNumber(won90._sum.value) / won90._count._all) : null,
                 lead_conversion_90d: leads90 ? Math.round((converted90 / leads90) * 100) : null,
                 new_leads_this_month: newLeadsMonth,
             },
@@ -118,7 +103,7 @@ export class CrmInsightsService {
                 name: pipeline.name,
                 stages: pipeline.stages.filter((s) => !s.is_won && !s.is_lost).map((s) => {
                     const row = stageRows.find((r) => r.stage_id === s.id);
-                    return { id: s.id, name: s.name, color: s.color, probability: s.probability, count: row?._count._all ?? 0, value: money ? round2(toNumber(row?._sum.value)) : null };
+                    return { id: s.id, name: s.name, color: s.color, probability: s.probability, count: row?._count._all ?? 0, value: money ? roundTo2(toNumber(row?._sum.value)) : null };
                 }),
             },
             won_by_month: months,
@@ -139,7 +124,7 @@ export class CrmInsightsService {
         const [open, won] = await Promise.all([
             this.prisma.crmDeal.findMany({
                 where: { ...base, status: 'OPEN' },
-                select: { id: true, name: true, value: true, currency: true, probability: true, forecast_category: true, expected_close_date: true, stage: { select: { name: true, probability: true } }, company: { select: { id: true, name: true } }, owner: { select: MEMBER_SELECT } },
+                select: { id: true, name: true, value: true, currency: true, probability: true, forecast_category: true, expected_close_date: true, stage: { select: { name: true, probability: true } }, company: { select: { id: true, name: true } }, owner: { select: MEMBER_SUMMARY_SELECT } },
                 orderBy: { expected_close_date: { sort: 'asc', nulls: 'last' } },
             }),
             this.prisma.crmDeal.findMany({ where: { ...base, status: 'WON', actual_close_date: { gte: first, lt: end } }, select: { value: true, actual_close_date: true } }),
@@ -149,9 +134,9 @@ export class CrmInsightsService {
         const buckets: Bucket[] = [mk('overdue', 'Past close date', null)];
         for (let i = 0; i < q.months; i++) {
             const m = addMonths(first, i);
-            buckets.push(mk(monthKey(m), m.toLocaleString('en', { month: 'short', year: 'numeric', timeZone: 'UTC' }), m.toISOString().slice(0, 10)));
+            buckets.push(mk(monthKey(m), m.toLocaleString('en', { month: 'short', year: 'numeric', timeZone: 'UTC' }), isoDate(m)));
         }
-        const later = mk('later', 'Later', end.toISOString().slice(0, 10));
+        const later = mk('later', 'Later', isoDate(end));
         const noDate = mk('no_date', 'No close date', null);
         buckets.push(later, noDate);
         const byKey = new Map(buckets.map((b) => [b.key, b]));
@@ -171,8 +156,8 @@ export class CrmInsightsService {
         }
         const scrub = (b: Bucket) => ({
             ...b,
-            total: money ? round2(b.total) : null, weighted: money ? round2(b.weighted) : null, commit: money ? round2(b.commit) : null,
-            best_case: money ? round2(b.best_case) : null, pipeline: money ? round2(b.pipeline) : null, won: money ? round2(b.won) : null,
+            total: money ? roundTo2(b.total) : null, weighted: money ? roundTo2(b.weighted) : null, commit: money ? roundTo2(b.commit) : null,
+            best_case: money ? roundTo2(b.best_case) : null, pipeline: money ? roundTo2(b.pipeline) : null, won: money ? roundTo2(b.won) : null,
             deals: b.deals.map((d) => ({ ...d, value: money ? d.value : null })),
         });
         const all = buckets.reduce((acc, b) => ({ count: acc.count + b.count, total: acc.total + b.total, weighted: acc.weighted + b.weighted, commit: acc.commit + b.commit, won: acc.won + b.won }), { count: 0, total: 0, weighted: 0, commit: 0, won: 0 });
@@ -180,7 +165,7 @@ export class CrmInsightsService {
             currency: pipeline?.currency ?? open[0]?.currency ?? null,
             financials_hidden: !money,
             buckets: buckets.filter((b) => b.key !== 'overdue' || b.count > 0).map(scrub),
-            totals: { count: all.count, total: money ? round2(all.total) : null, weighted: money ? round2(all.weighted) : null, commit: money ? round2(all.commit) : null, won: money ? round2(all.won) : null },
+            totals: { count: all.count, total: money ? roundTo2(all.total) : null, weighted: money ? roundTo2(all.weighted) : null, commit: money ? roundTo2(all.commit) : null, won: money ? roundTo2(all.won) : null },
         };
     }
 }

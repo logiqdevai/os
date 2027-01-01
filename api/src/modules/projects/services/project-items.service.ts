@@ -6,11 +6,16 @@ import { EventsService } from '@/shared/events/events.service';
 import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ProjectsService } from './projects.service';
-import { compact, MEMBER_SELECT, riskSeverity, startOfDay, withDates } from '../utils/projects.utils';
+import { riskSeverity, withDates } from '../utils/projects.utils';
 import { DecideChangeRequestDto, ReviewDeliverableDto } from '../dto/project-items.dto';
+import { Delegate } from '../interfaces/project-items.interface';
+import { startOfUtcDay } from '@/shared/utils/dates/date.utils';
+import { defined } from '@/shared/utils/objects/defined.utils';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Child resources of a project that share the same list / create / update / delete shape. */
-export const PROJECT_CHILDREN = {
+const PROJECT_CHILDREN = {
     milestones: { model: 'projectMilestone', permission: 'projects.milestones.manage', resource: 'project_milestone', label: 'milestone', dates: ['planned_date', 'actual_date'], order: [{ planned_date: { sort: 'asc', nulls: 'last' } }, { sort_order: 'asc' }], owner: 'owner_membership_id' },
     workstreams: { model: 'projectWorkstream', permission: 'projects.workstreams.manage', resource: 'project_workstream', label: 'workstream', dates: ['planned_start', 'planned_end'], order: [{ sort_order: 'asc' }, { created_at: 'asc' }], owner: 'owner_membership_id' },
     deliverables: { model: 'projectDeliverable', permission: 'projects.deliverables.manage', resource: 'project_deliverable', label: 'deliverable', dates: ['due_date'], order: [{ due_date: { sort: 'asc', nulls: 'last' } }, { sort_order: 'asc' }], owner: 'owner_membership_id' },
@@ -23,18 +28,10 @@ export const PROJECT_CHILDREN = {
     allocations: { model: 'projectAllocation', permission: 'projects.members.manage', resource: 'project_allocation', label: 'allocation', dates: ['start_date', 'end_date'], order: [{ start_date: { sort: 'asc', nulls: 'last' } }], owner: 'membership_id' },
 } as const;
 
-export type ProjectChildKind = keyof typeof PROJECT_CHILDREN;
+type ProjectChildKind = keyof typeof PROJECT_CHILDREN;
 
 /** Links between records, deleted for good; every other kind goes to the Projects trash under its `resource` type id. */
 const HARD_DELETED_CHILDREN: ProjectChildKind[] = ['dependencies', 'allocations'];
-
-interface Delegate {
-    findMany(args: unknown): Promise<Record<string, any>[]>;
-    findFirst(args: unknown): Promise<Record<string, any> | null>;
-    create(args: unknown): Promise<Record<string, any>>;
-    update(args: unknown): Promise<Record<string, any>>;
-    delete(args: unknown): Promise<Record<string, any>>;
-}
 
 /**
  * Milestones, workstreams, deliverables, RAID (risks, issues, decisions, dependencies), status updates, change
@@ -60,11 +57,11 @@ export class ProjectItemsService {
             case 'milestones':
                 return { _count: { select: { tasks: true, deliverables: true } }, workstream: { select: { id: true, name: true } } };
             case 'deliverables':
-                return { milestone: { select: { id: true, name: true } }, reviews: { orderBy: { decided_at: 'desc' }, take: 5, include: { reviewer: { select: MEMBER_SELECT } } } };
+                return { milestone: { select: { id: true, name: true } }, reviews: { orderBy: { decided_at: 'desc' }, take: 5, include: { reviewer: { select: MEMBER_SUMMARY_SELECT } } } };
             case 'issues':
                 return { task: { select: { id: true, number: true, title: true } } };
             case 'allocations':
-                return { membership: { select: MEMBER_SELECT }, team: { select: { id: true, name: true } }, milestone: { select: { id: true, name: true } } };
+                return { membership: { select: MEMBER_SUMMARY_SELECT }, team: { select: { id: true, name: true } }, milestone: { select: { id: true, name: true } } };
             case 'status-updates':
                 return { _count: { select: { comments: true } } };
             default:
@@ -78,13 +75,13 @@ export class ProjectItemsService {
      */
     async list(ctx: OrgContext, projectId: string, kind: ProjectChildKind, filters: Record<string, unknown> = {}) {
         await this.projects.assertAccess(ctx, projectId);
-        const where: Record<string, unknown> = { project_id: projectId, ...compact(filters) };
+        const where: Record<string, unknown> = { project_id: projectId, ...defined(filters) };
         if (kind === 'workstreams') where.archived_at = null;
         if (kind === 'status-updates' && !ctx.can('projects.status_updates.publish')) where.published_at = { not: null };
         const rows = await this.delegate(kind).findMany({ where, orderBy: PROJECT_CHILDREN[kind].order, include: this.include(kind) });
         const ownerKey = PROJECT_CHILDREN[kind].owner;
         const people = await this.projects.membersById(rows.map((r) => r[ownerKey]));
-        const today = startOfDay();
+        const today = startOfUtcDay();
         return rows.map((r) => ({
             ...r,
             owner: people.get(r[ownerKey] ?? '') ?? null,
@@ -133,7 +130,7 @@ export class ProjectItemsService {
         const before = await this.delegate(kind).findFirst({ where: { id, project_id: projectId } });
         if (!before) throw new NotFoundException({ message: `${cfg.label} not found`, code: `${cfg.resource}_not_found` });
         await this.assertRefs(ctx, projectId, dto);
-        const data: Record<string, any> = compact(withDates(dto, cfg.dates));
+        const data: Record<string, any> = defined(withDates(dto, cfg.dates));
         await this.applyRules(ctx, kind, data, before, project);
         const row = await this.delegate(kind).update({ where: { id }, data, include: this.include(kind) });
         const changed = Object.keys(data);
@@ -276,7 +273,7 @@ export class ProjectItemsService {
                 if (data.status === ProjectItemStatus.COMPLETED && before?.status !== ProjectItemStatus.COMPLETED) {
                     data.completed_at = new Date();
                     data.progress_percent = 100;
-                    data.actual_date = data.actual_date ?? startOfDay();
+                    data.actual_date = data.actual_date ?? startOfUtcDay();
                 } else if (data.status && data.status !== ProjectItemStatus.COMPLETED && before?.status === ProjectItemStatus.COMPLETED) {
                     data.completed_at = null;
                 }
@@ -357,7 +354,7 @@ export class ProjectItemsService {
                     return tx.projectChangeRequest.create({ data: { ...(data as Prisma.ProjectChangeRequestUncheckedCreateInput), number: (last._max.number ?? 0) + 1 } });
                 });
             } catch (error) {
-                if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') || attempt === 2) throw error;
+                if (!isUniqueViolation(error) || attempt === 2) throw error;
             }
         }
         throw new ConflictException({ message: 'Could not number the change request, try again', code: 'change_request_number_conflict' });

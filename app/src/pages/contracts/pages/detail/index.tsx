@@ -17,15 +17,16 @@ import { formatDate, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ContractRelationKindOptions, ContractRenewalTypeFormOptions, ContractTerminationTypeOptions } from "@/config/constants/dropdowns/contracts/contract-terms.options";
 import { useArchiveContract, useContract, useContractVersion, useCreateVersion, useDeleteContract, useObligations, useRestoreContract, useUpdateContract } from "@/features/contracts/hooks/use-contracts";
-import { ContractStatusBadge, ContractVersionBadge, contractValue } from "../../components/contract-badges";
-import { ObligationsTable } from "../../components/obligations-table";
-import { ObligationDialog } from "../../components/obligation-dialog";
+import { ContractStatusBadge, ContractVersionBadge, contractValue } from "@/components/contracts/contract-badges";
+import { ObligationsTable } from "@/pages/contracts/components/obligations-table";
+import { ObligationDialog } from "@/pages/contracts/components/obligation-dialog";
 import { DocumentTab } from "./components/document-tab";
 import { PartiesTab } from "./components/parties-tab";
 import { SignaturesTab } from "./components/signatures-tab";
 import { HistoryTab } from "./components/history-tab";
 import { AiTab } from "./components/ai-tab";
 import { AmendDialog, EditContractDialog, RenewDialog, TerminateDialog } from "./components/lifecycle-dialogs";
+import { Routes } from "@/routes/routes";
 
 const TABS = ["document", "parties", "signatures", "obligations", "ai", "history"] as const;
 const LIVE = ["ACTIVE", "EXPIRING", "FULLY_SIGNED"];
@@ -67,7 +68,7 @@ export default function ContractDetailPage() {
 
     // Delivery: a project created from the contract is linked to it (and to the deal its proposal was made for).
     const canCreateProject = p.can("projects.projects.create") && p.can("contracts.contracts.update") && !["CANCELLED", "TERMINATED", "SUPERSEDED"].includes(c.status) && !c.archived_at;
-    const newProjectUrl = `/projects/new?${new URLSearchParams({ contract: c.id, ...(c.proposal?.deal_id && { deal: c.proposal.deal_id }) })}`;
+    const newProjectUrl = `${Routes.projects.newProject}?${new URLSearchParams({ contract: c.id, ...(c.proposal?.deal_id && { deal: c.proposal.deal_id }) })}`;
 
     // The new draft opens on the Document tab; failures toast globally.
     const newVersion = () => createVersion.mutate({ id: c.id }, { onSuccess: () => { setParam("version", null); setParam("tab", null); } });
@@ -75,7 +76,7 @@ export default function ContractDetailPage() {
     return (
         <Page>
             <div className="mb-4 space-y-2">
-                <Link to="/contracts" className="text-[13px] text-muted-foreground hover:text-foreground">← Contracts</Link>
+                <Link to={Routes.contracts.root} className="text-[13px] text-muted-foreground hover:text-foreground">← Contracts</Link>
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                     <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -183,7 +184,7 @@ export default function ContractDetailPage() {
                 variant="destructive"
                 onConfirm={() => {
                     // Optimistic: archive shows at once / delete leaves the list; a refusal rolls back and toasts.
-                    if (dialog === "delete") { remove.mutate(c.id); navigate("/contracts"); }
+                    if (dialog === "delete") { remove.mutate(c.id); navigate(Routes.contracts.root); }
                     else { archive.mutate(c.id); setDialog(null); }
                 }}
             />

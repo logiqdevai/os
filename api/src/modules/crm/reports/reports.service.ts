@@ -1,33 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { ModuleKey, Prisma } from 'generated/prisma';
-import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { CRM_FINANCIALS, MEMBER_SELECT } from '../common/crm.constants';
+import { CRM_FINANCIALS } from '../common/crm.constants';
 import { activityScopeWhere, dealScopeWhere, leadScopeWhere, ownerFilter, toNumber } from '../common/crm-scope.utils';
-import { CsvExport, memberLabel, toCsv } from '../common/csv.utils';
+import { memberLabel } from '../common/csv.utils';
 import { CrmDefaultsService } from '../common/crm-defaults.service';
 import { CrmPipelinesService } from '../pipelines/pipelines.service';
-
-export const REPORT_KEYS = ['pipeline', 'win-loss', 'conversion', 'activity'] as const;
-export type ReportKey = (typeof REPORT_KEYS)[number];
-
-export const ReportQuerySchema = z.object({
-    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().meta({ description: 'Start of the period (YYYY-MM-DD, UTC). Defaults to the first day of the month five months before `to`. Ignored by the `pipeline` report.', example: '2026-01-01' }),
-    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().meta({ description: 'End of the period, inclusive (YYYY-MM-DD, UTC). Defaults to today. Ignored by the `pipeline` report.', example: '2026-06-30' }),
-    pipeline_id: z.string().uuid().optional().describe('Only deals in this pipeline (`pipeline` and `win-loss`). The `pipeline` report uses the default pipeline when omitted.'),
-    owner: z.string().optional().describe('`me` for your own records, `unassigned` for records without an owner, or a membership ID.'),
-    team_id: z.string().uuid().optional().describe('Only deals of this team (`pipeline` and `win-loss`).'),
-});
-export type ReportQuery = z.infer<typeof ReportQuerySchema>;
+import { ReportKey, ReportQuery } from './dto/reports-query.schema';
+import { CsvExport } from '../common/interfaces/csv.interface';
+import { monthKey, isoDate } from '@/shared/utils/dates/date.utils';
+import { roundTo2 } from '@/shared/utils/numbers/round.utils';
+import { toCsv } from '@/shared/utils/csv/csv.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const KEY = 'crm.dashboards.read';
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : null);
-const monthKey = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-const weekKey = (d: Date) => { const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7))); return x.toISOString().slice(0, 10); };
+const weekKey = (d: Date) => { const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7))); return isoDate(x); };
 
 /**
  * 02 §32–33 — CRM reports (mockup `reports`): pipeline by stage and owner, win / loss with reasons, lead conversion
@@ -60,7 +51,7 @@ export class CrmReportsService {
 
     private async members(ids: (string | null)[]) {
         const unique = [...new Set(ids.filter((x): x is string => !!x))];
-        const rows = unique.length ? await this.prisma.membership.findMany({ where: { id: { in: unique } }, select: MEMBER_SELECT }) : [];
+        const rows = unique.length ? await this.prisma.membership.findMany({ where: { id: { in: unique } }, select: MEMBER_SUMMARY_SELECT }) : [];
         return new Map(rows.map((m) => [m.id, m]));
     }
 
@@ -86,7 +77,7 @@ export class CrmReportsService {
             const rows = open.filter((d) => d.stage_id === s.id);
             const value = rows.reduce((n, d) => n + toNumber(d.value), 0);
             const weighted = rows.reduce((n, d) => n + toNumber(d.value) * (d.probability ?? d.stage.probability) / 100, 0);
-            return { stage_id: s.id, stage: s.name, color: s.color, probability: s.probability, count: rows.length, value: money ? round2(value) : null, weighted: money ? round2(weighted) : null };
+            return { stage_id: s.id, stage: s.name, color: s.color, probability: s.probability, count: rows.length, value: money ? roundTo2(value) : null, weighted: money ? roundTo2(weighted) : null };
         });
         const owners = await this.members(open.map((d) => d.owner_membership_id));
         const byOwnerMap = new Map<string, { count: number; value: number; weighted: number; overdue: number }>();
@@ -98,12 +89,12 @@ export class CrmReportsService {
             if (d.expected_close_date && d.expected_close_date.getTime() < today - 86400_000) o.overdue++;
             byOwnerMap.set(k, o);
         }
-        const by_owner = [...byOwnerMap.entries()].map(([id, o]) => ({ owner_membership_id: id === 'unassigned' ? null : id, owner: owners.get(id) ?? null, count: o.count, overdue: o.overdue, value: money ? round2(o.value) : null, weighted: money ? round2(o.weighted) : null }))
+        const by_owner = [...byOwnerMap.entries()].map(([id, o]) => ({ owner_membership_id: id === 'unassigned' ? null : id, owner: owners.get(id) ?? null, count: o.count, overdue: o.overdue, value: money ? roundTo2(o.value) : null, weighted: money ? roundTo2(o.weighted) : null }))
             .sort((a, b) => (b.value ?? b.count) - (a.value ?? a.count));
         const totalValue = open.reduce((n, d) => n + toNumber(d.value), 0);
         return {
             report: 'pipeline', financials_hidden: !money, currency: pipeline.currency, pipeline: { id: pipeline.id, name: pipeline.name },
-            totals: { count: open.length, value: money ? round2(totalValue) : null, weighted: money ? round2(stages.reduce((n, s) => n + (s.weighted ?? 0), 0)) : null },
+            totals: { count: open.length, value: money ? roundTo2(totalValue) : null, weighted: money ? roundTo2(stages.reduce((n, s) => n + (s.weighted ?? 0), 0)) : null },
             by_stage: stages, by_owner,
         };
     }
@@ -139,17 +130,17 @@ export class CrmReportsService {
         for (let m = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), 1)); m <= to; m = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 1))) {
             const k = monthKey(m);
             const rows = closed.filter((d) => monthKey(d.actual_close_date!) === k);
-            months.push({ month: k, won: rows.filter((d) => d.status === 'WON').length, lost: rows.filter((d) => d.status === 'LOST').length, won_value: money ? round2(sum(rows.filter((d) => d.status === 'WON'))) : null });
+            months.push({ month: k, won: rows.filter((d) => d.status === 'WON').length, lost: rows.filter((d) => d.status === 'LOST').length, won_value: money ? roundTo2(sum(rows.filter((d) => d.status === 'WON'))) : null });
         }
         return {
-            report: 'win-loss', financials_hidden: !money, currency: closed[0]?.currency ?? null, from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10),
+            report: 'win-loss', financials_hidden: !money, currency: closed[0]?.currency ?? null, from: isoDate(from), to: isoDate(to),
             totals: {
                 won: won.length, lost: lost.length, win_rate: pct(won.length, won.length + lost.length),
-                won_value: money ? round2(sum(won)) : null, lost_value: money ? round2(sum(lost)) : null,
-                avg_won_value: money && won.length ? round2(sum(won) / won.length) : null, avg_sales_cycle_days: cycle,
+                won_value: money ? roundTo2(sum(won)) : null, lost_value: money ? roundTo2(sum(lost)) : null,
+                avg_won_value: money && won.length ? roundTo2(sum(won) / won.length) : null, avg_sales_cycle_days: cycle,
             },
-            by_owner: [...ownerMap.entries()].map(([id, o]) => ({ owner_membership_id: id === 'unassigned' ? null : id, owner: owners.get(id) ?? null, won: o.won, lost: o.lost, win_rate: pct(o.won, o.won + o.lost), won_value: money ? round2(o.won_value) : null })).sort((a, b) => b.won - a.won),
-            lost_reasons: [...reasonMap.entries()].map(([reason, r]) => ({ reason, count: r.count, share: pct(r.count, lost.length), value: money ? round2(r.value) : null })).sort((a, b) => b.count - a.count),
+            by_owner: [...ownerMap.entries()].map(([id, o]) => ({ owner_membership_id: id === 'unassigned' ? null : id, owner: owners.get(id) ?? null, won: o.won, lost: o.lost, win_rate: pct(o.won, o.won + o.lost), won_value: money ? roundTo2(o.won_value) : null })).sort((a, b) => b.won - a.won),
+            lost_reasons: [...reasonMap.entries()].map(([reason, r]) => ({ reason, count: r.count, share: pct(r.count, lost.length), value: money ? roundTo2(r.value) : null })).sort((a, b) => b.count - a.count),
             by_month: months,
         };
     }
@@ -181,7 +172,7 @@ export class CrmReportsService {
             months.push({ month: k, created: leads.filter((l) => monthKey(l.created_at) === k).length, converted: converted.filter((l) => monthKey(l.converted_at!) === k).length });
         }
         return {
-            report: 'conversion', from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10),
+            report: 'conversion', from: isoDate(from), to: isoDate(to),
             totals: {
                 created: leads.length, converted: converted.length, lost: lost.length, open: leads.length - converted.length - lost.length,
                 conversion_rate: pct(converted.length, leads.length),
@@ -222,11 +213,11 @@ export class CrmReportsService {
         const owners = await this.members([...byOwner.keys()]);
         const weeks: { week: string; completed: number }[] = [];
         for (let w = new Date(weekKey(from)); w <= to; w = new Date(w.getTime() + 7 * 86400_000)) {
-            const k = w.toISOString().slice(0, 10);
+            const k = isoDate(w);
             weeks.push({ week: k, completed: byWeek.get(k) ?? 0 });
         }
         return {
-            report: 'activity', from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10),
+            report: 'activity', from: isoDate(from), to: isoDate(to),
             totals: { completed: done.length, overdue, upcoming: planned },
             by_type: [...byType.entries()].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count),
             by_owner: [...byOwner.entries()].map(([id, counts]) => ({ owner_membership_id: id === 'unassigned' ? null : id, owner: owners.get(id) ?? null, total: Object.values(counts).reduce((n, c) => n + c, 0), counts })).sort((a, b) => b.total - a.total),
@@ -269,6 +260,6 @@ export class CrmReportsService {
         }
         await this.audit.record(ctx, 'crm.records.exported', { resource_type: 'crm_report', metadata: { entity: `report:${report}`, count: rows.length, filters: q } });
         this.events.publish(ctx, { event_key: 'crm.records.exported', module: ModuleKey.CRM, payload: { entity: `report:${report}`, count: rows.length } });
-        return { filename: `crm-${report}-${new Date().toISOString().slice(0, 10)}.csv`, content: toCsv(headers, rows), count: rows.length };
+        return { filename: `crm-${report}-${isoDate(new Date())}.csv`, content: toCsv(headers, rows), count: rows.length };
     }
 }

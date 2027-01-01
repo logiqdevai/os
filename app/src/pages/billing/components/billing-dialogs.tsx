@@ -13,9 +13,8 @@ import { PaymentMethodTypeOptions } from "@/config/constants/dropdowns/billing/b
 import { recordPaymentSchema, type RecordPaymentFormValues } from "@/features/billing/validation-schemas/billing.schema";
 import { useCreateCreditNote, useInvoiceAction, useInvoices, useRecordPayment } from "@/features/billing/hooks/use-billing";
 import { formatMoney } from "@/lib/format";
-import { BillingProfilePicker } from "./billing-pickers";
-
-const today = () => new Date().toISOString().slice(0, 10);
+import { BillingProfilePicker } from "@/components/billing/billing-pickers";
+import { todayIso } from "@/lib/datetime-input";
 
 /** Generic "reason" dialog (void, write-off, reject, refund reason …). */
 export function ReasonDialog({ open, onOpenChange, title, description, confirmText, destructive, pending, onConfirm, extra }: {
@@ -51,12 +50,12 @@ export function RecordPaymentDialog({ open, onOpenChange, invoice }: { open: boo
     const [profileId, setProfileId] = useState<string | null>(null);
     const [invoiceId, setInvoiceId] = useState<string>("__none");
     const open_invoices = useInvoices({ billing_profile_id: profileId ?? undefined, status: "OPEN,PARTIALLY_PAID,OVERDUE,PENDING", limit: 50 });
-    const form = useForm<RecordPaymentFormValues>({ resolver: zodResolver(recordPaymentSchema), defaultValues: { amount: "", method_type: "BANK_TRANSFER", received_at: today(), reference: "", fee_amount: "" } });
+    const form = useForm<RecordPaymentFormValues>({ resolver: zodResolver(recordPaymentSchema), defaultValues: { amount: "", method_type: "BANK_TRANSFER", received_at: todayIso(), reference: "", fee_amount: "" } });
     useEffect(() => {
         if (!open) return;
         setProfileId(invoice?.billing_profile_id ?? null);
         setInvoiceId(invoice?.id ?? "__none");
-        form.reset({ amount: invoice ? String(invoice.amount_due) : "", method_type: "BANK_TRANSFER", received_at: today(), reference: "", fee_amount: "" });
+        form.reset({ amount: invoice ? String(invoice.amount_due) : "", method_type: "BANK_TRANSFER", received_at: todayIso(), reference: "", fee_amount: "" });
     }, [open, invoice, form]);
     const chosen = invoice ?? open_invoices.data?.data.find((i) => i.id === invoiceId) ?? null;
     const submit = form.handleSubmit((v) => {

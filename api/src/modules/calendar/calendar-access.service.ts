@@ -1,13 +1,16 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
-import { Calendar, CalendarEventStatus, CalendarEventVisibility, CalendarKind, CalendarResourceBookingStatus, CalendarShareRole, Prisma } from 'generated/prisma';
+import { CalendarEventStatus, CalendarEventVisibility, CalendarKind, CalendarResourceBookingStatus, CalendarShareRole, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { displayName, memberUserSelect } from '@/modules/notifications/utils/system-context';
-import { Interval, isValidZone, overlaps } from './utils/availability.utils';
+import { displayName } from '@/shared/utils/people/display-name.utils';
+import { isValidZone, overlaps } from './utils/availability.utils';
 import { expandOccurrences } from './utils/recurrence.utils';
 import { CalendarSourcesService } from './sources/calendar-sources.service';
+import { CalendarRole, AccessibleCalendar } from './interfaces/calendar-access.interface';
+import { Interval } from './interfaces/availability.interface';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { currentTeamIds } from '@/shared/authorization/utils/team-membership.utils';
 
-export type CalendarRole = 'FREE_BUSY' | 'READ' | 'WRITE' | 'MANAGE';
 const RANK: Record<CalendarRole, number> = { FREE_BUSY: 0, READ: 1, WRITE: 2, MANAGE: 3 };
 const best = (a: CalendarRole | null, b: CalendarRole | null): CalendarRole | null => (!a ? b : !b ? a : RANK[a] >= RANK[b] ? a : b);
 export const atLeast = (role: CalendarRole | null | undefined, min: CalendarRole) => !!role && RANK[role] >= RANK[min];
@@ -26,13 +29,6 @@ const SYSTEM_EVENT_TYPES: Omit<Prisma.CalendarEventTypeCreateManyInput, 'organiz
     // Standalone reminders (19 §5): always on the member's calendar and busy, so nobody books over them.
     { slug: 'reminder', name: 'Reminder', color: 'warning', default_duration_minutes: 15, default_visibility: CalendarEventVisibility.PRIVATE, default_reminders: [{ minutes_before: 0 }], sort_order: 9 },
 ];
-
-export interface AccessibleCalendar {
-    calendar: Calendar;
-    role: CalendarRole;
-    /** Shown by default in the caller's grid (own, team, organization, explicitly shared). */
-    subscribed: boolean;
-}
 
 /**
  * 19 §10 — calendar access rules, shared by every calendar service:
@@ -70,7 +66,7 @@ export class CalendarAccessService {
 
     async actorName(ctx: OrgContext) {
         if (!ctx.membership_id) return 'Someone';
-        const m = await this.prisma.membership.findUnique({ where: { id: ctx.membership_id }, select: { user: { select: memberUserSelect } } });
+        const m = await this.prisma.membership.findUnique({ where: { id: ctx.membership_id }, select: { user: { select: USER_SUMMARY_SELECT } } });
         return displayName(m?.user);
     }
 
@@ -78,7 +74,7 @@ export class CalendarAccessService {
     async ensurePersonal(ctx: OrgContext, membershipId = this.me(ctx)) {
         const existing = await this.prisma.calendar.findFirst({ where: { organization_id: ctx.organization_id, kind: CalendarKind.PERSONAL, owner_membership_id: membershipId, archived_at: null }, orderBy: [{ is_default: 'desc' }, { created_at: 'asc' }] });
         if (existing) return existing;
-        const member = await this.prisma.membership.findFirst({ where: { id: membershipId, organization_id: ctx.organization_id }, select: { user: { select: { ...memberUserSelect, timezone: true } } } });
+        const member = await this.prisma.membership.findFirst({ where: { id: membershipId, organization_id: ctx.organization_id }, select: { user: { select: { ...USER_SUMMARY_SELECT, timezone: true } } } });
         return this.prisma.calendar.create({
             data: {
                 organization_id: ctx.organization_id,
@@ -101,16 +97,10 @@ export class CalendarAccessService {
         this.seeded.add(organizationId);
     }
 
-    async myTeamIds(ctx: OrgContext) {
-        if (!ctx.membership_id) return [];
-        const rows = await this.prisma.teamMembership.findMany({ where: { membership_id: ctx.membership_id, ended_at: null }, select: { team_id: true } });
-        return rows.map((r) => r.team_id);
-    }
-
     /** Every calendar of the organization the caller can reach, with the caller's role on it. */
     async accessibleCalendars(ctx: OrgContext, opts: { includeArchived?: boolean } = {}): Promise<Map<string, AccessibleCalendar>> {
         const me = ctx.membership_id;
-        const teamIds = await this.myTeamIds(ctx);
+        const teamIds = await currentTeamIds(this.prisma, ctx);
         const calendars = await this.prisma.calendar.findMany({
             where: { organization_id: ctx.organization_id, ...(opts.includeArchived ? {} : { archived_at: null }) },
             include: { shares: { where: { OR: [{ membership_id: me ?? '__none__' }, { team_id: { in: teamIds } }], AND: [{ OR: [{ expires_at: null }, { expires_at: { gt: new Date() } }] }] } } },

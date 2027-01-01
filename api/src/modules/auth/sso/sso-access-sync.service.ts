@@ -1,14 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-
-export interface SsoAccessChanges {
-    groups_matched: string[];
-    roles_added: string[];
-    roles_revoked: string[];
-    teams_added: number;
-    branches_added: number;
-    modules_opened: number;
-}
+import { SsoAccessChanges } from './interfaces/sso-access-sync.interface';
 
 /**
  * 01 §71 — a member's identity-provider groups → the provider's group mappings → roles (added and revoked: only the

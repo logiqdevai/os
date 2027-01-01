@@ -1,7 +1,8 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
-import { SearchableType, SearchRegistry } from '@/shared/search/search.registry';
+import { SearchRegistry } from '@/shared/search/search.registry';
 import { PROJECT_READ, projectScopeWhere } from './utils/projects.utils';
+import { SearchableType } from '@/shared/search/interfaces/search.interface';
 
 const PROJECT = { project: { select: { id: true, name: true } } };
 const projectRoute = (projectId: string, tab: string, focus?: string) => `/projects/${projectId}?tab=${tab}${focus ? `&focus=${focus}` : ''}`;

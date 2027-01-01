@@ -3,11 +3,13 @@ import { ContractVersionStatus, ModuleKey, Prisma, RecordEntityType, SignatureRe
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { GeneratedPdfService, PdfFile } from '@/modules/pdf/generated-pdf.service';
-import { PdfBlock } from '@/shared/utils/pdf/pdf-document.interfaces';
-import { pdfDate, pdfDateTime, pdfFilename } from '@/shared/utils/pdf/pdf-format.utils';
+import { PdfService } from '@/shared/services/pdf/pdf.service';
+import { GeneratedDocumentsService } from '@/modules/files/services/generated-documents.service';
+import { PdfBlock, PdfFile } from '@/shared/services/pdf/interfaces/pdf-document.interface';
+import { pdfDate, pdfDateTime, pdfFilename } from '@/shared/services/pdf/utils/pdf-format.utils';
 import { maskEmail } from './contracts.utils';
 import { documentLabels, fillLabel, partyLabel } from '@/shared/i18n/document-labels';
+import { RequestForPdf } from './interfaces/contract-pdf.interface';
 
 const addressText = (a: Prisma.JsonValue | null) => {
     if (!a) return null;
@@ -19,15 +21,6 @@ const EVENT_LABEL: Record<string, string> = {
     REQUEST_CREATED: 'Request created', SENT: 'Sent', DELIVERED: 'Delivered', VIEWED: 'Viewed', SIGNED: 'Signed', DECLINED: 'Declined',
     REMINDER_SENT: 'Reminder sent', CANCELLED: 'Cancelled', EXPIRED: 'Expired', COMPLETED: 'Completed', FAILED: 'Failed',
 };
-
-type RequestForPdf = Prisma.SignatureRequestGetPayload<{
-    include: {
-        contract: true;
-        contract_version: true;
-        signers: { include: { consent_text: { select: { version: true } } } };
-        events: { include: { signer: { select: { name: true } } } };
-    };
-}>;
 
 /**
  * 04 §18, §40–41 — contract documents as PDF: any version (draft render on demand), the signed artifact (version +
@@ -42,7 +35,8 @@ export class ContractPdfService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly audit: AuditService,
-        private readonly pdf: GeneratedPdfService,
+        private readonly pdf: PdfService,
+        private readonly generatedDocuments: GeneratedDocumentsService,
     ) { }
 
     private loadRequest(requestId: string) {
@@ -86,7 +80,7 @@ export class ContractPdfService {
                 const signed = request.events.find((e) => e.type === 'SIGNED' && e.signer_id === s.id);
                 const payload = (signed?.payload ?? {}) as Record<string, unknown>;
                 let image: Buffer | null = null;
-                if (s.signature_document_id) image = await this.pdf.readStored(contract.organization_id, s.signature_document_id);
+                if (s.signature_document_id) image = await this.generatedDocuments.readStored(contract.organization_id, s.signature_document_id);
                 else if (typeof payload.signature_data_url === 'string') image = Buffer.from(payload.signature_data_url.replace(/^data:image\/png;base64,/, ''), 'base64');
                 if (image) blocks.push({ kind: 'image', bytes: image, type: 'png', max_width: 200, max_height: 60 });
                 else if (typeof payload.typed_name === 'string') blocks.push({ kind: 'paragraph', text: payload.typed_name, size: 16, bold: true });
@@ -182,12 +176,12 @@ export class ContractPdfService {
         try {
             const request = await this.loadRequest(requestId);
             if (request.status !== SignatureRequestStatus.FULLY_SIGNED || !request.contract || !request.contract_version) return;
-            const storeCtx = await this.pdf.storageContext(ctx, request.organization_id, request.contract.owner_membership_id);
+            const storeCtx = await this.generatedDocuments.storageContext(ctx, request.organization_id, request.contract.owner_membership_id);
             if (!storeCtx) return;
             const common = { entity_type: RecordEntityType.CONTRACT, entity_id: request.contract.id, source_module: ModuleKey.CONTRACTS, company_id: request.contract.primary_company_id };
             if (!request.signed_document_id) {
                 const signed = await this.renderVersion(request.contract.id, request.contract_version.id, request);
-                const doc = await this.pdf.store(storeCtx, { ...common, buffer: signed.buffer, filename: signed.filename, title: `${request.contract.number} ${request.contract_version.label} (signed)`, role: 'signed' });
+                const doc = await this.generatedDocuments.store(storeCtx, { ...common, buffer: signed.buffer, filename: signed.filename, title: `${request.contract.number} ${request.contract_version.label} (signed)`, role: 'signed' });
                 await this.prisma.$transaction([
                     this.prisma.signatureRequest.update({ where: { id: requestId }, data: { signed_document_id: doc.id } }),
                     this.prisma.contractVersion.update({ where: { id: request.contract_version.id }, data: { signed_document_id: doc.id } }),
@@ -196,7 +190,7 @@ export class ContractPdfService {
             }
             if (!request.audit_certificate_document_id) {
                 const cert = await this.renderCertificate(request, null);
-                const doc = await this.pdf.store(storeCtx, { ...common, buffer: cert.buffer, filename: cert.filename, title: `${request.contract.number} completion certificate`, role: 'certificate' });
+                const doc = await this.generatedDocuments.store(storeCtx, { ...common, buffer: cert.buffer, filename: cert.filename, title: `${request.contract.number} completion certificate`, role: 'certificate' });
                 await this.prisma.signatureRequest.update({ where: { id: requestId }, data: { audit_certificate_document_id: doc.id } });
                 await this.audit.record(storeCtx, 'contract.certificate_pdf_stored', { resource_type: 'contract', resource_id: request.contract.id, metadata: { request_id: requestId, document_id: doc.id } });
             }
@@ -217,7 +211,7 @@ export class ContractPdfService {
             await this.storeSignedArtifacts(request.id, ctx);
             const fresh = await this.prisma.contractVersion.findUniqueOrThrow({ where: { id: versionId }, select: { signed_document_id: true } });
             if (fresh.signed_document_id) {
-                try { return await this.pdf.streamStored(organizationId, fresh.signed_document_id); } catch { /* render below */ }
+                try { return await this.generatedDocuments.streamStored(organizationId, fresh.signed_document_id); } catch { /* render below */ }
             }
         }
         const full = request ? await this.loadRequest(request.id) : null;
@@ -233,7 +227,7 @@ export class ContractPdfService {
             await this.storeSignedArtifacts(requestId, ctx);
             const fresh = await this.prisma.signatureRequest.findUniqueOrThrow({ where: { id: requestId }, select: { audit_certificate_document_id: true } });
             if (fresh.audit_certificate_document_id) {
-                try { return await this.pdf.streamStored(organizationId, fresh.audit_certificate_document_id); } catch { /* render below */ }
+                try { return await this.generatedDocuments.streamStored(organizationId, fresh.audit_certificate_document_id); } catch { /* render below */ }
             }
         }
         const r = await this.renderCertificate(request, viewerSignerId);
@@ -249,7 +243,7 @@ export class ContractPdfService {
         await this.storeSignedArtifacts(requestId);
         const fresh = await this.prisma.signatureRequest.findUniqueOrThrow({ where: { id: requestId }, select: { signed_document_id: true } });
         if (fresh.signed_document_id) {
-            try { return await this.pdf.streamStored(request.organization_id, fresh.signed_document_id); } catch { /* render below */ }
+            try { return await this.generatedDocuments.streamStored(request.organization_id, fresh.signed_document_id); } catch { /* render below */ }
         }
         const r = await this.renderVersion(request.contract.id, request.contract_version.id, request);
         return this.pdf.fromBuffer(r.buffer, r.filename);

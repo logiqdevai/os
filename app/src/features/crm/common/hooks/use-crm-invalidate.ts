@@ -5,6 +5,8 @@ import { CONTRACTS_KEY } from "@/features/contracts/hooks/query-keys";
 import { BILLING_KEY } from "@/features/billing/hooks/query-keys";
 import { projectKeys } from "@/features/projects/hooks/query-keys";
 import { taskKeys } from "@/features/tasks/hooks/query-keys";
+import type { ErrorToastMeta } from "@/lib/query/mutation-meta";
+import type { CrmScope } from "@/features/crm/common/interfaces/crm-common.interfaces";
 
 /** Root query key of every CRM query. */
 export const CRM_KEY = ["crm"] as const;
@@ -50,22 +52,12 @@ export const CRM_RECORD_KEYS: QueryKey[] = [
  */
 export const CRM_LINKED_KEYS: QueryKey[] = [PROPOSALS_KEY, CONTRACTS_KEY, BILLING_KEY, ...projectKeys.records, ...taskKeys.records];
 
-/**
- * What a CRM write refreshes when it settles:
- *   - `"records"` (default): every CRM record query;
- *   - `"linked"`: records + the other modules that show companies / contacts / deals;
- *   - a list of keys: exactly those (setup writes pass their own key, plus records when records embed the setup row).
- */
-export type CrmScope = "records" | "linked" | QueryKey[];
 export const crmScopeKeys = (scope: CrmScope = "records"): QueryKey[] =>
     scope === "records" ? CRM_RECORD_KEYS : scope === "linked" ? [...CRM_RECORD_KEYS, ...CRM_LINKED_KEYS] : scope;
 
 /** Roots whose records are shown in other modules (a write to them uses the `"linked"` scope by default). */
 const LINKED_ROOTS = new Set(["companies", "contacts", "deals"]);
 const defaultScope = (root: QueryKey): CrmScope => (LINKED_ROOTS.has(String(root[1])) ? "linked" : "records");
-
-/** Mutation meta read by the global MutationCache (see QueryProvider). */
-export type CrmMutationMeta = { errorTitle?: string; errorToast?: boolean };
 
 /** Refresh the CRM queries a write affects (see `CrmScope`). */
 export function useCrmInvalidate() {
@@ -80,18 +72,18 @@ export function useCrmInvalidate() {
  * shows the result; a failure is toasted once by the global MutationCache with `meta.errorTitle` (or shown inline when
  * `meta.errorToast` is false).
  */
-export function useCrmMutation<TData, TVars>(mutationFn: (vars: TVars) => Promise<TData>, meta: CrmMutationMeta, scope: CrmScope = "records") {
+export function useCrmMutation<TData, TVars>(mutationFn: (vars: TVars) => Promise<TData>, meta: ErrorToastMeta, scope: CrmScope = "records") {
     const invalidate = useCrmInvalidate();
     return useMutation<TData, Error, TVars>({ mutationFn, meta, onSettled: () => invalidate(scope) });
 }
 
 /** Optimistic CRM update by id: every cached list/detail under `root` changes at once, rolls back on failure. */
-export function useCrmUpdate<TBody extends object, TData = unknown>(root: QueryKey, mutationFn: (vars: TBody & { id: string }) => Promise<TData>, meta: CrmMutationMeta, scope: CrmScope = defaultScope(root)) {
+export function useCrmUpdate<TBody extends object, TData = unknown>(root: QueryKey, mutationFn: (vars: TBody & { id: string }) => Promise<TData>, meta: ErrorToastMeta, scope: CrmScope = defaultScope(root)) {
     return useEntityUpdate<TBody, TData>({ root, mutationFn, alsoInvalidate: crmScopeKeys(scope), meta });
 }
 
 /** Optimistic CRM archive / delete by id: the record leaves every cached list at once and comes back on failure. */
-export function useCrmRemove<TData = unknown>(root: QueryKey, mutationFn: (id: string) => Promise<TData>, meta: CrmMutationMeta, scope: CrmScope = defaultScope(root)) {
+export function useCrmRemove<TData = unknown>(root: QueryKey, mutationFn: (id: string) => Promise<TData>, meta: ErrorToastMeta, scope: CrmScope = defaultScope(root)) {
     return useEntityRemove<TData>({ root, mutationFn, alsoInvalidate: crmScopeKeys(scope), meta });
 }
 
@@ -99,12 +91,12 @@ export function useCrmRemove<TData = unknown>(root: QueryKey, mutationFn: (id: s
  * Optimistic by-id action with a known outcome (archive in place, restore, make default…): `patch` is applied to the
  * record in every cached list/detail under `root` at once; rolls back on failure. Called as `mutate(id)`.
  */
-export function useCrmPatchById<TData = unknown>(root: QueryKey, mutationFn: (id: string) => Promise<TData>, patch: () => Record<string, unknown>, meta: CrmMutationMeta, scope: CrmScope = defaultScope(root)) {
+export function useCrmPatchById<TData = unknown>(root: QueryKey, mutationFn: (id: string) => Promise<TData>, patch: () => Record<string, unknown>, meta: ErrorToastMeta, scope: CrmScope = defaultScope(root)) {
     return useOptimisticMutation<TData, string>({ roots: [root], alsoInvalidate: crmScopeKeys(scope), meta, mutationFn, apply: (qc, id) => patchEntity(qc, root, id, patch()) });
 }
 
 /** Optimistic archive: the record leaves every cached list and its open detail page shows it as archived at once. */
-export function useCrmArchive<TData = unknown>(root: QueryKey, mutationFn: (id: string) => Promise<TData>, meta: CrmMutationMeta, scope: CrmScope = defaultScope(root)) {
+export function useCrmArchive<TData = unknown>(root: QueryKey, mutationFn: (id: string) => Promise<TData>, meta: ErrorToastMeta, scope: CrmScope = defaultScope(root)) {
     return useOptimisticMutation<TData, string>({
         roots: [root], alsoInvalidate: crmScopeKeys(scope), meta, mutationFn,
         apply: (qc, id) => { removeEntity(qc, root, id); patchEntity(qc, root, id, { archived_at: new Date().toISOString() }); },

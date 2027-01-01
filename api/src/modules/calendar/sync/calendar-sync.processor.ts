@@ -3,7 +3,8 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { CALENDAR_SYNC_QUEUE } from '@/core/queues/queues.constants';
 import { CalendarSyncService } from './calendar-sync.service';
-import { CalendarSyncJob, CalendarSyncJobData, CalendarSyncQueue } from './calendar-sync.queue';
+import { CalendarSyncJob, CalendarSyncQueue } from './calendar-sync.queue';
+import { CalendarSyncJobData } from './interfaces/calendar-sync.interface';
 
 /** Connections syncing in parallel per API instance (one connection never runs twice: see CalendarSyncQueue). */
 const CONCURRENCY = 3;

@@ -30,8 +30,8 @@ import type { CommSettings, SenderDomain, SenderIdentity } from "@/features/comm
 import { senderIdentityFormSchema, type SenderIdentityFormValues } from "@/features/communications/validation-schemas/communications.schema";
 import { CommSenderDomainStatusOptions, CommSenderIdentityStatusOptions } from "@/config/constants/dropdowns/communications/comm-compliance.options";
 import { CommChannelFormOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
-import { ChannelBadge } from "../../components/comm-badges";
-import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
+import { ChannelBadge } from "@/pages/campaigns/components/comm-badges";
+import { TrashRetentionCard } from "@/components/trash/trash-retention-card";
 
 const statusVariant = (s: string) => (s === "VERIFIED" ? "success" : s === "FAILED" ? "danger" : "warning") as "success" | "danger" | "warning";
 

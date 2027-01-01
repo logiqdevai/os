@@ -7,12 +7,14 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { SupportSetupService } from '../common/support-setup.service';
-import { INBOX_PROJECT_SELECT, MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
+import { INBOX_PROJECT_SELECT, SUPPORT_PERMS } from '../common/support.constants';
 import { CreateChannelDto, CreateInboxDto, UpdateAgentProfileDto, UpdateChannelDto, UpdateInboxDto } from './dto/inbox.dto';
 import { ChannelAiConfig, mergeOwnedConfigKeys, OfficeHoursConfig, officeHoursStatus, PageRules, presentChannel, readAiConfig, readOfficeHours, readPageRules, readWorkDetection, withConfigKey, WorkDetectionConfig } from '../common/channel-config.utils';
 import { typesafeConfigured } from '@/integrations/ai/utils/typesafe.utils';
 import { orgAiConfigured } from '@/integrations/ai/utils/org-ai-structured.utils';
 import { encryptSecret } from '@/shared/utils/crypto/secret-box.utils';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const widgetKey = () => `wk_${randomBytes(18).toString('base64url')}`;
 
@@ -35,7 +37,7 @@ export class InboxesService {
             include: {
                 team: { select: { id: true, name: true } },
                 branch: { select: { id: true, name: true } },
-                default_assignee: { select: MEMBER_SELECT },
+                default_assignee: { select: MEMBER_SUMMARY_SELECT },
                 project: { select: INBOX_PROJECT_SELECT },
                 channels: { select: { id: true, type: true, name: true, is_active: true, verified_at: true } },
                 _count: { select: { conversations: { where: { status: { in: ['OPEN', 'PENDING'] } } }, tickets: { where: { closed_at: null, resolved_at: null } } } },
@@ -47,7 +49,7 @@ export class InboxesService {
     async findOne(ctx: OrgContext, id: string) {
         const inbox = await this.prisma.supportInbox.findFirst({
             where: { id, organization_id: ctx.organization_id },
-            include: { team: { select: { id: true, name: true } }, branch: { select: { id: true, name: true } }, default_assignee: { select: MEMBER_SELECT }, project: { select: INBOX_PROJECT_SELECT }, channels: true },
+            include: { team: { select: { id: true, name: true } }, branch: { select: { id: true, name: true } }, default_assignee: { select: MEMBER_SUMMARY_SELECT }, project: { select: INBOX_PROJECT_SELECT }, channels: true },
         });
         if (!inbox) throw new NotFoundException({ message: 'Inbox not found', code: 'inbox_not_found' });
         return inbox;
@@ -145,7 +147,7 @@ export class InboxesService {
             this.events.publish(ctx, { event_key: 'support.channel.created', module: ModuleKey.SUPPORT, entity_kind: 'support_channel', entity_id: ch.id, payload: { type: ch.type, name: ch.name } });
             return presentChannel(ch);
         } catch (e) {
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'This email address is already connected', code: 'channel_email_taken' });
+            if (isUniqueViolation(e)) throw new ConflictException({ message: 'This email address is already connected', code: 'channel_email_taken' });
             throw e;
         }
     }
@@ -169,7 +171,7 @@ export class InboxesService {
             this.events.publish(ctx, { event_key: 'support.channel.updated', module: ModuleKey.SUPPORT, entity_kind: 'support_channel', entity_id: id, changes: dto as Record<string, unknown> });
             return presentChannel(ch);
         } catch (e) {
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'This email address is already connected', code: 'channel_email_taken' });
+            if (isUniqueViolation(e)) throw new ConflictException({ message: 'This email address is already connected', code: 'channel_email_taken' });
             throw e;
         }
     }
@@ -335,7 +337,7 @@ export class InboxesService {
                 status: 'ACTIVE',
                 ...(search && { user: { OR: [{ display_name: { contains: search, mode: 'insensitive' } }, { email: { contains: search, mode: 'insensitive' } }, { first_name: { contains: search, mode: 'insensitive' } }, { last_name: { contains: search, mode: 'insensitive' } }] } }),
             },
-            select: { ...MEMBER_SELECT },
+            select: { ...MEMBER_SUMMARY_SELECT },
             orderBy: { joined_at: 'asc' },
             take: 200,
         });

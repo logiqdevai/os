@@ -19,15 +19,16 @@ import { useCampaign, useCampaignAction, useCreateCampaign, useUpdateCampaign } 
 import type { CampaignDetail, CampaignInput, PreflightResult } from "@/features/communications/interfaces/communications.interfaces";
 import { campaignFormSchema, type CampaignFormValues } from "@/features/communications/validation-schemas/communications.schema";
 import { CommChannelFormOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
-import { CampaignPaths } from "../../campaign-paths";
 import { AudienceStep } from "./components/audience-step";
 import { TopicField } from "./components/topic-field";
 import { AbTestSection } from "./components/ab-test-section";
 import { ScheduleOptions } from "./components/schedule-options";
-import { AiAssistant } from "../../components/ai-assistant";
+import { AiAssistant } from "@/pages/campaigns/components/ai-assistant";
 import { ContentStep } from "./components/content-step";
 import { ReviewStep } from "./components/review-step";
 import { browserTimezoneOrUtc } from "@/lib/timezone";
+import { toDateTimeInput } from "@/lib/datetime-input";
+import { Routes } from "@/routes/routes";
 
 const STEPS = ["Audience", "Content", "Schedule", "Review"] as const;
 const STEP_FIELDS: (keyof CampaignFormValues)[][] = [
@@ -36,13 +37,6 @@ const STEP_FIELDS: (keyof CampaignFormValues)[][] = [
     ["send_mode", "scheduled_at", "send_rate_per_hour", "tracking_enabled", "require_consent", "topic_id", "schedule_timezone", "send_in_recipient_timezone", "repeat", "repeat_interval", "repeat_days", "repeat_until"],
     [],
 ];
-
-const toLocalInput = (iso: string | null) => {
-    if (!iso) return "";
-    const d = new Date(iso);
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-};
-
 
 /** RRULE subset used by campaigns: FREQ=DAILY|WEEKLY|MONTHLY;INTERVAL=n;BYDAY=MO,TU. */
 function parseRule(rule: string | null): Pick<CampaignFormValues, "repeat" | "repeat_interval" | "repeat_days"> {
@@ -86,7 +80,7 @@ function defaults(c?: CampaignDetail | null, channel: "EMAIL" | "SMS" = "EMAIL")
         ...parseRule(c?.recurrence_rule ?? null),
         repeat_until: c?.recurrence_ends_at ? c.recurrence_ends_at.slice(0, 10) : "",
         send_mode: c?.scheduled_at ? "later" : "now",
-        scheduled_at: toLocalInput(c?.scheduled_at ?? null),
+        scheduled_at: toDateTimeInput(c?.scheduled_at ?? null),
     };
 }
 
@@ -173,7 +167,7 @@ export default function CampaignWizardPage() {
             const c = await create.mutateAsync(toInput(form.getValues(), true)).catch(() => null);
             if (!c) return;
             setId(c.id);
-            window.history.replaceState(null, "", CampaignPaths.edit(c.id));
+            window.history.replaceState(null, "", Routes.campaigns.edit(c.id));
         } else autosave.flush();
         setStep((s) => Math.min(s + 1, 3));
     };
@@ -187,7 +181,7 @@ export default function CampaignWizardPage() {
             ? { ...(values.send_mode === "later" && values.scheduled_at ? { scheduled_at: new Date(values.scheduled_at).toISOString() } : {}), schedule_timezone: values.schedule_timezone }
             : {};
         // The campaign page shows the result (status badge, progress); approving keeps you here with the new status.
-        action.mutate({ id: c.id, action: verb, body }, { onSuccess: () => { if (verb !== "approve") navigate(CampaignPaths.detail(c.id)); } });
+        action.mutate({ id: c.id, action: verb, body }, { onSuccess: () => { if (verb !== "approve") navigate(Routes.campaigns.detail(c.id)); } });
     };
 
     return (
@@ -195,7 +189,7 @@ export default function CampaignWizardPage() {
             <PageHeader
                 title={c ? `Edit ${c.name}` : "New campaign"}
                 meta={id ? <SaveStatus state={autosave} /> : undefined}
-                back={{ to: c ? CampaignPaths.detail(c.id) : CampaignPaths.root, label: c ? "Campaign" : "Campaigns" }}
+                back={{ to: c ? Routes.campaigns.detail(c.id) : Routes.campaigns.root, label: c ? "Campaign" : "Campaigns" }}
             />
             <ol className="mb-6 grid grid-cols-4 gap-2">
                 {STEPS.map((label, i) => (
@@ -315,7 +309,7 @@ export default function CampaignWizardPage() {
                     {step === 3 && c && <ReviewStep campaign={c} values={values} onPreflight={setPreflight} />}
 
                     <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-                        <Button type="button" variant="ghost" onClick={() => (step === 0 ? navigate(c ? CampaignPaths.detail(c.id) : CampaignPaths.root) : setStep(step - 1))} disabled={saving}>
+                        <Button type="button" variant="ghost" onClick={() => (step === 0 ? navigate(c ? Routes.campaigns.detail(c.id) : Routes.campaigns.root) : setStep(step - 1))} disabled={saving}>
                             <ChevronLeft /> {step === 0 ? "Cancel" : "Back"}
                         </Button>
                         <div className="flex flex-col gap-2 sm:flex-row">

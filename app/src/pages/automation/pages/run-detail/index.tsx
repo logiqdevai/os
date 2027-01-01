@@ -15,10 +15,11 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ConditionOperatorOptions, RunModeFormOptions } from "@/config/constants/dropdowns/automation/automation.options";
 import { useBlockLibrary, useCancelRun, useDecideApproval, useRetryRun, useRun } from "@/features/automation/hooks/use-automation";
 import type { RunDetail, RunStep, StepStatus, WorkflowGraph } from "@/features/automation/interfaces/automation.interfaces";
-import { JsonBlock, StatusBadge, formatDuration } from "../../components/automation-ui";
+import { JsonBlock, StatusBadge, formatDuration } from "@/components/automation/automation-ui";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { WorkflowCanvas } from "../workflow-builder/components/workflow-canvas";
 import { autoLayout, blockInfo, LOOP_TYPE, portLabel } from "../workflow-builder/graph-model";
+import { Routes } from "@/routes/routes";
 
 /** Path view: last status per node, how often it ran, and the edges that fired. */
 function runPath(r: RunDetail | undefined) {
@@ -74,8 +75,8 @@ export default function RunDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/automation/runs", label: "Runs" }}
-                title={<Link to={`/automation/workflows/${r.rule.id}`} className="hover:underline">{r.rule.name}</Link>}
+                back={{ to: Routes.automation.runs, label: "Runs" }}
+                title={<Link to={Routes.automation.workflow(r.rule.id)} className="hover:underline">{r.rule.name}</Link>}
                 documentTitle={`Run · ${r.rule.name}`}
                 meta={
                     <>
@@ -154,8 +155,8 @@ export default function RunDetailPage() {
                                 { label: "Started by", value: r.actor_membership ? <MemberAvatar person={r.actor_membership.user} size="xs" showName /> : r.actor_type === "SYSTEM" ? "Event / schedule" : r.actor_type },
                                 { label: "Ran as", value: r.run_as ? <Badge variant="violet">{r.run_as.name}</Badge> : "Workflow owner" },
                                 { label: "Chain depth", value: String(r.trigger_depth) },
-                                { label: "Caused by", value: r.parent_run ? <Link className="text-info hover:underline" to={`/automation/runs/${r.parent_run.id}`}>{r.parent_run.rule.name}</Link> : null },
-                                { label: "Event", value: r.event_id ? <Link className="text-info hover:underline" to={`/automation/events?event=${r.event_id}`}>Open in event log</Link> : null },
+                                { label: "Caused by", value: r.parent_run ? <Link className="text-info hover:underline" to={Routes.automation.run(r.parent_run.id)}>{r.parent_run.rule.name}</Link> : null },
+                                { label: "Event", value: r.event_id ? <Link className="text-info hover:underline" to={`${Routes.automation.events}?event=${r.event_id}`}>Open in event log</Link> : null },
                                 { label: "Idempotency key", value: <code className="break-all font-mono text-xs">{r.idempotency_key}</code> },
                             ]}
                         />

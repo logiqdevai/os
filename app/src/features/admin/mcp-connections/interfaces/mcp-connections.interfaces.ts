@@ -1,4 +1,4 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
+import type { PaginationMeta } from "@/interfaces/pagination/pagination.interface";
 import type { McpToolMode } from "@/features/admin/mcp-tool-permissions/interfaces/mcp-tool-permissions.interfaces";
 
 interface PersonRef {

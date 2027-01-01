@@ -190,8 +190,6 @@ export const ModuleKeyOptions: DropdownOption<string>[] = [
     { id: "AUTOMATION", label: "Automation" },
     { id: "CUSTOMER_PORTAL", label: "Client portal" },
 ];
-export const ModuleKeyFilterOptions: DropdownOption<string>[] = [{ id: "all", label: "All modules" }, ...ModuleKeyOptions];
-
 export const DateDirectionFormOptions: DropdownOption<DateDirection>[] = [
     { id: "before", label: "days before" },
     { id: "after", label: "days after" },
@@ -207,12 +205,6 @@ export const ArchivedFilterOptions: DropdownOption<"false" | "true">[] = [
 export const InboundEditableStatusOptions: DropdownOption<"ACTIVE" | "PAUSED">[] = [
     { id: "ACTIVE", label: "Active" },
     { id: "PAUSED", label: "Paused (requests get 503)" },
-];
-
-export const OverviewPeriodOptions: DropdownOption<string>[] = [
-    { id: "7", label: "Last 7 days" },
-    { id: "30", label: "Last 30 days" },
-    { id: "90", label: "Last 90 days" },
 ];
 
 export const McpCallStatusOptions: DropdownOption<string>[] = [

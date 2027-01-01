@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { GcsIntegrationModule } from '@/integrations/storage/gcs/gcs.module';
+import { StorageModule } from '@/shared/services/storage/storage.module';
 import { DocumentsController } from './controllers/documents.controller';
 import { FoldersController } from './controllers/folders.controller';
 import { SharesController } from './controllers/shares.controller';
@@ -16,8 +16,8 @@ import { SharesService } from './services/shares.service';
 import { ApprovalsService } from './services/approvals.service';
 import { RetentionService } from './services/retention.service';
 import { VaultService } from './services/vault.service';
+import { GeneratedDocumentsService } from './services/generated-documents.service';
 import { FileSettingsService } from './services/file-settings.service';
-import { StorageService, isGcsConfigured } from './storage/storage.service';
 import { FilesMcp } from './files.mcp';
 import { FilesStarterData } from './files.starter-data';
 import { FilesActivityUndo } from './files.activity-undo';
@@ -28,12 +28,12 @@ import { FilesJobs } from './files.jobs';
 /**
  * 17 Documents & File Management + credential vault.
  * Other modules import FilesModule and call `DocumentsService.upload()` / `attachToEntity()` to store files.
- * GCS is used only when GCS_PROJECT_ID + GCS_BUCKET_NAME are set; otherwise bytes go to `api/storage/`.
+ * Bytes go through the shared StorageModule (`shared/services/storage`), re-exported here for the modules that also store raw objects.
  */
 @Module({
-    imports: [...(isGcsConfigured() ? [GcsIntegrationModule] : [])],
+    imports: [StorageModule],
     controllers: [PublicFilesController, DocumentsController, FoldersController, SharesController, ApprovalsController, RetentionController, VaultController, FileSettingsController, FileTemplatesController],
-    providers: [StorageService, FileSettingsService, DocumentsService, FoldersService, SharesService, ApprovalsService, RetentionService, VaultService, FileTemplatesService, FilesMcp, FilesStarterData, FilesActivityUndo, FilesTrash, FilesSearch, FilesJobs],
-    exports: [DocumentsService, StorageService, FoldersService],
+    providers: [FileSettingsService, DocumentsService, FoldersService, SharesService, ApprovalsService, RetentionService, VaultService, FileTemplatesService, GeneratedDocumentsService, FilesMcp, FilesStarterData, FilesActivityUndo, FilesTrash, FilesSearch, FilesJobs],
+    exports: [DocumentsService, FoldersService, GeneratedDocumentsService, StorageModule],
 })
 export class FilesModule { }

@@ -3,9 +3,10 @@ import { ModuleKey, Prisma, ProposalSectionType, ProposalVersionStatus, RecordEn
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { GeneratedPdfService, PdfFile } from '@/modules/pdf/generated-pdf.service';
-import { PdfBlock } from '@/shared/utils/pdf/pdf-document.interfaces';
-import { pdfDate, pdfFilename, pdfMoney, pdfNumber } from '@/shared/utils/pdf/pdf-format.utils';
+import { PdfService } from '@/shared/services/pdf/pdf.service';
+import { GeneratedDocumentsService } from '@/modules/files/services/generated-documents.service';
+import { PdfBlock, PdfFile } from '@/shared/services/pdf/interfaces/pdf-document.interface';
+import { pdfDate, pdfFilename, pdfMoney, pdfNumber } from '@/shared/services/pdf/utils/pdf-format.utils';
 import { ProposalsService } from './proposals.service';
 import { computeTotals, num, renderVariables } from './utils/proposal.utils';
 import { personName } from './utils/person-name.utils';
@@ -27,7 +28,8 @@ export class ProposalPdfService {
         private readonly prisma: PrismaService,
         private readonly audit: AuditService,
         private readonly proposals: ProposalsService,
-        private readonly pdf: GeneratedPdfService,
+        private readonly pdf: PdfService,
+        private readonly generatedDocuments: GeneratedDocumentsService,
     ) { }
 
     private async render(proposalId: string, version: VersionForPdf) {
@@ -148,7 +150,7 @@ export class ProposalPdfService {
         if (!version) throw new NotFoundException({ message: 'Version not found', code: 'proposal_version_not_found' });
         if (version.pdf_document_id) {
             try {
-                return { ...(await this.pdf.streamStored(organizationId, version.pdf_document_id)), document_id: version.pdf_document_id };
+                return { ...(await this.generatedDocuments.streamStored(organizationId, version.pdf_document_id)), document_id: version.pdf_document_id };
             } catch {
                 // The stored file is gone (deleted in Files): render again below.
             }
@@ -157,9 +159,9 @@ export class ProposalPdfService {
         let documentId: string | null = null;
         if (version.status !== ProposalVersionStatus.DRAFT) {
             try {
-                const storeCtx = await this.pdf.storageContext(ctx, organizationId, proposal.owner_membership_id);
+                const storeCtx = await this.generatedDocuments.storageContext(ctx, organizationId, proposal.owner_membership_id);
                 if (storeCtx) {
-                    const doc = await this.pdf.store(storeCtx, {
+                    const doc = await this.generatedDocuments.store(storeCtx, {
                         buffer, filename, title: `Proposal ${proposal.number} v${version.version_number}`,
                         entity_type: RecordEntityType.PROPOSAL, entity_id: proposalId, source_module: ModuleKey.PROPOSALS, role: 'generated_pdf',
                         company_id: proposal.company_id, project_id: proposal.project_id,

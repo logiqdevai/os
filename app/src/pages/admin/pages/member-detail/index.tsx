@@ -11,14 +11,14 @@ import { Can } from "@/components/access/can";
 import { usePermissions } from "@/hooks/use-permission";
 import { useMember, useOffboardMember, useReactivateMember, useSuspendMember } from "@/features/admin/members/hooks/use-members";
 import { personName } from "@/lib/format";
-import { PersonCell } from "../../components/person-cell";
-import { MemberStatusBadge } from "../../components/status-badges";
-import { RemoveMemberDialog } from "../../components/remove-member-dialog";
+import { PersonCell } from "@/pages/admin/components/person-cell";
+import { MemberStatusBadge } from "@/pages/admin/components/status-badges";
+import { RemoveMemberDialog } from "@/pages/admin/components/remove-member-dialog";
 import { MemberAccessTab } from "./components/member-access-tab";
 import { MemberModulesTab } from "./components/member-modules-tab";
 import { MemberPermissionsTab } from "./components/member-permissions-tab";
 import { MemberProfileTab } from "./components/member-profile-tab";
-import { PeoplePaths } from "@/pages/people/paths";
+import { Routes } from "@/routes/routes";
 
 type Action = "suspend" | "reactivate" | "offboard" | null;
 
@@ -41,7 +41,7 @@ export default function MemberDetailPage() {
     const navigate = useNavigate();
 
     if (member.isPending) return <PageSkeleton />;
-    if (member.error) return <Page><PageHeader title="Member" back={{ to: "/admin/members", label: "Members" }} /><ErrorState error={member.error} onRetry={() => member.refetch()} /></Page>;
+    if (member.error) return <Page><PageHeader title="Member" back={{ to: Routes.admin.members, label: "Members" }} /><ErrorState error={member.error} onRetry={() => member.refetch()} /></Page>;
     const m = member.data;
     const name = personName(m.user);
 
@@ -56,7 +56,7 @@ export default function MemberDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/admin/members", label: "Members" }}
+                back={{ to: Routes.admin.members, label: "Members" }}
                 documentTitle={name}
                 title={<PersonCell user={m.user} size="lg" sub={[m.job_title, m.user.email].filter(Boolean).join(" · ")} />}
                 meta={
@@ -71,11 +71,11 @@ export default function MemberDetailPage() {
                         {/* The linked HR record in the People app (or create one for this member). */}
                         {m.employee ? (
                             p.canAny("employees.employees.read", "employees.directory.read") && p.moduleEnabled("EMPLOYEES") && (
-                                <Button asChild variant="outline"><Link to={PeoplePaths.employee(m.employee.id)}><Contact /> View employee</Link></Button>
+                                <Button asChild variant="outline"><Link to={Routes.people.employee(m.employee.id)}><Contact /> View employee</Link></Button>
                             )
                         ) : (
                             p.can("employees.employees.create") && p.moduleEnabled("EMPLOYEES") && m.status !== "DEACTIVATED" && (
-                                <Button asChild variant="outline"><Link to={PeoplePaths.createForMember(m.id)}><UserPlus /> Create employee</Link></Button>
+                                <Button asChild variant="outline"><Link to={Routes.people.createForMember(m.id)}><UserPlus /> Create employee</Link></Button>
                             )
                         )}
                         {!m.is_self && (
@@ -124,7 +124,7 @@ export default function MemberDetailPage() {
                 variant={action === "reactivate" ? "default" : "destructive"}
                 onConfirm={run}
             />
-            <RemoveMemberDialog member={removing ? m : null} onClose={() => setRemoving(false)} onRemoved={() => navigate("/admin/members", { replace: true })} />
+            <RemoveMemberDialog member={removing ? m : null} onClose={() => setRemoving(false)} onRemoved={() => navigate(Routes.admin.members, { replace: true })} />
         </Page>
     );
 }

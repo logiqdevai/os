@@ -16,7 +16,7 @@ import { ImportStatusFormOptions, ImportStatusTone } from "@/config/constants/dr
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDateTime } from "@/lib/format";
 import { toast } from "@/hooks/use-toast";
-import { Panel } from "../../components/person";
+import { Panel } from "@/components/people/person";
 
 const IGNORE = "__ignore__";
 

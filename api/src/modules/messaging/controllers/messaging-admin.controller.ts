@@ -1,26 +1,21 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
-import type { Request } from 'express';
-import { ApiBearerAuth, ApiExcludeEndpoint, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { z } from 'zod';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
-import { CurrentOrg, Public, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
+import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
-import { CreateRestrictionInput, CreateRestrictionSchema, DecideReportInput, DecideReportSchema, MessagingModerationService, ReportQuery, ReportQuerySchema } from '../services/moderation.service';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
+import { ZBody } from '@/shared/pipes/zod-body.pipe';
+import { MessagingModerationService } from '../services/moderation.service';
 import {
-    ExportInput, ExportSchema, LegalHoldInput, LegalHoldSchema, MessagingGovernanceService, RetentionPolicyInput, RetentionPolicySchema,
+    MessagingGovernanceService,
 } from '../services/governance.service';
 import {
-    GuestQuery, GuestQuerySchema, InboundHookInput, InboundHookSchema, IntegrationInput, IntegrationSchema, MessagingAdminService, MessagingSettingsInput, MessagingSettingsSchema,
-    OverviewQuery, OverviewQuerySchema, UpdateGuestInput, UpdateGuestSchema, UpdateIntegrationInput, UpdateIntegrationSchema,
+    MessagingAdminService,
 } from '../services/messaging-admin.service';
-
-const Flag = z.object({
-    include_released: z.enum(['true', 'false']).optional().describe('Legal holds: `true` also returns released holds. Default: active holds only.'),
-    active: z.enum(['true', 'false']).optional().describe('Restrictions: `false` returns all restrictions, including lifted and expired ones. Default: active only.'),
-});
+import { Flag, GuestQuery, GuestQuerySchema, IntegrationInput, IntegrationSchema, MessagingSettingsInput, MessagingSettingsSchema, OverviewQuery, OverviewQuerySchema, UpdateGuestInput, UpdateGuestSchema, UpdateIntegrationInput, UpdateIntegrationSchema } from '../dto/messaging-admin.dto';
+import { ExportInput, ExportSchema, LegalHoldInput, LegalHoldSchema, RetentionPolicyInput, RetentionPolicySchema } from '../dto/governance.dto';
+import { CreateRestrictionInput, CreateRestrictionSchema, DecideReportInput, DecideReportSchema, ReportQuery, ReportQuerySchema } from '../dto/moderation.dto';
 
 /** Messaging administration: overview, moderation, retention / legal hold / export, guests, settings, integrations (12 §49–55, §80–82). */
 @ApiTags('Messaging · Admin')
@@ -442,27 +437,3 @@ export class MessagingAdminController {
     }
 }
 
-/** Public inbound webhook of messaging integrations (the token in the path is the credential; only its sha256 is stored). */
-@ApiTags('Messaging · Hooks')
-@Controller('messaging/hooks')
-export class MessagingHooksController {
-    constructor(private readonly admin: MessagingAdminService) { }
-
-    @ApiOperation({
-        summary: 'Post a message through an inbound webhook',
-        description: [
-            'Public endpoint for external systems: posts `text` into the integration\'s default channel, or into `channel_id` when it is one of the allowed channels (`403` `integration_channel_denied`). A channel that has since been end-to-end encrypted refuses the post (`400` `encrypted_conversation`, also stored as the integration\'s last error). The token in the path is the credential; no bearer token is used.',
-            '',
-            'Retries with the same `event_id` return the first message with `duplicate: true`. Posts are rate limited per integration (`429` `integration_rate_limited`). When the integration requires signatures, send `X-Lq-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">` (`401` `hook_signature_invalid`). `401` `hook_token_invalid`, `403` `integration_disabled`.',
-        ].join('\n'),
-    })
-    @Post(':token')
-    @Public()
-    @HttpCode(200)
-    @ApiExcludeEndpoint()
-    @ApiParam({ name: 'token', description: 'Inbound token of the integration (starts with `lqm_`), returned when the integration was created or its token rotated.' })
-    inbound(@Param('token') token: string, @Body(ZBody(InboundHookSchema)) dto: InboundHookInput, @Req() req: Request & { rawBody?: Buffer }) {
-        const header = req.headers['x-lq-signature'];
-        return this.admin.inbound(token, dto, { header: Array.isArray(header) ? header[0] : header, rawBody: req.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(req.body ?? {}) });
-    }
-}

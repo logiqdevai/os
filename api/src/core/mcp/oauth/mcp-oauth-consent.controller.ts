@@ -2,11 +2,10 @@ import { Body, Controller, ForbiddenException, Get, HttpCode, Ip, Param, ParseUU
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import type { RequestPrincipal } from '@/shared/authorization/interfaces/org-context.interface';
 import { McpOAuthConsentService } from './mcp-oauth-consent.service';
-
-const ApproveSchema = z.object({ organization_id: z.string().uuid().describe('ID of the organization to connect the MCP client to. Must be one of the `organizations` returned for this request.') });
+import { ApproveSchema } from './dto/mcp-oauth-consent.dto';
 
 /** Only a signed-in person (user token from the app) can consent; API keys never can. */
 function userOf(req: { user?: RequestPrincipal }) {

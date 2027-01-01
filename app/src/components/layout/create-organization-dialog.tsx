@@ -17,6 +17,7 @@ import type { CopyCategoryKey } from "@/features/admin/organizations/interfaces/
 import { CopyCategoryOptions } from "@/config/constants/dropdowns/admin/organization-copy.options";
 import { createOrganizationSchema, type CreateOrganizationFormValues } from "@/features/session/validation-schemas/session.schema";
 import { OrganizationCopyProgress } from "./organization-copy-progress";
+import { Routes } from "@/routes/routes";
 
 /**
  * New organization (01 §11), optionally started from an existing one (01 §149): pick the source and the categories
@@ -74,7 +75,7 @@ export function CreateOrganizationDialog({ open, onOpenChange }: { open: boolean
         create.mutate({ name: values.name, country: values.country || undefined }, {
             onSuccess: () => {
                 close(false);
-                navigate("/home");
+                navigate(Routes.home.root);
             },
         });
     });

@@ -3,9 +3,10 @@ import { InvoiceStatus, ModuleKey, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { GeneratedPdfService, PdfFile } from '@/modules/pdf/generated-pdf.service';
-import { PdfBlock } from '@/shared/utils/pdf/pdf-document.interfaces';
-import { pdfDate, pdfFilename, pdfMoney, pdfNumber } from '@/shared/utils/pdf/pdf-format.utils';
+import { PdfService } from '@/shared/services/pdf/pdf.service';
+import { GeneratedDocumentsService } from '@/modules/files/services/generated-documents.service';
+import { PdfBlock, PdfFile } from '@/shared/services/pdf/interfaces/pdf-document.interface';
+import { pdfDate, pdfFilename, pdfMoney, pdfNumber } from '@/shared/services/pdf/utils/pdf-format.utils';
 import { InvoicesService } from './invoices.service';
 
 const STATUS_LABEL: Partial<Record<InvoiceStatus, string>> = { DRAFT: 'Draft', PAID: 'Paid', PARTIALLY_PAID: 'Partially paid', OVERDUE: 'Overdue', VOID: 'Void', CANCELLED: 'Cancelled', REFUNDED: 'Refunded' };
@@ -29,13 +30,14 @@ export class InvoicePdfService {
         private readonly prisma: PrismaService,
         private readonly audit: AuditService,
         private readonly invoices: InvoicesService,
-        private readonly pdf: GeneratedPdfService,
+        private readonly pdf: PdfService,
+        private readonly generatedDocuments: GeneratedDocumentsService,
     ) { }
 
     async download(ctx: OrgContext, id: string): Promise<PdfFile> {
         const inv = await this.invoices.findOne(ctx, id);
         if (inv.pdf_document_id && inv.status !== InvoiceStatus.DRAFT) {
-            try { return await this.pdf.streamStored(ctx.organization_id, inv.pdf_document_id); } catch { /* render again */ }
+            try { return await this.generatedDocuments.streamStored(ctx.organization_id, inv.pdf_document_id); } catch { /* render again */ }
         }
         const money = (v: unknown) => pdfMoney(v, inv.currency);
         const bp = inv.billing_profile;
@@ -93,9 +95,9 @@ export class InvoicePdfService {
         const filename = pdfFilename(isDraft ? 'draft-invoice' : inv.number);
         if (!isDraft) {
             try {
-                const storeCtx = await this.pdf.storageContext(ctx, ctx.organization_id, null);
+                const storeCtx = await this.generatedDocuments.storageContext(ctx, ctx.organization_id, null);
                 if (storeCtx) {
-                    const doc = await this.pdf.store(storeCtx, {
+                    const doc = await this.generatedDocuments.store(storeCtx, {
                         buffer, filename, title: `Invoice ${inv.number}`, entity_type: RecordEntityType.INVOICE, entity_id: inv.id, source_module: ModuleKey.FINANCE, role: 'generated_pdf',
                         company_id: inv.company_id, project_id: inv.project_id, document_id: inv.pdf_document_id,
                     });

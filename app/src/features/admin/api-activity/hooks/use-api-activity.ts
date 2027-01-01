@@ -1,6 +1,7 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import * as service from "../services/api-activity.services";
+import { useInvalidateKeys } from "@/lib/query/use-invalidate-keys";
 
 const KEY = ["admin", "api-activity"] as const;
 
@@ -9,13 +10,7 @@ export const useApiCalls = (params: Record<string, unknown>) =>
         // New calls (incl. ones awaiting confirmation) arrive on page 1; older pages do not change. Paused in background tabs (TanStack default).
         refetchInterval: Number(params.page ?? 1) > 1 ? false : 30_000 });
 
-function useInvalidate() {
-    const qc = useQueryClient();
-    return () => {
-        qc.invalidateQueries({ queryKey: KEY });
-        qc.invalidateQueries({ queryKey: ["admin", "overview"] });
-    };
-}
+const useInvalidate = () => useInvalidateKeys(KEY, ["admin", "overview"]);
 
 export const useConfirmApiCall = () => {
     const invalidate = useInvalidate();

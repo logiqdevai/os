@@ -1,12 +1,9 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req, UnauthorizedException, UseGuards } from '@nestjs/common';
-import type { RawBodyRequest } from '@nestjs/common';
-import type { Request } from 'express';
-import { ApiBearerAuth, ApiExcludeEndpoint, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
-import { CurrentOrg, Public, RequireAnyPermission } from '@/shared/authorization/decorators/require-permission.decorator';
+import { CurrentOrg, RequireAnyPermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ComposioClient } from '@/integrations/composio/composio.client';
 import { CalendarConnectionsService } from './calendar-connections.service';
 import { CalendarSyncService } from './calendar-sync.service';
 import { ConnectCalendarDto, UpdateConnectionCalendarDto, UpdateConnectionDto } from './dto/calendar-connection.dto';
@@ -159,23 +156,3 @@ export class CalendarConnectionsController {
     }
 }
 
-/** Composio webhooks (trigger events, expired accounts): public, verified with COMPOSIO_WEBHOOK_SECRET. */
-@ApiTags('Calendar · Sync')
-@Controller('webhooks/composio')
-@UseGuards(JwtGuard)
-export class ComposioWebhooksController {
-    constructor(
-        private readonly connections: CalendarConnectionsService,
-        private readonly composio: ComposioClient,
-    ) { }
-
-    @ApiOperation({ summary: 'Receive calendar provider webhooks', description: 'Internal endpoint for the integration service: provider changes start a pull and expired authorizations mark the connection as `ERROR`. Public, verified by signature (`401` `invalid_signature`). Excluded from the public reference.' })
-    @Post()
-    @Public()
-    @HttpCode(200)
-    @ApiExcludeEndpoint()
-    receive(@Req() req: RawBodyRequest<Request>, @Body() body: Record<string, unknown>) {
-        if (!this.composio.verifyWebhook(req.headers, req.rawBody ?? JSON.stringify(body))) throw new UnauthorizedException({ message: 'Invalid signature', code: 'invalid_signature' });
-        return this.connections.onWebhook(body);
-    }
-}

@@ -18,6 +18,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ScopeTypeFormOptions } from "@/config/constants/dropdowns/admin/scope-type-form.options";
 import { useAssignableRoles, useDeleteRole, useRoleUsage } from "@/features/admin/roles/hooks/use-roles";
 import type { RoleUsageAssignment } from "@/features/admin/roles/interfaces/roles.interfaces";
+import { Routes } from "@/routes/routes";
 
 /** Select value for "take the role away, no replacement". */
 const REMOVE = "__remove";
@@ -92,7 +93,7 @@ export function DeleteRoleDialog({ roleId, roleName, open, onOpenChange }: { rol
                     onOpenChange(false);
                     const parts = [r.moved && `${r.moved} moved to another role`, r.removed && `${r.removed} removed`, r.invitations_moved && `${r.invitations_moved} invitations moved`, r.invitations_cancelled && `${r.invitations_cancelled} invitations cancelled`].filter(Boolean);
                     toast({ title: `${roleName} deleted`, description: parts.length ? parts.join(" · ") : undefined });
-                    navigate("/admin/roles");
+                    navigate(Routes.admin.roles);
                 },
             },
         );

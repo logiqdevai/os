@@ -67,3 +67,5 @@ export const TargetQuerySchema = z.object({
     team_id: z.string().uuid().optional().describe('Only targets of this team.'),
 });
 export type TargetQuery = z.infer<typeof TargetQuerySchema>;
+
+export const TargetListQuerySchema = z.object({ period: z.nativeEnum(CrmTargetPeriod).optional().describe('Only targets of this period length.'), year: z.coerce.number().int().min(2000).max(2100).optional().describe('Calendar year whose targets to list (by period start). Defaults to the current year.') });

@@ -5,11 +5,12 @@ import { fileTypeGroup } from "@/lib/file-type";
 import { Button } from "@/components/ui/button";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { toast } from "@/hooks/use-toast";
-import { apiUrl, FileIcon, formatBytes } from "@/pages/files/components/files-ui";
+import { FileIcon, formatBytes } from "@/components/files/files-ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import * as service from "@/features/tasks/services/tasks.services";
 import { useAddAttachment, useRemoveAttachment, useUploadingCount } from "@/features/tasks/hooks/use-tasks";
 import type { TaskDetail } from "@/features/tasks/interfaces/tasks.interfaces";
+import { apiUrl } from "@/lib/api-url";
 
 type Attachment = TaskDetail["attachments"][number];
 

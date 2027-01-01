@@ -1,17 +1,17 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { usePermissions } from "@/hooks/use-permission";
-import { MessagesPaths } from "../../messages-paths";
+import { Routes } from "@/routes/routes";
 
 /** Admin areas of Messages and the keys that open them (same keys as the API). */
 export const MESSAGING_ADMIN_LINKS = [
-    { to: MessagesPaths.admin, label: "Overview", anyOf: ["messaging.analytics.read", "messaging.settings.manage"], end: true },
-    { to: MessagesPaths.adminModeration, label: "Moderation", anyOf: ["messaging.moderation.manage"] },
-    { to: MessagesPaths.adminGuests, label: "Guests & external", anyOf: ["messaging.external_users.manage"] },
-    { to: MessagesPaths.adminRetention, label: "Retention & export", anyOf: ["messaging.retention.manage", "messaging.data.export", "messaging.audit.read"] },
-    { to: MessagesPaths.adminSettings, label: "Settings", anyOf: ["messaging.settings.manage", "messaging.audit.read"] },
-    { to: MessagesPaths.adminIntegrations, label: "Integrations", anyOf: ["messaging.integrations.manage"] },
-    { to: MessagesPaths.adminEncryption, label: "Encryption", anyOf: ["messaging.encryption.manage"] },
+    { to: Routes.messages.admin, label: "Overview", anyOf: ["messaging.analytics.read", "messaging.settings.manage"], end: true },
+    { to: Routes.messages.adminModeration, label: "Moderation", anyOf: ["messaging.moderation.manage"] },
+    { to: Routes.messages.adminGuests, label: "Guests & external", anyOf: ["messaging.external_users.manage"] },
+    { to: Routes.messages.adminRetention, label: "Retention & export", anyOf: ["messaging.retention.manage", "messaging.data.export", "messaging.audit.read"] },
+    { to: Routes.messages.adminSettings, label: "Settings", anyOf: ["messaging.settings.manage", "messaging.audit.read"] },
+    { to: Routes.messages.adminIntegrations, label: "Integrations", anyOf: ["messaging.integrations.manage"] },
+    { to: Routes.messages.adminEncryption, label: "Encryption", anyOf: ["messaging.encryption.manage"] },
 ] as const;
 
 /** Tabs between the admin screens (the route is the tab; scrolls sideways on phones). Same shared Tabs as the other pages. */

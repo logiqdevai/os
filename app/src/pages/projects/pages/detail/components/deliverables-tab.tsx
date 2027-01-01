@@ -24,8 +24,8 @@ import { deliverableFormSchema, type DeliverableFormValues } from "@/features/pr
 import type { Deliverable, Milestone } from "@/features/projects/interfaces/projects.interfaces";
 import { DeliverableEditableStatusOptions } from "@/config/constants/dropdowns/projects/project-form.options";
 import { formatDate } from "@/lib/format";
-import { DeliverableStatusBadge } from "../../../components/project-badges";
-import { PersonPicker } from "../../../components/project-pickers";
+import { DeliverableStatusBadge } from "@/components/projects/project-badges";
+import { PersonPicker } from "@/pages/projects/components/project-pickers";
 
 const NONE = "__none";
 type Review = { item: Deliverable; decision: "ACCEPTED" | "CHANGES_REQUESTED" | "REJECTED" } | null;

@@ -2,25 +2,20 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { STALE } from "@/lib/query/stale";
 import * as service from "../services/boards.services";
 import type { BoardDetail, BoardKind } from "../interfaces/boards.interfaces";
+import type { UnknownRecord } from "@/interfaces/api/unknown-record.interface";
+import { mutationFor } from "@/lib/query/use-refresh-mutation";
 
 export const BOARDS_KEY = ["boards"] as const;
 const KEY = BOARDS_KEY;
-type Params = Record<string, unknown>;
-
 export const boardKey = (id: string | undefined) => [...KEY, "board", id] as const;
 export const commentsKey = (id: string) => [...KEY, "board", id, "comments"] as const;
 export const versionsKey = (id: string) => [...KEY, "board", id, "versions"] as const;
 export const sharesKey = (id: string) => [...KEY, "board", id, "shares"] as const;
 
-/** Boards mutation: refreshes the boards cache when it settles; failures are toasted by the global MutationCache. */
-function mutation<TVars, TData>(fn: (v: TVars) => Promise<TData>, errorTitle: string, errorToast = true) {
-    return () => {
-        const qc = useQueryClient();
-        return useMutation({ mutationFn: fn, meta: { errorTitle, errorToast }, onSettled: () => qc.invalidateQueries({ queryKey: KEY }) });
-    };
-}
+/** Plain boards mutation: refreshes the boards cache when it settles; failures are toasted by the global MutationCache. */
+const mutation = mutationFor(KEY);
 
-export const useBoards = (params: Params) => useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getBoards(params), placeholderData: keepPreviousData });
+export const useBoards = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getBoards(params), placeholderData: keepPreviousData });
 export const useBoard = (id: string | undefined) => useQuery({
     queryKey: boardKey(id), queryFn: () => service.getBoard(id as string), enabled: !!id,
     retry: (count, error) => ![403, 404].includes((error as { status?: number }).status ?? 0) && count < 2,

@@ -14,8 +14,8 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ChannelCallKindOptions } from "@/config/constants/dropdowns/messaging/messaging-admin.options";
 import { PersonAvatar } from "../components/person-avatar";
 import { useCallControls } from "../components/call-bar";
-import { MessagesPaths } from "../messages-paths";
 import { useMessaging } from "../components/messaging-context";
+import { Routes } from "@/routes/routes";
 
 const duration = (s: number | null) => (s === null ? "—" : s < 60 ? `${s}s` : `${Math.round(s / 60)} min`);
 
@@ -31,7 +31,7 @@ function CallRow({ call }: { call: ChannelCall }) {
             <span className={call.live ? "grid size-8 place-items-center rounded-md bg-success-soft text-success" : "grid size-8 place-items-center rounded-md bg-secondary text-muted-foreground"}><Icon className="size-4" /></span>
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-[13px] font-medium text-foreground">
-                    <Link to={MessagesPaths.channel(call.channel_id)} className="hover:underline">{call.channel.name ? `#${call.channel.name}` : "Direct message"}</Link>
+                    <Link to={Routes.messages.channel(call.channel_id)} className="hover:underline">{call.channel.name ? `#${call.channel.name}` : "Direct message"}</Link>
                     <Badge variant={call.live ? "success" : "neutral"}>{call.live ? "Live" : getDropdownOptionLabel(ChannelCallKindOptions, call.kind)}</Badge>
                     {call.title && <span className="truncate text-muted-foreground">{call.title}</span>}
                 </div>
@@ -79,7 +79,7 @@ export default function CallsPage() {
             </div>
             {calls.data && !calls.data.calls_enabled && (
                 <div className="mb-4 rounded-lg border border-warning/40 bg-warning-soft p-3 text-[13px] text-warning">
-                    Calls are turned off for your organization.{canSettings && <> <Link to={MessagesPaths.adminSettings} className="font-medium underline">Turn them on in settings</Link>.</>}
+                    Calls are turned off for your organization.{canSettings && <> <Link to={Routes.messages.adminSettings} className="font-medium underline">Turn them on in settings</Link>.</>}
                 </div>
             )}
             <Tabs value={tab} onValueChange={(v) => setTab(v as "active" | "recent")}>

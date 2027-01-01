@@ -9,7 +9,7 @@ import { usePermission } from "@/hooks/use-permission";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useAgents, useConvertTicketToTask } from "@/features/support/hooks/use-support";
 import type { TicketDetail } from "@/features/support/interfaces/support.interfaces";
-import { TicketProjectPicker } from "../../../components/support-pickers";
+import { TicketProjectPicker } from "@/components/support/support-pickers";
 import { memberPickerItem } from "@/components/ui/member-avatar";
 
 interface Props {

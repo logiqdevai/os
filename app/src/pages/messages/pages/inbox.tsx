@@ -18,10 +18,10 @@ import { formatDateTime, formatNumber, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useBrowseChannels, useJoinChannel, useMyArchivedChannels, useMarkMentionsRead, useMentions, useSavedMessages, useSetSaved, useThreadsInbox, useScheduledMessages, useRescheduleMessage, useCancelScheduled } from "@/features/messaging/hooks/use-messaging";
 import type { ChannelSummary, MessageWithChannel } from "@/features/messaging/interfaces/messaging.interfaces";
-import { ChannelArchivedFilterOptions } from "@/config/constants/dropdowns/messaging/messaging.options";
 import { MessageContent, MessagePreviewText } from "../components/encryption/encrypted-content";
 import { PersonAvatar } from "../components/person-avatar";
-import { MessagesPaths } from "../messages-paths";
+import { ArchivedStateOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 function InboxShell({ title, icon: Icon, actions, children }: { title: string; icon: typeof AtSign; actions?: ReactNode; children: ReactNode }) {
     const navigate = useNavigate();
@@ -29,7 +29,7 @@ function InboxShell({ title, icon: Icon, actions, children }: { title: string; i
     return (
         <div className="flex h-full min-w-0 flex-1 flex-col">
             <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-2 md:px-4">
-                <Button variant="ghost" size="icon-sm" className="md:hidden" onClick={() => navigate(MessagesPaths.root)} aria-label="Back to channels"><ChevronLeft /></Button>
+                <Button variant="ghost" size="icon-sm" className="md:hidden" onClick={() => navigate(Routes.messages.root)} aria-label="Back to channels"><ChevronLeft /></Button>
                 <Icon className="size-4 text-muted-foreground" />
                 <h1 className="flex-1 truncate text-sm font-semibold text-foreground">{title}</h1>
                 {actions}
@@ -44,7 +44,7 @@ const channelName = (m: MessageWithChannel) => (m.channel.kind === "DIRECT" || m
 /** A message card that opens the conversation (or the thread for replies; `thread` opens the message's own thread). */
 function MessageCard({ message, extra, unread, thread }: { message: MessageWithChannel; extra?: ReactNode; unread?: boolean; thread?: boolean }) {
     const rootId = thread ? message.id : message.parent_message_id;
-    const to = rootId ? MessagesPaths.thread(message.channel_id, rootId) : MessagesPaths.channel(message.channel_id);
+    const to = rootId ? Routes.messages.thread(message.channel_id, rootId) : Routes.messages.channel(message.channel_id);
     return (
         <Link to={to} className={cn("flex gap-3 border-b border-border-soft px-4 py-3 transition-colors hover:bg-accent/40", unread && "bg-info-soft/40")}>
             <PersonAvatar name={message.author?.name ?? "Unknown"} src={message.author?.profile_photo_url} />
@@ -159,7 +159,7 @@ export function BrowseChannelsPage({ onCreate }: { onCreate: () => void }) {
     const channelRow = (c: ChannelSummary & { is_member: boolean }, action?: ReactNode) => (
         <li key={c.id} className="flex items-center gap-3 border-b border-border-soft px-4 py-3">
             {c.kind === "PRIVATE" ? <Lock className="size-4 shrink-0 text-muted-foreground" /> : <Hash className="size-4 shrink-0 text-muted-foreground" />}
-            <button type="button" className="min-w-0 flex-1 text-left" onClick={() => navigate(MessagesPaths.channel(c.id))}>
+            <button type="button" className="min-w-0 flex-1 text-left" onClick={() => navigate(Routes.messages.channel(c.id))}>
                 <div className="flex items-center gap-2 text-[13px] font-medium text-foreground">
                     <span className="truncate">{c.name}</span>
                     {c.is_member && <Badge variant="success">Joined</Badge>}
@@ -185,7 +185,7 @@ export function BrowseChannelsPage({ onCreate }: { onCreate: () => void }) {
                 </div>
                 <Select value={archived ? "true" : "all"} onValueChange={(v) => setFilter("archived", v)}>
                     <SelectTrigger className="w-32" aria-label="Active or archived channels"><SelectValue /></SelectTrigger>
-                    <SelectContent>{ChannelArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>{ArchivedStateOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </div>
             {archived && <p className="border-b border-border-soft px-4 py-2 text-xs text-muted-foreground">Archived channels are read-only. Channel admins can open one and choose Unarchive in its menu.</p>}
@@ -197,7 +197,7 @@ export function BrowseChannelsPage({ onCreate }: { onCreate: () => void }) {
                 <>
                     <ul>
                         {browse.data.data.map((c) => channelRow(c, !c.is_member && c.status === "ACTIVE" && (
-                            <Button size="sm" variant="outline" loading={join.isPending && join.variables === c.id} onClick={() => join.mutate(c.id, { onSuccess: () => navigate(MessagesPaths.channel(c.id)) })}>
+                            <Button size="sm" variant="outline" loading={join.isPending && join.variables === c.id} onClick={() => join.mutate(c.id, { onSuccess: () => navigate(Routes.messages.channel(c.id)) })}>
                                 Join
                             </Button>
                         )))}
@@ -245,7 +245,7 @@ export function ScheduledPage() {
                     return (
                         <div key={m.id} className="border-b border-border-soft px-4 py-3">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                                <Link to={MessagesPaths.channel(m.channel_id)} className="text-[13px] font-semibold text-foreground hover:underline">{channelName(m)}</Link>
+                                <Link to={Routes.messages.channel(m.channel_id)} className="text-[13px] font-semibold text-foreground hover:underline">{channelName(m)}</Link>
                                 {m.parent_message_id && <span>· in a thread</span>}
                                 {failed ? (
                                     <Badge variant="destructive" className="gap-1"><AlertTriangle className="size-3" /> Not sent</Badge>

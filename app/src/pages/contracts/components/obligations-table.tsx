@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Ban, CheckCircle2, ListChecks, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
-import { DataTable, type DataTableColumn, type PaginationMeta } from "@/components/ui/data-table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
@@ -12,8 +12,10 @@ import { cn } from "@/lib/utils";
 import { ObligationTypeFormOptions } from "@/config/constants/dropdowns/contracts/contract-obligation.options";
 import { useDeleteObligation, useFulfilObligation, useWaiveObligation } from "@/features/contracts/hooks/use-contracts";
 import type { Obligation } from "@/features/contracts/interfaces/contracts.interfaces";
-import { Member, ObligationStatusBadge } from "./contract-badges";
+import { Member, ObligationStatusBadge } from "@/components/contracts/contract-badges";
 import { ObligationDialog } from "./obligation-dialog";
+import type { PaginationMeta } from "@/interfaces/pagination/pagination.interface";
+import { Routes } from "@/routes/routes";
 
 interface Props {
     data: Obligation[] | undefined;
@@ -45,7 +47,7 @@ export function ObligationsTable({ data, loading, error, onRetry, pagination, on
                     <div className="truncate font-medium text-foreground">{o.title}</div>
                     <div className="truncate text-xs text-muted-foreground">
                         {getDropdownOptionLabel(ObligationTypeFormOptions, o.type)}{o.frequency && o.frequency !== "none" ? ` · ${o.frequency}` : ""}
-                        {showContract && <> · <Link className="hover:underline" to={`/contracts/${o.contract.id}?tab=obligations`}>{o.contract.number}</Link></>}
+                        {showContract && <> · <Link className="hover:underline" to={`${Routes.contracts.contract(o.contract.id)}?tab=obligations`}>{o.contract.number}</Link></>}
                     </div>
                 </div>
             ),

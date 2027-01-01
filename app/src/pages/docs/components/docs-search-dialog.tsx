@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Clock, Search } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { useDocsHome, useDocsSearch } from "@/features/docs/hooks/use-docs";
-import { DocIcon } from "./doc-icons";
+import { DocIcon } from "@/components/docs/doc-icons";
+import { Routes } from "@/routes/routes";
 
 /**
  * Notion's search: a command dialog over titles and content (permission-filtered on the server). Empty query shows
@@ -18,7 +19,7 @@ export function DocsSearchDialog({ open, onOpenChange }: { open: boolean; onOpen
     useEffect(() => { if (!open) setQ(""); }, [open]);
     const results = useDocsSearch({ q: debounced, limit: 20 }, open && debounced.length > 0);
     const home = useDocsHome();
-    const go = (id: string) => { onOpenChange(false); navigate(`/docs/pages/${id}`); };
+    const go = (id: string) => { onOpenChange(false); navigate(Routes.docs.page(id)); };
     return (
         <CommandDialog open={open} onOpenChange={onOpenChange}>
             <CommandInput value={q} onValueChange={setQ} placeholder="Search pages…" aria-label="Search docs" />

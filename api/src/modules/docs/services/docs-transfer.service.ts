@@ -4,24 +4,15 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { createZip, readZip, ZipEntry } from '@/shared/utils/zip/zip.utils';
+import { createZip, readZip } from '@/shared/utils/zip/zip.utils';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { DocsAccessService } from '../docs-access.service';
 import { DocsPagesService } from './pages.service';
+import { ExportInput, ImportInput } from '../interfaces/docs-transfer.interface';
+import { ZipEntry } from '@/shared/utils/zip/interfaces/zip.interface';
 
 const MAX_IMPORT_PAGES = 500;
 const PAGE_TYPES = new Set<string>(Object.values(WikiPageType));
-
-export interface ExportInput {
-    scope: 'PAGE' | 'SUBTREE' | 'SPACE';
-    page_id?: string;
-    space_id?: string;
-}
-
-export interface ImportInput {
-    space_id: string;
-    parent_page_id?: string;
-}
 
 /** `---` front matter with simple `key: value` lines (quoted or bare). */
 function parseFrontMatter(md: string): { meta: Record<string, string>; body: string } {

@@ -6,9 +6,10 @@ import { TrashService } from '@/shared/trash/trash.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { BaseListQuery, orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { isUniqueError, normalizeAddress, notFound } from '../common/comm.utils';
+import { normalizeAddress, notFound } from '../common/comm.utils';
 import { CreateRecipientListDto, ListMemberInputDto, ListQuery, UpdateRecipientListDto } from './dto/audience.dto';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 /** Static recipient lists of CRM contacts, members and external addresses (11 "Recipients"). */
 @Injectable()
@@ -87,7 +88,7 @@ export class ListsService {
             this.events.publish(ctx, { event_key: 'communications.recipient_list.created', module: ModuleKey.COMMUNICATION, entity_kind: 'comm_recipient_list', entity_id: list.id, payload: { name: list.name } });
             return list;
         } catch (error) {
-            if (isUniqueError(error)) throw await this.nameConflict(ctx, dto.name);
+            if (isUniqueViolation(error)) throw await this.nameConflict(ctx, dto.name);
             throw error;
         }
     }
@@ -100,7 +101,7 @@ export class ListsService {
             this.events.publish(ctx, { event_key: 'communications.recipient_list.updated', module: ModuleKey.COMMUNICATION, entity_kind: 'comm_recipient_list', entity_id: id, payload: { name: list.name }, changes: dto as Record<string, unknown> });
             return list;
         } catch (error) {
-            if (isUniqueError(error)) throw await this.nameConflict(ctx, dto.name);
+            if (isUniqueViolation(error)) throw await this.nameConflict(ctx, dto.name);
             throw error;
         }
     }

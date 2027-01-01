@@ -5,12 +5,11 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import {
-    AcceptSuggestion, AcceptSuggestionSchema, GenerateSuggestionsSchema, SuggestionQuery, SuggestionQuerySchema, TimeSuggestionsService,
+    TimeSuggestionsService,
 } from './time-suggestions.service';
-
-const BulkSchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(100).describe('IDs of the suggestions to accept as proposed (1–100).') });
+import { BulkSchema, AcceptSuggestion, AcceptSuggestionSchema, GenerateSuggestionsSchema, SuggestionQuery, SuggestionQuerySchema } from './dto/time-suggestions.dto';
 
 const SUGGESTION_ID = { name: 'id', description: 'ID of the time suggestion (UUID).' };
 

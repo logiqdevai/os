@@ -4,8 +4,9 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { AnalyticsQuery, AnalyticsQuerySchema, SupportAnalyticsService } from './analytics.service';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
+import { SupportAnalyticsService } from './analytics.service';
+import { AnalyticsQuery, AnalyticsQuerySchema } from './dto/analytics-query.schema';
 
 @ApiTags('Support · Analytics')
 @ApiBearerAuth()

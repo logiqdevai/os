@@ -6,17 +6,12 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { AdminBody } from '../shared/zod-body.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { RetentionService } from './retention.service';
-import { DataClassParamSchema, UpdateRetentionPolicyInput, UpdateRetentionPolicySchema } from './dto/retention.dto';
+import { DataClassParamSchema, UpdateRetentionPolicyInput, UpdateRetentionPolicySchema, LegalHoldSchema } from './dto/retention.dto';
+import { AdminBody } from '@/shared/pipes/zod-body.pipe';
 
 const KEY = 'organizations.retention.manage';
-export const LegalHoldSchema = z.object({
-    enabled: z.boolean().describe('`true` suspends every purge for all data classes; `false` lifts the legal hold everywhere.'),
-    reason: z.string().trim().max(500).nullable().optional().describe('Why the legal hold is needed, up to 500 characters. Required when `enabled` is `true`; stored on every policy and in the audit log.'),
-}).strict();
-
 /** Platform data retention + legal hold (01 §134). */
 @ApiTags('Admin · Data retention')
 @ApiBearerAuth()

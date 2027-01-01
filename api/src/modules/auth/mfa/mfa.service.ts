@@ -3,26 +3,23 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { AuditOutcome, AuthMethodType, MembershipStatus, ModuleKey, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { AuditService, AuditRecordInput } from '@/shared/audit/audit.service';
+import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
-import { sha256 } from '@/shared/authorization/credentials.service';
+import { sha256 } from '@/shared/utils/crypto/hash.utils';
 import { MfaRequirementService } from '@/shared/authorization/mfa-requirement.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { decryptSecret, encryptSecret } from '@/shared/utils/crypto/secret-box.utils';
 import { AuthRateLimitService } from './auth-rate-limit.service';
 import { generateRecoveryCodes, generateTotpSecret, normalizeRecoveryCode, otpauthUri, RECOVERY_CODE_COUNT, verifyTotp } from './totp.utils';
+import { MfaFactorInput } from './interfaces/mfa.interface';
+import { AuditRecordInput } from '@/shared/audit/interfaces/audit.interface';
 
 /** The single TOTP factor per user (authenticator app). */
 const TOTP_IDENTIFIER = 'authenticator';
 const ISSUER = 'Logiqdev OS';
 const CHALLENGE_PURPOSE = 'mfa_challenge';
 export const MFA_CHALLENGE_TTL_SECONDS = 300;
-
-export interface MfaFactorInput {
-    code?: string | null;
-    recovery_code?: string | null;
-}
 
 const recoveryHash = (code: string) => sha256(`logiqdev:recovery:${normalizeRecoveryCode(code)}`);
 

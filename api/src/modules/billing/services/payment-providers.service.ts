@@ -8,13 +8,15 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { encryptJson, secretHint } from '@/shared/utils/crypto/secret-box.utils';
-import { dec, round2 } from '@/modules/finance-shared/money.utils';
-import { systemContext } from '@/modules/finance-shared/system-context.utils';
-import { fromMinor, NormalizedProviderEvent, toMinor } from '@/integrations/payments/payment-provider.adapter';
+import { dec, round2 } from '@/shared/utils/money/money.utils';
+import { systemContext } from '@/shared/authorization/utils/system-context.utils';
+import { fromMinor, toMinor } from '@/integrations/payments/payment-provider.adapter';
 import { ProviderGatewayService } from './provider-gateway.service';
 import { PaymentsService } from './payments.service';
 import { InvoicesService, OPEN_STATUSES } from './invoices.service';
 import { CheckoutDto, ConnectProviderDto, CreatePaymentLinkDto, PaymentLinkQuery, UpdateProviderDto } from '../dto/billing.schemas';
+import { NormalizedProviderEvent } from '@/integrations/payments/interfaces/payment-provider.interface';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const M = ModuleKey.FINANCE;
 const SAFE_SELECT = {
@@ -272,7 +274,7 @@ export class PaymentProvidersService {
         try {
             stored = await this.prisma.providerWebhookEvent.create({ data: { organization_id: conn.organization_id, provider_connection_id: conn.id, provider: conn.provider, provider_event_id: event.id, event_type: event.type, payload: event.raw as Prisma.InputJsonValue } });
         } catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+            if (isUniqueViolation(error)) {
                 const prev = await this.prisma.providerWebhookEvent.findUnique({ where: { provider_provider_event_id: { provider: conn.provider, provider_event_id: event.id } } });
                 if (prev?.processed_at) return { received: true, duplicate: true };
                 stored = prev!;

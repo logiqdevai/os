@@ -1,4 +1,5 @@
-import type { ScopeType, UserSummary } from "@/features/admin/members/interfaces/members.interfaces";
+import type { ScopeType } from "@/features/admin/members/interfaces/members.interfaces";
+import type { UserSummary } from "@/interfaces/person/person.interface";
 
 export interface ApiKey {
     id: string;

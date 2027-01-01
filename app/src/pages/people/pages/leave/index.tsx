@@ -19,9 +19,10 @@ import type { LeaveRequest } from "@/features/people/leave/interfaces/leave.inte
 import { LeaveDayPartFormOptions, LeaveStatusFilterOptions, LeaveStatusFormOptions, LeaveStatusTone } from "@/config/constants/dropdowns/people/leave-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatDateTime, formatNumber, personName } from "@/lib/format";
-import { PersonCell } from "../../components/person";
-import { PeoplePaths } from "../../paths";
+import { PersonCell } from "@/components/people/person";
 import { RequestLeaveDialog } from "./components/request-leave-dialog";
+import { Routes } from "@/routes/routes";
+import { todayIso } from "@/lib/datetime-input";
 
 /**
  * /people/leave — leave requests. Tabs: Mine (read_own) · To approve (leave.approve) · All (read_all, scoped).
@@ -65,7 +66,7 @@ export default function LeaveRequestsPage() {
                 description="Time off requests, approvals and history."
                 actions={
                     <>
-                        <Button variant="outline" asChild><Link to={PeoplePaths.leaveCalendar}><CalendarDays /> Calendar</Link></Button>
+                        <Button variant="outline" asChild><Link to={Routes.people.leaveCalendar}><CalendarDays /> Calendar</Link></Button>
                         <Can permission="employees.leave.request_own"><Button onClick={() => setOpen(true)}><CalendarPlus /> Request leave</Button></Can>
                     </>
                 }
@@ -110,7 +111,7 @@ function LeaveRequestSheet({ id, onClose }: { id: string | null; onClose: () => 
     const r = q.data;
     /** Optimistic decisions: the request's status changes in every list at once and the sheet closes right away. */
     const decided = () => { setNote(""); onClose(); };
-    const canCancel = r && ((r.employee.is_me && ["DRAFT", "PENDING"].includes(r.status)) || (r.employee.is_me && r.status === "APPROVED" && r.start_date > new Date().toISOString().slice(0, 10)));
+    const canCancel = r && ((r.employee.is_me && ["DRAFT", "PENDING"].includes(r.status)) || (r.employee.is_me && r.status === "APPROVED" && r.start_date > todayIso()));
 
     return (
         <Sheet open={!!id} onOpenChange={(o) => !o && onClose()}>

@@ -2,82 +2,19 @@ import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { findSchemaPath, readSchema, SchemaField, SchemaModel } from '@/shared/prisma-schema/schema-model';
-
-type Row = Record<string, unknown>;
-
-/** The slice of a Prisma model delegate the engine uses (models are chosen at runtime by name). */
-interface Delegate {
-    findMany(args: object): Promise<Row[]>;
-    findFirst(args: object): Promise<Row | null>;
-    findUnique(args: object): Promise<Row | null>;
-    createMany(args: object): Promise<{ count: number }>;
-    create(args: object): Promise<Row>;
-    update(args: object): Promise<Row>;
-    upsert(args: object): Promise<Row>;
-}
-
-interface ForeignKey {
-    target: string;
-    required: boolean;
-}
-
-interface ModelInfo {
-    name: string;
-    delegate: Delegate;
-    /** Scalar and enum columns (Unsupported columns such as search vectors are left to the database). */
-    columns: SchemaField[];
-    /** Primary key columns; `['id']` for the usual uuid key. */
-    idFields: string[];
-    hasUuidId: boolean;
-    orgField: SchemaField | undefined;
-    fks: Map<string, ForeignKey>;
-    uniques: string[][];
-    hasDeletedAt: boolean;
-}
-
-export interface CopyEngineInput {
-    source_organization_id: string;
-    target_organization_id: string;
-    /** Models to copy (any order; the engine sorts them by their required links). */
-    models: string[];
-    creator_user_id: string;
-    source_creator_membership_id: string;
-    target_creator_membership_id: string;
-    /** Source row id → existing target row id that receives the source values instead of a new row (the headquarters). */
-    premap?: Map<string, string>;
-    /** Per model: change a copied row before it is written. */
-    transform?: Record<string, (row: Row) => Row>;
-    /**
-     * Lists of defaults the new organization got from its starter data (task statuses, pipelines, …): when the source
-     * has its own, the defaults are removed first so the copy replaces them instead of sitting next to them.
-     */
-    replace_defaults?: string[];
-}
-
-export interface CopyModelResult {
-    created: number;
-    updated: number;
-    skipped: number;
-}
-
-export interface CopyEngineResult {
-    models: Record<string, CopyModelResult>;
-    /** Source id → target id of every copied row (used to map roles for invitations, spaces for access). */
-    ids: Map<string, string>;
-}
+import { findSchemaPath, readSchema } from '@/shared/prisma-schema/schema-model';
+import { Row, Delegate, ForeignKey, ModelInfo, CopyEngineInput, CopyModelResult, CopyEngineResult } from './interfaces/organization-copy.interface';
+import { SchemaField, SchemaModel } from '@/shared/prisma-schema/interfaces/schema-model.interface';
+import { UUID_REGEX } from '@/shared/utils/uuid/uuid.utils';
+import { chunk } from '@/shared/utils/arrays/chunk.utils';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const BATCH = 200;
 const IN_CHUNK = 1000;
 /** Platform catalogs without an organization column whose ids are the same in every organization. */
 const GLOBAL_MODELS = new Set(['Permission', 'AutomationTriggerDefinition', 'AutomationActionDefinition']);
-const FULL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-const chunk = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size));
-
-
 /**
  * Copies rows of a set of models from one organization into another (01 §149), keeping the links between them.
  *
@@ -306,7 +243,7 @@ export class OrganizationCopyEngine {
         const s = value as string;
         if (col.name.endsWith('user_id')) return s === input.creator_user_id ? s : col.isRequired ? input.creator_user_id : null;
         // A plain reference (`cover_document_id`, `deleted_by_membership_id`): kept only when what it names was copied.
-        if (col.name.endsWith('_id') && FULL_UUID.test(s)) {
+        if (col.name.endsWith('_id') && UUID_REGEX.test(s)) {
             const mapped = h.ids.get(s.toLowerCase());
             if (mapped) return mapped;
             if (!col.isRequired) return null;
@@ -363,7 +300,7 @@ export class OrganizationCopyEngine {
     }
 
     private isUniqueViolation(error: unknown) {
-        return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+        return isUniqueViolation(error);
     }
 
     /** Models sorted so every required link points at a model copied before it. */

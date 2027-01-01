@@ -16,9 +16,9 @@ import { usePipelines } from "@/features/crm/pipelines/hooks/use-pipelines";
 import { useCrmSettings } from "@/features/crm/settings/hooks/use-crm-settings";
 import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
 import { usePermission } from "@/hooks/use-permission";
-import { CrmPaths } from "../crm-paths";
 import { CustomFieldInputs, useCustomFieldValues } from "./custom-fields";
-import { CompanyPicker, ContactPicker, MemberSelect } from "./crm-pickers";
+import { CompanyPicker, ContactPicker, MemberSelect } from "@/components/crm/crm-pickers";
+import { Routes } from "@/routes/routes";
 
 const NONE = "__none";
 
@@ -102,7 +102,7 @@ export function DealFormDialog({ open, onOpenChange, deal, defaults }: { open: b
             onOpenChange(false);
         } else {
             const dto: CreateDealDto = { ...base, pipeline_id: v.pipeline_id || undefined, stage_id: v.stage_id || undefined };
-            create.mutate(dto, { onSuccess: (d) => { onOpenChange(false); navigate(CrmPaths.deal(d.id)); } });
+            create.mutate(dto, { onSuccess: (d) => { onOpenChange(false); navigate(Routes.crm.deal(d.id)); } });
         }
     });
 

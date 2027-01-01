@@ -9,6 +9,7 @@ import { useApiReferenceNav } from "@/features/api-reference/hooks/use-api-refer
 import type { ApiNavTag } from "@/features/api-reference/interfaces/api-reference.interfaces";
 import { MethodBadge } from "./method-badge";
 import { matchesEndpoint, queryWords } from "./match-endpoint";
+import { Routes } from "@/routes/routes";
 
 const itemClass = ({ isActive }: { isActive: boolean }) =>
     cn("flex items-start gap-2 rounded-md px-2 py-1.5 text-[13px] leading-snug", isActive ? "bg-secondary font-medium text-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground");
@@ -31,7 +32,7 @@ function TagGroup({ tag, open, onToggle }: { tag: ApiNavTag; open: boolean; onTo
                 <ul className="mb-1 ml-3.5 border-l border-border pl-2">
                     {tag.operations.map((o) => (
                         <li key={o.slug}>
-                            <NavLink to={`/api-reference/${tag.slug}/${o.slug}`} className={itemClass}>
+                            <NavLink to={Routes.apiReference.operation(tag.slug, o.slug)} className={itemClass}>
                                 <MethodBadge method={o.method} compact className="mt-px" />
                                 <span className={cn("min-w-0 flex-1", o.deprecated && "line-through")}>{o.summary}</span>
                             </NavLink>
@@ -92,7 +93,7 @@ export function ApiReferenceNav({ onNavigate }: { onNavigate?: () => void }) {
                         <ul className="space-y-0.5">
                             {matches.slice(0, 150).map((m) => (
                                 <li key={`${m.tag.slug}/${m.slug}`}>
-                                    <NavLink to={`/api-reference/${m.tag.slug}/${m.slug}`} className={itemClass}>
+                                    <NavLink to={Routes.apiReference.operation(m.tag.slug, m.slug)} className={itemClass}>
                                         <MethodBadge method={m.method} compact className="mt-px" />
                                         <span className="min-w-0 flex-1">
                                             {m.summary}
@@ -108,7 +109,7 @@ export function ApiReferenceNav({ onNavigate }: { onNavigate?: () => void }) {
                     )
                 ) : (
                     <>
-                        <NavLink to="/api-reference" end className={itemClass}>Introduction</NavLink>
+                        <NavLink to={Routes.apiReference.root} end className={itemClass}>Introduction</NavLink>
                         {nav.data.sections.map((s) => (
                             <div key={s.slug} className="mt-5">
                                 <h2 className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{s.title}</h2>
@@ -118,7 +119,7 @@ export function ApiReferenceNav({ onNavigate }: { onNavigate?: () => void }) {
                             </div>
                         ))}
                         <p className="mt-6 px-2 text-[11.5px] text-muted-foreground">
-                            {nav.data.operation_count} endpoints · <Link to="/api-reference" className="hover:text-foreground">v{nav.data.version}</Link>
+                            {nav.data.operation_count} endpoints · <Link to={Routes.apiReference.root} className="hover:text-foreground">v{nav.data.version}</Link>
                         </p>
                     </>
                 )}

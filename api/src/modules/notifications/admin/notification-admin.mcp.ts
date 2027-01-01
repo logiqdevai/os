@@ -4,8 +4,9 @@ import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { NotificationAdminService } from './notification-admin.service';
 import { NotificationLogService } from './notification-log.service';
-import { NotificationAnalyticsQuerySchema, NotificationAnalyticsService } from './notification-analytics.service';
+import { NotificationAnalyticsService } from './notification-analytics.service';
 import { CreateDeliveryRuleSchema, DeliveryQuerySchema, EventTypeQuerySchema, SetOrgDefaultSchema, UpdateDeliveryRuleSchema } from '../dto/notification-admin.dto';
+import { NotificationAnalyticsQuerySchema } from './dto/notification-analytics-query.schema';
 
 /** MCP adapter for the 14 administration (same services and schemas as REST). */
 @Injectable()

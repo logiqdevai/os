@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAssignableRoles } from "@/features/admin/roles/hooks/use-roles";
 import type { ScopeType } from "@/config/constants/dropdowns/admin/scope-type-form.options";
 import { ScopeFields, scopeComplete } from "./scope-fields";
+import { todayIso } from "@/lib/datetime-input";
 
 export interface AssignRoleValues {
     role_id: string;
@@ -79,7 +80,7 @@ export function AssignRoleDialog({ open, onOpenChange, title, pending, onSubmit,
                     <ScopeFields scopeType={scopeType} scopeId={scopeId} onChange={(t, s) => { setScopeType(t); setScopeId(s); }} />
                     <div className="space-y-1.5">
                         <Label htmlFor="valid_until">Ends on (optional)</Label>
-                        <Input id="valid_until" type="date" value={until} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setUntil(e.target.value)} />
+                        <Input id="valid_until" type="date" value={until} min={todayIso()} onChange={(e) => setUntil(e.target.value)} />
                         <p className="text-xs text-muted-foreground">Leave empty for permanent access.</p>
                     </div>
                     {withReason && (

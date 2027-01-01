@@ -5,7 +5,8 @@ import { CampaignStatus, CommMessageStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { COMM_MESSAGES_QUEUE } from '@/core/queues/queues.constants';
 import { CommDispatchService } from './comm-dispatch.service';
-import { CommQueueService, dueAt, SendJobData } from './comm-queue.service';
+import { CommQueueService, dueAt } from './comm-queue.service';
+import { SendJobData } from './interfaces/comm-queue.interface';
 
 /** Sends running in parallel per API instance. */
 const CONCURRENCY = 10;

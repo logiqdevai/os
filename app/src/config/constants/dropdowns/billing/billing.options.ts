@@ -1,7 +1,8 @@
 import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 import type {
-    BillingInterval, CreditNoteStatus, DiscountType, InvoiceStatus, InvoiceTimeGroupBy, PaymentLinkStatus, PaymentMethodType, PaymentStatus, ProductType, ProviderConnectionStatus, SubscriptionStatus, TaxBehavior,
+    CreditNoteStatus, DiscountType, InvoiceStatus, InvoiceTimeGroupBy, PaymentLinkStatus, PaymentStatus, ProductType, ProviderConnectionStatus, SubscriptionStatus, TaxBehavior,
 } from "@/features/billing/interfaces/billing.interfaces";
+import type { PaymentMethodType } from "@/interfaces/billing/payment-method.interface";
 
 /** 08 Billing enum labels (canonical). Filters spread the form lists. */
 export const InvoiceStatusOptions: DropdownOption<InvoiceStatus>[] = [
@@ -27,10 +28,6 @@ export const SubscriptionStatusOptions: DropdownOption<SubscriptionStatus>[] = [
     { id: "PAUSED", label: "Paused" }, { id: "CANCELLED", label: "Cancelled" }, { id: "EXPIRED", label: "Expired" },
 ];
 export const SubscriptionStatusFilterOptions: DropdownOption<SubscriptionStatus | "all">[] = [{ id: "all", label: "All statuses" }, ...SubscriptionStatusOptions];
-
-export const BillingIntervalOptions: DropdownOption<BillingInterval>[] = [
-    { id: "MONTH", label: "Monthly" }, { id: "QUARTER", label: "Quarterly" }, { id: "YEAR", label: "Yearly" }, { id: "WEEK", label: "Weekly" }, { id: "DAY", label: "Daily" },
-];
 
 export const ProductTypeOptions: DropdownOption<ProductType>[] = [
     { id: "SERVICE", label: "Service" }, { id: "PACKAGE", label: "Package" }, { id: "DEVELOPMENT_HOURS", label: "Development hours" }, { id: "MAINTENANCE_PLAN", label: "Maintenance plan" },

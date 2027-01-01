@@ -1,4 +1,4 @@
-import { AiCallTrack } from '@/integrations/ai/ai-usage-tracking';
+import { AiCallTrack } from '@/integrations/ai/interfaces/ai-usage-tracking.interface';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ModuleKey, Prisma, ProposalSectionType, ProposalVersionStatus, RecordEntityType } from 'generated/prisma';
 import { createHash, randomUUID } from 'crypto';
@@ -10,42 +10,15 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { generateOrgAiObject, orgAiConfigured } from '@/integrations/ai/utils/org-ai-structured.utils';
 import { CLOSED_STATUSES, ProposalsService } from './proposals.service';
 import { num } from './utils/proposal.utils';
+import { FirstOutputSchema, ModelLine, ModelSection, ModelText, NextOutputSchema } from './dto/proposal-ai-output.schema';
+import { AiGenerateProposalDto, DraftSectionSchema, DraftLineSchema, AiApplyProposalDto } from './dto/proposal-ai.dto';
+import { chunk } from '../../shared/utils/arrays/chunk.utils';
 
 export const AI_GENERATE = 'proposals.ai.generate';
 const UPDATE = 'proposals.proposals.update';
 
 const SECTION_TYPES = Object.values(ProposalSectionType).filter((t) => t !== ProposalSectionType.PRICING && t !== ProposalSectionType.PAYMENT_SCHEDULE && t !== ProposalSectionType.SIGNATURE);
 
-export const AiGenerateProposalSchema = z.object({
-    /** CRM deal to read (defaults to the proposal's deal). */
-    deal_id: z.string().uuid().optional().describe("CRM deal to read. Defaults to the proposal's deal."),
-    /** Free notes from the user (meeting notes, requirements). Sent to the organization's AI provider. */
-    notes: z.string().max(20_000).optional().describe("Your notes, such as meeting notes or requirements. Sent to the organization's AI provider."),
-    /** Include the deal's non-private CRM notes and recent activities. */
-    include_crm_notes: z.boolean().optional().default(true).describe("Include the deal's non-private CRM notes and recent activities (default `true`)."),
-    /** Section types to draft (any number; large requests are drafted in several AI calls and merged). */
-    sections: z.array(z.nativeEnum(ProposalSectionType)).max(Object.values(ProposalSectionType).length * 2).optional().meta({ description: 'Section types to draft. Defaults to executive summary, scope, deliverables, timeline, assumptions and exclusions.', example: ['EXECUTIVE_SUMMARY', 'SCOPE'] }),
-    include_line_items: z.boolean().optional().default(true).describe('Also draft priced line items (default `true`).'),
-    tone: z.enum(['professional', 'friendly', 'concise', 'formal']).optional().default('professional').describe('Writing tone (default `professional`).'),
-    language: z.string().max(10).optional().meta({ description: "Language to write in. Defaults to the proposal's language.", example: 'en' }),
-});
-export type AiGenerateProposalDto = z.infer<typeof AiGenerateProposalSchema>;
-
-const DraftSectionSchema = z.object({
-    type: z.nativeEnum(ProposalSectionType),
-    title: z.string().min(1).max(200),
-    body: z.string().max(20_000),
-});
-const DraftLineSchema = z.object({
-    name: z.string().min(1).max(300),
-    description: z.string().max(2000).nullish(),
-    quantity: z.number().min(0).max(1_000_000),
-    unit: z.string().max(30).nullish(),
-    unit_price: z.number().min(0).max(100_000_000),
-    is_optional: z.boolean().optional(),
-    is_recurring: z.boolean().optional(),
-    billing_frequency: z.enum(['monthly', 'quarterly', 'annual']).nullish(),
-});
 /**
  * Sections drafted per AI call. Each call gets the same sources (shared context) and writes a few sections, so a long
  * proposal never runs into the output-token limit of one response; the parts are merged in the requested order.
@@ -53,49 +26,17 @@ const DraftLineSchema = z.object({
 const SECTIONS_PER_CALL = 4;
 /** Output budget of one call (reasoning models spend part of it on reasoning). */
 const MAX_TOKENS_PER_CALL = 12_000;
-/*
- * What the model returns. Deliberately loose (no length / count limits): a model that writes one character too many
- * must not fail the whole draft with "response did not match schema". The result is clamped to the draft schemas
- * below (clampSection / clampLine) before it is returned.
- */
-const ModelSectionSchema = z.object({ type: z.string().describe('Section type code from the outline'), title: z.string().nullish(), body: z.string().nullish() });
-/** Numbers sometimes come back as strings ("40", "1,200.50"). */
-const looseNumber = z.union([z.number(), z.string()]).nullish();
+
 const toNumber = (v: number | string | null | undefined) => (typeof v === 'number' ? v : typeof v === 'string' ? Number(v.replace(/[^0-9.-]/g, '')) : NaN);
-const looseBool = z.union([z.boolean(), z.string()]).nullish();
 const toBool = (v: boolean | string | null | undefined) => (typeof v === 'string' ? v.toLowerCase() === 'true' : v ?? undefined);
-/** Assumptions sometimes come back as objects instead of strings. */
-const looseText = z.union([z.string(), z.record(z.string(), z.unknown())]);
-const toText = (v: z.infer<typeof looseText>) => (typeof v === 'string' ? v : Object.values(v).filter((x) => typeof x === 'string').join(' — '));
+const toText = (v: ModelText) => (typeof v === 'string' ? v : Object.values(v).filter((x) => typeof x === 'string').join(' — '));
 const KNOWN_SECTION_TYPES = new Set<string>(Object.values(ProposalSectionType));
-const ModelLineSchema = z.object({
-    name: z.string().nullish(),
-    description: z.string().nullish(),
-    quantity: looseNumber,
-    unit: z.string().nullish(),
-    unit_price: looseNumber,
-    is_optional: looseBool,
-    is_recurring: looseBool,
-    billing_frequency: z.string().nullish(),
-});
-/** First call: its sections plus the line items and assumptions of the whole proposal. */
-const FirstOutputSchema = z.object({
-    sections: z.array(ModelSectionSchema).default([]),
-    // The model sometimes leaves a list out when it has nothing to add (strict mode is off): default to empty.
-    line_items: z.array(ModelLineSchema).default([]),
-    assumptions: z.array(looseText).default([]).describe('Facts the model assumed because the sources did not say'),
-});
-/** Following calls: only their sections (and assumptions they add). */
-const NextOutputSchema = z.object({
-    sections: z.array(ModelSectionSchema).default([]),
-    assumptions: z.array(looseText).default([]),
-});
-const clampSection = (x: z.infer<typeof ModelSectionSchema>): z.infer<typeof DraftSectionSchema> => {
+const clampSection = (x: ModelSection): z.infer<typeof DraftSectionSchema> => {
     const code = x.type.trim().toUpperCase().replace(/[\s-]+/g, '_');
     const type = (KNOWN_SECTION_TYPES.has(code) ? code : ProposalSectionType.CUSTOM) as ProposalSectionType;
     return { type, title: (x.title?.trim() || code.replace(/_/g, ' ').toLowerCase()).slice(0, 200), body: (x.body ?? '').slice(0, 20_000) };
 };
-const clampLine = (l: z.infer<typeof ModelLineSchema>): z.infer<typeof DraftLineSchema> | null => {
+const clampLine = (l: ModelLine): z.infer<typeof DraftLineSchema> | null => {
     const name = (l.name ?? '').trim().slice(0, 300);
     if (!name) return null;
     const q = toNumber(l.quantity);
@@ -113,17 +54,6 @@ const clampLine = (l: z.infer<typeof ModelLineSchema>): z.infer<typeof DraftLine
         billing_frequency: (['monthly', 'quarterly', 'annual'] as const).find((f) => f === l.billing_frequency?.toLowerCase()) ?? (l.billing_frequency?.toLowerCase() === 'yearly' ? 'annual' : null),
     };
 };
-const chunk = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size));
-
-export const AiApplyProposalSchema = z.object({
-    version_id: z.string().uuid().describe('Draft version to write into.'),
-    run_id: z.string().uuid().describe('`run_id` returned by the generate call.'),
-    /** append: add the drafted sections/lines after the existing ones; replace: replace sections and/or lines. */
-    mode: z.enum(['append', 'replace']).default('append').describe('`append` (default) adds after the existing content; `replace` replaces the sections and/or line items you send.'),
-    sections: z.array(DraftSectionSchema).max(100).default([]).describe('Reviewed draft sections to apply.'),
-    line_items: z.array(DraftLineSchema).max(50).default([]).describe('Reviewed draft line items to apply.'),
-});
-export type AiApplyProposalDto = z.infer<typeof AiApplyProposalSchema>;
 
 /**
  * 03 "AI Proposal Generation" — drafts sections and line items from a CRM deal, its notes and the user's notes,

@@ -19,17 +19,17 @@ import { useArchiveContact, useContact, useDeleteContact, useRestoreContact, use
 import { useDeals } from "@/features/crm/deals/hooks/use-deals";
 import type { Deal } from "@/features/crm/deals/interfaces/deals.interfaces";
 import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
-import { CrmPaths } from "../../crm-paths";
-import { DealStatusBadge, MemberChip, Money, Panel, RecordLink, ToneBadge } from "../../components/crm-ui";
-import { ContactFormDialog } from "../../components/contact-form-dialog";
-import { DealFormDialog } from "../../components/deal-form-dialog";
-import { MemberSelect } from "../../components/crm-pickers";
-import { RecordActivities } from "../../components/activity-items";
-import { NotesPanel } from "../../components/notes-panel";
-import { TagEditor } from "../../components/tag-editor";
-import { CustomFieldsPanel } from "../../components/custom-fields";
-import { CustomerBillingTab, CustomerContractsTab, CustomerProjectsTab, CustomerProposalsTab, CustomerTasksTab, CustomerTicketsTab } from "../../components/customer-records";
-import { RunWorkflowButton } from "@/features/automation/components/run-workflow-button";
+import { DealStatusBadge, MemberChip, Money, Panel, RecordLink, ToneBadge } from "@/components/crm/crm-ui";
+import { ContactFormDialog } from "@/pages/crm/components/contact-form-dialog";
+import { DealFormDialog } from "@/pages/crm/components/deal-form-dialog";
+import { MemberSelect } from "@/components/crm/crm-pickers";
+import { RecordActivities } from "@/pages/crm/components/activity-items";
+import { NotesPanel } from "@/pages/crm/components/notes-panel";
+import { TagEditor } from "@/components/crm/tag-editor";
+import { CustomFieldsPanel } from "@/pages/crm/components/custom-fields";
+import { CustomerBillingTab, CustomerContractsTab, CustomerProjectsTab, CustomerProposalsTab, CustomerTasksTab, CustomerTicketsTab } from "@/pages/crm/components/customer-records";
+import { RunWorkflowButton } from "@/components/automation/run-workflow-button";
+import { Routes } from "@/routes/routes";
 
 /**
  * Contact page (mockup `contact`) — the whole customer view of one person.
@@ -74,10 +74,10 @@ export default function ContactDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: CrmPaths.contacts, label: "Contacts" }}
+                back={{ to: Routes.crm.contacts, label: "Contacts" }}
                 title={name}
                 meta={c.archived_at && <Badge variant="warning">Archived</Badge>}
-                description={<>{c.job_title}{c.job_title && c.company && " at "}{c.company && <RecordLink to={CrmPaths.company(c.company.id)} className="text-muted-foreground">{c.company.name}</RecordLink>}</>}
+                description={<>{c.job_title}{c.job_title && c.company && " at "}{c.company && <RecordLink to={Routes.crm.company(c.company.id)} className="text-muted-foreground">{c.company.name}</RecordLink>}</>}
                 actions={
                     <>
                         <RunWorkflowButton entityType="CRM_CONTACT" entityId={c.id} size="sm" />
@@ -114,7 +114,7 @@ export default function ContactDetailPage() {
                     </TabsList>
                     <TabsContent value="activity" className="mt-4"><RecordActivities link={{ contact_id: c.id, ...(c.company_id && { company_id: c.company_id }) }} /></TabsContent>
                     <TabsContent value="deals" className="mt-4">
-                        <DataTable columns={dealCols} data={deals.data?.data} rowKey={(x) => x.id} loading={deals.isFetching} error={deals.error} onRetry={() => deals.refetch()} rowHref={(x) => CrmPaths.deal(x.id)} empty={{ icon: Handshake, title: "No deals with this contact" }} />
+                        <DataTable columns={dealCols} data={deals.data?.data} rowKey={(x) => x.id} loading={deals.isFetching} error={deals.error} onRetry={() => deals.refetch()} rowHref={(x) => Routes.crm.deal(x.id)} empty={{ icon: Handshake, title: "No deals with this contact" }} />
                     </TabsContent>
                     <TabsContent value="tasks" className="mt-4"><CustomerTasksTab link={{ entity_type: "CRM_CONTACT", entity_id: c.id }} recordName={name} /></TabsContent>
                     <TabsContent value="projects" className="mt-4"><CustomerProjectsTab company={company} viaCompany /></TabsContent>
@@ -173,7 +173,7 @@ export default function ContactDetailPage() {
                 description="You can restore the contact from the CRM trash. After the trash period it is deleted permanently with its notes."
                 confirmText="Move to trash"
                 variant="destructive"
-                onConfirm={() => { del.mutate(c.id); navigate(CrmPaths.contacts); }}
+                onConfirm={() => { del.mutate(c.id); navigate(Routes.crm.contacts); }}
             />
         </Page>
     );

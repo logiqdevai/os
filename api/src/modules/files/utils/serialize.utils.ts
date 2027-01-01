@@ -1,6 +1,5 @@
 import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
 import { map, Observable } from 'rxjs';
-import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Deep-convert BigInt (file sizes) to numbers so responses serialize as JSON. Dates and buffers stay as they are. */
 export function plain<T>(value: T): T {
@@ -23,5 +22,3 @@ export class BigIntInterceptor implements NestInterceptor {
     }
 }
 
-/** Shared `select` for a membership with its user (owner, author, approver). */
-export const MEMBER_SELECT = MEMBER_SUMMARY_SELECT;

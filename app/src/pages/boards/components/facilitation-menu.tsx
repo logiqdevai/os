@@ -8,7 +8,8 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { useCloseVote, useSetFacilitation, useStartVote } from "@/features/boards/hooks/use-board-collab";
 import type { BoardFacilitation, BoardFacilitationDto, BoardVoteSession } from "@/features/boards/interfaces/board-collab.interfaces";
-import { mmss, useTimerLeft } from "./collab-overlays";
+import { useTimerLeft } from "./collab-overlays";
+import { mmss } from "@/lib/format";
 
 const PRESETS = [60, 180, 300, 600];
 

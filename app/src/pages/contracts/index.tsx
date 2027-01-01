@@ -13,7 +13,8 @@ import { ContractStatusFilterOptions } from "@/config/constants/dropdowns/contra
 import { ContractRelationKindOptions } from "@/config/constants/dropdowns/contracts/contract-terms.options";
 import { useContracts, useContractTypes } from "@/features/contracts/hooks/use-contracts";
 import type { ContractListItem } from "@/features/contracts/interfaces/contracts.interfaces";
-import { ContractStatusBadge, Member, contractValue } from "./components/contract-badges";
+import { ContractStatusBadge, Member, contractValue } from "@/components/contracts/contract-badges";
+import { Routes } from "@/routes/routes";
 
 /**
  * /contracts — all contracts (scoped). Filters: status, type, archived; search number/title/customer.
@@ -52,7 +53,7 @@ export default function ContractsListPage() {
             <PageHeader
                 title="Contracts"
                 description="Agreements from draft to signature, with renewals, amendments and obligations."
-                actions={<Can permission="contracts.contracts.create"><Button onClick={() => navigate("/contracts/new")}><Plus /> New contract</Button></Can>}
+                actions={<Can permission="contracts.contracts.create"><Button onClick={() => navigate(Routes.contracts.newContract)}><Plus /> New contract</Button></Can>}
             />
             <TableToolbar search={search} onSearch={setSearch} placeholder="Search number, title, customer…">
                 <Select value={filters.status ?? "all"} onValueChange={(v) => setFilter("status", v)}>
@@ -80,12 +81,12 @@ export default function ContractsListPage() {
                 onRetry={() => list.refetch()}
                 pagination={list.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(c) => `/contracts/${c.id}`}
+                rowHref={(c) => Routes.contracts.contract(c.id)}
                 empty={{
                     icon: PenLine,
                     title: search || filters.status || filters.type_id ? "No contracts match these filters" : "No contracts yet",
                     description: "Create a contract from a template, or convert an accepted proposal.",
-                    action: canCreate && !search ? <Button size="sm" onClick={() => navigate("/contracts/new")}><Plus /> New contract</Button> : undefined,
+                    action: canCreate && !search ? <Button size="sm" onClick={() => navigate(Routes.contracts.newContract)}><Plus /> New contract</Button> : undefined,
                 }}
             />
         </Page>

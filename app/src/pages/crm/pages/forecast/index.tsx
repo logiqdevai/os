@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 import { OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
 import { useCrmForecast } from "@/features/crm/insights/hooks/use-insights";
 import { usePipelines } from "@/features/crm/pipelines/hooks/use-pipelines";
-import { CrmPaths } from "../../crm-paths";
-import { MemberAvatar, Money } from "../../components/crm-ui";
+import { MemberAvatar, Money } from "@/components/crm/crm-ui";
+import { Routes } from "@/routes/routes";
 
 const HORIZONS = ["3", "6", "12"] as const;
 
@@ -102,7 +102,7 @@ export default function ForecastPage() {
                                                 <div className="flex min-w-0 items-center gap-2 pl-5">
                                                     <MemberAvatar member={d.owner} />
                                                     <div className="min-w-0">
-                                                        <Link to={CrmPaths.deal(d.id)} className="block truncate text-foreground hover:underline">{d.name}</Link>
+                                                        <Link to={Routes.crm.deal(d.id)} className="block truncate text-foreground hover:underline">{d.name}</Link>
                                                         <div className="truncate text-xs text-muted-foreground">{[d.company?.name, d.stage.name, formatDate(d.expected_close_date)].filter(Boolean).join(" · ")}</div>
                                                     </div>
                                                 </div>

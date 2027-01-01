@@ -1,10 +1,11 @@
 import type { ChannelInfo } from "@/interfaces/access-channel/access-channel.interface";
-import type { PaginationMeta } from "@/components/ui/data-table";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
+import type { UserRef } from "@/interfaces/person/person.interface";
+import type { BillingInterval } from "@/interfaces/billing/billing-interval.interface";
+import type { PaymentMethodType } from "@/interfaces/billing/payment-method.interface";
 
 /** 09 Income & expense (ledger) API shapes. Money = decimal string from Prisma or number in reports. */
 export type Money = string | number;
-export interface Paginated<T> { data: T[]; pagination: PaginationMeta & { has_next: boolean; has_prev: boolean } }
-
 export type LedgerRecordType = "INCOME" | "EXPENSE";
 export type LedgerRecordStatus = "DRAFT" | "PENDING_REVIEW" | "POSTED" | "VOIDED";
 export type LedgerPaymentStatus = "UNPAID" | "PARTIALLY_PAID" | "PAID" | "OVERDUE" | "CANCELLED" | "REFUNDED";
@@ -17,12 +18,7 @@ export type RecurringExpenseStatus = "ACTIVE" | "PAUSED" | "ENDED" | "CANCELLED"
 export type ExpenseClaimStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED" | "PAID";
 export type FinancialPeriodStatus = "OPEN" | "CLOSED" | "LOCKED";
 export type ReportBasis = "ACCRUAL" | "CASH";
-export type BillingInterval = "DAY" | "WEEK" | "MONTH" | "QUARTER" | "YEAR";
-export type PaymentMethodType = "CARD" | "BANK_TRANSFER" | "SEPA_DEBIT" | "CASH" | "CHECK" | "WALLET" | "OTHER";
-
 export interface Ref { id: string; name: string }
-export interface UserRef { id?: string; email?: string | null; display_name?: string | null; first_name?: string | null; last_name?: string | null }
-
 export interface LedgerCategory {
     id: string; kind: LedgerRecordType; name: string; slug: string; parent_category_id: string | null; description: string | null; color: string | null; system_key: string | null;
     pl_line: LedgerPlLine | null; default_tax_rate_id: string | null; default_vat_treatment: LedgerVatTreatment | null; is_operating: boolean; sort_order: number; archived_at: string | null;

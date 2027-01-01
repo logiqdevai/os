@@ -4,14 +4,9 @@ import { McpRegistry, McpTool, holdsToolPermission, isReadOnlyTool } from '@/cor
 import { McpToolPermissionsService } from '@/core/mcp/mcp-tool-permissions.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { TEMPLATE_FILTERS } from '../engine/engine.utils';
-import { BLOCK_BY_KEY, BLOCK_CATALOG, BlockDefinition, FIELD_VALUE_SHAPES, TOOL_BLOCK_PREFIX, portsOf } from './block-catalog';
-
-export interface ResolvedBlock {
-    def: BlockDefinition;
-    /** The MCP tool the block runs through (tool blocks and curated module blocks). */
-    tool?: McpTool;
-    destructive: boolean;
-}
+import { BLOCK_BY_KEY, BLOCK_CATALOG, FIELD_VALUE_SHAPES, TOOL_BLOCK_PREFIX, portsOf } from './block-catalog';
+import { BlockDefinition } from './interfaces/block-catalog.interface';
+import { ResolvedBlock } from './interfaces/block-registry.interface';
 
 /** `crm_companies_update` → "Companies update"; the module is shown as the group. */
 export function toolTitle(name: string) {

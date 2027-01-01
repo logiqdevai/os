@@ -5,7 +5,7 @@ import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guar
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { BaseListQuery, BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { VaultService } from '../services/vault.service';
 import { CreateVaultEntryDto, CreateVaultGrantDto, RevealVaultEntryDto, UpdateVaultEntryDto, VaultQuery, VaultQuerySchema } from '../dto/vault.dto';
 import { BigIntInterceptor } from '../utils/serialize.utils';

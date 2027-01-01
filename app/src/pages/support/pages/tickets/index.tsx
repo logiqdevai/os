@@ -11,17 +11,13 @@ import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { formatRelative } from "@/lib/format";
 import {
-    SupportArchivedFilterOptions,
-    TicketAssigneeFilterOptions,
-    TicketPriorityFilterOptions,
-    TicketSlaFilterOptions,
-    TicketSourceFilterOptions,
-    TicketStateFilterOptions,
+    TicketAssigneeFilterOptions, TicketPriorityFilterOptions, TicketSlaFilterOptions, TicketSourceFilterOptions, TicketStateFilterOptions,
 } from "@/config/constants/dropdowns/support/support.options";
 import { useInboxes, useTicketCounts, useTickets } from "@/features/support/hooks/use-support";
 import type { TicketCounts, TicketListItem } from "@/features/support/interfaces/support.interfaces";
-import { PriorityBadge, SlaChip, TicketStatusBadge } from "../../components/support-badges";
-import { SUPPORT_PATHS } from "../../support-paths";
+import { PriorityBadge, SlaChip, TicketStatusBadge } from "@/components/support/support-badges";
+import { ArchivedStateOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 const VIEWS: { id: string; label: string; filters: Record<string, string | null>; count: keyof TicketCounts }[] = [
     { id: "open", label: "Open", filters: { state: "open", assignee: null, sla: null }, count: "open" },
@@ -62,7 +58,7 @@ export default function TicketsPage() {
         { key: "priority", label: "Priority", icon: Signal, options: TicketPriorityFilterOptions },
         { key: "sla", label: "SLA", icon: Timer, options: TicketSlaFilterOptions },
         { key: "source", label: "Source", icon: Waypoints, options: TicketSourceFilterOptions },
-        { key: "archived", label: "Archived", icon: Archive, options: SupportArchivedFilterOptions },
+        { key: "archived", label: "Archived", icon: Archive, options: ArchivedStateOptions },
     ];
     const changeFilter = (key: string, value: string) => setFilter(key, key === "state" && value === "open" ? null : value);
     const clearFilters = () => setFilters(Object.fromEntries(filterDefs.map((f) => [f.key, null])));
@@ -80,7 +76,7 @@ export default function TicketsPage() {
                         <span className="text-xs text-muted-foreground tabular">{t.reference}</span>
                         <span className="sm:hidden"><TicketStatusBadge status={t.status} /></span>
                     </div>
-                    <Link to={SUPPORT_PATHS.ticket(t.reference)} className="block truncate font-medium text-foreground hover:underline">{t.subject}</Link>
+                    <Link to={Routes.support.ticket(t.reference)} className="block truncate font-medium text-foreground hover:underline">{t.subject}</Link>
                     <div className="truncate text-xs text-muted-foreground">{t.company?.name ?? t.requester_name ?? t.requester_email ?? "—"}</div>
                 </div>
             ),
@@ -99,7 +95,7 @@ export default function TicketsPage() {
                 description="Structured support cases with priority, SLA and ownership."
                 actions={
                     <Can permission="support.tickets.create">
-                        <Button asChild><Link to={SUPPORT_PATHS.newTicket}><Plus /> New ticket</Link></Button>
+                        <Button asChild><Link to={Routes.support.newTicket}><Plus /> New ticket</Link></Button>
                     </Can>
                 }
             />
@@ -126,12 +122,12 @@ export default function TicketsPage() {
                 onRetry={() => tickets.refetch()}
                 pagination={tickets.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(t) => SUPPORT_PATHS.ticket(t.reference)}
+                rowHref={(t) => Routes.support.ticket(t.reference)}
                 empty={{
                     icon: Ticket,
                     title: search || chipDefs.some((f) => (filters[f.key] ?? f.empty ?? "all") !== (f.empty ?? "all")) ? "No tickets match these filters" : "No tickets here",
                     description: "Tickets are created from conversations, the client portal or manually.",
-                    action: canCreate && !search ? <Button size="sm" asChild><Link to={SUPPORT_PATHS.newTicket}><Plus /> New ticket</Link></Button> : undefined,
+                    action: canCreate && !search ? <Button size="sm" asChild><Link to={Routes.support.newTicket}><Plus /> New ticket</Link></Button> : undefined,
                 }}
             />
         </Page>

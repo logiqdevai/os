@@ -2,7 +2,7 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { HelpService } from './help.service';
-import { HelpArticleSlugSchema, HelpSearchSchema } from './help.dto';
+import { HelpArticleSlugSchema, HelpSearchSchema } from './dto/help.dto';
 
 /** Guide tools (21): every MCP client and the in-app assistant can read the product documentation. */
 @Injectable()

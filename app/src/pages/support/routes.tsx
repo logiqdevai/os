@@ -1,6 +1,7 @@
 import { lazy, type ReactNode } from "react";
 import { Route, Routes } from "react-router-dom";
 import { RequirePermission } from "@/components/access/can";
+import { Routes as AppRoutes } from "@/routes/routes";
 
 const InboxPage = lazy(() => import("./pages/inbox"));
 const TicketsPage = lazy(() => import("./pages/tickets"));
@@ -46,7 +47,7 @@ export default function SupportRoutes() {
             <Route path="incidents/:id" element={<Scroll><RequirePermission permission="support.tickets.read"><IncidentPage /></RequirePermission></Scroll>} />
             <Route path="automation" element={<Scroll><RequirePermission permission="automation.rules.read"><AutomationPage /></RequirePermission></Scroll>} />
             <Route path="ai-review" element={<Scroll><RequirePermission permission="support.ai.use"><AiReviewPage /></RequirePermission></Scroll>} />
-            <Route path="trash" element={<Scroll><RequirePermission anyOf={["support.tickets.delete", "support.knowledge.delete", "support.canned_responses.manage", "support.conversations.reply", "support.trash.manage"]}><TrashPage module="SUPPORT" appLabel="Support" appPath="/support" /></RequirePermission></Scroll>} />
+            <Route path="trash" element={<Scroll><RequirePermission anyOf={["support.tickets.delete", "support.knowledge.delete", "support.canned_responses.manage", "support.conversations.reply", "support.trash.manage"]}><TrashPage module="SUPPORT" appLabel="Support" appPath={AppRoutes.support.inbox} /></RequirePermission></Scroll>} />
             <Route path="settings" element={<Scroll><RequirePermission permission="support.settings.manage"><SettingsPage /></RequirePermission></Scroll>} />
             <Route path="*" element={<Scroll><RequirePermission permission="support.tickets.read"><TicketsPage /></RequirePermission></Scroll>} />
         </Routes>

@@ -12,6 +12,7 @@ import type { Branch } from "@/features/admin/branches/interfaces/branches.inter
 import { cn } from "@/lib/utils";
 import { BranchFormDialog } from "./components/branch-form-dialog";
 import { BranchDetailPanel } from "./components/branch-detail-panel";
+import { Routes } from "@/routes/routes";
 
 /**
  * Branches — /admin/branches/:id (tree on the left, detail on the right; stacked on phones)
@@ -58,7 +59,7 @@ export default function BranchesPage() {
                             return (
                                 <NavLink
                                     key={b.id}
-                                    to={`/admin/branches/${b.id}`}
+                                    to={Routes.admin.branch(b.id)}
                                     aria-current={isSelected ? "page" : undefined}
                                     className={cn(
                                         "flex h-9 min-w-0 items-center gap-2 rounded-md px-2.5 text-[13px] text-body transition-colors hover:bg-border-soft hover:text-foreground",

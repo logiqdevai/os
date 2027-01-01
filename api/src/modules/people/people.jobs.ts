@@ -3,9 +3,10 @@ import { Cron } from '@nestjs/schedule';
 import { ModuleKey, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { EventsService } from '@/shared/events/events.service';
-import { systemContext } from '@/modules/notifications/utils/system-context';
 import { AttendanceService } from './attendance/attendance.service';
-import { addDays, isoDay, personName, today, userSelect } from './common/people.utils';
+import { personName, userSelect } from './common/people.utils';
+import { backgroundContext } from '@/shared/authorization/utils/system-context.utils';
+import { addDays, todayUtc, isoDate } from '../../shared/utils/dates/date.utils';
 
 /** Same month and day; 29 February is celebrated on 28 February in other years. */
 function isAnniversaryOn(date: Date, on: Date) {
@@ -33,7 +34,7 @@ export class PeopleJobs {
     @Cron('0 2 * * *', { timeZone: 'UTC' })
     async missedAttendance() {
         try {
-            const n = await this.attendance.markMissedDays(addDays(today(), -1));
+            const n = await this.attendance.markMissedDays(addDays(todayUtc(), -1));
             if (n) this.logger.log(`marked ${n} absent day(s)`);
         } catch (error) {
             this.logger.warn(`missed-attendance job failed: ${(error as Error).message}`);
@@ -43,7 +44,7 @@ export class PeopleJobs {
     @Cron('0 7 * * *', { timeZone: 'UTC' })
     async celebrationsJob() {
         try {
-            const n = await this.celebrations(today());
+            const n = await this.celebrations(todayUtc());
             if (n) this.logger.log(`sent ${n} birthday / anniversary notice(s)`);
         } catch (error) {
             this.logger.warn(`celebrations job failed: ${(error as Error).message}`);
@@ -75,7 +76,7 @@ export class PeopleJobs {
                     membership: { select: { user: { select: userSelect } } },
                 },
             });
-            const ctx = systemContext(settings.organization_id);
+            const ctx = backgroundContext(settings.organization_id);
             for (const e of employees) {
                 const name = personName(e);
                 const manager = e.manager && e.manager.employment_status !== 'TERMINATED' ? [e.manager.membership_id] : [];
@@ -94,16 +95,16 @@ export class PeopleJobs {
                     notices.push({
                         kind: 'anniversary', years,
                         recipients: [e.membership_id, ...(e.directory_visible ? manager : []), ...colleagues],
-                        title: `${name} celebrates ${years} year${years === 1 ? '' : 's'} with the company`, body: `${name} joined on ${isoDay(e.hire_date)}.`,
+                        title: `${name} celebrates ${years} year${years === 1 ? '' : 's'} with the company`, body: `${name} joined on ${isoDate(e.hire_date)}.`,
                     });
                 }
                 for (const n of notices) {
-                    const dedupe = `employees.employee.${n.kind}:${e.id}:${isoDay(on)}`;
+                    const dedupe = `employees.employee.${n.kind}:${e.id}:${isoDate(on)}`;
                     if (await this.prisma.platformEvent.findFirst({ where: { organization_id: settings.organization_id, dedupe_key: dedupe }, select: { id: true } })) continue;
                     this.events.publish(ctx, {
                         event_key: `employees.employee.${n.kind}`, module: ModuleKey.EMPLOYEES, entity_type: RecordEntityType.EMPLOYEE, entity_id: e.id, dedupe_key: dedupe,
                         payload: {
-                            employee_id: e.id, date: isoDay(on), ...(n.years && { years: n.years }),
+                            employee_id: e.id, date: isoDate(on), ...(n.years && { years: n.years }),
                             recipient_membership_ids: [...new Set(n.recipients)], notification_title: n.title, notification_body: n.body, link: `/people/employees/${e.id}`,
                         },
                     });

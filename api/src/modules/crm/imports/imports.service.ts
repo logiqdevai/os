@@ -5,37 +5,26 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { StorageService } from '@/modules/files/storage/storage.service';
-import { CRM_FINANCIALS, MEMBER_SELECT } from '../common/crm.constants';
+import { StorageService } from '@/shared/services/storage/storage.service';
+import { CRM_FINANCIALS } from '../common/crm.constants';
 import { companyScopeWhere, contactScopeWhere, dealScopeWhere, domainOf, leadScopeWhere } from '../common/crm-scope.utils';
 import { CrmDefaultsService } from '../common/crm-defaults.service';
-import { parseCsv, toCsv } from '../common/csv.utils';
+import { toCsv } from '@/shared/utils/csv/csv.utils';
 import { CrmCustomFieldValuesService } from '../custom-fields/custom-field-values.service';
 import { CrmLeadRulesService } from '../rules/lead-rules.service';
 import { DuplicateStrategy, ImportMappingInput, ImportQuery } from './dto/import.dto';
-import { ENTITY_KEYS, IMPORT_FIELDS, ImportEntity, ImportField, MATCH_KEYS, normHeader } from './import-fields';
+import { ENTITY_KEYS, IMPORT_FIELDS, MATCH_KEYS, normHeader } from './import-fields';
+import { ImportEntity, ImportField } from './interfaces/import-fields.interface';
+import { Plan, RowResult, Lookups, BuiltRow } from './interfaces/imports.interface';
+import { parseCsv } from '@/shared/utils/csv/csv-parse.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 export const IMPORT_KEY = 'crm.records.import';
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_ROWS = 10_000;
 const PREVIEW_ROWS = 100;
 const MAX_STORED_ERRORS = 1000;
-
-type Plan = 'create' | 'update' | 'skip' | 'error';
-export interface RowResult { row: number; plan: Plan; message?: string; label?: string; existing_id?: string }
-
-interface Lookups {
-    defs: CustomFieldDefinition[];
-    members: Map<string, string>;
-    sources: Map<string, string>;
-    lifecycle: Map<string, string>;
-    statuses: Map<string, string>;
-    pipelines: { id: string; name: string; currency: string | null; is_default: boolean; stages: { id: string; name: string; probability: number; forecast_category: string; is_won: boolean; is_lost: boolean }[] }[];
-    companies: Map<string, string | null>;
-    currency: string;
-}
-
-interface BuiltRow { data: Record<string, unknown>; custom: Record<string, unknown>; errors: string[]; label: string }
 
 const lc = (s: string) => s.trim().toLowerCase();
 /** Undo the formula-injection guard our own exports add (`'=…`). */
@@ -146,7 +135,7 @@ export class CrmImportsService {
             ...(query.status?.length && { status: { in: query.status } }),
         };
         const [items, total] = await Promise.all([
-            this.prisma.crmImportJob.findMany({ where, ...skipTake(query), orderBy: { created_at: 'desc' }, omit: { errors: true, created_record_ids: true, field_mapping: true }, include: { started_by: { select: MEMBER_SELECT } } }),
+            this.prisma.crmImportJob.findMany({ where, ...skipTake(query), orderBy: { created_at: 'desc' }, omit: { errors: true, created_record_ids: true, field_mapping: true }, include: { started_by: { select: MEMBER_SUMMARY_SELECT } } }),
             this.prisma.crmImportJob.count({ where }),
         ]);
         return paginate(items, total, query);
@@ -160,7 +149,7 @@ export class CrmImportsService {
 
     /** Job with progress; while it is being set up also the headers and the first rows of the file. */
     async findOne(ctx: OrgContext, id: string) {
-        const job = await this.prisma.crmImportJob.findFirst({ where: { id, organization_id: ctx.organization_id }, include: { started_by: { select: MEMBER_SELECT } } });
+        const job = await this.prisma.crmImportJob.findFirst({ where: { id, organization_id: ctx.organization_id }, include: { started_by: { select: MEMBER_SUMMARY_SELECT } } });
         if (!job) throw new NotFoundException({ message: 'Import not found', code: 'import_not_found' });
         const setup = job.status === 'PENDING' || job.status === 'PREVIEW';
         let file: { headers: string[]; sample: string[][] } | null = null;
@@ -564,7 +553,7 @@ export class CrmImportsService {
                         value: data.value ?? 0, one_time_value: data.value ?? 0, currency: String(data.currency ?? p.currency ?? lk?.currency ?? 'EUR').toUpperCase(),
                         probability: data.probability ?? s.probability, forecast_category: s.forecast_category,
                         expected_close_date: data.expected_close_date ? new Date(`${data.expected_close_date}T00:00:00Z`) : undefined,
-                        ...(status !== 'OPEN' && { actual_close_date: new Date(new Date().toISOString().slice(0, 10)) }),
+                        ...(status !== 'OPEN' && { actual_close_date: new Date(isoDate(new Date())) }),
                     } as Prisma.CrmDealUncheckedCreateInput,
                 });
                 await tx.crmDealStageHistory.create({ data: { deal_id: d.id, to_stage_id: s.id, changed_by_user_id: ctx.user_id } });

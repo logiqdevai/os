@@ -3,18 +3,16 @@ import { Channel, ChannelKind, ChannelMember, ChannelMemberRole, MessagingSettin
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { ChannelWithMe } from '../interfaces/messaging-access.interface';
 
 /** Kinds every member with messaging.channels.read can see and join (when DISCOVERABLE). All other kinds are members-only. */
 export const OPEN_CHANNEL_KINDS: ChannelKind[] = [ChannelKind.PUBLIC, ChannelKind.ANNOUNCEMENT, ChannelKind.PROJECT];
 export const DM_KINDS: ChannelKind[] = [ChannelKind.DIRECT, ChannelKind.GROUP_DIRECT];
 
-export const USER_PUBLIC_SELECT = USER_SUMMARY_SELECT;
-export const MEMBERSHIP_PERSON_SELECT = { id: true, job_title: true, user: { select: USER_PUBLIC_SELECT } } as const;
+export const MEMBERSHIP_PERSON_SELECT = { id: true, job_title: true, user: { select: USER_SUMMARY_SELECT } } as const;
 
 /** An active participant row: not left, not removed. */
 export const ACTIVE_MEMBER: Prisma.ChannelMemberWhereInput = { left_at: null, removed_at: null };
-
-export type ChannelWithMe = Channel & { me: ChannelMember | null };
 
 const DEFAULT_SETTINGS = {
     allow_delete_own_messages: true,
@@ -28,7 +26,7 @@ const DEFAULT_SETTINGS = {
     call_provider: 'internal',
 } satisfies Partial<MessagingSettings>;
 
-export type EffectiveMessagingSettings = typeof DEFAULT_SETTINGS & Partial<MessagingSettings>;
+type EffectiveMessagingSettings = typeof DEFAULT_SETTINGS & Partial<MessagingSettings>;
 
 export const personName = (u: { display_name?: string | null; first_name?: string | null; last_name?: string | null; email?: string | null } | null | undefined) =>
     u ? u.display_name || [u.first_name, u.last_name].filter(Boolean).join(' ') || u.email || 'Unknown' : 'Unknown';

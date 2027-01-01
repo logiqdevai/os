@@ -1,17 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
-import { z } from 'zod';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { OrgAiService } from '@/integrations/ai/services/org-ai.service';
 import { ReleasesService } from './releases.service';
-
-export const PublishReleaseNotesSchema = z.object({ notes: z.string().trim().min(1).max(50_000).describe('Final release notes in Markdown (up to 50,000 characters), usually an edited AI draft.') });
-export type PublishReleaseNotesInput = z.infer<typeof PublishReleaseNotesSchema>;
-export const ReleaseIdToolSchema = z.object({ id: z.string().uuid() });
-export const PublishReleaseNotesToolSchema = PublishReleaseNotesSchema.extend({ id: z.string().uuid() });
+import { PublishReleaseNotesInput } from '../dto/release-notes.dto';
 
 type Section = 'New' | 'Improved' | 'Fixed' | 'Other';
 const sectionOf = (type: string | null | undefined): Section => {

@@ -13,6 +13,8 @@ import { useAssignableRoles } from "@/features/admin/roles/hooks/use-roles";
 import { useCreateServiceAccount, useUpdateServiceAccount } from "@/features/admin/service-accounts/hooks/use-service-accounts";
 import type { ServiceAccountDetail } from "@/features/admin/service-accounts/interfaces/service-accounts.interfaces";
 import { serviceAccountFormSchema, type ServiceAccountFormValues } from "@/features/admin/service-accounts/validation-schemas/service-accounts.schema";
+import { Routes } from "@/routes/routes";
+import { todayIso } from "@/lib/datetime-input";
 
 const NONE = "__none";
 
@@ -34,7 +36,7 @@ export function ServiceAccountFormDialog({ open, onOpenChange, account }: { open
         const expires_at = v.expires_at ? new Date(`${v.expires_at}T23:59:59`).toISOString() : undefined;
         // Editing is optimistic (the page shows the change at once), so the dialog closes right away.
         if (account) { update.mutate({ id: account.id, name: v.name, purpose: v.purpose, ...(expires_at && { expires_at }) }); onOpenChange(false); }
-        else create.mutate({ name: v.name, purpose: v.purpose || undefined, expires_at, ...(v.role_id !== NONE && { role_id: v.role_id }) }, { onSuccess: (sa) => { onOpenChange(false); navigate(`/admin/service-accounts/${sa.id}`); } });
+        else create.mutate({ name: v.name, purpose: v.purpose || undefined, expires_at, ...(v.role_id !== NONE && { role_id: v.role_id }) }, { onSuccess: (sa) => { onOpenChange(false); navigate(Routes.admin.serviceAccount(sa.id)); } });
     });
 
     return (
@@ -69,7 +71,7 @@ export function ServiceAccountFormDialog({ open, onOpenChange, account }: { open
                                 )} />
                             )}
                             <FormField control={form.control} name="expires_at" render={({ field }) => (
-                                <FormItem><FormLabel>Expires on</FormLabel><FormControl><Input type="date" min={new Date().toISOString().slice(0, 10)} {...field} /></FormControl><FormDescription>Optional.</FormDescription></FormItem>
+                                <FormItem><FormLabel>Expires on</FormLabel><FormControl><Input type="date" min={todayIso()} {...field} /></FormControl><FormDescription>Optional.</FormDescription></FormItem>
                             )} />
                         </div>
                         <DialogFooter>

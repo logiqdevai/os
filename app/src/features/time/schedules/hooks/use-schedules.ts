@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { patchEntity, removeEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import { TIME_KEY } from "@/features/time/settings/hooks/use-time-settings";
 import * as service from "../services/schedules.services";
+import { useRefreshMutation } from "@/lib/query/use-refresh-mutation";
 
 const KEY = [...TIME_KEY, "schedules"] as const;
 
@@ -10,8 +11,7 @@ export const useScheduleReports = (enabled = true) => useQuery({ queryKey: [...K
 
 /** No success toasts (the table shows the result); failures are toasted once globally (meta.errorTitle). */
 function useMutate<A, R>(fn: (a: A) => Promise<R>, errorTitle: string) {
-    const qc = useQueryClient();
-    return useMutation({ mutationFn: fn, meta: { errorTitle }, onSettled: () => qc.invalidateQueries({ queryKey: KEY }) });
+    return useRefreshMutation(fn, { errorTitle, keys: [KEY], awaitRefresh: true });
 }
 export const useCreateSchedule = () => useMutate(service.createSchedule, "Could not create the schedule");
 /** Optimistic (active toggle, edits); `inline` for the autosaving edit dialog. */

@@ -1,6 +1,6 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import type { Paginated } from "@/features/time/timesheets/interfaces/timesheets.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 import type { BillingRate, BillingRateDto, UpdateBillingRateDto } from "../interfaces/rates.interfaces";
 
 const R = ApiRoutes.time.rates;

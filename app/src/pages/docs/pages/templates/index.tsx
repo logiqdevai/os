@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import { WikiPageTypeFormOptions, WikiTemplateCategoryFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useArchiveDocTemplate, useCreateDocTemplate, useDocTemplates, useUnarchiveDocTemplate, useUpdateDocTemplate } from "@/features/docs/hooks/use-docs";
 import type { WikiPageType, WikiTemplate, WikiTemplateCategory } from "@/features/docs/interfaces/docs.interfaces";
-import { DocIconPicker } from "../../components/doc-icons";
+import { DocIconPicker } from "@/components/docs/doc-icons";
 import { TemplateCard } from "./template-card";
 import { TemplatePreviewDialog } from "./template-preview-dialog";
 import { CATEGORY_ICONS, matchesSearch } from "./template-utils";

@@ -7,57 +7,30 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { RedisService } from '@/core/databases/redis/redis.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
-import { sha256 } from '@/shared/authorization/credentials.service';
+import { sha256 } from '@/shared/utils/crypto/hash.utils';
 import { decryptSecret, encryptSecret } from '@/shared/utils/crypto/secret-box.utils';
 import { OidcConfigSchema, SamlConfigSchema } from '../../admin/sso/dto/sso.dto';
-import { OidcSettings, publicSsoSettings, readSsoSecrets, SamlSettings, serviceProviderInfo, SSO_TEST_PURPOSE, StoredSsoConfig } from '../../admin/sso/sso-config.utils';
+import { publicSsoSettings, readSsoSecrets, serviceProviderInfo, SSO_TEST_PURPOSE, StoredSsoConfig } from '../../admin/sso/sso-config.utils';
 import { AuthRateLimitService } from '../mfa/auth-rate-limit.service';
-import { ClientMeta, EmailAuthService } from '../services/email.service';
+import { EmailAuthService } from '../services/email.service';
 import { emailDomain } from './sso-enforcement.service';
-import { oidcCallback, oidcStart, samlCallback, samlMetadata, samlStart, SIGN_IN_TTL_SECONDS, SsoIdentity, SsoProtocolError } from './sso-protocols';
+import { oidcCallback, oidcStart, samlCallback, samlMetadata, samlStart, SIGN_IN_TTL_SECONDS } from './sso-protocols';
 import { SsoAccessSyncService } from './sso-access-sync.service';
 import { ssoAuditContext as auditContext } from './sso-audit-context';
 import { spOf } from './sso-logout.service';
 import { openSsoSessionLink, sealSsoSessionLink } from './sso-session-link';
+import { OidcSettings, SamlSettings } from '../../admin/sso/interfaces/sso-config.interface';
+import { ClientMeta } from '../interfaces/email.interface';
+import { SsoIdentity } from './interfaces/sso-protocols.interface';
+import { Mode, SignInState, SsoRedirect } from './interfaces/sso-sign-in.interface';
+import { SsoProtocolError, SsoSignInError } from './sso.errors';
+import { isUuid } from '@/shared/utils/uuid/uuid.utils';
+import { apiBaseUrl, appBaseUrl } from '@/shared/config/app-urls';
 
 /** HttpOnly cookie on the API host that ties the IdP response to the browser that started the sign-in. */
 export const SSO_STATE_COOKIE = 'lq_sso_state';
 const EXCHANGE_PURPOSE = 'sso_exchange';
 const EXCHANGE_TTL_SECONDS = 120;
-
-type Mode = 'login' | 'test';
-
-/** Encrypted (secret-box) content of the state cookie. Holds PKCE verifier / nonce / SAML request id; never sent to the IdP. */
-interface SignInState {
-    state: string;
-    cfg: string;
-    org: string;
-    mode: Mode;
-    exp: number;
-    next?: string | null;
-    nonce?: string;
-    verifier?: string;
-    request_id?: string;
-    /** Test mode: the admin who started it. */
-    uid?: string | null;
-}
-
-export interface SsoRedirect {
-    /** Where the browser goes next. */
-    location: string;
-    /** Encrypted state cookie to set (start) — `null` clears it (callback). */
-    cookie?: string | null;
-}
-
-/** A sign-in that cannot continue: shown on the sign-in page by its code (messages are plain words, no secrets). */
-class SsoSignInError extends Error {
-    constructor(
-        readonly code: string,
-        message: string,
-    ) {
-        super(message);
-    }
-}
 
 const safeNext = (next: unknown) => (typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next.slice(0, 500) : null);
 
@@ -443,11 +416,11 @@ export class SsoSignInService {
     }
 
     private apiUrl() {
-        return (this.config.get<string>('API_URL') ?? 'http://localhost:3000').replace(/\/+$/, '');
+        return apiBaseUrl(this.config);
     }
 
     private appUrl() {
-        return (this.config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '');
+        return appBaseUrl(this.config);
     }
 
     private signInUrl(params: Record<string, string>) {
@@ -458,8 +431,6 @@ export class SsoSignInService {
         return `${this.appUrl()}/admin/sso?sso_test=${encodeURIComponent(configId)}`;
     }
 }
-
-const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
 function sameString(a: string, b: string) {
     const x = Buffer.from(a);

@@ -15,10 +15,11 @@ import { cn } from "@/lib/utils";
 import { useAddProposalComment, useDecideApproval, useProposalComments, useResolveProposalComment } from "@/features/proposals/hooks/use-proposals";
 import type { ProposalApproval, ProposalComment, ProposalDetail } from "@/features/proposals/interfaces/proposals.interfaces";
 import type { TaskStatusCategory } from "@/features/tasks/interfaces/tasks.interfaces";
-import { StatusIcon } from "@/pages/tasks/components/task-badges";
+import { StatusIcon } from "@/components/tasks/task-badges";
 import { CommentTaskDialog } from "./comment-task-dialog";
-import { ApprovalDecisionBadge, MemberChip } from "../../../components/proposal-badges";
+import { ApprovalDecisionBadge, MemberChip } from "@/components/proposals/proposal-badges";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { Routes } from "@/routes/routes";
 
 type Decision = "APPROVED" | "REJECTED" | "CHANGES_REQUESTED";
 
@@ -161,7 +162,7 @@ function CommentsPanel({ proposal }: { proposal: ProposalDetail }) {
                                 <ul className="flex flex-wrap gap-1.5 pt-1" aria-label="Tasks from this comment">
                                     {c.tasks.map((t) => (
                                         <li key={t.id}>
-                                            <Link to={`/tasks/${t.identifier}`} className="inline-flex max-w-64 items-center gap-1.5 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs text-foreground hover:bg-accent">
+                                            <Link to={Routes.tasks.task(t.identifier)} className="inline-flex max-w-64 items-center gap-1.5 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs text-foreground hover:bg-accent">
                                                 <StatusIcon category={t.status?.category as TaskStatusCategory | undefined} color={t.status?.color} className="size-3.5" />
                                                 <span className="shrink-0 whitespace-nowrap font-mono text-muted-foreground">{t.identifier}</span>
                                                 <span className="truncate">{t.title}</span>

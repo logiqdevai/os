@@ -4,9 +4,11 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { dates, defined, personName, toDay } from '../common/people.utils';
+import { dates, personName, toDay } from '../common/people.utils';
 import { AssignPolicyDto, BranchHolidayDto, HolidayDto, LeavePolicyDto, LeaveTypeDto, UpdateHolidayDto, UpdateLeavePolicyDto, UpdateLeaveTypeDto } from './dto/leave.dto';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { defined } from '@/shared/utils/objects/defined.utils';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 /** Sensible defaults created the first time an organization opens Leave (10 "Leave Management"). */
 const DEFAULT_TYPES = [
@@ -48,7 +50,7 @@ export class LeaveConfigService {
             }
         }).catch((error) => {
             // Two first requests at once: the unique (organization_id, code) keeps one set.
-            if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
+            if (!isUniqueViolation(error)) throw error;
         });
     }
 
@@ -239,7 +241,7 @@ export class LeaveConfigService {
     }
 
     private rethrow(error: unknown, message: string): never {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException({ message, code: 'conflict' });
+        if (isUniqueViolation(error)) throw new ConflictException({ message, code: 'conflict' });
         throw error;
     }
 }

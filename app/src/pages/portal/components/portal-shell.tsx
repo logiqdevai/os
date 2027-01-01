@@ -20,8 +20,8 @@ import { usePortalMemberships, usePortalSession } from "@/features/portal/hooks/
 import type { PortalMembershipOption, PortalSession } from "@/features/portal/interfaces/portal.interfaces";
 import { PortalSessionContext } from "./portal-context";
 import { PortalFooter } from "./portal-footer";
-import { PORTAL_PATHS } from "../portal-paths";
 import { isPortalNavVisible, PORTAL_NAV } from "../portal-nav";
+import { Routes } from "@/routes/routes";
 
 /**
  * Customer portal shell — /portal/* (07). Its own top navigation with the agency's branding, light/dark,
@@ -47,7 +47,7 @@ export default function PortalShell() {
     const session = usePortalSession(!!chosen && chosen.id === membershipId);
     const me = useSession();
 
-    if (!signedIn) return <Navigate to={`${PORTAL_PATHS.signIn}?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+    if (!signedIn) return <Navigate to={`${Routes.portal.signIn}?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
     // 01 §74, §79: the agency's portal MFA policy requires two-step verification first.
     if (me.data?.mfa?.enrollment_required) return <Navigate to={`/mfa-setup?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
     if (memberships.isLoading) return <PageSkeleton />;
@@ -116,7 +116,7 @@ function PortalChrome({ session, children }: { session: PortalSession; children:
                 {accent && <div aria-hidden className="h-0.5" style={{ backgroundColor: accent }} />}
                 <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
                     <Button variant="ghost" size="icon-sm" className="lg:hidden" aria-label="Open menu" onClick={() => setMenuOpen(true)}><Menu /></Button>
-                    <Link to={PORTAL_PATHS.home} className="flex shrink-0 items-center gap-2">
+                    <Link to={Routes.portal.home} className="flex shrink-0 items-center gap-2">
                         {logo ? <img src={logo} alt="" className="h-7 max-w-28 object-contain" /> : <span className="grid size-7 place-items-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">{portalName.slice(0, 1)}</span>}
                         <span className="max-w-40 truncate text-[14px] font-medium">{portalName}</span>
                     </Link>
@@ -124,7 +124,7 @@ function PortalChrome({ session, children }: { session: PortalSession; children:
                     <div className="ml-auto flex shrink-0 items-center gap-1">
                         {hasWorkspace && (
                             <Button variant="outline" size="sm" asChild>
-                                <Link to="/home" aria-label="Go to your workspace" title="Go to your workspace"><LayoutDashboard /> <span className="hidden 2xl:inline">Workspace</span></Link>
+                                <Link to={Routes.home.root} aria-label="Go to your workspace" title="Go to your workspace"><LayoutDashboard /> <span className="hidden 2xl:inline">Workspace</span></Link>
                             </Button>
                         )}
                         <ThemeToggle />
@@ -142,8 +142,8 @@ function PortalChrome({ session, children }: { session: PortalSession; children:
                                     <div className="truncate text-xs font-normal text-muted-foreground">{session.company?.name}{session.role ? ` · ${session.role.name}` : ""}</div>
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem asChild><Link to={PORTAL_PATHS.company}><Building2 /> Company & team</Link></DropdownMenuItem>
-                                <DropdownMenuItem asChild><Link to={PORTAL_PATHS.notifications}><Bell /> Notifications</Link></DropdownMenuItem>
+                                <DropdownMenuItem asChild><Link to={Routes.portal.company}><Building2 /> Company & team</Link></DropdownMenuItem>
+                                <DropdownMenuItem asChild><Link to={Routes.portal.notifications}><Bell /> Notifications</Link></DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <AccountSpacesMenuGroup current="portal" />
                                 <DropdownMenuSeparator />
@@ -173,7 +173,7 @@ function Centered({ children }: { children: ReactNode }) {
 function DashboardButton() {
     const hasWorkspace = (useSessionData()?.organizations.length ?? 0) > 0;
     if (!hasWorkspace) return null;
-    return <Button asChild><Link to="/home"><LayoutDashboard /> Go to your workspace</Link></Button>;
+    return <Button asChild><Link to={Routes.home.root}><LayoutDashboard /> Go to your workspace</Link></Button>;
 }
 
 function SignOutButton() {

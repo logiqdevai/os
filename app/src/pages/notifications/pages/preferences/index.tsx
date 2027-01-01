@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { BellRing, Lock, RotateCcw } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
@@ -15,22 +15,12 @@ import {
     DigestFrequencyFormOptions, ModuleLabelOptions, NotificationChannelOptions, NotificationLevelFormOptions, PreferenceSourceOptions, WeekdayShortOptions,
 } from "@/config/constants/dropdowns/notifications/notification.options";
 import { useEventPreferences, useRecipientSettings, useResetEventPreference, useSetEventPreference, useUpdateRecipientSettings } from "@/features/notifications/hooks/use-notifications";
-import { useBrowserPush } from "../../components/use-browser-push";
+import { useBrowserPush } from "@/pages/notifications/components/use-browser-push";
 import { DigestHistory } from "./digest-history";
 import { KeywordSubscriptions } from "./keyword-subscriptions";
 import type { DigestFrequency, EventPreferenceRow, NotificationLevel } from "@/features/notifications/interfaces/notifications.interfaces";
-
-function Row({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
-    return (
-        <div className="flex flex-col gap-2 border-b border-border-soft px-4 py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-                <p className="text-[13px] font-medium text-foreground">{title}</p>
-                {description && <p className="text-xs text-muted-foreground">{description}</p>}
-            </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">{children}</div>
-        </div>
-    );
-}
+import { SettingRow } from "@/pages/notifications/components/setting-row";
+import { Routes } from "@/routes/routes";
 
 /**
  * /notifications/preferences — my settings (14 §6): level, channels, quiet hours, digest, and per event type × channel.
@@ -62,23 +52,23 @@ export default function NotificationPreferencesPage() {
 
     return (
         <Page width="narrow">
-            <PageHeader title="Notification preferences" description="Choose what reaches you and how. Mandatory notifications from your organization cannot be turned off." back={{ to: "/notifications", label: "Inbox" }} />
+            <PageHeader title="Notification preferences" description="Choose what reaches you and how. Mandatory notifications from your organization cannot be turned off." back={{ to: Routes.notifications.root, label: "Inbox" }} />
             <div className="space-y-8">
                 <Section title="General">
                     <div className="rounded-lg border border-border bg-card">
-                        <Row title="Notify me about" description="Applies to every module unless you change an event below.">
+                        <SettingRow title="Notify me about" description="Applies to every module unless you change an event below.">
                             <Select value={s.level} onValueChange={(v) => save({ level: v as NotificationLevel })}>
                                 <SelectTrigger className="h-8 w-full sm:w-60" aria-label="Notification level"><SelectValue /></SelectTrigger>
                                 <SelectContent>{NotificationLevelFormOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                             </Select>
-                        </Row>
-                        <Row title="In-app notifications" description="The inbox and the badge on the rail.">
+                        </SettingRow>
+                        <SettingRow title="In-app notifications" description="The inbox and the badge on the rail.">
                             <Switch checked={s.in_app_enabled} onCheckedChange={(v) => save({ in_app_enabled: v })} aria-label="In-app notifications" />
-                        </Row>
-                        <Row title="Email notifications" description={s.organization.enabled_channels.includes("EMAIL") ? "Sent from your organization's address." : "Email is turned off by your organization."}>
+                        </SettingRow>
+                        <SettingRow title="Email notifications" description={s.organization.enabled_channels.includes("EMAIL") ? "Sent from your organization's address." : "Email is turned off by your organization."}>
                             <Switch checked={s.email_enabled} disabled={!s.organization.enabled_channels.includes("EMAIL")} onCheckedChange={(v) => save({ email_enabled: v })} aria-label="Email notifications" />
-                        </Row>
-                        <Row
+                        </SettingRow>
+                        <SettingRow
                             title="Browser push notifications"
                             description={!s.organization.enabled_channels.includes("PUSH")
                                 ? "Push is turned off by your organization."
@@ -91,11 +81,11 @@ export default function NotificationPreferencesPage() {
                                     <BellRing /> Enable browser notifications
                                 </Button>
                             )}
-                            <Button size="sm" variant="ghost" asChild><Link to="/notifications/preferences/devices">Devices</Link></Button>
+                            <Button size="sm" variant="ghost" asChild><Link to={Routes.notifications.devices}>Devices</Link></Button>
                             <Switch checked={s.push_enabled} disabled={!s.organization.enabled_channels.includes("PUSH")} onCheckedChange={(v) => save({ push_enabled: v })} aria-label="Push notifications" />
-                        </Row>
+                        </SettingRow>
                         {s.organization.enabled_channels.includes("SMS") && (
-                            <Row
+                            <SettingRow
                                 title="Text messages (SMS)"
                                 description={!s.organization.sms_available
                                     ? "SMS is not available yet: your organization has not connected an SMS provider."
@@ -103,27 +93,27 @@ export default function NotificationPreferencesPage() {
                                         ? `Sent to ${s.contact.phone_masked} for the events you turn on below. Carrier rates may apply.`
                                         : "Add a mobile number to your profile to receive texts."}
                             >
-                                {!s.contact.phone_masked && <Button size="sm" variant="ghost" asChild><Link to="/settings/profile">Add phone</Link></Button>}
+                                {!s.contact.phone_masked && <Button size="sm" variant="ghost" asChild><Link to={Routes.settings.profile}>Add phone</Link></Button>}
                                 <Switch checked={s.sms_enabled} onCheckedChange={(v) => save({ sms_enabled: v })} aria-label="SMS notifications" />
-                            </Row>
+                            </SettingRow>
                         )}
-                        <Row title="Show message previews" description="Include content in email and push previews.">
+                        <SettingRow title="Show message previews" description="Include content in email and push previews.">
                             <Switch checked={s.show_previews} onCheckedChange={(v) => save({ show_previews: v })} aria-label="Show previews" />
-                        </Row>
-                        <Row title="Delivery" description="Batch non-urgent notifications into a digest.">
+                        </SettingRow>
+                        <SettingRow title="Delivery" description="Batch non-urgent notifications into a digest.">
                             <Select value={s.digest_frequency} onValueChange={(v) => save({ digest_frequency: v as DigestFrequency })}>
                                 <SelectTrigger className="h-8 w-full sm:w-48" aria-label="Digest frequency"><SelectValue /></SelectTrigger>
                                 <SelectContent>{DigestFrequencyFormOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                             </Select>
-                        </Row>
+                        </SettingRow>
                     </div>
                 </Section>
 
                 <Section title="Quiet hours" description="Non-critical notifications wait until quiet hours end.">
                     <div className="rounded-lg border border-border bg-card">
-                        <Row title="Do not disturb on a schedule">
+                        <SettingRow title="Do not disturb on a schedule">
                             <Switch checked={s.dnd_enabled} onCheckedChange={(v) => save({ dnd_enabled: v, ...(v && !s.dnd_start_time ? { dnd_start_time: "20:00", dnd_end_time: "08:00" } : {}) })} aria-label="Quiet hours" />
-                        </Row>
+                        </SettingRow>
                         <div className={cn("space-y-3 px-4 py-3", !s.dnd_enabled && "pointer-events-none opacity-50")}>
                             <div className="flex flex-wrap items-center gap-2 text-[13px] text-body">
                                 <span>From</span>

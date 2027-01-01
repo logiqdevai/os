@@ -14,9 +14,9 @@ import { ActivityStatusFormOptions, ActivityTypeFormOptions } from "@/config/con
 import { useActivities, useCompleteActivity, useDeleteActivity } from "@/features/crm/activities/hooks/use-activities";
 import type { Activity, ActivityType, CrmRecordLink } from "@/features/crm/activities/interfaces/activities.interfaces";
 import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
-import { CrmPaths } from "../crm-paths";
 import { ActivityFormDialog } from "./activity-form-dialog";
-import { memberLabel, RecordLink } from "./crm-ui";
+import { memberLabel, RecordLink } from "@/components/crm/crm-ui";
+import { Routes } from "@/routes/routes";
 
 export const ACTIVITY_ICON: Record<ActivityType, LucideIcon> = {
     CALL: Phone, MEETING: CalendarDays, EMAIL: Mail, FOLLOW_UP: Repeat, REMINDER: Bell, APPOINTMENT: AlarmClock, INTERNAL_COMMENT: MessageSquare, OTHER: MessageSquare,
@@ -45,10 +45,10 @@ export function ActivityRow({ activity, onEdit, onDelete, showRecord }: { activi
                 <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
                     <span>{done ? `Done ${formatDateTime(activity.completed_at)}` : activity.starts_at ? `Due ${formatDateTime(activity.starts_at)}` : "No due date"}</span>
                     <span>· {memberLabel(activity.owner)}</span>
-                    {showRecord && activity.deal && <span>· <RecordLink to={CrmPaths.deal(activity.deal.id)}>{activity.deal.name}</RecordLink></span>}
-                    {showRecord && !activity.deal && activity.company && <span>· <RecordLink to={CrmPaths.company(activity.company.id)}>{activity.company.name}</RecordLink></span>}
-                    {showRecord && activity.lead && <span>· <RecordLink to={CrmPaths.lead(activity.lead.id)}>{activity.lead.name}</RecordLink></span>}
-                    {showRecord && activity.contact && <span>· <RecordLink to={CrmPaths.contact(activity.contact.id)}>{contactName(activity.contact)}</RecordLink></span>}
+                    {showRecord && activity.deal && <span>· <RecordLink to={Routes.crm.deal(activity.deal.id)}>{activity.deal.name}</RecordLink></span>}
+                    {showRecord && !activity.deal && activity.company && <span>· <RecordLink to={Routes.crm.company(activity.company.id)}>{activity.company.name}</RecordLink></span>}
+                    {showRecord && activity.lead && <span>· <RecordLink to={Routes.crm.lead(activity.lead.id)}>{activity.lead.name}</RecordLink></span>}
+                    {showRecord && activity.contact && <span>· <RecordLink to={Routes.crm.contact(activity.contact.id)}>{contactName(activity.contact)}</RecordLink></span>}
                 </div>
                 {activity.description && <p className="mt-1 whitespace-pre-wrap text-[13px] text-body">{activity.description}</p>}
                 {activity.outcome && <p className="mt-1 text-[13px] text-foreground"><span className="text-muted-foreground">Outcome: </span>{activity.outcome}</p>}

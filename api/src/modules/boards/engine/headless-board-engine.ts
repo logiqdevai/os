@@ -1,7 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import * as Y from 'yjs';
-import { drawExcalidraw, ExcalidrawImportReport, parseExcalidraw } from './excalidraw-import';
-import type { SerializedGraph, SerializedNode } from './board-tool-results';
+import { drawExcalidraw, parseExcalidraw } from './excalidraw-import';
+import type { SerializedGraph, SerializedNode } from './interfaces/board-tool-results.interface';
+import { ExcalidrawImportReport } from './interfaces/excalidraw-import.interface';
+import { EngineModules, BoardToolInfo, BoardSession, EngineExportFormat, EngineExportResult, DocumentDescription } from './interfaces/headless-board-engine.interface';
+import { EngineTargetError } from './board-engine.errors';
+import { importEsm } from './import-esm';
 
 /**
  * 21 §3 — HeadlessBoardEngine: the only place in the API that touches `@open-pencil/*`. It runs OpenPencil's editor,
@@ -16,7 +20,6 @@ import type { SerializedGraph, SerializedNode } from './board-tool-results';
  * The packages are ESM-only; the API is CommonJS, so they are loaded with a real dynamic `import()`.
  */
 
-// eslint-disable-next-line @typescript-eslint/no-implied-eval
 /** Cheap fingerprint of a graph's variables and collections (to see whether a session changed them). */
 const variablesSignature = (graph: any): string => {
     try {
@@ -26,37 +29,8 @@ const variablesSignature = (graph: any): string => {
     }
 };
 
-const importEsm = new Function('specifier', 'return import(specifier)') as (specifier: string) => Promise<any>;
-
 /** Pinned engine version written on boards (21 §29.7: exact versions). */
 export const ENGINE_VERSION = 'open-pencil@0.19.0';
-
-interface EngineModules {
-    core: any;
-    figmaApi: any;
-    tools: any;
-    sceneGraph: any;
-    collab: any;
-    fig: any;
-    io: any;
-}
-
-/** OpenPencil tool names the boards API exposes. Read tools need VIEWER, the others EDITOR (21 §20–21). */
-export interface BoardToolInfo {
-    name: string;
-    description: string;
-    mutates: boolean;
-    input_schema: unknown;
-}
-
-export interface BoardSession {
-    /** OpenPencil editor (headless). */
-    editor: any;
-    /** Run one OpenPencil tool by name with validated args. */
-    run(name: string, args?: Record<string, unknown>): Promise<any>;
-    /** The graph of the session (pages, nodes). */
-    readonly graph: any;
-}
 
 /** Tools never offered over the API: they need a browser, the network, an AI model or the open editor's view. */
 const BLOCKED_TOOLS = new Set([
@@ -88,15 +62,28 @@ function roomEditor(editor: any) {
 const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 @Injectable()
-export class HeadlessBoardEngine {
+export class HeadlessBoardEngine implements OnModuleInit {
     private readonly logger = new Logger(HeadlessBoardEngine.name);
     private modules: Promise<EngineModules> | null = null;
 
-    /** Loads the engine once per process (lazily: the rest of the API never pays for it). */
+    /**
+     * Load the engine before the API listens. It is about 3,600 small ES modules, which Node links in one synchronous
+     * step of 5 seconds or more: on a first request that would freeze every other request. A failed load does not stop
+     * the API; the next board request tries again.
+     */
+    async onModuleInit() {
+        const started = Date.now();
+        await this.load().then(
+            () => this.logger.log(`board engine loaded in ${Date.now() - started} ms`),
+            () => undefined, // logged by load()
+        );
+    }
+
+    /** Loads the engine once per process (at startup in the API, on boot in a script worker). */
     load(): Promise<EngineModules> {
         if (!this.modules) {
             this.modules = (async () => {
-                const [core, figmaApi, tools, sceneGraph, collab, fig, io] = await Promise.all([
+                const [core, figmaApi, tools, sceneGraph, collab, fig, io, library] = await Promise.all([
                     importEsm('@open-pencil/core'),
                     importEsm('@open-pencil/core/figma-api'),
                     importEsm('@open-pencil/core/tools'),
@@ -104,8 +91,9 @@ export class HeadlessBoardEngine {
                     importEsm('@open-pencil/collab'),
                     importEsm('@open-pencil/core/io/formats/fig'),
                     importEsm('@open-pencil/core/io'),
+                    importEsm('@open-pencil/core/library'),
                 ]);
-                return { core, figmaApi, tools, sceneGraph, collab, fig, io };
+                return { core, figmaApi, tools, sceneGraph, collab, fig, io, library };
             })();
             this.modules.catch((error: Error) => {
                 this.logger.error(`board engine failed to load: ${error.message}`);
@@ -371,26 +359,6 @@ export class HeadlessBoardEngine {
     async importSvg(svg: string): Promise<Uint8Array> {
         return this.createDocument({ seed: async (s) => { await s.run('import_svg', { svg, x: 0, y: 0 }); } });
     }
-}
-
-/** IO registry export formats the boards API offers (21 §15). */
-export type EngineExportFormat = 'fig' | 'svg' | 'png' | 'jpg' | 'webp' | 'pdf' | 'pptx' | 'drawio' | 'html' | 'tailwind-jsx' | 'jsx';
-
-export interface EngineExportResult {
-    data: Uint8Array;
-    mimeType: string;
-    extension: string;
-    warnings: string[];
-}
-
-/** The export target (page / layer) does not exist or draws nothing — a caller error, not an engine failure. */
-export class EngineTargetError extends Error { }
-
-export interface DocumentDescription {
-    pages: { id: string; name: string; index: number; frames: { id: string; name: string; type: string; width: number; height: number }[] }[];
-    entries: { page_key: string; node_id: string; node_type: string; name: string | null; text: string | null }[];
-    node_count: number;
-    outline: string;
 }
 
 const CONTAINER_TYPES = new Set(['FRAME', 'SECTION', 'COMPONENT', 'COMPONENT_SET', 'INSTANCE', 'GROUP']);

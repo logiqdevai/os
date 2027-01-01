@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
-import type { ScriptWorkerInput, ScriptWorkerMessage } from './script-worker';
+import type { ScriptWorkerInput, ScriptWorkerMessage } from './interfaces/script-worker.interface';
+import { ScriptRunOutcome, WarmWorker } from './interfaces/script-runner.interface';
 
 /** 21 §24 — limits of one script / plugin run. */
 export const SCRIPT_LIMITS = {
@@ -27,24 +28,6 @@ export const SCRIPT_LIMITS = {
 /** A pre-started worker is kept this long after the last run. */
 const SPARE_IDLE_MS = 5 * 60_000;
 
-export interface ScriptRunError {
-    name: string;
-    message: string;
-    line: number | null;
-    column: number | null;
-}
-
-export interface ScriptRunOutcome {
-    ok: boolean;
-    logs: string[];
-    result: unknown;
-    /** Yjs update the script produced (null = no change, or the run failed — failed runs change nothing). */
-    update: Uint8Array | null;
-    changed: { created: number; updated: number; deleted: number; ids: string[] };
-    duration_ms: number;
-    error: ScriptRunError | null;
-}
-
 export const codeHash = (code: string) => createHash('sha256').update(code).digest('hex');
 
 /**
@@ -54,14 +37,6 @@ export const codeHash = (code: string) => createHash('sha256').update(code).dige
  */
 /** The error of a failed `done` message (the API compiles without strictNullChecks, so `ok` does not narrow). */
 const failedOf = (msg: ScriptWorkerMessage) => (msg as Extract<ScriptWorkerMessage, { ok: false }>).error;
-
-interface WarmWorker {
-    worker: Worker;
-    /** Resolves when the engine is loaded in the worker; rejects when it failed or exited first. */
-    ready: Promise<void>;
-    /** Messages after `ready` (the runner attaches its handler when it takes the worker). */
-    logs: string[];
-}
 
 @Injectable()
 export class BoardScriptRunner implements OnModuleDestroy {

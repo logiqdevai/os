@@ -4,13 +4,16 @@ import { RedisService } from '@/core/databases/redis/redis.service';
 import { InboundWebhookAuthScheme, InboundWebhookStatus, ModuleKey, OutboundWebhookStatus, PlatformEventSource, Prisma, WebhookDeliveryStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
-import { EventsService, PublishedEvent } from '@/shared/events/events.service';
+import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { decryptSecret, encryptSecret, secretHint } from '@/shared/utils/crypto/secret-box.utils';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { assertSafeUrl, newSecret, safeEqual, verifyHmac } from '../engine/engine.utils';
 import { CreateInboundWebhookDto, CreateOutboundWebhookDto, DeliveryQuery, OutboundQuery, UpdateInboundWebhookDto, UpdateOutboundWebhookDto } from './dto/webhook.dto';
 import { WebhookDeliveryService } from './webhook-delivery.service';
+import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
+import { ipMatches } from '@/shared/utils/network/ip-range.utils';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const MAX_INBOUND_BYTES = 256 * 1024;
 
@@ -201,7 +204,7 @@ export class WebhooksService {
             await this.audit.record(ctx, 'automation.inbound_webhook.created', { resource_type: 'inbound_webhook', resource_id: hook.id, metadata: { slug, auth_scheme: hook.auth_scheme } });
             return { ...this.presentInbound(hook), secret };
         } catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException({ message: 'This slug is already used', code: 'slug_taken' });
+            if (isUniqueViolation(error)) throw new ConflictException({ message: 'This slug is already used', code: 'slug_taken' });
             throw error;
         }
     }
@@ -322,7 +325,7 @@ export class WebhooksService {
                 dedupe_key: dedupeKey,
             },
         }).catch((error) => {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return null; // duplicate delivery
+            if (isUniqueViolation(error)) return null; // duplicate delivery
             throw error;
         });
         await this.prisma.automationInboundWebhook.update({ where: { id: hook.id }, data: { received_count: { increment: 1 }, last_received_at: new Date() } });
@@ -333,14 +336,3 @@ export class WebhooksService {
     }
 }
 
-/** IPv4 CIDR or exact match. */
-function ipMatches(ip: string, range: string) {
-    const clean = ip.replace(/^::ffff:/, '');
-    if (!range.includes('/')) return clean === range;
-    const [base, bitsStr] = range.split('/');
-    const bits = Number(bitsStr);
-    const toInt = (a: string) => a.split('.').reduce((n, o) => (n << 8) + Number(o), 0) >>> 0;
-    if (!/^\d+\.\d+\.\d+\.\d+$/.test(clean) || !/^\d+\.\d+\.\d+\.\d+$/.test(base)) return false;
-    const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0;
-    return (toInt(clean) & mask) === (toInt(base) & mask);
-}

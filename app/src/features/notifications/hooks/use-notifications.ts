@@ -1,7 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { patchEntity, useEntityRemove, useOptimisticMutation } from "@/lib/query/optimistic";
 import * as service from "../services/notifications.services";
-import type { EventPreferenceRow, NotificationCounts, NotificationItem, Paginated, RecipientSettings } from "../interfaces/notifications.interfaces";
+import type { EventPreferenceRow, NotificationCounts, NotificationItem, RecipientSettings } from "../interfaces/notifications.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
+import type { UnknownRecord } from "@/interfaces/api/unknown-record.interface";
 
 export const NOTIFICATIONS_KEY = ["notifications"] as const;
 const ANNOUNCEMENTS_KEY = ["announcements"] as const;
@@ -10,10 +12,8 @@ const DETAIL_KEY = [...NOTIFICATIONS_KEY, "detail"] as const;
 const COUNTS_KEY = [...NOTIFICATIONS_KEY, "counts"] as const;
 const SETTINGS_KEY = [...NOTIFICATIONS_KEY, "settings"] as const;
 export const EVENT_PREFS_KEY = [...NOTIFICATIONS_KEY, "event-preferences"] as const;
-type Params = Record<string, unknown>;
-
 /** Inbox list (own rows only). */
-export const useNotifications = (params: Params, enabled = true) =>
+export const useNotifications = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: [...LIST_KEY, params], queryFn: () => service.getNotifications(params), placeholderData: keepPreviousData, enabled });
 
 /**
@@ -73,7 +73,7 @@ function applyToInbox(qc: QueryClient, ids: string[], change: (n: NotificationIt
     if (!next.size) return;
     for (const [key, data] of qc.getQueriesData<Paginated<NotificationItem>>({ queryKey: LIST_KEY })) {
         if (!data?.data) continue;
-        const state = (key[2] as Params | undefined)?.state;
+        const state = (key[2] as UnknownRecord | undefined)?.state;
         let removed = 0;
         const rows = data.data.flatMap((r) => {
             const n = next.get(r.id);
@@ -222,12 +222,12 @@ export const useRemovePushDevice = () =>
     useEntityRemove({ root: DEVICES_KEY, mutationFn: service.removePushDevice, alsoInvalidate: [SETTINGS_KEY], meta: { errorTitle: "Could not remove the device" } });
 /** Outward action: the button shows "Sent" (see Devices page); a refused push is reported as an error. */
 export const useTestPushDevice = () => useMutation({ mutationFn: service.testPushDevice, meta: { errorTitle: "Test failed" } });
-export const useMyDigests = (params: Params) =>
+export const useMyDigests = (params: UnknownRecord) =>
     useQuery({ queryKey: [...NOTIFICATIONS_KEY, "my-digests", params], queryFn: () => service.getMyDigests(params), placeholderData: keepPreviousData });
 
 // ------------------------------------------------------------------ activity
 
-export const useActivity = (params: Params, enabled = true) =>
+export const useActivity = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: ["activity", "feed", params], queryFn: () => service.getActivity(params), placeholderData: keepPreviousData, enabled });
 /** Members for the feed's actor filter (server search). */
 export const useActivityActors = (search: string, enabled = true) =>
@@ -244,12 +244,12 @@ export const useUndoActivity = () => {
         onSettled: () => qc.invalidateQueries(),
     });
 };
-export const useMyActivity = (params: Params, enabled = true) =>
+export const useMyActivity = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: ["activity", "mine", params], queryFn: () => service.getMyActivity(params), placeholderData: keepPreviousData, enabled });
 
 // ------------------------------------------------------------------ announcements
 
-export const useAnnouncements = (params: Params, enabled = true) =>
+export const useAnnouncements = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: [...ANNOUNCEMENTS_KEY, "list", params], queryFn: () => service.getAnnouncements(params), placeholderData: keepPreviousData, enabled });
 export const useLiveAnnouncements = (enabled = true) => useQuery({ queryKey: [...ANNOUNCEMENTS_KEY, "live"], queryFn: service.getLiveAnnouncements, enabled });
 export const useAnnouncementAudienceOptions = (enabled = true) =>

@@ -5,7 +5,8 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { activityScopeWhere } from '@/modules/crm/common/crm-scope.utils';
-import { CalendarItem, CalendarSourceDefinition, DEFAULT_REMINDER_MINUTES, ITEM_CAP, SourceBusy, SyncItem, timedItem } from './calendar-source.types';
+import { DEFAULT_REMINDER_MINUTES, ITEM_CAP, timedItem } from './calendar-source.types';
+import { CalendarItem, CalendarSourceDefinition, SourceBusy, SyncItem } from './interfaces/calendar-source.interface';
 
 const OPEN_REMINDER: MessageReminderStatus[] = [MessageReminderStatus.PENDING, MessageReminderStatus.SNOOZED, MessageReminderStatus.TRIGGERED];
 const minutes = (n: number) => n * 60_000;

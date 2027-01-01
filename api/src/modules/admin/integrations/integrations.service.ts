@@ -6,7 +6,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { INTEGRATION_PROVIDERS, IntegrationFieldSpec, IntegrationProviderSpec } from '@/shared/constants/integration-providers';
+import { INTEGRATION_PROVIDERS } from '@/shared/constants/integration-providers';
 import { monthToDateUsage } from '@/integrations/integration-usage.utils';
 import { parseFromAddress } from '@/integrations/notifications/email/email-delivery';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
@@ -14,6 +14,8 @@ import { decryptJson, encryptJson, secretHint } from '@/shared/utils/crypto/secr
 import { AdminAccessService } from '../shared/admin-access.service';
 import { CreateIntegrationDto, IntegrationQuery, UpdateIntegrationDto, UpdateUsageLimitsDto } from './dto/integration.dto';
 import { verifyIntegration } from './integration-verifier';
+import { IntegrationFieldSpec, IntegrationProviderSpec } from '@/shared/interfaces/integration-providers.interface';
+import { apiBaseUrl } from '@/shared/config/app-urls';
 
 const MODULE = ModuleKey.ADMINISTRATION;
 /** Only AI connections that write text (and every non-AI provider) can be a category's default. */
@@ -308,7 +310,7 @@ export class IntegrationsService {
     /** The URL to paste into the provider's dashboard: each provider's receiver lives on the module that handles its events. */
     private present<T extends { webhook_token: string | null; provider: IntegrationProvider }>(row: T) {
         const { webhook_token, ...rest } = row;
-        const api = (this.config.get<string>('API_URL') ?? 'http://localhost:3000').replace(/\/$/, '');
+        const api = apiBaseUrl(this.config);
         const path = row.provider === 'RESEND' ? 'communications/webhooks/resend' : row.provider === 'TWILIO' ? 'communications/webhooks/twilio' : 'webhooks/integrations';
         return { ...rest, webhook_url: webhook_token ? `${api}/${path}/${webhook_token}` : null };
     }

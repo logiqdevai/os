@@ -14,8 +14,8 @@ import { usePermission } from "@/hooks/use-permission";
 import { ActivityDueFilterOptions, ActivityTypeFilterOptions } from "@/config/constants/dropdowns/crm/activity-form.options";
 import { OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
 import { useActivities, useActivitySummary } from "@/features/crm/activities/hooks/use-activities";
-import { ActivityRow, useActivityDialogs } from "../../components/activity-items";
-import { ActivityFormDialog } from "../../components/activity-form-dialog";
+import { ActivityRow, useActivityDialogs } from "@/pages/crm/components/activity-items";
+import { ActivityFormDialog } from "@/pages/crm/components/activity-form-dialog";
 
 /**
  * Activities (mockup `activities`): my open work by default, overdue / today / upcoming / completed.

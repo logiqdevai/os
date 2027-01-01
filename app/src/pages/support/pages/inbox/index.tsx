@@ -8,7 +8,7 @@ import { useSupportSocket } from "@/features/support/hooks/use-support-socket";
 import { useConversationCounts } from "@/features/support/hooks/use-support";
 import { ConversationList } from "./components/conversation-list";
 import { ConversationPane } from "./components/conversation-pane";
-import { SUPPORT_PATHS } from "../../support-paths";
+import { Routes } from "@/routes/routes";
 
 /**
  * Support inbox — /support and /support/c/:conversationId (13 §1, mockup 13-support `inbox`).
@@ -82,7 +82,7 @@ export default function InboxPage() {
                     onStatus={(v) => set("status", v)}
                     onSearch={setSearch}
                     onPage={(p) => set("page", p > 1 ? String(p) : null)}
-                    hrefFor={(id) => `${SUPPORT_PATHS.conversation(id)}${query ? `?${query}` : ""}`}
+                    hrefFor={(id) => `${Routes.support.conversation(id)}${query ? `?${query}` : ""}`}
                 />
             </aside>
             <section className={cn("min-w-0 flex-1", conversationId ? "block" : "hidden md:block")}>

@@ -3,6 +3,7 @@ import { ContractStatus, ModuleKey, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { TrashRegistry } from '@/shared/trash/trash.registry';
 import { CONTRACT_READ, contractScopeWhere } from './shared/contracts.utils';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 const CLOSED: ContractStatus[] = [ContractStatus.TERMINATED, ContractStatus.EXPIRED, ContractStatus.CANCELLED];
 const DAY = 86_400_000;
@@ -73,7 +74,7 @@ export class ContractsTrash implements OnModuleInit {
         }
         const until = new Date(c.closed_at.getTime() + retention * DAY);
         if (until.getTime() > Date.now()) {
-            throw new ConflictException({ message: `This contract must be kept until ${until.toISOString().slice(0, 10)} (retention period of its contract type).`, code: 'contract_retained', retained_until: until.toISOString() });
+            throw new ConflictException({ message: `This contract must be kept until ${isoDate(until)} (retention period of its contract type).`, code: 'contract_retained', retained_until: until.toISOString() });
         }
         if (c._count.children || c.supersedes) {
             throw new ConflictException({ message: 'Other contracts (amendments, renewals or a superseded agreement) refer to this one. Delete or archive them first, or archive this contract.', code: 'contract_in_lineage' });

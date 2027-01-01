@@ -1,21 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import { MessagingPresence, MessagingPresenceState, Prisma } from 'generated/prisma';
+import { MessagingPresence, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { UpdatePresenceDto } from '../dto/message.dto';
 import { DirectoryQuery, PresenceQuery } from '../dto/messaging-query.schema';
-import { MessagingAccessService, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
+import { MessagingAccessService, personName } from './messaging-access.service';
 import { MessagingRealtimeService } from './messaging-realtime.service';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
-
-export interface PresenceView {
-    membership_id: string;
-    state: MessagingPresenceState;
-    status_text: string | null;
-    status_emoji: string | null;
-    last_seen_at: Date | null;
-}
+import { PresenceView } from '../interfaces/presence.interface';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Effective presence: offline without a live connection; otherwise the manual override (Away / DND) or Active. Custom status expires. */
 export function presenceView(row: MessagingPresence | null | undefined, membershipId: string): PresenceView {
@@ -58,7 +52,7 @@ export class PresenceService {
         };
         const rows = await this.prisma.membership.findMany({
             where,
-            select: { id: true, job_title: true, type: true, user: { select: USER_PUBLIC_SELECT } },
+            select: { id: true, job_title: true, type: true, user: { select: USER_SUMMARY_SELECT } },
             orderBy: { user: { first_name: 'asc' } },
             take: query.limit,
         });

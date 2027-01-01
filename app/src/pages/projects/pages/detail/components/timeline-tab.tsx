@@ -9,10 +9,10 @@ import { usePermissions } from "@/hooks/use-permission";
 import { useProjectTimeline } from "@/features/projects/hooks/use-projects";
 import type { ProjectDetail, TimelineTask } from "@/features/projects/interfaces/projects.interfaces";
 import { TimelineZoomOptions } from "@/config/constants/dropdowns/projects/project-form.options";
-import { Gantt, GanttMobileList, type GanttItem, type GanttSection } from "../../../components/gantt/gantt";
-import { dependencyLinks, ganttId, healthTone, milestoneItem, taskItem, useTimelineReschedule, workstreamItem, type TimelineRef } from "../../../components/gantt/timeline-items";
-import { TimelineLegend } from "../../../components/gantt/timeline-legend";
-import type { GanttZoom } from "../../../components/gantt/gantt.utils";
+import { Gantt, GanttMobileList, type GanttItem, type GanttSection } from "@/pages/projects/components/gantt/gantt";
+import { dependencyLinks, ganttId, healthTone, milestoneItem, taskItem, useTimelineReschedule, workstreamItem, type TimelineRef } from "@/pages/projects/components/gantt/timeline-items";
+import { TimelineLegend } from "@/pages/projects/components/gantt/timeline-legend";
+import type { GanttZoom } from "@/pages/projects/components/gantt/gantt.utils";
 
 /**
  * Project timeline tab: the project bar, then each workstream with its milestones and dated tasks, then items without a

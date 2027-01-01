@@ -7,30 +7,17 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { AddEnvelopesInput, CreateEpochInput, PublicKeysQuery, RegisterKeysInput, RewrapKeysInput, VerifyKeyInput } from '../dto/encryption.dto';
 import { isRawPublicKey, keyFingerprint, verificationSigningInput, verifyEd25519 } from '../utils/e2ee.utils';
-import { ACTIVE_MEMBER, DM_KINDS, MessagingAccessService, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
+import { ACTIVE_MEMBER, DM_KINDS, MessagingAccessService, personName } from './messaging-access.service';
 import { MessagingRealtimeService } from './messaging-realtime.service';
+import { EncryptedInput, MemberUser } from '../interfaces/encryption.interface';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Conversation kinds that can be end-to-end encrypted at all (the organization may narrow this list). */
 export const ENCRYPTABLE_KINDS: ChannelKind[] = [ChannelKind.PRIVATE, ChannelKind.PROJECT, ChannelKind.DIRECT, ChannelKind.GROUP_DIRECT];
 export const DEFAULT_ENCRYPTION_KINDS = ENCRYPTABLE_KINDS;
 
 const PUBLIC_KEY_SELECT = { id: true, user_id: true, public_agreement_key: true, public_signing_key: true, fingerprint: true, status: true, created_at: true } as const;
-
-/** Encrypted content a message or draft carries (validated by the DTO). */
-export interface EncryptedInput {
-    ciphertext: string;
-    iv: string;
-    epoch: number;
-    sender_key_id?: string;
-}
-
-interface MemberUser {
-    user_id: string;
-    membership_id: string | null;
-    name: string;
-    /** Guest or external participant: cannot take part in encrypted conversations yet (12 §56). */
-    external: boolean;
-}
 
 /**
  * 12 §56 End-to-end encryption. The server keeps public keys, wrapped (sealed) keys and ciphertext and enforces who may
@@ -254,8 +241,8 @@ export class MessagingEncryptionService {
             where: { channel_id: channelId, ...ACTIVE_MEMBER },
             select: {
                 role: true, membership_id: true, external_user_id: true,
-                membership: { select: { status: true, user_id: true, user: { select: USER_PUBLIC_SELECT } } },
-                external_user: { select: USER_PUBLIC_SELECT },
+                membership: { select: { status: true, user_id: true, user: { select: USER_SUMMARY_SELECT } } },
+                external_user: { select: USER_SUMMARY_SELECT },
             },
         });
         return rows
@@ -407,7 +394,7 @@ export class MessagingEncryptionService {
                 });
             });
         } catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException({ message: 'Someone else changed the conversation key. Reload and try again.', code: 'key_epoch_conflict' });
+            if (isUniqueViolation(error)) throw new ConflictException({ message: 'Someone else changed the conversation key. Reload and try again.', code: 'key_epoch_conflict' });
             throw error;
         }
         await this.audit.record(ctx, 'messaging.channel.key_rotated', { resource_type: 'channel', resource_id: channelId, metadata: { epoch: dto.epoch, reason, recipients: dto.envelopes.length } });
@@ -458,7 +445,7 @@ export class MessagingEncryptionService {
     /** Who has set up encryption (no key material). */
     async status(ctx: OrgContext) {
         const [memberships, keys, policy] = await Promise.all([
-            this.prisma.membership.findMany({ where: { organization_id: ctx.organization_id, status: 'ACTIVE' }, select: { id: true, user_id: true, job_title: true, user: { select: USER_PUBLIC_SELECT } } }),
+            this.prisma.membership.findMany({ where: { organization_id: ctx.organization_id, status: 'ACTIVE' }, select: { id: true, user_id: true, job_title: true, user: { select: USER_SUMMARY_SELECT } } }),
             this.prisma.messagingUserKey.findMany({ where: { organization_id: ctx.organization_id }, select: { id: true, user_id: true, status: true, fingerprint: true, created_at: true, revoked_at: true, revoke_reason: true }, orderBy: { created_at: 'desc' } }),
             this.policy(ctx.organization_id),
         ]);
@@ -510,7 +497,7 @@ export class MessagingEncryptionService {
     }
 
     private async nameOf(userId: string) {
-        const user = await this.prisma.user.findUnique({ where: { id: userId }, select: USER_PUBLIC_SELECT });
+        const user = await this.prisma.user.findUnique({ where: { id: userId }, select: USER_SUMMARY_SELECT });
         return user ? personName(user) : 'Someone';
     }
 

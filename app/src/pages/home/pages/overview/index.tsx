@@ -16,15 +16,12 @@ import { ProjectHealthFormOptions } from "@/config/constants/dropdowns/projects/
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { AllClear, HomeStat, Pill, Widget, WidgetRow, type Tone } from "../../components/widget";
+import { AllClear, HomeStat, Pill, Widget, WidgetRow, type Tone } from "@/pages/home/components/widget";
+import { greeting } from "@/lib/greeting";
+import { Routes } from "@/routes/routes";
 
 const PRIORITY_TONE: Record<string, Tone> = { URGENT: "danger", HIGH: "warning" };
 const HEALTH_TONE: Record<string, Tone> = { ON_TRACK: "success", HEALTHY: "success", AT_RISK: "warning", OFF_TRACK: "danger", BLOCKED: "danger" };
-
-const greeting = () => {
-    const h = new Date().getHours();
-    return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-};
 
 /**
  * /home — personal start page (app/mockups/modules/00-home). No tables of its own: read-only summaries from the owning modules,
@@ -72,8 +69,8 @@ export default function HomeOverviewPage() {
                     </p>
                 </div>
                 <div className="flex gap-2">
-                    <Can permission="calendar.events.create"><Button variant="outline" asChild><Link to="/calendar/new"><CalendarDays /> New event</Link></Button></Can>
-                    <Can permission="tasks.tasks.create"><Button asChild><Link to="/tasks/new"><Plus /> New task</Link></Button></Can>
+                    <Can permission="calendar.events.create"><Button variant="outline" asChild><Link to={Routes.calendar.newEvent}><CalendarDays /> New event</Link></Button></Can>
+                    <Can permission="tasks.tasks.create"><Button asChild><Link to={Routes.tasks.newTask}><Plus /> New task</Link></Button></Can>
                 </div>
             </div>
 
@@ -90,16 +87,16 @@ export default function HomeOverviewPage() {
                         <Widget
                             title="My tasks"
                             icon={ListChecks}
-                            link={{ to: "/home/my-work", label: "All my work" }}
+                            link={{ to: Routes.home.myWork, label: "All my work" }}
                             loading={tasks.isLoading}
                             error={tasks.error}
                             empty={!taskRows.length}
-                            emptySlot={<AllClear title="You're completely on top of things!" description="No impending deadlines. Enjoy the headspace." action={<Can permission="tasks.tasks.create"><Link to="/tasks/new" className="text-xs font-semibold text-primary hover:underline">+ Quick add</Link></Can>} />}
+                            emptySlot={<AllClear title="You're completely on top of things!" description="No impending deadlines. Enjoy the headspace." action={<Can permission="tasks.tasks.create"><Link to={Routes.tasks.newTask} className="text-xs font-semibold text-primary hover:underline">+ Quick add</Link></Can>} />}
                         >
                             {taskRows.map((t) => (
                                 <WidgetRow
                                     key={t.id}
-                                    to={`/tasks/${t.identifier}`}
+                                    to={Routes.tasks.task(t.identifier)}
                                     title={t.title}
                                     meta={<><Pill tone="brand" className="mr-1.5 tabular">{t.identifier}</Pill>{[t.status?.name, t.project?.name].filter(Boolean).join(" · ")}</>}
                                     right={
@@ -112,9 +109,9 @@ export default function HomeOverviewPage() {
                             ))}
                         </Widget>
                     )}
-                    <Widget title="Notifications" icon={Bell} tone="danger" link={{ to: "/notifications", label: "Open inbox" }} loading={notifications.isLoading} error={notifications.error} empty={!notifications.data?.data.length} emptyTitle="You are all caught up">
+                    <Widget title="Notifications" icon={Bell} tone="danger" link={{ to: Routes.notifications.root, label: "Open inbox" }} loading={notifications.isLoading} error={notifications.error} empty={!notifications.data?.data.length} emptyTitle="You are all caught up">
                         {(notifications.data?.data ?? []).map((n) => (
-                            <button key={n.id} type="button" onClick={() => open.mutate(n.id, { onSuccess: (r) => navigate(r.action_url?.startsWith("/") ? r.action_url : `/notifications/${n.id}`) })} className="flex w-full items-center gap-3 rounded-xl bg-muted/60 px-3.5 py-2.5 text-left transition-colors hover:bg-accent">
+                            <button key={n.id} type="button" onClick={() => open.mutate(n.id, { onSuccess: (r) => navigate(r.action_url?.startsWith("/") ? r.action_url : Routes.notifications.notification(n.id)) })} className="flex w-full items-center gap-3 rounded-xl bg-muted/60 px-3.5 py-2.5 text-left transition-colors hover:bg-accent">
                                 <span className="size-2 shrink-0 rounded-full bg-danger" />
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate text-[13px] font-medium text-foreground">{n.title}</span>
@@ -123,7 +120,7 @@ export default function HomeOverviewPage() {
                             </button>
                         ))}
                     </Widget>
-                    <Widget title="My recent activity" icon={Activity} link={{ to: "/home/favorites", label: "Favorites & recent" }} loading={recent.isLoading} error={recent.error} empty={!recent.data?.data.length} emptyTitle="No recent activity" emptyDescription="What you create and change shows up here.">
+                    <Widget title="My recent activity" icon={Activity} link={{ to: Routes.home.favorites, label: "Favorites & recent" }} loading={recent.isLoading} error={recent.error} empty={!recent.data?.data.length} emptyTitle="No recent activity" emptyDescription="What you create and change shows up here.">
                         {(recent.data?.data ?? []).map((r) => (
                             <WidgetRow key={r.id} title={r.summary} meta={formatRelative(r.occurred_at)} />
                         ))}
@@ -132,13 +129,13 @@ export default function HomeOverviewPage() {
 
                 <div className="space-y-4">
                     {showCalendar && (
-                        <Widget title="Today" icon={CalendarDays} link={{ to: "/calendar?view=day", label: "Open calendar" }} loading={events.isLoading} error={events.error} empty={!todayEvents.length} emptyTitle="Nothing scheduled today">
+                        <Widget title="Today" icon={CalendarDays} link={{ to: `${Routes.calendar.root}?view=day`, label: "Open calendar" }} loading={events.isLoading} error={events.error} empty={!todayEvents.length} emptyTitle="Nothing scheduled today">
                             {todayEvents.map((e) => {
                                 const isNext = next?.key === e.key;
                                 return (
                                     <WidgetRow
                                         key={e.key}
-                                        to={`/calendar/events/${e.id}`}
+                                        to={Routes.calendar.event(e.id)}
                                         highlight={isNext}
                                         title={<>{e.title}{isNext && <Pill tone="brand" className="ml-2">Next</Pill>}</>}
                                         meta={`${e.all_day ? "All day" : `${format(parseISO(e.starts_at), "HH:mm")} – ${format(parseISO(e.ends_at), "HH:mm")}`}${e.location ? ` · ${e.location}` : ""}`}
@@ -155,11 +152,11 @@ export default function HomeOverviewPage() {
                         </Widget>
                     )}
                     {showProjects && (
-                        <Widget title="Projects I own" icon={FolderKanban} link={{ to: "/projects", label: "All projects" }} loading={projects.isLoading} error={projects.error} empty={!projects.data?.data.length} emptyTitle="You don't own any projects">
+                        <Widget title="Projects I own" icon={FolderKanban} link={{ to: Routes.projects.root, label: "All projects" }} loading={projects.isLoading} error={projects.error} empty={!projects.data?.data.length} emptyTitle="You don't own any projects">
                             {(projects.data?.data ?? []).map((pr) => {
                                 const pct = pr.progress_percent ?? 0;
                                 return (
-                                    <Link key={pr.id} to={`/projects/${pr.id}`} className="block space-y-2 rounded-xl bg-muted/60 px-3.5 py-3 transition-colors hover:bg-accent">
+                                    <Link key={pr.id} to={Routes.projects.project(pr.id)} className="block space-y-2 rounded-xl bg-muted/60 px-3.5 py-3 transition-colors hover:bg-accent">
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="truncate text-[13px] font-medium text-foreground">{pr.name}</span>
                                             <Pill tone={HEALTH_TONE[pr.health] ?? "neutral"}>{getDropdownOptionLabel(ProjectHealthFormOptions, pr.health)}</Pill>

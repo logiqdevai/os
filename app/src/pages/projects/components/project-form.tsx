@@ -13,9 +13,10 @@ import { usePermission } from "@/hooks/use-permission";
 import { useProjectTypes } from "@/features/projects/hooks/use-projects";
 import { useWorkflows } from "@/features/tasks/hooks/use-tasks";
 import { projectFormSchema, type ProjectFormValues } from "@/features/projects/validation-schemas/projects.schema";
-import type { CreateProjectDto, MemberRef } from "@/features/projects/interfaces/projects.interfaces";
+import type { CreateProjectDto } from "@/features/projects/interfaces/projects.interfaces";
 import { ProjectPriorityFormOptions, ProjectVisibilityFormOptions } from "@/config/constants/dropdowns/projects/project-form.options";
 import { CustomerPicker, PersonPicker } from "./project-pickers";
+import type { MemberRef } from "@/interfaces/person/person.interface";
 
 const NONE = "__none";
 

@@ -1,69 +1,18 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import {
-    ContractAiFindingKind, ContractAiFindingStatus, ContractObligationStatus, ContractObligationType, ContractRiskLevel, ExtractionReviewState, ModuleKey, Prisma,
+    ContractAiFindingStatus, ContractObligationStatus, ContractRiskLevel, ExtractionReviewState, ModuleKey, Prisma,
 } from 'generated/prisma';
 import { randomUUID } from 'crypto';
-import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { generateOrgAiObject, orgAiConfigured } from '@/integrations/ai/utils/org-ai-structured.utils';
 import { ContractsService } from '../contracts/contracts.service';
-import { CONFIDENTIAL_READ, MEMBER_SELECT } from '../shared/contracts.utils';
-
-export const FindingQuerySchema = z.object({
-    status: z.nativeEnum(ContractAiFindingStatus).optional().describe('Only findings in this state: `OPEN` (not decided yet), `ACCEPTED` or `DISMISSED`.'),
-    severity: z.nativeEnum(ContractRiskLevel).optional().describe('Only findings of this severity: `LOW`, `MEDIUM`, `HIGH` or `CRITICAL`.'),
-    kind: z.nativeEnum(ContractAiFindingKind).optional().describe('Only findings of this kind, e.g. `MISSING_CLAUSE` or `UNUSUAL_PAYMENT_TERMS`.'),
-});
-export type FindingQuery = z.infer<typeof FindingQuerySchema>;
-
-export const DecideFindingSchema = z.object({
-    status: z.enum([ContractAiFindingStatus.ACCEPTED, ContractAiFindingStatus.DISMISSED]).describe('Your decision: `ACCEPTED` (the finding is valid) or `DISMISSED` (not relevant; needs `resolution_note`).'),
-    resolution_note: z.string().trim().max(2000).optional().describe('Why you accepted or dismissed the finding. Required when `status` is `DISMISSED`.'),
-});
-export type DecideFindingDto = z.infer<typeof DecideFindingSchema>;
-
-export const ReviewExtractionSchema = z.object({
-    decision: z.enum(['CONFIRM', 'REJECT']).describe('`CONFIRM` turns the suggestion into a tracked obligation; `REJECT` discards it (status `CANCELLED`).'),
-    /** Corrections made by the reviewer before confirming. */
-    title: z.string().min(1).max(200).optional().describe('Corrected title. Used only with `CONFIRM`; omit to keep the suggested title.'),
-    type: z.nativeEnum(ContractObligationType).optional().describe('Corrected obligation type. Used only with `CONFIRM`.'),
-    due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish().meta({ description: 'Corrected due date (`YYYY-MM-DD`), or `null` to clear it. Used only with `CONFIRM`; omit to keep the suggested date.', example: '2027-03-31' }),
-    frequency: z.enum(['none', 'weekly', 'monthly', 'quarterly', 'annual']).nullish().describe('How often the obligation repeats. `none` or `null` makes it one-off. Used only with `CONFIRM`.'),
-    responsible_membership_id: z.string().uuid().nullish().describe('Membership ID of the team member responsible for the obligation, or `null` for nobody. Used only with `CONFIRM`.'),
-});
-export type ReviewExtractionDto = z.infer<typeof ReviewExtractionSchema>;
-
-const ReviewOutputSchema = z.object({
-    findings: z.array(z.object({
-        section_key: z.string().nullable().describe('Key of the section the finding points at, or null for missing clauses'),
-        kind: z.nativeEnum(ContractAiFindingKind),
-        severity: z.nativeEnum(ContractRiskLevel),
-        message: z.string().max(500),
-        recommendation: z.string().max(1000),
-        confidence: z.number().min(0).max(1),
-    })).max(25),
-    risk: z.object({
-        score: z.number().int().min(0).max(100),
-        level: z.nativeEnum(ContractRiskLevel),
-        factors: z.array(z.object({ factor: z.string().max(120), points: z.number().int().min(0).max(100), note: z.string().max(300) })).max(10),
-    }),
-});
-
-const ExtractOutputSchema = z.object({
-    obligations: z.array(z.object({
-        section_key: z.string().nullable(),
-        type: z.nativeEnum(ContractObligationType),
-        title: z.string().max(200),
-        description: z.string().max(1000),
-        responsible_side: z.enum(['AGENCY', 'CUSTOMER', 'BOTH', 'UNKNOWN']),
-        due_date: z.string().nullable().describe('YYYY-MM-DD when the text gives a date, else null'),
-        frequency: z.enum(['none', 'weekly', 'monthly', 'quarterly', 'annual']),
-        confidence: z.number().min(0).max(1),
-    })).max(40),
-});
+import { CONFIDENTIAL_READ } from '../shared/contracts.utils';
+import { ExtractOutputSchema, ReviewOutputSchema } from './dto/contract-ai-output.schema';
+import { FindingQuery, DecideFindingDto, ReviewExtractionDto } from './dto/contract-ai.dto';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const DISCLAIMER = 'AI-generated recommendation, not legal advice.';
 
@@ -153,7 +102,7 @@ export class ContractAiService {
         const rows = await this.prisma.contractAiFinding.findMany({
             where: { version_id: versionId, version: { contract_id: contractId }, ...(q.status && { status: q.status }), ...(q.severity && { severity: q.severity }), ...(q.kind && { kind: q.kind }) },
             orderBy: [{ status: 'asc' }, { created_at: 'desc' }],
-            include: { section: { select: { id: true, key: true, title: true } }, reviewed_by: { select: MEMBER_SELECT } },
+            include: { section: { select: { id: true, key: true, title: true } }, reviewed_by: { select: MEMBER_SUMMARY_SELECT } },
         });
         const rank: Record<ContractRiskLevel, number> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
         return rows.sort((a, b) => (a.status === b.status ? rank[a.severity] - rank[b.severity] : 0)).map((f) => ({ ...f, confidence: f.confidence === null ? null : Number(f.confidence), disclaimer: DISCLAIMER }));

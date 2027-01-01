@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Paginated } from './interfaces/pagination.interface';
 
 /** Base list query: extend it in each feature's `<feature>-query.schema.ts`. */
 export const BaseListQuerySchema = z.object({
@@ -10,18 +11,6 @@ export const BaseListQuerySchema = z.object({
 });
 
 export type BaseListQuery = z.infer<typeof BaseListQuerySchema>;
-
-export interface Paginated<T> {
-    data: T[];
-    pagination: {
-        total: number;
-        page: number;
-        limit: number;
-        total_pages: number;
-        has_next: boolean;
-        has_prev: boolean;
-    };
-}
 
 export function paginate<T>(data: T[], total: number, query: { page: number; limit: number }): Paginated<T> {
     const total_pages = Math.max(1, Math.ceil(total / query.limit));

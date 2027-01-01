@@ -9,8 +9,9 @@ import { ErrorState, PageSkeleton } from "@/components/ui/states";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { formatDateTime, personName } from "@/lib/format";
 import { useDeletePoll, useExportPoll, usePoll, usePollAction } from "@/features/docs/hooks/use-docs";
-import { PollCard } from "../../components/poll-card";
-import { PollDialog } from "../../components/poll-dialog";
+import { PollCard } from "@/components/docs/poll-card";
+import { PollDialog } from "@/components/docs/poll-dialog";
+import { Routes } from "@/routes/routes";
 
 /**
  * /docs/polls/:id — vote and see live results (15 §5b)
@@ -39,7 +40,7 @@ export default function PollPage() {
     return (
         <Page width="narrow">
             <PageHeader
-                back={{ to: "/docs/polls", label: "Polls" }}
+                back={{ to: Routes.docs.polls, label: "Polls" }}
                 title="Poll"
                 meta={p.archived_at ? <Badge variant="warning">Archived</Badge> : open ? <Badge variant="success">Open</Badge> : <Badge variant="neutral">Closed</Badge>}
                 actions={
@@ -79,7 +80,7 @@ export default function PollPage() {
                 description="The poll and its votes move to the Docs trash; messages that shared it show it as unavailable. You can restore it from the Docs trash until the trash period ends."
                 confirmText="Delete poll"
                 variant="destructive"
-                onConfirm={() => { setDeleting(false); remove.mutate(id, { onSuccess: () => navigate("/docs/polls") }); }}
+                onConfirm={() => { setDeleting(false); remove.mutate(id, { onSuccess: () => navigate(Routes.docs.polls) }); }}
             />
         </Page>
     );

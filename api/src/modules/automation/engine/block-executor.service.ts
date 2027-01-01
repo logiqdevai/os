@@ -1,82 +1,22 @@
-import { AiCallTrack } from '@/integrations/ai/ai-usage-tracking';
+import { AiCallTrack } from '@/integrations/ai/interfaces/ai-usage-tracking.interface';
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
-import { AiOperation, AiUsageStatus, AutomationApprovalDecision, AutomationRule, AutomationRunMode, ModuleKey, Prisma, WebhookDeliveryStatus } from 'generated/prisma';
+import { AiOperation, AiUsageStatus, AutomationApprovalDecision, AutomationRunMode, ModuleKey, Prisma, WebhookDeliveryStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { McpRegistry, isReadOnlyTool } from '@/core/mcp/mcp.registry';
 import { McpToolPermissionsService } from '@/core/mcp/mcp-tool-permissions.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { NotificationsService } from '@/modules/notifications/notifications.service';
 import { OrgAiService, describeAiError } from '@/integrations/ai/services/org-ai.service';
-import { runAnthropicTurn } from '@/modules/assistant/providers/anthropic.adapter';
-import { runOpenAiTurn } from '@/modules/assistant/providers/openai.adapter';
-import { AssistantHistoryItem, AssistantToolCallPart, ModelTurnResult } from '@/modules/assistant/assistant.types';
-import { ResolvedBlock } from '../catalog/block-registry.service';
+import { runModelTurn } from '@/integrations/ai/model-turn/run-model-turn';
+import { ModelHistoryItem, ModelTurnResult, ModelTurnToolCallPart } from '@/integrations/ai/interfaces/model-turn.interface';
 import { AutomationSettingsService } from '../settings/automation-settings.service';
 import { WebhookDeliveryService } from '../webhooks/webhook-delivery.service';
 import { evaluateConditions, getPath, resolveConditionValues } from './engine.utils';
-import { ConditionGroup, GraphNode, RunScope } from './rule-definition.types';
-
-/** Run data a block may need (null while testing a single block from the builder). */
-export interface BlockRun {
-    id: string;
-    organization_id: string;
-    mode: AutomationRunMode;
-    rule: AutomationRule;
-    trigger_depth: number;
-}
-
-/** The step row of this node in this iteration, when the node ran before (resume after a wait / approval). */
-export interface ExistingStep {
-    id: string;
-    status: string;
-    output: Prisma.JsonValue;
-    branch_taken: string | null;
-    wait_until: Date | null;
-    approval: { id: string; decision: AutomationApprovalDecision; approver_membership_id: string | null; comment: string | null } | null;
-    waiter: { id: string; resolution: string | null; resolved_at: Date | null; expires_at: Date | null; matched_event: Prisma.JsonValue; entity_id: string | null } | null;
-}
-
-export interface BlockContext {
-    node: GraphNode;
-    block: ResolvedBlock;
-    /** Inputs after template resolution. Condition inputs keep their paths; only their values are resolved. */
-    inputs: Record<string, unknown>;
-    scope: RunScope;
-    ctx: OrgContext;
-    mode: AutomationRunMode;
-    run: BlockRun | null;
-    stepId: string | null;
-    existing: ExistingStep | null;
-    /** Single-block test from the builder: writes only when `execute` is set. */
-    test?: { execute: boolean };
-}
-
-export type BlockOutcome =
-    | { kind: 'done'; port: string; output: unknown }
-    | { kind: 'waiting'; until: Date | null }
-    | { kind: 'awaiting_approval' }
-    | { kind: 'stop'; status: 'succeeded' | 'failed'; message: string | null };
-
-export class ActionError extends Error {
-    constructor(readonly code: string, message: string, readonly retryable = false) {
-        super(message);
-    }
-}
-
-/** Approval gate requested by the engine (it owns approval rows, audit and notifications). */
-export type ApprovalGate = (opts: { approverIds: string[]; message: string; expiresHours: number | null; policyId?: string; escalateAfterHours?: number | null; escalateTo?: string | null }) => Promise<BlockOutcome | null>;
-/** Waiter created by the engine for "wait for event" blocks. */
-export type WaiterFactory = (opts: { event_keys: string[]; entity_id: string | null; conditions: ConditionGroup | null; expires_at: Date | null }) => Promise<void>;
-/** Child run started by the engine for "Run workflow". */
-export type ChildRunStarter = (opts: { rule_id: string; payload: Record<string, unknown>; entity_id: string | null }) => Promise<{ id: string } | null>;
-
-export interface EngineHooks {
-    approval: ApprovalGate;
-    waiter: WaiterFactory;
-    startChild: ChildRunStarter;
-    policies: { find(orgId: string, id: string): Promise<{ id: string; expires_after_hours: number | null; escalate_after_hours: number | null; escalate_to_membership_id: string | null } | null>; approvers(orgId: string, policy: unknown, ownerId: string | null): Promise<string[]> };
-}
+import { ConditionGroup } from './interfaces/rule-definition.interface';
+import { BlockContext, BlockOutcome, EngineHooks } from './interfaces/block-executor.interface';
+import { ActionError } from './engine.errors';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 const MAX_LOOP_ITEMS = 1000;
 const MAX_AGENT_STEPS = 20;
@@ -238,7 +178,7 @@ export class BlockExecutorService {
             description: b.inputs.description ? String(b.inputs.description) : undefined,
             assignee_ids: assignees,
             project_id: b.inputs.project_id || undefined,
-            due_date: Number.isFinite(due) && due > 0 ? new Date(Date.now() + due * 86_400_000).toISOString().slice(0, 10) : undefined,
+            due_date: Number.isFinite(due) && due > 0 ? isoDate(new Date(Date.now() + due * 86_400_000)) : undefined,
         };
         if (b.test && !b.test.execute) return { kind: 'done', port: 'out', output: { dry_run: true, would_create_task: args } };
         if (b.mode === AutomationRunMode.DRY_RUN) return { kind: 'done', port: 'out', output: { dry_run: true, would_create_task: args } };
@@ -387,7 +327,7 @@ export class BlockExecutorService {
         const maxSteps = Math.min(Math.max(Number(b.inputs.max_steps) || 8, 1), MAX_AGENT_STEPS);
         const context = typeof b.inputs.context === 'string' ? b.inputs.context : JSON.stringify(b.inputs.context ?? '');
         const system = 'You are an automation agent inside a business operating system. Reach the goal using only the tools given. Look records up with list/get tools before changing them, never guess ids, and do not ask questions: nobody will answer. When done, reply with a short plain-text report of what you did and found.';
-        const history: AssistantHistoryItem[] = [{ role: 'user', text: `Goal: ${goal}\n\nContext:\n${context.slice(0, 8000)}` }];
+        const history: ModelHistoryItem[] = [{ role: 'user', text: `Goal: ${goal}\n\nContext:\n${context.slice(0, 8000)}` }];
         const toolDefs = tools.map((t) => ({ name: t.name, description: t.description.slice(0, 1000), input_schema: this.mcp.jsonSchema(t) as Record<string, unknown> }));
         const calls: { tool: string; input: unknown; ok: boolean; result: unknown }[] = [];
         let answer = '';
@@ -404,9 +344,9 @@ export class BlockExecutorService {
             let turn: ModelTurnResult;
             const turnStarted = Date.now();
             try {
-                const run = conn.provider === 'anthropic' ? runAnthropicTurn : runOpenAiTurn;
-                turn = await run(
-                    { apiKey: conn.apiKey, model: conn.model, system, history, tools: step < maxSteps ? toolDefs : [], openai: { baseUrl: conn.baseUrl, organization: conn.openaiOrganization, project: conn.openaiProject } },
+                turn = await runModelTurn(
+                    conn.provider,
+                    { apiKey: conn.apiKey, model: conn.model, system, history, tools: toolDefs, toolChoice: step < maxSteps ? 'auto' : 'none', openai: { baseUrl: conn.baseUrl, organization: conn.openaiOrganization, project: conn.openaiProject } },
                     { onText: () => undefined, onReset: () => undefined },
                 );
             } catch (error) {
@@ -418,7 +358,7 @@ export class BlockExecutorService {
             outputTokens += turn.usage.output_tokens;
             const parts = turn.parts;
             answer = parts.filter((p) => p.type === 'text').map((p) => (p as { text: string }).text).join('\n').trim() || answer;
-            const pending = parts.filter((p): p is AssistantToolCallPart => p.type === 'tool_call' && p.status === 'pending');
+            const pending = parts.filter((p): p is ModelTurnToolCallPart => p.type === 'tool_call' && p.status === 'pending');
             for (const call of pending) {
                 const tool = tools.find((t) => t.name === call.name);
                 let ok = false;
@@ -438,7 +378,8 @@ export class BlockExecutorService {
                 calls.push({ tool: call.name, input: call.input, ok, result: summarize(result) });
             }
             history.push({ role: 'assistant', parts, provider_content: turn.provider_content, provider: conn.provider, model: conn.model });
-            if (turn.stop !== 'tool_use' || !pending.length) break;
+            // Calls with a malformed input are already answered as errors: the model gets another step to correct them.
+            if (turn.stop !== 'tool_use') break;
         }
         const output = { answer, tool_calls: calls, model: conn.model };
         await this.saveAiStep(b, { organization_id: b.ctx.organization_id, kind: 'AGENT', prompt_template: goal.slice(0, 2000), input: { goal, tools: names } as Prisma.InputJsonValue }, {

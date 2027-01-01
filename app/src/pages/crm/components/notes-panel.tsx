@@ -13,7 +13,7 @@ import { MarkdownField } from "@/components/ui/markdown-field";
 import { formatDateTime } from "@/lib/format";
 import { useCreateNote, useDeleteNote, useNotes, useUpdateNote } from "@/features/crm/notes/hooks/use-notes";
 import type { CrmNote, NoteEntityType } from "@/features/crm/notes/interfaces/notes.interfaces";
-import { MemberAvatar, memberLabel } from "./crm-ui";
+import { MemberAvatar, memberLabel } from "@/components/crm/crm-ui";
 
 const UPDATE_KEY: Record<NoteEntityType, string> = { CRM_COMPANY: "crm.companies.update", CRM_CONTACT: "crm.contacts.update", CRM_LEAD: "crm.leads.update", CRM_DEAL: "crm.deals.update" };
 

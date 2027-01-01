@@ -1,9 +1,3 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
-
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
-}
 
 export type TriggerKind = "EVENT" | "SCHEDULE" | "DATE_RELATIVE" | "MANUAL" | "INBOUND_WEBHOOK";
 export type RuleStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";

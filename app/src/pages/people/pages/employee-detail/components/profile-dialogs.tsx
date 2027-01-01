@@ -23,14 +23,13 @@ import {
     AvailabilityFormOptions, DocumentCategoryFormOptions, EquipmentTypeFormOptions, HrNoteCategoryFormOptions, HrNoteVisibilityFormOptions, PayTypeFormOptions,
     TerminationKindFormOptions,
 } from "@/config/constants/dropdowns/people/employee-form.options";
+import { todayIso } from "@/lib/datetime-input";
 
 interface DialogProps {
     open: boolean;
     onOpenChange: (o: boolean) => void;
     employee: EmployeeDetail;
 }
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 function SimpleSelect<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: { id: T; label: string }[] }) {
     return (
@@ -70,8 +69,8 @@ export function AvailabilityDialog({ open, onOpenChange, employee }: DialogProps
 
 export function OffboardingDialog({ open, onOpenChange, employee }: DialogProps) {
     const mutation = useStartOffboarding();
-    const form = useForm<OffboardingFormValues>({ resolver: zodResolver(offboardingFormSchema), defaultValues: { termination_date: today(), termination_kind: "RESIGNATION", termination_reason: "", rehire_eligible: true } });
-    useEffect(() => { if (open) form.reset({ termination_date: today(), termination_kind: "RESIGNATION", termination_reason: "", rehire_eligible: true }); }, [open, form]);
+    const form = useForm<OffboardingFormValues>({ resolver: zodResolver(offboardingFormSchema), defaultValues: { termination_date: todayIso(), termination_kind: "RESIGNATION", termination_reason: "", rehire_eligible: true } });
+    useEffect(() => { if (open) form.reset({ termination_date: todayIso(), termination_kind: "RESIGNATION", termination_reason: "", rehire_eligible: true }); }, [open, form]);
     const submit = form.handleSubmit((v) => mutation.mutate({ id: employee.id, ...v, termination_reason: v.termination_reason || undefined }, {
         onSuccess: () => onOpenChange(false),
     }));
@@ -111,7 +110,7 @@ export function OffboardingDialog({ open, onOpenChange, employee }: DialogProps)
 
 export function CompensationDialog({ open, onOpenChange, employee }: DialogProps) {
     const mutation = useAddCompensation();
-    const defaults: CompensationFormValues = { effective_from: today(), pay_type: "MONTHLY_SALARY", base_amount: "", currency: "EUR", cost_rate_hourly: "", contracted_weekly_hours: employee.weekly_capacity_hours ?? "40", reason: "" };
+    const defaults: CompensationFormValues = { effective_from: todayIso(), pay_type: "MONTHLY_SALARY", base_amount: "", currency: "EUR", cost_rate_hourly: "", contracted_weekly_hours: employee.weekly_capacity_hours ?? "40", reason: "" };
     const form = useForm<CompensationFormValues>({ resolver: zodResolver(compensationFormSchema), defaultValues: defaults });
     useEffect(() => { if (open) form.reset(defaults); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
     const submit = form.handleSubmit((v) => mutation.mutate({
@@ -152,8 +151,8 @@ export function EquipmentDialog({ open, onOpenChange, employee }: DialogProps) {
     const [type, setType] = useState<EquipmentType>("LAPTOP");
     const [name, setName] = useState("");
     const [serial, setSerial] = useState("");
-    const [date, setDate] = useState(today());
-    useEffect(() => { if (open) { setType("LAPTOP"); setName(""); setSerial(""); setDate(today()); } }, [open]);
+    const [date, setDate] = useState(todayIso());
+    useEffect(() => { if (open) { setType("LAPTOP"); setName(""); setSerial(""); setDate(todayIso()); } }, [open]);
     return (
         <Dialog open={open} onOpenChange={(o) => !mutation.isPending && onOpenChange(o)}>
             <DialogContent className="sm:max-w-md">

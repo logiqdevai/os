@@ -12,10 +12,10 @@ import { useCommMessages } from "@/features/communications/hooks/use-communicati
 import type { CommMessage } from "@/features/communications/interfaces/communications.interfaces";
 import { CommMessageKindFilterOptions, CommMessageKindFormOptions, CommMessageStatusFilterOptions } from "@/config/constants/dropdowns/communications/comm-message-status-filter.options";
 import { CommChannelFilterOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
-import { CommArchivedFilterOptions } from "@/config/constants/dropdowns/communications/comm-archived-filter.options";
-import { MessageStatusBadge } from "../../components/comm-badges";
-import { ComposeMessageDialog } from "../../components/compose-message-dialog";
-import { CampaignPaths } from "../../campaign-paths";
+import { MessageStatusBadge } from "@/pages/campaigns/components/comm-badges";
+import { ComposeMessageDialog } from "@/pages/campaigns/components/compose-message-dialog";
+import { ArchivedStateOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * /campaigns/messages — communication history (one-off, campaign and transactional sends).
@@ -73,7 +73,7 @@ export default function MessagesLogPage() {
                 </Select>
                 <Select value={archived ? "true" : "all"} onValueChange={(v) => setFilter("archived", v)}>
                     <SelectTrigger className="h-8 w-full sm:w-32" aria-label="Active or archived"><SelectValue /></SelectTrigger>
-                    <SelectContent>{CommArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>{ArchivedStateOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
             <DataTable
@@ -85,7 +85,7 @@ export default function MessagesLogPage() {
                 onRetry={() => messages.refetch()}
                 pagination={messages.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(m) => CampaignPaths.message(m.id)}
+                rowHref={(m) => Routes.campaigns.message(m.id)}
                 empty={{ icon: Inbox, title: search || filters.status || filters.kind || filters.channel ? "No messages match your filters" : archived ? "No archived messages" : "No messages yet", description: "Campaign sends, one-off messages and transactional emails appear here." }}
             />
             <ComposeMessageDialog open={composeOpen} onOpenChange={setComposeOpen} />

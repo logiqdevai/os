@@ -12,9 +12,11 @@ import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { DocsArchivedFilterOptions, WikiSpaceKindFilterOptions, WikiSpaceKindFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
+import { WikiSpaceKindFilterOptions, WikiSpaceKindFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useSpaces } from "@/features/docs/hooks/use-docs";
-import { DocIcon, SpaceFormDialog } from "../../components/docs-ui";
+import { DocIcon, SpaceFormDialog } from "@/components/docs/docs-ui";
+import { ArchivedFilterOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * /docs/spaces?kind=&archived= — all spaces the caller can read (15 §2); "Archived" lists archived spaces (unarchive from the space's ⋯ menu)
@@ -37,7 +39,7 @@ export default function SpacesPage() {
                 </Select>
                 <Select value={filters.archived === "true" ? "archived" : "active"} onValueChange={(v) => setFilter("archived", v === "archived" ? "true" : null)}>
                     <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
-                    <SelectContent>{DocsArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>{ArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
             {spaces.isPending ? <ListSkeleton /> : spaces.error ? <ErrorState error={spaces.error} onRetry={() => spaces.refetch()} /> : !spaces.data.data.length ? (
@@ -48,7 +50,7 @@ export default function SpacesPage() {
                 <>
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         {spaces.data.data.map((s) => (
-                            <Link key={s.id} to={`/docs/spaces/${s.id}`} className="flex flex-col rounded-lg border border-border bg-card p-4 transition-colors hover:bg-secondary">
+                            <Link key={s.id} to={Routes.docs.space(s.id)} className="flex flex-col rounded-lg border border-border bg-card p-4 transition-colors hover:bg-secondary">
                                 <div className="flex items-center gap-2">
                                     <DocIcon icon={s.icon} />
                                     <span className="truncate text-[13px] font-medium text-foreground">{s.name}</span>
@@ -67,7 +69,7 @@ export default function SpacesPage() {
                     {spaces.data.pagination.total_pages > 1 && <div className="mt-4 flex justify-center"><Pagination currentPage={spaces.data.pagination.page} totalPages={spaces.data.pagination.total_pages} onPageChange={setPage} /></div>}
                 </>
             )}
-            <SpaceFormDialog open={open} onOpenChange={setOpen} onCreated={(s) => navigate(`/docs/spaces/${s.id}`)} />
+            <SpaceFormDialog open={open} onOpenChange={setOpen} onCreated={(s) => navigate(Routes.docs.space(s.id))} />
         </Page>
     );
 }

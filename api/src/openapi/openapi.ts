@@ -6,8 +6,9 @@ import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import { ModulesContainer } from '@nestjs/core';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { z } from 'zod';
-import { PERMISSIONS_METADATA, PermissionRequirement, PUBLIC_METADATA } from '@/shared/authorization/decorators/require-permission.decorator';
+import { PERMISSIONS_METADATA, PUBLIC_METADATA } from '@/shared/authorization/decorators/require-permission.decorator';
 import pluginMetadata from './plugin-metadata';
+import { PermissionRequirement } from '@/shared/authorization/interfaces/require-permission.interface';
 
 /**
  * The OpenAPI document of the REST API, served at /api (Swagger UI) and /api-json, and exported to src/assets/openapi/openapi.json by

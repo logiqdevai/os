@@ -6,21 +6,20 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { addDays, addInterval, dec, monthlyEquivalent, round2, sum, todayUtc, toDateOnly } from '@/modules/finance-shared/money.utils';
-import { scopeFilter } from '@/modules/finance-shared/finance-scope.utils';
-import { systemContext } from '@/modules/finance-shared/system-context.utils';
+import { addInterval, dec, monthlyEquivalent, round2, sum, toDateOnly } from '@/shared/utils/money/money.utils';
+import { scopeFilter } from '@/shared/authorization/utils/scope-filter.utils';
+import { systemContext } from '@/shared/authorization/utils/system-context.utils';
 import { LedgerSyncService } from '@/modules/ledger/services/ledger-sync.service';
 import { InvoicesService, OPEN_STATUSES } from './invoices.service';
 import { CatalogService } from './catalog.service';
 import { CancelSubscriptionDto, ChangePlanDto, CreateSubscriptionDto, SubscriptionQuery } from '../dto/billing.schemas';
-import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
+import { withServiceAccountNames } from '@/shared/audit/audit-actors.utils';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { addDays, todayUtc, isoDateOrNull } from '@/shared/utils/dates/date.utils';
 
 const READ = 'finance.subscriptions.read';
 const M = ModuleKey.FINANCE;
 const LIVE: SubscriptionStatus[] = [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING, SubscriptionStatus.PAST_DUE];
-const iso = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : null);
-
 /**
  * 08 "Subscription Management" / "Recurring Billing" — the platform runs the schedule itself (no provider-native
  * subscription yet): a daily job creates and finalizes the invoice of each new period in advance, rolls periods, applies
@@ -74,7 +73,7 @@ export class SubscriptionsService {
         });
         if (!s) throw new NotFoundException({ message: 'Subscription not found', code: 'subscription_not_found' });
         const history = await this.prisma.auditEvent.findMany({ where: { organization_id: ctx.organization_id, resource_type: 'subscription', resource_id: id }, orderBy: { created_at: 'desc' }, take: 50, select: { id: true, channel: true, mcp_client_name: true, actor_service_account_id: true, event_type: true, created_at: true, metadata: true, actor_user: { select: USER_SUMMARY_SELECT } } }).then((rows) => withServiceAccountNames(this.prisma, ctx.organization_id, rows));
-        return { ...s, mrr: round2(monthlyEquivalent(s.period_amount, s.interval, s.interval_count)).toString(), next_invoice_date: LIVE.includes(s.status) && !s.cancel_at_period_end ? iso(this.nextInvoiceDate(s)) : null, history };
+        return { ...s, mrr: round2(monthlyEquivalent(s.period_amount, s.interval, s.interval_count)).toString(), next_invoice_date: LIVE.includes(s.status) && !s.cancel_at_period_end ? isoDateOrNull(this.nextInvoiceDate(s)) : null, history };
     }
 
     async create(ctx: OrgContext, dto: CreateSubscriptionDto) {
@@ -171,18 +170,18 @@ export class SubscriptionsService {
         const exists = await this.prisma.invoice.findFirst({ where: { subscription_id: id, period_start: s.current_period_start, status: { notIn: [InvoiceStatus.VOID, InvoiceStatus.CANCELLED] } }, select: { id: true } });
         if (exists) return exists;
         const periodEnd = addDays(s.current_period_end, -1);
-        const lines = s.items.map((i) => ({ product_id: i.product_id, price_id: i.price_id, description: i.description ?? 'Subscription', quantity: i.quantity.toString(), unit_amount: i.unit_amount.toString(), period_start: iso(s.current_period_start), period_end: iso(periodEnd) }));
+        const lines = s.items.map((i) => ({ product_id: i.product_id, price_id: i.price_id, description: i.description ?? 'Subscription', quantity: i.quantity.toString(), unit_amount: i.unit_amount.toString(), period_start: isoDateOrNull(s.current_period_start), period_end: isoDateOrNull(periodEnd) }));
         if (s.setup_fee && !s.setup_fee_invoiced_at) lines.push({ product_id: null, price_id: null, description: 'Setup fee', quantity: '1', unit_amount: s.setup_fee.toString(), period_start: null, period_end: null });
         const draft = await this.invoices.create(ctx, {
             billing_profile_id: s.billing_profile_id, project_id: s.project_id, contract_id: s.contract_id, subscription_id: s.id, currency: s.currency, billing_model: 'RECURRING',
-            issue_date: iso(todayUtc()), period_start: iso(s.current_period_start), period_end: iso(periodEnd), coupon_id: s.coupon_id, collection_method: s.collection_method, provider_connection_id: s.provider_connection_id,
+            issue_date: isoDateOrNull(todayUtc()), period_start: isoDateOrNull(s.current_period_start), period_end: isoDateOrNull(periodEnd), coupon_id: s.coupon_id, collection_method: s.collection_method, provider_connection_id: s.provider_connection_id,
             lines,
         });
         const finalized = await this.prisma.$transaction(async (tx) => {
             if (s.setup_fee && !s.setup_fee_invoiced_at) await tx.subscription.update({ where: { id }, data: { setup_fee_invoiced_at: new Date() } });
             return this.invoices.finalize(ctx, tx, draft.id);
         });
-        await this.audit.record(ctx, 'finance.invoice.generated', { resource_type: 'invoice', resource_id: draft.id, metadata: { subscription_id: id, number: finalized.number, period_start: iso(s.current_period_start) } });
+        await this.audit.record(ctx, 'finance.invoice.generated', { resource_type: 'invoice', resource_id: draft.id, metadata: { subscription_id: id, number: finalized.number, period_start: isoDateOrNull(s.current_period_start) } });
         this.events.publish(ctx, { event_key: 'finance.invoice.generated', module: M, entity_kind: 'invoice', entity_id: draft.id, payload: { number: finalized.number, subscription_id: id, total: finalized.total.toString() } });
         await this.ledger.syncInvoiceSafe(ctx, draft.id);
         return finalized;

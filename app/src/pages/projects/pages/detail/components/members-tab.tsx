@@ -12,7 +12,7 @@ import { usePermissions } from "@/hooks/use-permission";
 import { useAddProjectMember, useRemoveProjectMember } from "@/features/projects/hooks/use-projects";
 import type { ProjectDetail, ProjectMember } from "@/features/projects/interfaces/projects.interfaces";
 import { formatDate, personName } from "@/lib/format";
-import { PersonPicker } from "../../../components/project-pickers";
+import { PersonPicker } from "@/pages/projects/components/project-pickers";
 
 /** Project members (scope: members see the project). @perm projects.members.manage or projects.projects.manage_members */
 export function MembersTab({ project }: { project: ProjectDetail }) {

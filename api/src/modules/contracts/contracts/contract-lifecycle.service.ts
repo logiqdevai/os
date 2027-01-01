@@ -4,16 +4,16 @@ import { ContractObligationStatus, ContractRelationKind, ContractRenewalDecision
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
-import { systemContext } from '@/modules/notifications/utils/system-context';
-import { addDays, addMonths, today } from '../shared/contracts.utils';
+import { addMonths } from '../shared/contracts.utils';
 import { dueWindow, reminderWindows } from '../shared/contract-reminders.utils';
+import { backgroundContext } from '@/shared/authorization/utils/system-context.utils';
+import { addDays, todayUtc, isoDate } from '@/shared/utils/dates/date.utils';
+import { LIVE_CONTRACT_STATUSES } from './contracts.constants';
 
 const DAY = 86_400_000;
-const LIVE: ContractStatus[] = [ContractStatus.ACTIVE, ContractStatus.EXPIRING, ContractStatus.FULLY_SIGNED];
 const ROLLING: ContractRenewalType[] = [ContractRenewalType.AUTOMATIC, ContractRenewalType.EVERGREEN];
 const BATCH = 500;
 
-const fmt = (d: Date) => d.toISOString().slice(0, 10);
 const daysUntil = (d: Date, from: Date) => Math.round((d.getTime() - from.getTime()) / DAY);
 const activeOrg: Prisma.ContractWhereInput = { organization: { deleted_at: null, status: { notIn: [OrganizationStatus.PENDING_DELETION, OrganizationStatus.DELETED, OrganizationStatus.ARCHIVED] } } };
 
@@ -53,7 +53,7 @@ export class ContractLifecycleService {
     /** One pass; `organizationId` limits it to one organization (tests, manual runs). */
     async run(organizationId?: string) {
         const org: Prisma.ContractWhereInput = { ...activeOrg, ...(organizationId && { organization_id: organizationId }), deleted_at: null };
-        const now = today();
+        const now = todayUtc();
         return {
             activated: await this.activate(org, now),
             terminated: await this.applyTerminations(org, now),
@@ -73,7 +73,7 @@ export class ContractLifecycleService {
         for (const c of rows) {
             const done = await this.prisma.contract.updateMany({ where: { id: c.id, status: ContractStatus.FULLY_SIGNED }, data: { status: ContractStatus.ACTIVE, activated_at: new Date(), effective_date: c.effective_date ?? c.start_date ?? now } });
             if (!done.count) continue;
-            const ctx = systemContext(c.organization_id);
+            const ctx = backgroundContext(c.organization_id);
             await this.audit.record(ctx, 'contract.activated', { resource_type: 'contract', resource_id: c.id, branch_id: c.branch_id, metadata: { from: ContractStatus.FULLY_SIGNED, to: ContractStatus.ACTIVE, automatic: true } });
             this.events.publish(ctx, {
                 event_key: 'contracts.contract.activated', module: ModuleKey.CONTRACTS, entity_kind: 'contract', entity_id: c.id,
@@ -92,11 +92,11 @@ export class ContractLifecycleService {
         });
         for (const c of rows) {
             await this.prisma.contract.update({ where: { id: c.id }, data: { status: ContractStatus.TERMINATED, closed_at: new Date() } });
-            const ctx = systemContext(c.organization_id);
-            await this.audit.record(ctx, 'contract.termination_effective', { resource_type: 'contract', resource_id: c.id, branch_id: c.branch_id, metadata: { from: c.status, to: ContractStatus.TERMINATED, effective_date: c.termination ? fmt(c.termination.effective_date) : null, automatic: true } });
+            const ctx = backgroundContext(c.organization_id);
+            await this.audit.record(ctx, 'contract.termination_effective', { resource_type: 'contract', resource_id: c.id, branch_id: c.branch_id, metadata: { from: c.status, to: ContractStatus.TERMINATED, effective_date: c.termination ? isoDate(c.termination.effective_date) : null, automatic: true } });
             this.events.publish(ctx, {
                 event_key: 'contracts.contract.termination_effective', module: ModuleKey.CONTRACTS, entity_kind: 'contract', entity_id: c.id,
-                payload: { number: c.number, title: c.title, type: c.termination?.type, effective_date: c.termination ? fmt(c.termination.effective_date) : null },
+                payload: { number: c.number, title: c.title, type: c.termination?.type, effective_date: c.termination ? isoDate(c.termination.effective_date) : null },
                 activity: { summary: `Termination of ${c.number} took effect`, entity_label: c.title, company_id: c.primary_company_id, branch_id: c.branch_id },
             });
         }
@@ -105,7 +105,7 @@ export class ContractLifecycleService {
 
     private async expire(org: Prisma.ContractWhereInput, now: Date) {
         const rows = await this.prisma.contract.findMany({
-            where: { ...org, status: { in: LIVE }, termination: null, OR: [{ end_date: { lt: now } }, { end_date: null, expiration_date: { lt: now } }] },
+            where: { ...org, status: { in: LIVE_CONTRACT_STATUSES }, termination: null, OR: [{ end_date: { lt: now } }, { end_date: null, expiration_date: { lt: now } }] },
             select: {
                 id: true, organization_id: true, number: true, title: true, status: true, end_date: true, expiration_date: true, renewal_date: true, renewal_type: true, renewal_term_months: true, notice_days: true,
                 owner_membership_id: true, primary_company_id: true, branch_id: true,
@@ -118,7 +118,7 @@ export class ContractLifecycleService {
         let renewed = 0;
         for (const c of rows) {
             const end = (c.end_date ?? c.expiration_date)!;
-            const ctx = systemContext(c.organization_id);
+            const ctx = backgroundContext(c.organization_id);
             const rolls = ROLLING.includes(c.renewal_type) && c.renewal_decisions[0]?.decision !== ContractRenewalDecisionType.DO_NOT_RENEW && !c.children.length;
             if (rolls) {
                 const term = c.renewal_term_months && c.renewal_term_months > 0 ? c.renewal_term_months : 12;
@@ -134,33 +134,33 @@ export class ContractLifecycleService {
                         expiry_reminded_window: null, notice_reminded_window: null,
                     },
                 });
-                await this.audit.record(ctx, 'contract.auto_renewed', { resource_type: 'contract', resource_id: c.id, branch_id: c.branch_id, metadata: { renewal_type: c.renewal_type, term_months: term, before: { end_date: fmt(end) }, after: { end_date: fmt(newEnd) }, automatic: true } });
+                await this.audit.record(ctx, 'contract.auto_renewed', { resource_type: 'contract', resource_id: c.id, branch_id: c.branch_id, metadata: { renewal_type: c.renewal_type, term_months: term, before: { end_date: isoDate(end) }, after: { end_date: isoDate(newEnd) }, automatic: true } });
                 this.events.publish(ctx, {
                     event_key: 'contracts.contract.auto_renewed', module: ModuleKey.CONTRACTS, entity_kind: 'contract', entity_id: c.id,
                     payload: {
-                        number: c.number, title: c.title, previous_end_date: fmt(end), end_date: fmt(newEnd), term_months: term,
+                        number: c.number, title: c.title, previous_end_date: isoDate(end), end_date: isoDate(newEnd), term_months: term,
                         recipient_membership_ids: c.owner_membership_id ? [c.owner_membership_id] : [], notification_category: NotificationCategory.STATUS_CHANGE,
-                        notification_title: `${c.number} renewed automatically`, notification_body: `"${c.title}" now runs until ${fmt(newEnd)}.`, link: `/contracts/${c.id}`,
+                        notification_title: `${c.number} renewed automatically`, notification_body: `"${c.title}" now runs until ${isoDate(newEnd)}.`, link: `/contracts/${c.id}`,
                     },
-                    activity: { summary: `Contract ${c.number} renewed automatically until ${fmt(newEnd)}`, entity_label: c.title, company_id: c.primary_company_id, branch_id: c.branch_id },
+                    activity: { summary: `Contract ${c.number} renewed automatically until ${isoDate(newEnd)}`, entity_label: c.title, company_id: c.primary_company_id, branch_id: c.branch_id },
                 });
                 renewed += 1;
                 continue;
             }
-            const done = await this.prisma.contract.updateMany({ where: { id: c.id, status: { in: LIVE } }, data: { status: ContractStatus.EXPIRED, closed_at: new Date() } });
+            const done = await this.prisma.contract.updateMany({ where: { id: c.id, status: { in: LIVE_CONTRACT_STATUSES } }, data: { status: ContractStatus.EXPIRED, closed_at: new Date() } });
             if (!done.count) continue;
             // A signing still open on an expired contract cannot complete any more.
             await this.prisma.signatureRequest.updateMany({
                 where: { contract_id: c.id, status: { in: [SignatureRequestStatus.NOT_SENT, SignatureRequestStatus.SENT, SignatureRequestStatus.DELIVERED, SignatureRequestStatus.VIEWED, SignatureRequestStatus.PARTIALLY_SIGNED] } },
                 data: { status: SignatureRequestStatus.CANCELLED, cancelled_at: new Date(), cancel_reason: 'Contract expired' },
             });
-            await this.audit.record(ctx, 'contract.expired', { resource_type: 'contract', resource_id: c.id, branch_id: c.branch_id, metadata: { from: c.status, to: ContractStatus.EXPIRED, end_date: fmt(end), automatic: true } });
+            await this.audit.record(ctx, 'contract.expired', { resource_type: 'contract', resource_id: c.id, branch_id: c.branch_id, metadata: { from: c.status, to: ContractStatus.EXPIRED, end_date: isoDate(end), automatic: true } });
             this.events.publish(ctx, {
                 event_key: 'contracts.contract.expired', module: ModuleKey.CONTRACTS, entity_kind: 'contract', entity_id: c.id,
                 payload: {
-                    number: c.number, title: c.title, end_date: fmt(end),
+                    number: c.number, title: c.title, end_date: isoDate(end),
                     recipient_membership_ids: c.owner_membership_id ? [c.owner_membership_id] : [], notification_category: NotificationCategory.STATUS_CHANGE,
-                    notification_title: `${c.number} expired`, notification_body: `"${c.title}" ended on ${fmt(end)}.`, link: `/contracts/${c.id}`,
+                    notification_title: `${c.number} expired`, notification_body: `"${c.title}" ended on ${isoDate(end)}.`, link: `/contracts/${c.id}`,
                 },
                 activity: { summary: `Contract ${c.number} expired`, entity_label: c.title, company_id: c.primary_company_id, branch_id: c.branch_id },
             });
@@ -185,7 +185,7 @@ export class ContractLifecycleService {
             if (target === c.status) continue;
             const done = await this.prisma.contract.updateMany({ where: { id: c.id, status: c.status }, data: { status: target } });
             if (!done.count) continue;
-            const ctx = systemContext(c.organization_id);
+            const ctx = backgroundContext(c.organization_id);
             await this.audit.record(ctx, 'contract.status_changed', { resource_type: 'contract', resource_id: c.id, branch_id: c.branch_id, metadata: { from: c.status, to: target, days_left: left, automatic: true } });
             if (target === ContractStatus.EXPIRING) n += 1;
         }
@@ -195,7 +195,7 @@ export class ContractLifecycleService {
     private async remindContracts(org: Prisma.ContractWhereInput, now: Date) {
         const rows = await this.prisma.contract.findMany({
             where: {
-                ...org, status: { in: LIVE }, termination: null, owner_membership_id: { not: null },
+                ...org, status: { in: LIVE_CONTRACT_STATUSES }, termination: null, owner_membership_id: { not: null },
                 OR: [{ end_date: { gte: now } }, { end_date: null, expiration_date: { gte: now } }, { notice_deadline: { gte: now } }],
             },
             select: {
@@ -220,16 +220,16 @@ export class ContractLifecycleService {
                 const field = kind === 'end' ? 'expiry_reminded_window' : 'notice_reminded_window';
                 const claimed = await this.prisma.contract.updateMany({ where: { id: c.id, OR: [{ [field]: null }, { [field]: { gt: window } }] }, data: { [field]: window } });
                 if (!claimed.count) continue;
-                const ctx = systemContext(c.organization_id);
+                const ctx = backgroundContext(c.organization_id);
                 const when = left === 0 ? 'today' : left === 1 ? 'tomorrow' : `in ${left} days`;
                 const title = kind === 'end' ? `${c.number} ends ${when}` : `Notice deadline for ${c.number} ${when}`;
                 const body = kind === 'end'
-                    ? `"${c.title}" ends on ${fmt(date)}. Decide whether to renew it.`
-                    : `Give notice by ${fmt(date)} if "${c.title}" should not ${c.renewal_type === ContractRenewalType.AUTOMATIC || c.renewal_type === ContractRenewalType.EVERGREEN ? 'renew automatically' : 'continue'}.`;
+                    ? `"${c.title}" ends on ${isoDate(date)}. Decide whether to renew it.`
+                    : `Give notice by ${isoDate(date)} if "${c.title}" should not ${c.renewal_type === ContractRenewalType.AUTOMATIC || c.renewal_type === ContractRenewalType.EVERGREEN ? 'renew automatically' : 'continue'}.`;
                 this.events.publish(ctx, {
                     event_key: 'contracts.contract.expiring', module: ModuleKey.CONTRACTS, entity_kind: 'contract', entity_id: c.id,
                     payload: {
-                        number: c.number, title: c.title, kind, date: fmt(date), days_left: left, window_days: window,
+                        number: c.number, title: c.title, kind, date: isoDate(date), days_left: left, window_days: window,
                         recipient_membership_ids: [c.owner_membership_id], notification_category: NotificationCategory.REMINDER,
                         notification_title: title, notification_body: body, link: `/contracts/${c.id}`,
                     },
@@ -262,14 +262,14 @@ export class ContractLifecycleService {
             const recipient = o.responsible_membership_id ?? o.contract.owner_membership_id;
             const claimed = await this.prisma.contractObligation.updateMany({ where: { id: o.id, OR: [{ reminded_for_due_date: null }, { reminded_for_due_date: { not: due } }] }, data: { reminded_for_due_date: due } });
             if (!claimed.count || !recipient) continue;
-            const ctx = systemContext(o.contract.organization_id);
+            const ctx = backgroundContext(o.contract.organization_id);
             const when = left === 0 ? 'today' : left === 1 ? 'tomorrow' : `in ${left} days`;
             this.events.publish(ctx, {
                 event_key: 'contracts.obligation.due_soon', module: ModuleKey.CONTRACTS, entity_kind: 'contract_obligation', entity_id: o.id,
                 payload: {
-                    contract_id: o.contract.id, number: o.contract.number, title: o.title, due_date: fmt(due), days_left: left,
+                    contract_id: o.contract.id, number: o.contract.number, title: o.title, due_date: isoDate(due), days_left: left,
                     recipient_membership_ids: [recipient], notification_category: NotificationCategory.DUE_DATE,
-                    notification_title: `Obligation due ${when}: ${o.title}`, notification_body: `${o.contract.number} · ${o.contract.title}. Due on ${fmt(due)}.`, link: `/contracts/${o.contract.id}`,
+                    notification_title: `Obligation due ${when}: ${o.title}`, notification_body: `${o.contract.number} · ${o.contract.title}. Due on ${isoDate(due)}.`, link: `/contracts/${o.contract.id}`,
                     entity_label: o.title,
                 },
             });

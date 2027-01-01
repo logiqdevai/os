@@ -32,9 +32,9 @@ import {
     useUpdateTicketStatus,
 } from "@/features/support/hooks/use-support";
 import type { SupportSettings, TicketStatusCategory, TicketStatusRow } from "@/features/support/interfaces/support.interfaces";
-import { TicketStatusBadge } from "../../components/support-badges";
-import { SignatureField } from "../../components/signature-field";
-import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
+import { TicketStatusBadge } from "@/components/support/support-badges";
+import { SignatureField } from "@/pages/support/components/signature-field";
+import { TrashRetentionCard } from "@/components/trash/trash-retention-card";
 
 const NONE = "__none";
 

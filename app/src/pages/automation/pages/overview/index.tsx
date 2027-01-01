@@ -8,7 +8,8 @@ import { Can } from "@/components/access/can";
 import { usePermission } from "@/hooks/use-permission";
 import { formatRelative } from "@/lib/format";
 import { useAutomationOverview, useRuleTemplates } from "@/features/automation/hooks/use-automation";
-import { StatusBadge, formatDuration } from "../../components/automation-ui";
+import { StatusBadge, formatDuration } from "@/components/automation/automation-ui";
+import { Routes } from "@/routes/routes";
 
 /**
  * /automation — overview (20 §2, §6, §8)
@@ -31,7 +32,7 @@ export default function AutomationOverviewPage() {
                 description="Workflows react to events across the OS, run on schedules and call webhooks — always with the permissions of their owner or service account."
                 actions={
                     <Can permission="automation.rules.create">
-                        <Button asChild><Link to="/automation/workflows/new"><Plus /> New workflow</Link></Button>
+                        <Button asChild><Link to={Routes.automation.newWorkflow}><Plus /> New workflow</Link></Button>
                     </Can>
                 }
             />
@@ -51,21 +52,21 @@ export default function AutomationOverviewPage() {
                         {o.failing_jobs ? `${o.failing_jobs} scheduled job(s) are failing.` : ""}
                     </span>
                     <div className="flex gap-2">
-                        {!!o.dead_lettered_deliveries_7d && <Button size="sm" variant="outline" asChild><Link to="/automation/webhooks?tab=deliveries&status=DEAD_LETTERED">Deliveries</Link></Button>}
-                        {!!o.failing_jobs && <Button size="sm" variant="outline" asChild><Link to="/automation/jobs">Jobs</Link></Button>}
+                        {!!o.dead_lettered_deliveries_7d && <Button size="sm" variant="outline" asChild><Link to={`${Routes.automation.webhooks}?tab=deliveries&status=DEAD_LETTERED`}>Deliveries</Link></Button>}
+                        {!!o.failing_jobs && <Button size="sm" variant="outline" asChild><Link to={Routes.automation.jobs}>Jobs</Link></Button>}
                     </div>
                 </div>
             )}
 
             <div className="grid gap-6 lg:grid-cols-2">
                 {o.runs && (
-                    <Section title="Recent runs" actions={<Button variant="ghost" size="sm" asChild><Link to="/automation/runs">All runs</Link></Button>}>
+                    <Section title="Recent runs" actions={<Button variant="ghost" size="sm" asChild><Link to={Routes.automation.runs}>All runs</Link></Button>}>
                         <div className="overflow-hidden rounded-lg border border-border bg-card">
                             {o.recent_runs.length ? (
                                 <ul className="divide-y divide-border">
                                     {o.recent_runs.map((r) => (
                                         <li key={r.id}>
-                                            <Link to={`/automation/runs/${r.id}`} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-secondary">
+                                            <Link to={Routes.automation.run(r.id)} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-secondary">
                                                 <div className="min-w-0 flex-1">
                                                     <div className="truncate text-[13px] font-medium text-foreground">{r.rule.name}</div>
                                                     <div className="truncate font-mono text-xs text-muted-foreground">{r.trigger_key}</div>
@@ -92,7 +93,7 @@ export default function AutomationOverviewPage() {
                             <ul className="divide-y divide-border">
                                 {o.top_failing_rules.map((r) => (
                                     <li key={r.id}>
-                                        <Link to={`/automation/workflows/${r.id}`} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-secondary">
+                                        <Link to={Routes.automation.workflow(r.id)} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-secondary">
                                             <div className="min-w-0 flex-1">
                                                 <div className="truncate text-[13px] font-medium text-foreground">{r.name}</div>
                                                 <div className="text-xs text-muted-foreground">{r.failure_count} failures of {r.run_count} runs</div>
@@ -123,7 +124,7 @@ export default function AutomationOverviewPage() {
                                     <span className="truncate font-mono text-xs text-muted-foreground">{t.definition.trigger_key}</span>
                                     {canCreate && (
                                         <Button size="sm" variant="outline" asChild>
-                                            <Link to={`/automation/workflows/new?template=${encodeURIComponent(t.id ?? t.key)}`}>Use</Link>
+                                            <Link to={`${Routes.automation.newWorkflow}?template=${encodeURIComponent(t.id ?? t.key)}`}>Use</Link>
                                         </Button>
                                     )}
                                 </div>
@@ -136,9 +137,9 @@ export default function AutomationOverviewPage() {
             </Section>
 
             <div className="mt-6 grid gap-3 sm:grid-cols-3">
-                <QuickLink to="/automation/events" icon={Activity} title="Event log" text="Every event modules publish, and what it started." permission="automation.runs.read" />
-                <QuickLink to="/automation/webhooks" icon={Globe} title="Webhooks" text="Signed outbound and inbound webhooks." permission="automation.webhooks.read" />
-                <QuickLink to="/automation/jobs" icon={Clock} title="Scheduled jobs" text="Recurring jobs hosted by the engine." permission="automation.jobs.read" />
+                <QuickLink to={Routes.automation.events} icon={Activity} title="Event log" text="Every event modules publish, and what it started." permission="automation.runs.read" />
+                <QuickLink to={Routes.automation.webhooks} icon={Globe} title="Webhooks" text="Signed outbound and inbound webhooks." permission="automation.webhooks.read" />
+                <QuickLink to={Routes.automation.jobs} icon={Clock} title="Scheduled jobs" text="Recurring jobs hosted by the engine." permission="automation.jobs.read" />
             </div>
         </Page>
     );

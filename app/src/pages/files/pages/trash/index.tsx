@@ -13,8 +13,8 @@ import { useDeletionRequestAction, useDeletionRequests, useDocuments, useRequest
 import type { DocumentRow } from "@/features/files/interfaces/files.interfaces";
 import { useTrashSettings } from "@/features/trash/hooks/use-trash";
 import { getTrashRetentionLabel } from "@/config/constants/dropdowns/shared/trash-retention.options";
-import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
-import { FileIcon, formatBytes } from "../../components/files-ui";
+import { TrashRetentionCard } from "@/components/trash/trash-retention-card";
+import { FileIcon, formatBytes } from "@/components/files/files-ui";
 
 const DAY = 86_400_000;
 

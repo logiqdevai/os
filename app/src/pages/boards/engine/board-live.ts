@@ -324,9 +324,11 @@ export function mountBoardLive(opts: BoardLiveOptions): BoardLive {
     let menuApi: ReturnType<typeof useMenuModel> | null = null;
     const Canvas = defineComponent({
         setup() {
+            /* eslint-disable react-hooks/rules-of-hooks -- Vue composables, not React hooks */
             useEditorKeyboard({});
             commandsApi = useEditorCommands();
             menuApi = useMenuModel();
+            /* eslint-enable react-hooks/rules-of-hooks */
             return () => h(CanvasRoot as never, { onReady: () => editor.zoomToFit() } as never, { default: () => h(CanvasSurface as never, { class: "size-full block", style: "touch-action:none" } as never) });
         },
     });

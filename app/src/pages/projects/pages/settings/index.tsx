@@ -34,9 +34,10 @@ import {
 import type { ProjectStatus, ProjectStatusCategory, ProjectTemplate, ProjectType } from "@/features/projects/interfaces/projects.interfaces";
 import { ProjectStatusCategoryFormOptions } from "@/config/constants/dropdowns/projects/project-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { ProjectStatusBadge } from "../../components/project-badges";
-import { TemplateDialog } from "../../components/template-dialog";
-import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
+import { ProjectStatusBadge } from "@/components/projects/project-badges";
+import { TemplateDialog } from "@/pages/projects/components/template-dialog";
+import { TrashRetentionCard } from "@/components/trash/trash-retention-card";
+import { ShowArchivedSwitch } from "@/components/ui/show-archived-switch";
 
 /**
  * /projects/settings?tab=statuses|types|templates|tags|trash — project setup.
@@ -67,11 +68,6 @@ export default function ProjectSettingsPage() {
             </Tabs>
         </Page>
     );
-}
-
-/** "Show archived" toggle used by the status and type lists. */
-function ShowArchivedSwitch({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: (v: boolean) => void }) {
-    return <label className="flex items-center gap-2 text-[13px] text-muted-foreground"><Switch checked={checked} onCheckedChange={onCheckedChange} /> Show archived</label>;
 }
 
 function StatusesSection() {

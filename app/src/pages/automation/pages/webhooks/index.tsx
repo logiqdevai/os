@@ -33,9 +33,10 @@ import {
     useOutboundWebhooks, useRetryDelivery, useUpdateOutboundWebhook,
 } from "@/features/automation/hooks/use-automation";
 import type { InboundWebhook, OutboundWebhook, WebhookDelivery } from "@/features/automation/interfaces/automation.interfaces";
-import { JsonBlock, SecretReveal, StatusBadge, formatDuration } from "../../components/automation-ui";
+import { JsonBlock, SecretReveal, StatusBadge, formatDuration } from "@/components/automation/automation-ui";
 import { InboundWebhookDialog } from "./components/inbound-webhook-dialog";
 import { eventLabel } from "@/lib/event-label";
+import { Routes } from "@/routes/routes";
 
 /**
  * /automation/webhooks?tab=outbound|inbound|deliveries (20 §12)
@@ -269,7 +270,7 @@ function InboundTab({ onSecret }: { onSecret: SecretSetter }) {
                             <KeyValueList
                                 items={[
                                     { label: "Auth", value: getDropdownOptionLabel(InboundAuthSchemeOptions, h.auth_scheme) },
-                                    { label: "Workflow", value: h.rule ? <Link className="text-foreground hover:underline" to={`/automation/workflows/${h.rule.id}`}>{h.rule.name}</Link> : "Any workflow on this trigger" },
+                                    { label: "Workflow", value: h.rule ? <Link className="text-foreground hover:underline" to={Routes.automation.workflow(h.rule.id)}>{h.rule.name}</Link> : "Any workflow on this trigger" },
                                     ...(h.allowed_ip_ranges.length ? [{ label: "Allowed IPs", value: h.allowed_ip_ranges.join(", ") }] : []),
                                     { label: "Received", value: `${h.received_count}${h.last_received_at ? ` · ${formatRelative(h.last_received_at)}` : ""}` },
                                     { label: "Rejected", value: h.rejected_count ? <span className="text-danger">{h.rejected_count} · {h.last_rejection_reason}</span> : "0" },

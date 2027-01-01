@@ -10,9 +10,10 @@ import { CyclesService } from './services/cycles.service';
 import { TaskConfigService } from './services/task-config.service';
 import { TaskReportsService } from './services/task-reports.service';
 import { TaskReportQuerySchema } from './dto/task-reports.schema';
-import { PublishReleaseNotesToolSchema, ReleaseIdToolSchema, ReleaseNotesService } from './services/release-notes.service';
+import { ReleaseNotesService } from './services/release-notes.service';
 import { AssignTaskSchema, BulkTaskSchema, CommentTaskSchema, CreateTaskSchema, UpdateTaskSchema } from './dto/create-task.dto';
 import { CycleQuerySchema, TaskLookupSchema, TaskQuerySchema, TaskWorkloadSchema } from './dto/task-query.schema';
+import { PublishReleaseNotesToolSchema, ReleaseIdToolSchema } from './dto/release-notes.dto';
 
 const key = z.object({ id: z.string().min(1).describe('Task uuid or identifier such as WEB-142') });
 

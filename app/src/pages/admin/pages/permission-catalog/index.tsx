@@ -11,19 +11,8 @@ import { useCatalog } from "@/features/admin/permissions/hooks/use-permissions-a
 import type { CatalogPermission } from "@/features/admin/permissions/interfaces/permissions.interfaces";
 import { getModuleKeyDescription, ModuleKeyFilterOptions, ModuleKeyOptions } from "@/config/constants/dropdowns/admin/module-key.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-
-const FLAG_FILTERS = [
-    { id: "all", label: "All keys" },
-    { id: "sensitive", label: "Sensitive only" },
-    { id: "held", label: "Ones you hold" },
-    { id: "not_held", label: "Ones you don't hold" },
-] as const;
-
-/** "expense_claims" → "Expense claims". */
-const humanize = (s: string) => {
-    const t = s.replace(/[_.]/g, " ");
-    return t.charAt(0).toUpperCase() + t.slice(1);
-};
+import { PermissionFlagFilterOptions } from "@/config/constants/dropdowns/admin/permission-flag-filter.options";
+import { permissionLabel } from "@/pages/admin/utils/permission-label.utils";
 
 interface ResourceGroup { resource: string; perms: CatalogPermission[] }
 interface ModuleGroup { module: string; resources: ResourceGroup[]; total: number; sensitive: number }
@@ -79,7 +68,7 @@ export default function PermissionCatalogPage() {
                 </Select>
                 <Select value={flag} onValueChange={(v) => setFilter("flag", v)}>
                     <SelectTrigger className="h-8 w-full sm:w-44" aria-label="Filter keys"><SelectValue /></SelectTrigger>
-                    <SelectContent>{FLAG_FILTERS.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>{PermissionFlagFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
             {catalog.isPending ? (
@@ -107,7 +96,7 @@ export default function PermissionCatalogPage() {
                             {g.resources.map((r) => (
                                 <div key={r.resource}>
                                     <div className="flex items-center gap-2 bg-muted/50 px-3 py-1.5">
-                                        <span className="text-xs font-medium text-foreground">{humanize(r.resource)}</span>
+                                        <span className="text-xs font-medium text-foreground">{permissionLabel(r.resource)}</span>
                                         <span className="text-xs text-muted-foreground tabular">{r.perms.length}</span>
                                     </div>
                                     <div className="divide-y divide-border-soft">
@@ -115,7 +104,7 @@ export default function PermissionCatalogPage() {
                                             <div key={p.key} className="flex items-start gap-3 px-3 py-2 sm:pl-6">
                                                 <div className="min-w-0 flex-1">
                                                     <div className="flex flex-wrap items-center gap-1.5">
-                                                        <span className="text-[13px] font-medium text-foreground">{humanize(p.action)}</span>
+                                                        <span className="text-[13px] font-medium text-foreground">{permissionLabel(p.action)}</span>
                                                         <code className="truncate text-[11.5px] text-muted-foreground">{p.key}</code>
                                                         {p.is_sensitive && <Badge variant="warning" className="h-4 gap-0.5 px-1 text-[10.5px]"><Lock className="size-2.5" />Sensitive</Badge>}
                                                         {p.is_field_level && <Badge variant="violet" className="h-4 px-1 text-[10.5px]">Field-level</Badge>}

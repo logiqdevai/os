@@ -1,9 +1,10 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { CrmDealStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { EventsService, PublishedEvent } from '@/shared/events/events.service';
-import { systemContext } from '@/modules/finance-shared/system-context.utils';
+import { EventsService } from '@/shared/events/events.service';
+import { systemContext } from '@/shared/authorization/utils/system-context.utils';
 import { CrmDealsService } from './deals.service';
+import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
 
 const ACCEPTED = 'proposals.proposal.accepted';
 

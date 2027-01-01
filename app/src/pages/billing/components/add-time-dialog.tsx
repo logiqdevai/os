@@ -13,7 +13,7 @@ import { useUnbilledEntries } from "@/features/time/reports/hooks/use-reports";
 import type { UnbilledEntry } from "@/features/time/reports/interfaces/reports.interfaces";
 import { formatMinutes, formatMoney } from "@/lib/format";
 import { summarizeEntries } from "@/features/time/reports/utils/unbilled-entries.utils";
-import { UnbilledEntryPicker } from "@/pages/time/components/unbilled-entry-picker";
+import { UnbilledEntryPicker } from "@/components/time/unbilled-entry-picker";
 
 /**
  * Draft invoice editor → "Add time entries": the customer's approved, billable, uninvoiced time (18), picked one by one

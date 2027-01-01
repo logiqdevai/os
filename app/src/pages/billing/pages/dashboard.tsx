@@ -9,8 +9,9 @@ import { useFinanceDashboard } from "@/features/billing/hooks/use-billing";
 import { formatDate, formatMoney, formatPercent } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { AgingBucketOptions, PaymentMethodTypeOptions } from "@/config/constants/dropdowns/billing/billing.options";
-import { ChartCard, HorizontalMoneyBars, MonthlyMoneyChart } from "../components/money-charts";
-import { PaymentStatusBadge } from "../components/billing-badges";
+import { ChartCard, HorizontalMoneyBars, MonthlyMoneyChart } from "@/components/charts/money-charts";
+import { PaymentStatusBadge } from "@/components/billing/billing-badges";
+import { Routes } from "@/routes/routes";
 
 /**
  * /billing — billing KPIs (08 "Financial Dashboard").
@@ -27,7 +28,7 @@ export default function BillingDashboardPage() {
                 description="Receivables, recurring revenue and collections."
                 actions={
                     <Can permission="finance.invoices.create">
-                        <Button asChild><Link to="/billing/invoices/new"><Plus /> New invoice</Link></Button>
+                        <Button asChild><Link to={Routes.billing.newInvoice}><Plus /> New invoice</Link></Button>
                     </Can>
                 }
             />
@@ -76,12 +77,12 @@ export default function BillingDashboardPage() {
                                 <EmptyState compact title="No invoices yet this year" />
                             )}
                         </ChartCard>
-                        <ChartCard title="Recent payments" action={<Can permission="finance.payments.read"><Button variant="ghost" size="sm" asChild><Link to="/billing/payments">All payments</Link></Button></Can>}>
+                        <ChartCard title="Recent payments" action={<Can permission="finance.payments.read"><Button variant="ghost" size="sm" asChild><Link to={Routes.billing.payments}>All payments</Link></Button></Can>}>
                             {d.recent_payments.length ? (
                                 <ul className="divide-y divide-border-soft">
                                     {d.recent_payments.map((p) => (
                                         <li key={p.id}>
-                                            <Link to={`/billing/payments/${p.id}`} className="flex items-center justify-between gap-3 py-2 hover:bg-border-soft">
+                                            <Link to={Routes.billing.payment(p.id)} className="flex items-center justify-between gap-3 py-2 hover:bg-border-soft">
                                                 <div className="min-w-0">
                                                     <div className="truncate text-[13px] text-foreground">{p.billing_profile?.legal_name ?? "Unassigned"}</div>
                                                     <div className="text-xs text-muted-foreground">{getDropdownOptionLabel(PaymentMethodTypeOptions, p.method_type)} · {formatDate(p.received_at)}</div>

@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { crmKeys, useCrmMutation, useCrmRemove, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
+import { crmKeys, useCrmMutation, useCrmRemove } from "@/features/crm/common/hooks/use-crm-invalidate";
 import { STALE } from "@/lib/query/stale";
 import { useOptimisticMutation } from "@/lib/query/optimistic";
 import type { AssignmentRule, ScoringRule } from "../interfaces/rules.interfaces";
 import * as service from "../services/rules.services";
+import type { ErrorToastMeta } from "@/lib/query/mutation-meta";
 
 const KEY = crmKeys.rules;
 const TARGETS_KEY = crmKeys.targets;
@@ -19,11 +20,11 @@ export const useBranchOptions = (enabled: boolean) => useQuery({ queryKey: [...K
 export const useTargets = (params: { year?: number; period?: string }) => useQuery({ queryKey: [...TARGETS_KEY, "list", params], queryFn: () => service.getTargets(params) });
 
 /** Rule and target dialogs show API errors inline. */
-const INLINE: CrmMutationMeta = { errorToast: false };
+const INLINE: ErrorToastMeta = { errorToast: false };
 
 export const useCreateAssignmentRule = () => useCrmMutation(service.createAssignmentRule, INLINE, OWN);
 /** Optimistic (enable toggle, reorder): the list re-sorts by priority at once. Dialog saves pass `{ errorToast: false }`. */
-export const useUpdateAssignmentRule = (meta: CrmMutationMeta = { errorTitle: "Could not update rule" }) =>
+export const useUpdateAssignmentRule = (meta: ErrorToastMeta = { errorTitle: "Could not update rule" }) =>
     useOptimisticMutation({
         roots: [KEY],
         meta,
@@ -36,7 +37,7 @@ export const useUpdateAssignmentRule = (meta: CrmMutationMeta = { errorTitle: "C
 export const useDeleteAssignmentRule = () => useCrmRemove(KEY, service.deleteAssignmentRule, { errorTitle: "Could not delete rule" }, OWN);
 export const useCreateScoringRule = () => useCrmMutation(service.createScoringRule, INLINE, OWN);
 /** Optimistic (enable toggle). Dialog saves pass `{ errorToast: false }`. */
-export const useUpdateScoringRule = (meta: CrmMutationMeta = { errorTitle: "Could not update rule" }) =>
+export const useUpdateScoringRule = (meta: ErrorToastMeta = { errorTitle: "Could not update rule" }) =>
     useOptimisticMutation({
         roots: [KEY],
         meta,

@@ -5,43 +5,10 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { CredentialsService } from '@/shared/authorization/credentials.service';
-import { StorageService } from '@/modules/files/storage/storage.service';
+import { StorageService } from '@/shared/services/storage/storage.service';
 import { AdminAccessService } from '@/modules/admin/shared/admin-access.service';
 import { OrganizationRemovalService } from '@/modules/admin/organizations/removal/organization-removal.service';
-
-/** What happens to one organization when the account is deleted. */
-export type AccountDeletionOutcome = 'removed' | 'left' | 'blocked';
-
-export interface AccountDeletionOrganization {
-    id: string;
-    display_name: string;
-    /** `removed`: you are its only member, it is removed with its data and files. `left`: you leave it, its data stays. `blocked`: you are its only owner and others remain. */
-    outcome: AccountDeletionOutcome;
-    /** Other active members (0 when it is removed). */
-    other_members: number;
-}
-
-export interface AccountDeletionPreview {
-    email: string;
-    /** The account has a password: deleting asks for it. Accounts that only sign in with SSO confirm with their email. */
-    requires_password: boolean;
-    organizations: AccountDeletionOrganization[];
-    /** True when no organization blocks the deletion. */
-    can_delete: boolean;
-}
-
-export interface DeleteAccountInput {
-    reasons: AccountDeletionReason[];
-    other_reason?: string | null;
-    password?: string | null;
-    confirm_email: string;
-}
-
-export interface AccountDeleted {
-    deleted: true;
-    organizations_removed: number;
-    organizations_left: number;
-}
+import { AccountDeletionOutcome, AccountDeletionOrganization, AccountDeletionPreview, DeleteAccountInput, AccountDeleted } from '../interfaces/account-deletion.interface';
 
 /**
  * Deleting your own account (01 §127). The person is anonymized, not hard-deleted: work they did in organizations that

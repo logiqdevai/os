@@ -9,7 +9,7 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { UserMenu } from "./user-menu";
 import { ThemeToggle } from "./theme-toggle";
 import { NotificationsButton } from "./notifications-button";
-import { useVisibleApps } from "./use-visible-apps";
+import { useVisibleApps } from "@/hooks/use-visible-apps";
 
 interface AppBarProps {
     app: AppDefinition | null;

@@ -9,8 +9,8 @@ import { OngoingCallStrip } from "./components/call-bar";
 import { CreateChannelDialog, NewDmDialog } from "./components/messaging-dialogs";
 import ConversationPage, { ConversationNotSelected } from "./pages/conversation";
 import { BrowseChannelsPage, MentionsPage, SavedPage, ScheduledPage, ThreadsInboxPage } from "./pages/inbox";
-import { MessagesPaths } from "./messages-paths";
 import SearchPage from "./pages/search";
+import { Routes as AppRoutes } from "@/routes/routes";
 
 const CallsPage = lazy(() => import("./pages/calls"));
 const AdminOverviewPage = lazy(() => import("./pages/admin/overview"));
@@ -36,8 +36,8 @@ function MessagesLayout() {
     const navigate = useNavigate();
     const canCreate = usePermission("messaging.channels.create");
     const [dmOpen, setDmOpen] = useState(false);
-    const atIndex = location.pathname.replace(/\/+$/, "") === MessagesPaths.root;
-    const creating = location.pathname.startsWith(MessagesPaths.create);
+    const atIndex = location.pathname.replace(/\/+$/, "") === AppRoutes.messages.root;
+    const creating = location.pathname.startsWith(AppRoutes.messages.create);
 
     return (
         <MessagingProvider>
@@ -52,7 +52,7 @@ function MessagesLayout() {
                         <Route path="saved" element={<SavedPage />} />
                         <Route path="scheduled" element={<ScheduledPage />} />
                         <Route path="search" element={<SearchPage />} />
-                        <Route path="channels/*" element={<BrowseChannelsPage onCreate={() => navigate(MessagesPaths.create)} />} />
+                        <Route path="channels/*" element={<BrowseChannelsPage onCreate={() => navigate(AppRoutes.messages.create)} />} />
                         <Route path="calls" element={<Scroll><CallsPage /></Scroll>} />
                         <Route path="encryption" element={<Scroll><EncryptionPage /></Scroll>} />
                         <Route path="admin" element={gate(["messaging.analytics.read", "messaging.settings.manage"], <AdminOverviewPage />)} />
@@ -68,7 +68,7 @@ function MessagesLayout() {
             </div>
             <OngoingCallStrip />
             <NewDmDialog open={dmOpen} onOpenChange={setDmOpen} />
-            {canCreate && <CreateChannelDialog open={creating} onOpenChange={(o) => !o && navigate(MessagesPaths.browse, { replace: true })} />}
+            {canCreate && <CreateChannelDialog open={creating} onOpenChange={(o) => !o && navigate(AppRoutes.messages.browse, { replace: true })} />}
         </MessagingProvider>
     );
 }

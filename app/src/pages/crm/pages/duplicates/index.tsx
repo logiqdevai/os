@@ -14,13 +14,13 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { DuplicateMatchOptions } from "@/config/constants/dropdowns/crm/crm-merge.options";
 import { useDismissDuplicate, useDuplicates } from "@/features/crm/merge/hooks/use-merge";
 import type { DuplicateEntity, DuplicatePair } from "@/features/crm/merge/interfaces/merge.interfaces";
-import { CrmPaths } from "../../crm-paths";
-import { MemberChip } from "../../components/crm-ui";
+import { MemberChip } from "@/components/crm/crm-ui";
+import { Routes } from "@/routes/routes";
 
 const TABS: { id: DuplicateEntity; label: string; read: string; update: string; href: (id: string) => string }[] = [
-    { id: "CRM_COMPANY", label: "Companies", read: "crm.companies.read", update: "crm.companies.update", href: CrmPaths.company },
-    { id: "CRM_CONTACT", label: "Contacts", read: "crm.contacts.read", update: "crm.contacts.update", href: CrmPaths.contact },
-    { id: "CRM_LEAD", label: "Leads", read: "crm.leads.read", update: "crm.leads.update", href: CrmPaths.lead },
+    { id: "CRM_COMPANY", label: "Companies", read: "crm.companies.read", update: "crm.companies.update", href: Routes.crm.company },
+    { id: "CRM_CONTACT", label: "Contacts", read: "crm.contacts.read", update: "crm.contacts.update", href: Routes.crm.contact },
+    { id: "CRM_LEAD", label: "Leads", read: "crm.leads.read", update: "crm.leads.update", href: Routes.crm.lead },
 ];
 const ALL = "all";
 
@@ -90,7 +90,7 @@ export default function DuplicatesPage() {
                                             ))}
                                         </div>
                                         <div className="flex shrink-0 gap-2 md:flex-col">
-                                            {dupes.data.can_merge && <Button size="sm" onClick={() => navigate(CrmPaths.merge(tab.id, pair.records.map((r) => r.id)))}><GitMerge /> Merge</Button>}
+                                            {dupes.data.can_merge && <Button size="sm" onClick={() => navigate(Routes.crm.merge(tab.id, pair.records.map((r) => r.id)))}><GitMerge /> Merge</Button>}
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild><Button size="sm" variant="outline" aria-label="More"><MoreHorizontal /></Button></DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">

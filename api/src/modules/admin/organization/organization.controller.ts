@@ -3,16 +3,16 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { ModuleKey } from 'generated/prisma';
-import { z } from 'zod';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, Public, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import type { IncomingFile } from '@/modules/files/services/documents.service';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
+import type { IncomingFile } from '@/modules/files/interfaces/documents.interface';
 import { OrganizationService } from './organization.service';
-import { LOGO_MAX_BYTES, LogoVariant, OrganizationLogoService } from './organization-logo.service';
-import { ModuleToggleDto, UpdateBrandingDto, UpdateOrganizationDto } from './dto/organization.dto';
+import { LOGO_MAX_BYTES, OrganizationLogoService } from './organization-logo.service';
+import { LogoVariantSchema, ModuleKeySchema, ModuleToggleDto, UpdateBrandingDto, UpdateOrganizationDto } from './dto/organization.dto';
+import { LogoVariant } from './interfaces/organization-logo.interface';
 
 @ApiTags('Admin · Organization')
 @ApiBearerAuth()
@@ -101,7 +101,7 @@ export class OrganizationController {
             '**Errors.** `400` `file_required` when no file is sent, `file_too_large` above 5 MB, `unsupported_file_type` for any other format.',
         ].join('\n'),
     })
-    uploadLogo(@CurrentOrg() ctx: OrgContext, @Param('variant', new ZodValidationPipe(z.enum(['light', 'dark']))) variant: LogoVariant, @UploadedFile() file: IncomingFile) {
+    uploadLogo(@CurrentOrg() ctx: OrgContext, @Param('variant', new ZodValidationPipe(LogoVariantSchema)) variant: LogoVariant, @UploadedFile() file: IncomingFile) {
         return this.logos.upload(ctx, variant, file);
     }
 
@@ -112,7 +112,7 @@ export class OrganizationController {
         summary: 'Remove a logo',
         description: 'Removes the light or dark logo and deletes the stored file; its public URL starts returning `404`. Returns the full organization. Calling it when no logo is set is a no-op that returns the organization unchanged.',
     })
-    removeLogo(@CurrentOrg() ctx: OrgContext, @Param('variant', new ZodValidationPipe(z.enum(['light', 'dark']))) variant: LogoVariant) {
+    removeLogo(@CurrentOrg() ctx: OrgContext, @Param('variant', new ZodValidationPipe(LogoVariantSchema)) variant: LogoVariant) {
         return this.logos.remove(ctx, variant);
     }
 
@@ -129,7 +129,7 @@ export class OrganizationController {
             'Each upload gets a new ID, so responses are cached as immutable for a year. A logo that has been replaced or removed answers `404` `logo_not_found`.',
         ].join('\n'),
     })
-    async logo(@Param('orgId', ParseUUIDPipe) orgId: string, @Param('variant', new ZodValidationPipe(z.enum(['light', 'dark']))) variant: LogoVariant, @Param('logoId', ParseUUIDPipe) logoId: string, @Res() res: Response) {
+    async logo(@Param('orgId', ParseUUIDPipe) orgId: string, @Param('variant', new ZodValidationPipe(LogoVariantSchema)) variant: LogoVariant, @Param('logoId', ParseUUIDPipe) logoId: string, @Res() res: Response) {
         const { stream, mime } = await this.logos.stream(orgId, variant, logoId);
         res.setHeader('Content-Type', mime);
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
@@ -165,7 +165,7 @@ export class OrganizationController {
             '`400` `module_locked` when you try to disable `ADMINISTRATION`.',
         ].join('\n'),
     })
-    setModule(@CurrentOrg() ctx: OrgContext, @Param('module', new ZodValidationPipe(z.nativeEnum(ModuleKey))) module: ModuleKey, @Body() dto: ModuleToggleDto) {
+    setModule(@CurrentOrg() ctx: OrgContext, @Param('module', new ZodValidationPipe(ModuleKeySchema)) module: ModuleKey, @Body() dto: ModuleToggleDto) {
         return this.organization.setModule(ctx, module, dto.enabled);
     }
 }

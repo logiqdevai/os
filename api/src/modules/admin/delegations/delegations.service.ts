@@ -9,6 +9,7 @@ import { OrgContext, PermissionScope } from '@/shared/authorization/interfaces/o
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { AdminAccessService, USER_SELECT } from '../shared/admin-access.service';
 import { CreateDelegationInput, DelegationQuery, RevokeDelegationInput } from './dto/delegation.dto';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 const MANAGE = 'users.delegations.manage';
 const MAX_DAYS = 366;
@@ -181,7 +182,7 @@ export class DelegationsService {
                 ...metadata,
                 recipient_membership_ids: [dto.delegate_membership_id],
                 notification_title: 'Responsibilities were delegated to you',
-                notification_body: `${dto.reason} · until ${dto.ends_at.toISOString().slice(0, 10)}`,
+                notification_body: `${dto.reason} · until ${isoDate(dto.ends_at)}`,
             },
         });
         return this.present(row, await this.roleNames(ctx, row.role_ids));

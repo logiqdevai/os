@@ -2,20 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { JobsOptions, Queue } from 'bullmq';
 import { COMM_CAMPAIGNS_QUEUE, COMM_MESSAGES_QUEUE } from '@/core/queues/queues.constants';
+import { SendJobData, CampaignJobData, MessageDue } from './interfaces/comm-queue.interface';
 
 export const MessageJob = { SEND: 'send' } as const;
 export const CampaignJob = { START: 'start', RELEASE_WINNER: 'release-winner', FINALIZE: 'finalize', SWEEP: 'sweep' } as const;
-
-export interface SendJobData { message_id: string }
-export interface CampaignJobData { campaign_id: string }
-
-/** What decides when a message may be sent: the later of its scheduled time and its next attempt (retry backoff or campaign throttling). */
-export interface MessageDue {
-    id: string;
-    attempt_count: number;
-    scheduled_at: Date | null;
-    next_attempt_at: Date | null;
-}
 
 export const dueAt = (m: Pick<MessageDue, 'scheduled_at' | 'next_attempt_at'>) => Math.max(m.scheduled_at?.getTime() ?? 0, m.next_attempt_at?.getTime() ?? 0);
 

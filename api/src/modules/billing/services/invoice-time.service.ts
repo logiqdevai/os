@@ -4,17 +4,18 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { FinanceApprovalsService } from '@/modules/finance-shared/finance-approvals.service';
-import { InvoiceableTimeEntry, TimeEntriesService } from '@/modules/time/entries/time-entries.service';
+import { FinanceApprovalsService } from '@/modules/finance-approvals/finance-approvals.service';
+import { InvoiceableTimeEntry } from '@/modules/time/entries/interfaces/time-entries.interface';
+import { TimeEntriesService } from '@/modules/time/entries/time-entries.service';
 import { InvoicesService } from './invoices.service';
 import { AddTimeToInvoiceDto, InvoiceFromTimeDto, InvoiceLineDto } from '../dto/billing.schemas';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 /** Reading the time entries to bill needs the organization-wide time read key on top of the invoice key. */
 export const TIME_BILLING_READ = 'time.entries.read_all';
 
 type Group = { key: string; entries: InvoiceableTimeEntry[] };
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
 const shortDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const hours = (minutes: number) => String(Number((minutes / 60).toFixed(3)));
 const memberName = (e: InvoiceableTimeEntry) => {
@@ -52,7 +53,7 @@ export class InvoiceTimeService {
         const groups = this.group(entries, dto.group_by);
         const lines = await this.lines(ctx, groups, dto.group_by);
         const dates = entries.map((e) => e.date.getTime());
-        const period = { start: iso(new Date(Math.min(...dates))), end: iso(new Date(Math.max(...dates))) };
+        const period = { start: isoDate(new Date(Math.min(...dates))), end: isoDate(new Date(Math.max(...dates))) };
 
         const invoiceId = await this.prisma.$transaction(async (tx) => {
             const created = await this.invoices.create(ctx, {
@@ -149,7 +150,7 @@ export class InvoiceTimeService {
         const minutes = g.entries.reduce((s, e) => s + e.billable_minutes, 0);
         const from = g.entries[0].date;
         const to = g.entries[g.entries.length - 1].date;
-        const span = iso(from) === iso(to) ? shortDate(from) : `${shortDate(from)} – ${shortDate(to)}`;
+        const span = isoDate(from) === isoDate(to) ? shortDate(from) : `${shortDate(from)} – ${shortDate(to)}`;
         const project = first.project?.name ?? 'Time';
         let description: string;
         if (by === 'entry') {
@@ -165,8 +166,8 @@ export class InvoiceTimeService {
             unit_amount: first.billing_rate_amount?.toString() ?? '0',
             tax_rate_id: taxRateId,
             tax_percent: taxRateId ? null : '0',
-            period_start: iso(from),
-            period_end: iso(to),
+            period_start: isoDate(from),
+            period_end: isoDate(to),
         };
     }
 }

@@ -1,22 +1,22 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { z } from 'zod';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
-import { CallMediaService, MediaJoinInput, MediaJoinSchema, MediaLeaveInput, MediaLeaveSchema, MediaSignalInput, MediaSignalSchema, MediaStateInput, MediaStateSchema } from '../services/call-media.service';
-import type { IncomingFile } from '@/modules/files/services/documents.service';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
+import { ZBody } from '@/shared/pipes/zod-body.pipe';
+import { CallMediaService } from '../services/call-media.service';
+import type { IncomingFile } from '@/modules/files/interfaces/documents.interface';
 import { MAX_UPLOAD_BYTES } from '@/modules/files/utils/file-policy.utils';
 import { MessagingAttachmentsService } from '../services/attachments.service';
-import { CallQuery, CallQuerySchema, ChannelCallsService, StartCallInput, StartCallSchema } from '../services/calls.service';
-import { MessagingModerationService, ReportMessageInput, ReportMessageSchema } from '../services/moderation.service';
-
-const UrlQuerySchema = z.object({ disposition: z.enum(['inline', 'attachment']).default('attachment').describe('`inline` for a URL a browser can display (previews), `attachment` (default) for a download. Downloads are audited.') });
-const FilesQuerySchema = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50).describe('Maximum number of files to return (1–200, default 50).') });
+import { ChannelCallsService } from '../services/calls.service';
+import { MessagingModerationService } from '../services/moderation.service';
+import { UrlQuerySchema, FilesQuerySchema } from '../dto/workspace-query.schema';
+import { MediaJoinInput, MediaJoinSchema, MediaLeaveInput, MediaLeaveSchema, MediaSignalInput, MediaSignalSchema, MediaStateInput, MediaStateSchema } from '../dto/call-media.dto';
+import { CallQuery, CallQuerySchema, StartCallInput, StartCallSchema } from '../dto/calls.dto';
+import { ReportMessageInput, ReportMessageSchema } from '../dto/moderation.dto';
 
 /** Files in messages, huddles / calls and reporting a message (12 §22, §44, §49). Every action re-checks channel access. */
 @ApiTags('Messaging · Files, calls, reports')

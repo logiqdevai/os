@@ -12,10 +12,11 @@ import { formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { WikiSpaceKindFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useArchiveSpace, useCreateUntitledPage, usePages, useSpace, useUnarchiveSpace } from "@/features/docs/hooks/use-docs";
-import { DocIcon, SpaceFormDialog } from "../../components/docs-ui";
-import { SpaceMembersSheet } from "../../components/space-members-sheet";
-import { ExportDocsDialog, ImportDocsDialog } from "../../components/transfer-dialogs";
+import { DocIcon, SpaceFormDialog } from "@/components/docs/docs-ui";
+import { SpaceMembersSheet } from "@/pages/docs/components/space-members-sheet";
+import { ExportDocsDialog, ImportDocsDialog } from "@/pages/docs/components/transfer-dialogs";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { Routes } from "@/routes/routes";
 
 /**
  * /docs/spaces/:id — a space as a Notion top-level page: icon, name, description, then its pages as page rows and
@@ -48,7 +49,7 @@ export default function SpaceDetailPage() {
         <div className="min-h-full bg-background">
             <header className="sticky top-0 z-20 flex h-11 items-center gap-2 bg-background/95 px-3 backdrop-blur md:px-4">
                 <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1 text-[13px] text-muted-foreground">
-                    <Link to="/docs/spaces" className="rounded px-1 py-0.5 hover:bg-accent hover:text-foreground">Spaces</Link>
+                    <Link to={Routes.docs.spaces} className="rounded px-1 py-0.5 hover:bg-accent hover:text-foreground">Spaces</Link>
                     <span>/</span>
                     <span className="flex min-w-0 items-center gap-1 px-1 text-foreground"><DocIcon icon={s.icon} className="size-3.5" /><span className="truncate">{s.name}</span></span>
                 </nav>
@@ -87,7 +88,7 @@ export default function SpaceDetailPage() {
 
                 <div className="mt-6 space-y-0.5">
                     {pages.isPending ? <ListSkeleton rows={4} className="p-0" /> : pages.error ? <ErrorState error={pages.error} /> : pages.data.data.map((pg) => (
-                        <Link key={pg.id} to={`/docs/pages/${pg.id}`} className="group flex items-center gap-2.5 rounded-md px-1.5 py-1.5 hover:bg-accent">
+                        <Link key={pg.id} to={Routes.docs.page(pg.id)} className="group flex items-center gap-2.5 rounded-md px-1.5 py-1.5 hover:bg-accent">
                             <DocIcon icon={pg.icon} className="size-[18px]" />
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate text-[15px] font-medium text-foreground underline decoration-border underline-offset-4">{pg.title || "Untitled"}</span>
@@ -117,7 +118,7 @@ export default function SpaceDetailPage() {
                 description="The space and its pages become read-only and are hidden from Docs home."
                 confirmText="Archive"
                 variant="destructive"
-                onConfirm={() => { archive.mutate(s.id); setArchiving(false); navigate("/docs/spaces"); }}
+                onConfirm={() => { archive.mutate(s.id); setArchiving(false); navigate(Routes.docs.spaces); }}
             />
         </div>
     );

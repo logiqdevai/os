@@ -1,18 +1,8 @@
-import { AsyncLocalStorage } from 'async_hooks';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { checkOutboundUrl } from '@/shared/utils/safe-url/safe-url';
-import { ConditionGroup, ConditionNode, ConditionPredicate } from './rule-definition.types';
-
-// -------------------------------------------------------------------------------------------------
-// Loop protection: actions run inside this async context, so events they publish (EventsService emits the
-// bus event in the same async chain) can be linked back to the run that caused them (20 §6).
-// -------------------------------------------------------------------------------------------------
-export interface AutomationRunContext {
-    run_id: string;
-    rule_id: string;
-    trigger_depth: number;
-}
-export const automationRunStorage = new AsyncLocalStorage<AutomationRunContext>();
+import { ConditionGroup, ConditionNode, ConditionPredicate } from './interfaces/rule-definition.interface';
+import { ConditionResult } from './interfaces/engine.interface';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 // -------------------------------------------------------------------------------------------------
 // Paths and templates
@@ -61,7 +51,7 @@ export const TEMPLATE_FILTERS: Record<string, { help: string; fn: (v: unknown, a
     sum: { help: 'sum of numbers', fn: (v) => list(v).reduce<number>((s, x) => s + (toNum(x) || 0), 0) },
     split: { help: 'split text, e.g. split:","', fn: (v, a) => String(v ?? '').split(a === undefined ? ',' : unquote(a)).map((x) => x.trim()).filter(Boolean) },
     slice: { help: 'first N items or characters, e.g. slice:5', fn: (v, a) => (Array.isArray(v) ? v.slice(0, Number(a) || 0) : String(v ?? '').slice(0, Number(a) || 0)) },
-    date: { help: 'YYYY-MM-DD', fn: (v) => { const d = toDate(v); return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10); } },
+    date: { help: 'YYYY-MM-DD', fn: (v) => { const d = toDate(v); return Number.isNaN(d.getTime()) ? '' : isoDate(d); } },
     datetime: { help: 'ISO date and time', fn: (v) => { const d = toDate(v); return Number.isNaN(d.getTime()) ? '' : d.toISOString(); } },
     add_days: { help: 'shift a date, e.g. add_days:-3', fn: (v, a) => { const d = toDate(v); return Number.isNaN(d.getTime()) ? '' : new Date(d.getTime() + toNum(a) * 86_400_000).toISOString(); } },
     add_hours: { help: 'shift a date, e.g. add_hours:2', fn: (v, a) => { const d = toDate(v); return Number.isNaN(d.getTime()) ? '' : new Date(d.getTime() + toNum(a) * 3_600_000).toISOString(); } },
@@ -106,17 +96,6 @@ export function resolveTemplates<T>(value: T, scope: unknown): T {
         return out as T;
     }
     return value;
-}
-
-// -------------------------------------------------------------------------------------------------
-// Conditions (20 §2)
-// -------------------------------------------------------------------------------------------------
-export interface ConditionResult {
-    path: string;
-    operator: string;
-    expected: unknown;
-    actual: unknown;
-    passed: boolean;
 }
 
 const isGroup = (n: ConditionNode): n is ConditionGroup => !!n && typeof n === 'object' && ('all' in n || 'any' in n || 'not' in n) && !('operator' in n);

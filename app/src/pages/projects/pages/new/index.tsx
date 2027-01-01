@@ -8,8 +8,9 @@ import { useContract } from "@/features/contracts/hooks/use-contracts";
 import { Button } from "@/components/ui/button";
 import { usePermission } from "@/hooks/use-permission";
 import { cn } from "@/lib/utils";
-import { ProjectForm } from "../../components/project-form";
-import { DealPicker } from "../../components/project-pickers";
+import { ProjectForm } from "@/pages/projects/components/project-form";
+import { DealPicker } from "@/pages/projects/components/project-pickers";
+import { Routes } from "@/routes/routes";
 
 /**
  * /projects/new?template=&customer=&deal=&contract= — create a project, optionally from a template, a CRM deal and / or a contract.
@@ -61,7 +62,7 @@ export default function NewProjectPage() {
 
     return (
         <Page width="narrow">
-            <PageHeader title="New project" back={{ to: "/projects", label: "Projects" }} description="Start blank or from a template; a template copies milestones, deliverables, checklists and starter tasks." />
+            <PageHeader title="New project" back={{ to: Routes.projects.root, label: "Projects" }} description="Start blank or from a template; a template copies milestones, deliverables, checklists and starter tasks." />
             <div className="space-y-6">
                 <Section title="Start from">
                     {templates.isPending ? (
@@ -131,8 +132,8 @@ export default function NewProjectPage() {
                         defaults={{ company_id: sp.get("customer") ?? "", type_id: chosen?.type?.id ?? "__none", ...dealDefaults, ...contractDefaults }}
                         submitLabel="Create project"
                         pending={create.isPending}
-                        onCancel={() => navigate("/projects")}
-                        onSubmit={(dto) => create.mutate({ ...dto, deal_id: fromDeal?.id, contract_id: fromContract?.id }, { onSuccess: (p) => navigate(`/projects/${p.id}`) })}
+                        onCancel={() => navigate(Routes.projects.root)}
+                        onSubmit={(dto) => create.mutate({ ...dto, deal_id: fromDeal?.id, contract_id: fromContract?.id }, { onSuccess: (p) => navigate(Routes.projects.project(p.id)) })}
                     />
                 </div>
             </div>

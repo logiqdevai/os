@@ -4,9 +4,10 @@ import { LeaveRequestStatus, MembershipStatus, ModuleKey, NotificationCategory, 
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { NotificationsService } from '@/modules/notifications/notifications.service';
-import { systemContext } from '@/modules/notifications/utils/system-context';
 import { TimeSuggestionsService } from '../suggestions/time-suggestions.service';
-import { addDays, isoDate, toDateOnly } from '../common/time-dates';
+import { toDateOnly } from '../common/time-dates';
+import { backgroundContext } from '@/shared/authorization/utils/system-context.utils';
+import { addDays, isoDate, WEEKDAY_NUMBER } from '@/shared/utils/dates/date.utils';
 
 /** Members need this key to log their own time; only they are reminded or get suggestions. */
 const LOG_OWN = 'time.entries.create_own';
@@ -16,8 +17,6 @@ const REMINDER_WINDOW_MINUTES = 60;
 /** Local hour at which the daily suggestion scan runs. */
 const SUGGESTION_HOUR = 6;
 const DEFAULT_REMINDER_DAYS = [1, 2, 3, 4, 5];
-const WEEKDAY: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
-
 type Org = { id: string; default_timezone: string; settings: TimeTrackingSettings };
 
 /** Local calendar date, ISO weekday (1 = Monday … 7 = Sunday) and minutes since midnight in `timeZone`. */
@@ -31,7 +30,7 @@ export function localClock(now: Date, timeZone: string) {
     const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
     return {
         date: toDateOnly(`${get('year')}-${get('month')}-${get('day')}`),
-        weekday: WEEKDAY[get('weekday')] ?? 1,
+        weekday: WEEKDAY_NUMBER[get('weekday')] ?? 1,
         minutes: (Number(get('hour')) % 24) * 60 + Number(get('minute')),
     };
 }
@@ -121,7 +120,7 @@ export class TimeJobs {
         const recipients = await this.canLog(org.id, ids.filter((id) => !skip.has(id)));
         const date = isoDate(day);
         for (const id of recipients) {
-            await this.notifications.notify(systemContext(org.id), {
+            await this.notifications.notify(backgroundContext(org.id), {
                 recipient_membership_ids: [id], event_key: 'time.reminder.missing_time', module: ModuleKey.TIME_TRACKING, category: NotificationCategory.REMINDER, audience_reason: 'recipient',
                 title: 'You have not logged any time today', body: 'Log your hours for today so your timesheet stays complete.', link: '/time',
                 idempotency_key: `time.missing_time:${id}:${date}`, data: { date },
@@ -145,7 +144,7 @@ export class TimeJobs {
         for (const s of sheets) {
             if (!allowed.has(s.membership_id)) continue;
             const period = `${isoDate(s.period_start)} – ${isoDate(s.period_end)}`;
-            await this.notifications.notify(systemContext(org.id), {
+            await this.notifications.notify(backgroundContext(org.id), {
                 recipient_membership_ids: [s.membership_id], event_key: 'time.reminder.submit_timesheet', module: ModuleKey.TIME_TRACKING, category: NotificationCategory.REMINDER, audience_reason: 'recipient',
                 title: s.status === TimesheetStatus.REJECTED ? `Fix and resubmit your timesheet for ${period}` : `Submit your timesheet for ${period}`,
                 link: `/time/timesheets/${s.id}`, requires_action: true, idempotency_key: `time.submit_timesheet:${s.id}:${s.status}`, data: { timesheet_id: s.id },
@@ -164,7 +163,7 @@ export class TimeJobs {
             const { created } = await this.suggestions.scan(org.id, id, addDays(today, -1), today);
             if (!created) continue;
             total += created;
-            await this.notifications.notify(systemContext(org.id), {
+            await this.notifications.notify(backgroundContext(org.id), {
                 recipient_membership_ids: [id], event_key: 'time.suggestions.ready', module: ModuleKey.TIME_TRACKING, category: NotificationCategory.REMINDER, audience_reason: 'recipient',
                 title: `${created} time suggestion${created === 1 ? '' : 's'} to review`, body: 'Accept, edit or dismiss them to fill in your timesheet.', link: '/time/suggestions',
                 idempotency_key: `time.suggestions_ready:${id}:${date}`, data: { created, date },

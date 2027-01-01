@@ -14,8 +14,8 @@ import { CapacityStatusFilterOptions, CapacityStatusOptions, CapacityStatusTone 
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { PersonCell } from "../../components/person";
-import { PeoplePaths } from "../../paths";
+import { PersonCell } from "@/components/people/person";
+import { Routes } from "@/routes/routes";
 
 const CELL: Record<CapacityPeriod["status"], string> = {
     UNDERUTILIZED: "border-info/30 bg-info-soft",
@@ -73,7 +73,7 @@ export default function CapacityPage() {
                                 <tbody>
                                     {q.data.rows.map((r) => (
                                         <tr key={r.employee.id} className="border-b border-border last:border-0">
-                                            <td className="sticky left-0 z-10 bg-card px-4 py-2"><PersonCell name={r.employee.name} photoUrl={r.employee.photo_url} subtitle={r.employee.job_title} to={PeoplePaths.employee(r.employee.id)} /></td>
+                                            <td className="sticky left-0 z-10 bg-card px-4 py-2"><PersonCell name={r.employee.name} photoUrl={r.employee.photo_url} subtitle={r.employee.job_title} to={Routes.people.employee(r.employee.id)} /></td>
                                             {r.periods.map((p) => (
                                                 <td key={p.period_start} className="px-2 py-2">
                                                     <Tooltip>

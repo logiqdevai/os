@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { CalendarProvider } from 'generated/prisma';
 import { DateTime } from 'luxon';
-import { ComposioClient, ComposioError } from '@/integrations/composio/composio.client';
+import { ComposioClient } from '@/integrations/composio/composio.client';
 import { parseRRule } from '../../utils/recurrence.utils';
-import { CalendarProviderAdapter, RemoteCalendar, RemoteChanges, RemoteEvent, RemoteEventInput, SYNC_FUTURE_DAYS, SYNC_PAST_DAYS } from './provider.types';
+import { SYNC_FUTURE_DAYS, SYNC_PAST_DAYS } from './provider.types';
+import { Cursor } from './interfaces/microsoft-calendar.interface';
+import { CalendarProviderAdapter, RemoteCalendar, RemoteChanges, RemoteEvent, RemoteEventInput } from './interfaces/provider.interface';
+import { ComposioError } from '@/integrations/composio/composio.errors';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type MEvent = Record<string, any>;
@@ -13,8 +16,6 @@ const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'frid
 const PREFER_UTC = { Prefer: 'outlook.timezone="UTC", odata.maxpagesize=200' };
 /** A calendarView delta window is renewed (full listing) once its start is this many days old. */
 const WINDOW_RENEW_DAYS = 7;
-
-interface Cursor { delta: string; from: string; to: string }
 
 /**
  * Microsoft Graph calendar API (https://learn.microsoft.com/graph/api/resources/calendar) through the Composio proxy.

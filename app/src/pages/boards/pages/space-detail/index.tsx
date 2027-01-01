@@ -15,8 +15,9 @@ import { BoardShareRoleFormOptions, BoardRoleFormOptions } from "@/config/consta
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { useAddSpaceMember, useBoardDirectory, useBoardSpace, useBoards, useRemoveSpaceMember, useToggleFavorite, useDuplicateBoard } from "@/features/boards/hooks/use-boards";
 import type { BoardShareRole } from "@/features/boards/interfaces/boards.interfaces";
-import { BoardCard } from "../../components/board-card";
-import { NewBoardDialog } from "../../components/new-board-dialog";
+import { BoardCard } from "@/pages/boards/components/board-card";
+import { NewBoardDialog } from "@/pages/boards/components/new-board-dialog";
+import { Routes } from "@/routes/routes";
 
 /**
  * /boards/spaces/:id — a space's boards and members (21 §4).
@@ -46,7 +47,7 @@ export default function BoardSpaceDetailPage() {
 
     return (
         <Page>
-            <PageHeader title={s.name} documentTitle={`${s.name} · Boards`} description={s.description ?? undefined} back={{ to: "/boards/spaces", label: "Spaces" } as never}
+            <PageHeader title={s.name} documentTitle={`${s.name} · Boards`} description={s.description ?? undefined} back={{ to: Routes.boards.spaces, label: "Spaces" } as never}
                 actions={canCreate ? <Button onClick={() => setNewOpen(true)}><Plus className="size-4" />New board</Button> : undefined} />
             <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
                 <div>
@@ -54,7 +55,7 @@ export default function BoardSpaceDetailPage() {
                         : (boards.data?.data ?? []).length === 0 ? <EmptyState card icon={LayoutTemplate} title="No boards in this space" action={canCreate ? <Button onClick={() => setNewOpen(true)}><Plus className="size-4" />New board</Button> : undefined} />
                             : (
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                                    {boards.data!.data.map((b) => <BoardCard key={b.id} board={b} onFavorite={(x) => favorite.mutate({ id: x.id, favorite: !x.is_favorite })} onDuplicate={canCreate ? async (x) => { const d = await duplicate.mutateAsync({ id: x.id }); navigate(`/boards/${d.id}`); } : undefined} />)}
+                                    {boards.data!.data.map((b) => <BoardCard key={b.id} board={b} onFavorite={(x) => favorite.mutate({ id: x.id, favorite: !x.is_favorite })} onDuplicate={canCreate ? async (x) => { const d = await duplicate.mutateAsync({ id: x.id }); navigate(Routes.boards.board(d.id)); } : undefined} />)}
                                 </div>
                             )}
                 </div>

@@ -13,7 +13,8 @@ import { InvoiceStatusFilterOptions, InvoiceStatusOptions } from "@/config/const
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { InvoiceStatusBadge } from "../components/billing-badges";
+import { InvoiceStatusBadge } from "@/components/billing/billing-badges";
+import { Routes } from "@/routes/routes";
 
 const QUICK: InvoiceStatus[] = ["DRAFT", "OPEN", "OVERDUE", "PARTIALLY_PAID", "PAID"];
 
@@ -52,7 +53,7 @@ export default function InvoicesPage() {
             <PageHeader
                 title="Invoices"
                 description="Drafts, sent and paid invoices. Approve, send and collect from each invoice."
-                actions={<Can permission="finance.invoices.create"><Button asChild><Link to="/billing/invoices/new"><Plus /> New invoice</Link></Button></Can>}
+                actions={<Can permission="finance.invoices.create"><Button asChild><Link to={Routes.billing.newInvoice}><Plus /> New invoice</Link></Button></Can>}
             />
             <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
                 {QUICK.map((s) => {
@@ -86,12 +87,12 @@ export default function InvoicesPage() {
                 onRetry={() => invoices.refetch()}
                 pagination={invoices.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(i) => `/billing/invoices/${i.id}`}
+                rowHref={(i) => Routes.billing.invoice(i.id)}
                 empty={{
                     icon: Receipt,
                     title: search || filters.status ? "No invoices match" : "No invoices yet",
                     description: "Create an invoice for a customer billing profile, or let subscriptions generate them.",
-                    action: canCreate && !search ? <Button size="sm" asChild><Link to="/billing/invoices/new"><Plus /> New invoice</Link></Button> : undefined,
+                    action: canCreate && !search ? <Button size="sm" asChild><Link to={Routes.billing.newInvoice}><Plus /> New invoice</Link></Button> : undefined,
                 }}
             />
         </Page>

@@ -1,17 +1,11 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
 import type { PortalProfileChangeTarget } from "@/features/portal/interfaces/portal.interfaces";
-
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
-}
+import type { InvitationStatus } from "@/interfaces/invitation/invitation.interface";
 
 export const PortalFeatureKeys = ["projects", "requests", "conversations", "documents", "proposals", "contracts", "billing", "knowledge"] as const;
 export type PortalFeature = (typeof PortalFeatureKeys)[number];
 
 export type PortalClientStatus = "enabled" | "disabled" | "not_set_up";
 export type PortalMembershipStatus = "INVITED" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
-export type InvitationStatus = "PENDING" | "ACCEPTED" | "EXPIRED" | "CANCELLED" | "REJECTED";
 export type ProfileChangeStatus = "PENDING" | "APPROVED" | "REJECTED" | "AUTO_APPLIED";
 
 export interface PortalUserRef {
@@ -102,15 +96,6 @@ export interface PortalClientDetail {
     invitations: PortalInvitationRow[];
     pending_profile_changes: number;
     projects: { id: string; name: string; code: string | null; visibility: "INTERNAL" | "CUSTOMER_VISIBLE"; progress_percent: number; health: string }[];
-}
-
-export interface InviteResult {
-    email: string;
-    status: "invited" | "already_member" | "already_invited";
-    email_sent?: boolean;
-    /** Only when the email was not sent: share it manually. */
-    invite_url?: string;
-    email_error?: string;
 }
 
 /** A CRM contact of the client to invite; role_id omitted = the client's default portal role. */

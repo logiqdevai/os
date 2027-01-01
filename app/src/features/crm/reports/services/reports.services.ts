@@ -1,6 +1,6 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import { downloadCsv } from "../../common/services/crm-download.services";
+import { downloadCsv } from "@/features/crm/common/services/crm-download.services";
 import type { ReportByKey, ReportKey, ReportParams } from "../interfaces/reports.interfaces";
 
 const R = () => ApiRoutes.crm.reports;

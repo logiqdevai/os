@@ -1,6 +1,6 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import type { Paginated } from "@/features/admin/teams/interfaces/teams.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 import type { CreateDomainDto, OrganizationDomain } from "../interfaces/domains.interfaces";
 
 export const getDomains = async (params: Record<string, unknown>): Promise<Paginated<OrganizationDomain>> => (await axiosInstance.get(ApiRoutes.admin.domains.list, { params })).data;

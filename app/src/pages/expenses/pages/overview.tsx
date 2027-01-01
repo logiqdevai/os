@@ -7,9 +7,10 @@ import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { Can } from "@/components/access/can";
 import { useLedgerDashboard } from "@/features/expenses/hooks/use-expenses";
 import { formatDate, formatMoney, formatPercent } from "@/lib/format";
-import { ChartCard, HorizontalMoneyBars, MonthlyMoneyChart } from "../components/money-charts";
+import { ChartCard, HorizontalMoneyBars, MonthlyMoneyChart } from "@/components/charts/money-charts";
 import { RangeBar } from "../components/ledger-ui";
 import { presetRange } from "../utils/ranges";
+import { Routes } from "@/routes/routes";
 
 /**
  * /expenses — income & expense overview (09 "Financial Dashboard").
@@ -30,8 +31,8 @@ export default function LedgerOverviewPage() {
                 description="Every income and expense record, with VAT and cash position."
                 actions={
                     <>
-                        <Can permission="finance.income.create"><Button variant="outline" asChild><Link to="/expenses/new?type=INCOME"><Plus /> Income</Link></Button></Can>
-                        <Can permission="finance.expenses.create"><Button asChild><Link to="/expenses/new"><Plus /> Expense</Link></Button></Can>
+                        <Can permission="finance.income.create"><Button variant="outline" asChild><Link to={`${Routes.expenses.newRecord}?type=INCOME`}><Plus /> Income</Link></Button></Can>
+                        <Can permission="finance.expenses.create"><Button asChild><Link to={Routes.expenses.newRecord}><Plus /> Expense</Link></Button></Can>
                     </>
                 }
             />
@@ -39,7 +40,7 @@ export default function LedgerOverviewPage() {
             {q.isPending ? <PageSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : d ? (
                 <div className="space-y-4">
                     {d.pending_review > 0 && (
-                        <Link to="/expenses/approvals" className="flex items-center gap-2 rounded-lg border border-border bg-warning-soft px-4 py-3 text-[13px] text-warning hover:underline">
+                        <Link to={Routes.expenses.approvals} className="flex items-center gap-2 rounded-lg border border-border bg-warning-soft px-4 py-3 text-[13px] text-warning hover:underline">
                             <AlertTriangle className="size-4" /> {d.pending_review} record{d.pending_review === 1 ? "" : "s"} waiting for approval
                         </Link>
                     )}
@@ -71,7 +72,7 @@ export default function LedgerOverviewPage() {
                                 <ul className="divide-y divide-border-soft">{d.cash_position.map((c) => <li key={c.id} className="flex justify-between gap-2 py-2 text-[13px]"><span>{c.name}</span><span className={c.balance < 0 ? "tabular text-danger" : "tabular text-foreground"}>{formatMoney(c.balance, c.currency ?? d.currency)}</span></li>)}</ul>
                             ) : <EmptyState compact title="No tracked accounts" description="Turn on balance tracking for a payment method in Categories." />}
                         </ChartCard>
-                        <ChartCard title="Upcoming expenses" description="Next 30 days" action={<Button variant="ghost" size="sm" asChild><Link to="/expenses/recurring">Recurring</Link></Button>}>
+                        <ChartCard title="Upcoming expenses" description="Next 30 days" action={<Button variant="ghost" size="sm" asChild><Link to={Routes.expenses.recurring}>Recurring</Link></Button>}>
                             {d.upcoming_expenses.length ? (
                                 <ul className="divide-y divide-border-soft">{d.upcoming_expenses.map((u) => <li key={u.id} className="flex justify-between gap-2 py-2 text-[13px]"><span className="truncate">{u.name} · {formatDate(u.next_occurrence_date)}</span><span className="tabular">{formatMoney(u.expected_gross_amount, u.currency)}</span></li>)}</ul>
                             ) : <EmptyState compact title="Nothing due soon" />}

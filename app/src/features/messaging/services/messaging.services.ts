@@ -1,11 +1,9 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type {
-    BrowseChannel, ChannelDetail, ChannelFile, ChannelMemberRow, CreateChannelDto, DirectoryMember, Draft, ForwardMessageDto, MentionItem, Message, MessagePage, MessageSearchParams, MessageSearchResult, MessageWithChannel, MyChannel,
-    Paginated, PostMessageDto, Presence, ReactionGroup, ReplaceAttachment, SavedItem, ThreadInboxItem, ThreadResponse, UpdateChannelDto, ChannelSources,
-    ChannelEncryptionState, EncryptedContent, EnvelopeOut, KeyVerification, MyEncryptionKeys, PublicKey,
-    CreateMessageWorkItemDto, MessageWorkDraft, MessageWorkItem, MessageWorkKind,
+    BrowseChannel, ChannelDetail, ChannelFile, ChannelMemberRow, CreateChannelDto, DirectoryMember, Draft, ForwardMessageDto, MentionItem, Message, MessagePage, MessageSearchParams, MessageSearchResult, MessageWithChannel, MyChannel, PostMessageDto, Presence, ReactionGroup, ReplaceAttachment, SavedItem, ThreadInboxItem, ThreadResponse, UpdateChannelDto, ChannelSources, ChannelEncryptionState, EncryptedContent, EnvelopeOut, KeyVerification, MyEncryptionKeys, PublicKey, CreateMessageWorkItemDto, MessageWorkDraft, MessageWorkItem, MessageWorkKind,
 } from "../interfaces/messaging.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 
 const R = () => ApiRoutes.messaging;
 

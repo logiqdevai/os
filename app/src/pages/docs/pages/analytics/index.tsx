@@ -9,9 +9,11 @@ import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { useListParams } from "@/hooks/use-list-params";
 import { formatDate } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { DocsAnalyticsPeriodOptions, WikiPageTypeFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
+import { WikiPageTypeFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useDocsAnalytics, useSpaces } from "@/features/docs/hooks/use-docs";
-import { DocIcon } from "../../components/docs-ui";
+import { DocIcon } from "@/components/docs/docs-ui";
+import { LastDaysOptions } from "@/config/constants/dropdowns/shared/period.options";
+import { Routes } from "@/routes/routes";
 
 const ALL = "all";
 
@@ -43,7 +45,7 @@ export default function DocsAnalyticsPage() {
                     </Select>
                     <Select value={String(days)} onValueChange={(v) => setFilter("days", v)}>
                         <SelectTrigger className="h-8 sm:w-36" aria-label="Period"><SelectValue /></SelectTrigger>
-                        <SelectContent>{DocsAnalyticsPeriodOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                        <SelectContent>{LastDaysOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                     </Select>
                 </div>
             }
@@ -96,7 +98,7 @@ export default function DocsAnalyticsPage() {
                                     <li key={t.page.id} className="space-y-1">
                                         <div className="flex items-center gap-2 text-[13px]">
                                             <DocIcon icon={t.page.icon} />
-                                            <Link to={`/docs/pages/${t.page.id}`} className="min-w-0 flex-1 truncate text-foreground hover:underline">{t.page.title}</Link>
+                                            <Link to={Routes.docs.page(t.page.id)} className="min-w-0 flex-1 truncate text-foreground hover:underline">{t.page.title}</Link>
                                             <span className="tabular text-foreground">{t.views}</span>
                                         </div>
                                         <ProgressBar value={(t.views / maxTop) * 100} />

@@ -7,11 +7,13 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { displayName, memberUserSelect } from '@/modules/notifications/utils/system-context';
-import { AccessibleCalendar, CalendarAccessService, CalendarRole, atLeast } from './calendar-access.service';
+import { displayName } from '@/shared/utils/people/display-name.utils';
+import { CalendarAccessService, atLeast } from './calendar-access.service';
 import { CalendarEventQuery, CancelCalendarEventDto, CreateCalendarEventDto, EventAttendeeInputDto, RespondCalendarEventDto, UpdateCalendarEventDto, UpdateOccurrenceDto } from './dto/calendar-event.dto';
 import { buildRRule, describeRule, expandOccurrences, nextOccurrence, seriesEndsAt } from './utils/recurrence.utils';
 import { isValidZone } from './utils/availability.utils';
+import { AccessibleCalendar, CalendarRole } from './interfaces/calendar-access.interface';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const MAX_RANGE_DAYS = 120;
 const LIST_CAP = 2000;
@@ -21,7 +23,7 @@ const listSelect = {
     visibility: true, shows_as_busy: true, location: true, meeting_url: true, color: true, calendar_id: true, recurring_event_id: true, organizer_membership_id: true, project_id: true, company_id: true,
     calendar: { select: { id: true, name: true, color: true, kind: true, free_busy_only: true, owner_membership_id: true } },
     event_type: { select: { id: true, name: true, slug: true, color: true } },
-    organizer: { select: { id: true, user: { select: memberUserSelect } } },
+    organizer: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } },
     attendees: { select: { membership_id: true, response: true, is_organizer: true } },
 } satisfies Prisma.CalendarEventSelect;
 
@@ -143,8 +145,8 @@ export class CalendarEventsService {
             include: {
                 calendar: { select: { id: true, name: true, color: true, kind: true, free_busy_only: true, owner_membership_id: true, timezone: true } },
                 event_type: { select: { id: true, name: true, slug: true, color: true } },
-                organizer: { select: { id: true, user: { select: memberUserSelect } } },
-                attendees: { orderBy: [{ is_organizer: 'desc' }, { created_at: 'asc' }], include: { membership: { select: { id: true, user: { select: memberUserSelect } } } } },
+                organizer: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } },
+                attendees: { orderBy: [{ is_organizer: 'desc' }, { created_at: 'asc' }], include: { membership: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } } },
                 reminders: { orderBy: { minutes_before: 'asc' } },
                 resources: { include: { resource: { select: { id: true, name: true, kind: true, location: true } } } },
                 links: true,
@@ -579,7 +581,7 @@ export class CalendarEventsService {
     private async resolveAttendees(ctx: OrgContext, input: EventAttendeeInputDto[], organizerId: string | null) {
         const memberIds = [...new Set([...(organizerId ? [organizerId] : []), ...input.map((a) => a.membership_id).filter(Boolean)])] as string[];
         const members = memberIds.length
-            ? await this.prisma.membership.findMany({ where: { id: { in: memberIds }, organization_id: ctx.organization_id, status: 'ACTIVE' }, select: { id: true, user: { select: memberUserSelect } } })
+            ? await this.prisma.membership.findMany({ where: { id: { in: memberIds }, organization_id: ctx.organization_id, status: 'ACTIVE' }, select: { id: true, user: { select: USER_SUMMARY_SELECT } } })
             : [];
         const missing = memberIds.filter((m) => m !== organizerId && !members.some((x) => x.id === m));
         if (missing.length) throw new NotFoundException({ message: 'Some attendees are not members of this organization', code: 'attendee_not_found', membership_ids: missing });

@@ -10,9 +10,9 @@ import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useChangeDealStage } from "@/features/crm/deals/hooks/use-deals";
 import type { BoardStage, Deal, DealBoard as DealBoardData } from "@/features/crm/deals/interfaces/deals.interfaces";
-import { CrmPaths } from "../../../crm-paths";
-import { MemberAvatar, Money, ToneDot } from "../../../components/crm-ui";
-import { CloseDealDialog, type CloseDealTarget } from "../../../components/close-deal-dialog";
+import { MemberAvatar, Money, ToneDot } from "@/components/crm/crm-ui";
+import { CloseDealDialog, type CloseDealTarget } from "@/pages/crm/components/close-deal-dialog";
+import { Routes } from "@/routes/routes";
 
 const DRAG_TYPE = "application/x-crm-deal";
 
@@ -158,7 +158,7 @@ function DealCard({ deal, currency, stages, canMove, dragging, onDragStart, onDr
             className={cn("group rounded-md border border-border bg-card p-2.5 transition-colors hover:border-border-strong", canMove && "cursor-grab active:cursor-grabbing", dragging && "opacity-50")}
         >
             <div className="flex items-start justify-between gap-2">
-                <Link to={CrmPaths.deal(deal.id)} className="min-w-0 text-[13px] font-medium leading-snug text-foreground hover:underline" draggable={false}>
+                <Link to={Routes.crm.deal(deal.id)} className="min-w-0 text-[13px] font-medium leading-snug text-foreground hover:underline" draggable={false}>
                     {deal.name}
                 </Link>
                 {canMove && (

@@ -7,10 +7,10 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { NotificationsService } from '@/modules/notifications/notifications.service';
-import { systemContext } from '@/modules/notifications/utils/system-context';
 import { MessagesService } from './messages.service';
 import { MessagingAccessService } from './messaging-access.service';
 import { CreateMessageReminderDto, ListMessageRemindersQuery, UpdateMessageReminderDto } from '../dto/message-reminder.dto';
+import { backgroundContext } from '@/shared/authorization/utils/system-context.utils';
 
 const OPEN: MessageReminderStatus[] = [MessageReminderStatus.PENDING, MessageReminderStatus.SNOOZED, MessageReminderStatus.TRIGGERED];
 
@@ -147,7 +147,7 @@ export class MessageRemindersService {
             });
             for (const r of due) {
                 const v = this.view(r);
-                const n = await this.notifications.notify(systemContext(r.organization_id), {
+                const n = await this.notifications.notify(backgroundContext(r.organization_id), {
                     recipient_membership_ids: [r.membership_id],
                     event_key: 'messaging.message_reminder',
                     module: ModuleKey.MESSAGING,

@@ -1,32 +1,16 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, TimeEntry, TimeEntrySource, TimeEntryStatus, TimeNonBillableCategory, TimeRateKind, TimeRoundingMode, TimesheetStatus, TimeTrackingSettings } from 'generated/prisma';
+import { Prisma, TimeEntry, TimeEntrySource, TimeEntryStatus, TimeNonBillableCategory, TimeRateKind, TimeRoundingMode, TimeTrackingSettings } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { TimeAccessService } from './time-access.service';
-import { addDays, isoDate, round2, toDateOnly, todayUtc, weekPeriod } from './time-dates';
-
-export interface EntryInput {
-    membership_id: string;
-    date: string | Date;
-    start_at?: string | Date | null;
-    end_at?: string | Date | null;
-    duration_minutes?: number | null;
-    project_id?: string | null;
-    task_id?: string | null;
-    ticket_id?: string | null;
-    activity_type_id?: string | null;
-    description?: string | null;
-    is_billable?: boolean;
-    billable_override_reason?: string | null;
-    non_billable_category?: TimeNonBillableCategory | null;
-    source?: TimeEntrySource;
-}
+import { toDateOnly, weekPeriod } from './time-dates';
+import { EntryInput } from './interfaces/time-ledger.interface';
+import { addDays, todayUtc, isoDate } from '@/shared/utils/dates/date.utils';
+import { roundTo2 } from '@/shared/utils/numbers/round.utils';
+import { OPEN_TIMESHEET_STATUSES } from './time.constants';
 
 /** Statuses an entry can still be edited in (18 §3). */
 export const EDITABLE_STATUSES: TimeEntryStatus[] = [TimeEntryStatus.DRAFT, TimeEntryStatus.REJECTED];
-/** Timesheet statuses that accept new or changed entries. */
-const OPEN_SHEET: TimesheetStatus[] = [TimesheetStatus.OPEN, TimesheetStatus.REJECTED];
-
 /**
  * The rules every write of a TimeEntry goes through (manual form, week grid, timer stop, MCP): settings validation
  * (18 §4–§5), billability defaults (18 §6), rate snapshots (18 §3, §7), lazy timesheet assignment and totals.
@@ -140,7 +124,7 @@ export class TimeLedgerService {
         if (settings.max_hours_per_day !== null) {
             const total = sameDay.reduce((s, e) => s + e.duration_minutes, 0) + minutes;
             const max = Number(settings.max_hours_per_day) * 60;
-            if (total > max) fail(`This day would total ${round2(total / 60)}h, over the ${Number(settings.max_hours_per_day)}h daily maximum`, 'max_hours_per_day', 'duration_minutes');
+            if (total > max) fail(`This day would total ${roundTo2(total / 60)}h, over the ${Number(settings.max_hours_per_day)}h daily maximum`, 'max_hours_per_day', 'duration_minutes');
         }
         if (!settings.allow_overlapping_entries && start && end) {
             const overlap = sameDay.some((e) => e.start_at && e.end_at && e.start_at < end && e.end_at > start);
@@ -174,11 +158,11 @@ export class TimeLedgerService {
             billing_rate_id: billing?.id ?? null,
             billing_rate_amount: billing ? billing.hourly_rate : null,
             billing_currency: billing?.currency ?? null,
-            billable_amount: billing ? round2((minutes / 60) * billing.hourly_rate) : null,
+            billable_amount: billing ? roundTo2((minutes / 60) * billing.hourly_rate) : null,
             cost_rate_id: cost?.id ?? null,
             cost_rate_amount: cost ? cost.hourly_rate : null,
             cost_currency: cost?.currency ?? null,
-            cost_amount: cost ? round2((minutes / 60) * cost.hourly_rate) : null,
+            cost_amount: cost ? roundTo2((minutes / 60) * cost.hourly_rate) : null,
             rates_snapshotted_at: new Date(),
             branch_id: project?.branch_id ?? (await this.access.memberBranchId(input.membership_id)),
             source: input.source ?? TimeEntrySource.MANUAL,
@@ -203,7 +187,7 @@ export class TimeLedgerService {
                 data: { organization_id: ctx.organization_id, membership_id: membershipId, period_type: 'WEEKLY', period_start, period_end, expected_minutes: expected.get(membershipId) ?? null },
             });
         }
-        if (!OPEN_SHEET.includes(sheet.status)) {
+        if (!OPEN_TIMESHEET_STATUSES.includes(sheet.status)) {
             throw new ConflictException({ message: `The timesheet for the week of ${isoDate(period_start)} is ${sheet.status.toLowerCase()}. Reopen it to change time.`, code: 'timesheet_closed', timesheet_id: sheet.id });
         }
         return sheet;
@@ -217,7 +201,7 @@ export class TimeLedgerService {
         const amount = entries.reduce((s, e) => s + Number(e.billable_amount ?? 0), 0);
         await tx.timesheet.update({
             where: { id: timesheetId },
-            data: { total_minutes: total, billable_minutes: billable, non_billable_minutes: total - billable, billable_amount: round2(amount), currency: entries.find((e) => e.billing_currency)?.billing_currency ?? null },
+            data: { total_minutes: total, billable_minutes: billable, non_billable_minutes: total - billable, billable_amount: roundTo2(amount), currency: entries.find((e) => e.billing_currency)?.billing_currency ?? null },
         });
     }
 

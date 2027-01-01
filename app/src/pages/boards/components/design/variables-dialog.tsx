@@ -5,8 +5,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { BoardVariableTypeOptions } from "@/config/constants/dropdowns/boards/boards-design.options";
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { cn } from "@/lib/utils";
-import type { BoardLive } from "../../engine/board-live";
+import type { BoardLive } from "@/pages/boards/engine/board-live";
 import { recordEdit, useLiveVersion, type Rgba } from "./design-utils";
 import { ColorField, NumberField, TextField } from "./fields";
 
@@ -31,7 +33,6 @@ type VarEd = {
 
 const uid = (p: string) => `${p}:${crypto.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
 const DEFAULTS: Record<VarType, unknown> = { COLOR: { r: 0.2, g: 0.4, b: 1, a: 1 }, FLOAT: 0, STRING: "", BOOLEAN: false };
-const TYPE_LABEL: Record<VarType, string> = { COLOR: "Color", FLOAT: "Number", STRING: "String", BOOLEAN: "Boolean" };
 
 /**
  * Local variables (21 §7): collections with modes (Light / Dark, brands), variables of four types with a value per mode.
@@ -56,7 +57,7 @@ export function VariablesDialog({ live, open, onOpenChange, canEdit }: { live: B
     const addVariable = (type: VarType) => {
         if (!col) return;
         recordEdit(live, "Add variable", () => ed.addVariable({
-            id: uid("variable"), name: `${TYPE_LABEL[type].toLowerCase()}-${vars.length + 1}`, type, collectionId: col.id,
+            id: uid("variable"), name: `${getDropdownOptionLabel(BoardVariableTypeOptions, type).toLowerCase()}-${vars.length + 1}`, type, collectionId: col.id,
             valuesByMode: Object.fromEntries(col.modes.map((m) => [m.modeId, structuredClone(DEFAULTS[type])])), description: "", hiddenFromPublishing: false,
         }));
     };
@@ -92,7 +93,7 @@ export function VariablesDialog({ live, open, onOpenChange, canEdit }: { live: B
                                         {canEdit && (
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild><Button size="sm" className="h-7 text-xs"><Plus className="size-3.5" />Variable</Button></DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">{(Object.keys(TYPE_LABEL) as VarType[]).map((t) => <DropdownMenuItem key={t} onClick={() => addVariable(t)}>{TYPE_LABEL[t]}</DropdownMenuItem>)}</DropdownMenuContent>
+                                                <DropdownMenuContent align="end">{BoardVariableTypeOptions.map((t) => <DropdownMenuItem key={t.id} onClick={() => addVariable(t.id)}>{t.label}</DropdownMenuItem>)}</DropdownMenuContent>
                                             </DropdownMenu>
                                         )}
                                         {canEdit && <Button variant="ghost" size="icon" className="size-7" aria-label="Delete collection" onClick={() => recordEdit(live, "Delete collection", () => ed.removeCollection(col.id))}><Trash2 className="size-3.5" /></Button>}
@@ -120,7 +121,7 @@ export function VariablesDialog({ live, open, onOpenChange, canEdit }: { live: B
                                                 <tr key={v.id} className="border-b last:border-0">
                                                     <td className="px-3 py-1.5">
                                                         <div className="flex items-center gap-1.5">
-                                                            <span className="shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground">{TYPE_LABEL[v.type]}</span>
+                                                            <span className="shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground">{getDropdownOptionLabel(BoardVariableTypeOptions, v.type)}</span>
                                                             {canEdit ? <TextField label="Variable name" value={v.name} onCommit={(n) => n.trim() && recordEdit(live, "Rename variable", () => ed.renameVariable(v.id, n.trim()))} /> : <span className="truncate">{v.name}</span>}
                                                         </div>
                                                     </td>

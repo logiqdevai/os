@@ -20,8 +20,9 @@ import { releaseFormSchema, type ReleaseFormValues } from "@/features/tasks/vali
 import { ReleaseStatusFormOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
-import { ProjectPicker } from "../../components/task-pickers";
-import { releaseVariant } from "../../components/task-badges";
+import { ProjectPicker } from "@/components/tasks/task-pickers";
+import { releaseVariant } from "@/components/tasks/task-badges";
+import { Routes } from "@/routes/routes";
 
 /**
  * /tasks/releases — shippable sets of tasks with deployments.
@@ -57,7 +58,7 @@ export default function ReleasesPage() {
                 onRetry={() => releases.refetch()}
                 pagination={releases.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(r) => `/tasks/releases/${r.id}`}
+                rowHref={(r) => Routes.tasks.release(r.id)}
                 empty={{ icon: Rocket, title: search ? "No releases match" : "No releases yet" }}
             />
             <ReleaseDialog open={open} onOpenChange={setOpen} />

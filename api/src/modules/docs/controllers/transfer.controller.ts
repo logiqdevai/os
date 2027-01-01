@@ -5,9 +5,10 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { DocsTransferService } from '../services/docs-transfer.service';
 import { ExportDocsInput, ExportDocsSchema, ImportDocsInput, ImportDocsSchema } from '../dto/ai-transfer.dto';
+import { withUtf8Name } from '@/shared/utils/files/upload-filename.utils';
 
 const MAX_IMPORT_BYTES = 100 * 1024 * 1024;
 
@@ -56,7 +57,7 @@ export class DocsTransferController {
         ].join('\n'),
     })
     import(@CurrentOrg() ctx: OrgContext, @UploadedFile() file: { buffer: Buffer; originalname: string } | undefined, @Body(new ZodValidationPipe(ImportDocsSchema)) dto: ImportDocsInput) {
-        if (file?.originalname) file.originalname = Buffer.from(file.originalname, 'latin1').toString('utf8');
+        withUtf8Name(file);
         return this.transfer.import(ctx, file, dto);
     }
 

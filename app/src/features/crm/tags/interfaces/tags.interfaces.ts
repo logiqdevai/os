@@ -1,4 +1,4 @@
-import type { TaggableEntityType } from "../../common/interfaces/crm-common.interfaces";
+import type { TaggableEntityType } from "@/features/crm/common/interfaces/crm-common.interfaces";
 
 export interface Tag {
     id: string;

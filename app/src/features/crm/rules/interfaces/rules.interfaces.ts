@@ -1,4 +1,4 @@
-import type { MemberRef } from "../../common/interfaces/crm-common.interfaces";
+import type { MemberRef } from "@/interfaces/person/person.interface";
 
 export type RuleOperator = "equals" | "not_equals" | "contains" | "in" | "gt" | "gte" | "lt" | "lte" | "is_empty" | "is_not_empty";
 

@@ -1,11 +1,14 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, OnModuleDestroy, PayloadTooLargeException } from '@nestjs/common';
 import { Board, BoardVersionKind, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { RealtimeService, RoomEntry } from '@/core/realtime/realtime.service';
+import { RealtimeService } from '@/core/realtime/realtime.service';
 import { channelColumn, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { BoardSession, ENGINE_VERSION, HeadlessBoardEngine } from '../engine/headless-board-engine';
-import { BoardCapabilities } from './boards-access.service';
+import { ENGINE_VERSION, HeadlessBoardEngine } from '../engine/headless-board-engine';
+import { BoardCapabilities } from '../interfaces/boards-access.interface';
 import { BoardSettingsService } from './board-settings.service';
+import { RoomEntry } from '@/core/realtime/interfaces/realtime.interface';
+import { BoardSession } from '../engine/interfaces/headless-board-engine.interface';
+import { BoardCollabPart, CachedState, RoomMessage, RoomTab } from '../interfaces/board-document.interface';
 
 /** Room messages (namespaces) of @open-pencil/collab the relay understands (21 §9). */
 export const ROOM_NS = {
@@ -19,9 +22,6 @@ export const ROOM_NS = {
 
 /** The relay's own peer id in the room protocol. */
 export const SERVER_PEER = 'server';
-
-/** Collaboration state outside the document (21 §5, §7): open tabs refetch just that part. */
-export type BoardCollabPart = 'reviews' | 'frames' | 'votes' | 'facilitation' | 'libraries';
 
 export const boardTopic = (boardId: string) => `boards.board:${boardId}`;
 export const boardRoom = (boardId: string) => `boards.room:${boardId}`;
@@ -37,33 +37,9 @@ const INDEX_DEBOUNCE_MS = 4_000;
 /** Cached merged states are dropped after this long without use. */
 const CACHE_TTL_MS = 5 * 60_000;
 
-interface CachedState {
-    state: Uint8Array;
-    upto: bigint;
-    snapshotId: string | null;
-    touched: number;
-}
-
-export interface RoomMessage {
-    ns: string;
-    /** base64 */
-    data: string;
-    /** Target peer (connection id); omitted = everyone in the room. */
-    to?: string;
-}
-
 const b64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64');
 const fromB64 = (s: string) => new Uint8Array(Buffer.from(s, 'base64'));
 
-/**
- * 21 §9 — a board's live document: storage (append-only updates + compacted snapshots), the room relay over the
- * shared realtime layer, server-side edits through the headless engine, checkpoints and the derived index.
- *
- * The server is authoritative: every client update passes through `relay()`, which checks the connection's board
- * role, validates the update, appends it and only then broadcasts it to the room.
- */
-/** One browser tab in a board room (presence shown to the others). */
-export interface RoomTab { peer_id: string; name: string | null; color: string | null }
 const tabsOf = (entry: RoomEntry | null | undefined): RoomTab[] => (entry?.meta?.tabs as RoomTab[] | undefined) ?? [];
 
 @Injectable()

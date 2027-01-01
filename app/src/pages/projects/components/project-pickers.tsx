@@ -7,7 +7,7 @@ import { useDeals } from "@/features/crm/deals/hooks/use-deals";
 import { formatMoney } from "@/lib/format";
 import { usePermission } from "@/hooks/use-permission";
 import { personName } from "@/lib/format";
-import type { MemberRef } from "@/features/projects/interfaces/projects.interfaces";
+import type { MemberRef } from "@/interfaces/person/person.interface";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 interface PickerProps {

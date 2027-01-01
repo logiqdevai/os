@@ -11,7 +11,7 @@ import { formatRelative } from "@/lib/format";
 import { useDiscardPortalOutgoing, usePortalConversation, usePortalConversations, usePortalOutbox, usePostPortalMessage, useStartPortalConversation } from "@/features/portal/hooks/use-portal";
 import { usePortal } from "../components/portal-context";
 import { PortalCard, PortalHeader, PortalThread } from "../components/portal-ui";
-import { PORTAL_PATHS } from "../portal-paths";
+import { Routes } from "@/routes/routes";
 
 /** Customer messages — /portal/messages (mockup 07-portal `cp-messages`). @perm portal.conversations.participate */
 export function PortalMessagesPage() {
@@ -31,7 +31,7 @@ export function PortalMessagesPage() {
                     <ul className="divide-y divide-border-soft">
                         {list.data.data.map((c) => (
                             <li key={c.id}>
-                                <Link to={PORTAL_PATHS.message(c.id)} className="flex items-center gap-3 py-3 hover:bg-secondary/40">
+                                <Link to={Routes.portal.message(c.id)} className="flex items-center gap-3 py-3 hover:bg-secondary/40">
                                     {c.unread && <span className="size-2 shrink-0 rounded-full bg-info" aria-label="Unread" />}
                                     <div className="min-w-0 flex-1">
                                         <div className={c.unread ? "truncate text-[13px] font-semibold" : "truncate text-[13px] font-medium"}>{c.subject || "Conversation"}</div>
@@ -52,7 +52,7 @@ export function PortalMessagesPage() {
                     <Textarea rows={5} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Your message" aria-label="Message" />
                     <DialogFooter>
                         <Button variant="ghost" onClick={() => setOpen(false)} disabled={start.isPending}>Cancel</Button>
-                        <Button loading={start.isPending} disabled={!subject.trim() || !body.trim()} onClick={() => start.mutate({ subject: subject.trim(), body: body.trim() }, { onSuccess: (c) => { setOpen(false); setSubject(""); setBody(""); navigate(PORTAL_PATHS.message(c.id)); } })}>Send</Button>
+                        <Button loading={start.isPending} disabled={!subject.trim() || !body.trim()} onClick={() => start.mutate({ subject: subject.trim(), body: body.trim() }, { onSuccess: (c) => { setOpen(false); setSubject(""); setBody(""); navigate(Routes.portal.message(c.id)); } })}>Send</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -76,8 +76,8 @@ export function PortalConversationPage() {
     const send = () => { post.mutate({ id: c.id, body: body.trim() }); setBody(""); };
     return (
         <div className="mx-auto max-w-3xl">
-            <Link to={PORTAL_PATHS.messages} className="mb-2 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"><ChevronLeft className="size-3.5" /> Messages</Link>
-            <PortalHeader title={c.subject || "Conversation"} description={c.ticket ? <Link className="text-info hover:underline" to={PORTAL_PATHS.request(c.ticket.reference)}>Request {c.ticket.reference}</Link> : undefined} />
+            <Link to={Routes.portal.messages} className="mb-2 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"><ChevronLeft className="size-3.5" /> Messages</Link>
+            <PortalHeader title={c.subject || "Conversation"} description={c.ticket ? <Link className="text-info hover:underline" to={Routes.portal.request(c.ticket.reference)}>Request {c.ticket.reference}</Link> : undefined} />
             <PortalCard className="mb-4"><PortalThread messages={[...c.messages, ...outbox]} agencyName={session.organization?.display_name ?? "The team"} onRetry={(m) => post.mutate({ id: c.id, body: m.body, local_id: m.id })} onDiscard={(m) => discard(c.id, m.id)} /></PortalCard>
             <PortalCard>
                 <Textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a message…" aria-label="Message" onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && body.trim()) { e.preventDefault(); send(); } }} />

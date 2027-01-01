@@ -1,19 +1,18 @@
 import { ConflictException, Injectable, OnModuleInit } from '@nestjs/common';
-import { ModuleKey, Prisma, RecordEntityType, TimesheetStatus } from 'generated/prisma';
+import { ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { TrashRegistry, TrashRow } from '@/shared/trash/trash.registry';
+import { TrashRegistry } from '@/shared/trash/trash.registry';
 import { TIME_READ_ALL, TimeAccessService } from './common/time-access.service';
 import { TimeLedgerService } from './common/time-ledger.service';
-import { isoDate } from './common/time-dates';
+import { isoDate } from '../../shared/utils/dates/date.utils';
+import { TrashRow } from '@/shared/trash/interfaces/trash.interface';
+import { OPEN_TIMESHEET_STATUSES } from './common/time.constants';
 
 const DELETE_OWN = 'time.entries.delete_own';
 const UPDATE_TEAM = 'time.entries.update_team';
-/** Timesheet statuses that still accept changed entries (same as the ledger's open sheets). */
-const OPEN_SHEET: TimesheetStatus[] = [TimesheetStatus.OPEN, TimesheetStatus.REJECTED];
-
 const hours = (minutes: number) => {
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;
@@ -90,7 +89,7 @@ export class TimeTrash implements OnModuleInit {
     private async assertRestorable(_ctx: OrgContext, row: TrashRow) {
         if (!row.timesheet_id) return;
         const sheet = await this.prisma.timesheet.findUnique({ where: { id: row.timesheet_id }, select: { status: true } });
-        if (sheet && !OPEN_SHEET.includes(sheet.status)) {
+        if (sheet && !OPEN_TIMESHEET_STATUSES.includes(sheet.status)) {
             throw new ConflictException({ message: `The timesheet of this entry is ${sheet.status.toLowerCase()}. Reopen it before restoring the entry.`, code: 'timesheet_not_open' });
         }
     }

@@ -5,13 +5,8 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { ProposalsService } from './proposals.service';
 import { ProposalTrackingQuery } from './dto/proposal-query.schema';
-
-/** Engagement stored on a VIEWED ProposalEvent (merged by the public page's beacons). */
-export interface ViewEngagement {
-    time_on_page_seconds?: number;
-    sections?: Record<string, number>;
-    session_id?: string;
-}
+import { ViewEngagement } from './interfaces/proposal-tracking.interface';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 const DAY = 86_400_000;
 
@@ -52,7 +47,7 @@ export class ProposalTrackingService {
             type: { in: q.type?.length ? q.type : customerTypes },
         };
         const now = Date.now();
-        const startToday = new Date(new Date().toISOString().slice(0, 10));
+        const startToday = new Date(isoDate(new Date()));
         const [items, total, views, viewsToday, recentViews, notOpened, failures] = await Promise.all([
             this.prisma.proposalEvent.findMany({
                 where: eventWhere, ...skipTake(q), orderBy: { created_at: 'desc' },
@@ -97,7 +92,7 @@ export class ProposalTrackingService {
         const hot = recentViews.filter((r) => r._count._all >= 3);
 
         return {
-            range: { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) },
+            range: { from: isoDate(from), to: isoDate(to) },
             summary: {
                 views_today: viewsToday,
                 views_in_range: views.length,

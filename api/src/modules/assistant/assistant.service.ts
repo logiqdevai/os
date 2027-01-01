@@ -1,21 +1,23 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { AiOperation, AiUsageStatus, AssistantMessage, AssistantMessageStatus, IntegrationProvider, Prisma } from 'generated/prisma';
-import { AiCallTrack } from '@/integrations/ai/ai-usage-tracking';
+import { AiCallTrack } from '@/integrations/ai/interfaces/ai-usage-tracking.interface';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { AI_NOT_CONFIGURED_MESSAGE, AI_SPEND_LIMIT_MESSAGE, describeAiError, OrgAiConnection, OrgAiService } from '@/integrations/ai/services/org-ai.service';
+import { AI_NOT_CONFIGURED_MESSAGE, AI_SPEND_LIMIT_MESSAGE, describeAiError, OrgAiService } from '@/integrations/ai/services/org-ai.service';
 import { HelpService } from '@/modules/help/help.service';
-import { ASSISTANT_TOOLS, AssistantToolsService } from './assistant-tools.service';
+import { AssistantToolsService } from './assistant-tools.service';
+import { ASSISTANT_TOOLS, parseAssistantToolInput } from './dto/assistant-tools.schema';
 import { McpToolPermissionsService } from '@/core/mcp/mcp-tool-permissions.service';
 import { assistantSystemPrompt, userContextLine } from './assistant-prompt';
 import { AssistantPageContextService } from './assistant-page-context';
 import { digestResult } from './assistant-result.utils';
 import { escalateAfterStep, startOnStrongModel } from './assistant-model-router';
-import { runAnthropicTurn } from './providers/anthropic.adapter';
-import { runOpenAiTurn } from './providers/openai.adapter';
-import { AssistantHistoryItem, AssistantPart, AssistantStreamEvent, AssistantToolCallPart, ModelTurnResult } from './assistant.types';
-import { ApprovalDecisionDto, SendAssistantMessageDto } from './assistant.dto';
+import { runModelTurn } from '@/integrations/ai/model-turn/run-model-turn';
+import { ModelTurnResult } from '@/integrations/ai/interfaces/model-turn.interface';
+import { AssistantHistoryItem, AssistantPart, AssistantStreamEvent, AssistantToolCallPart, UserPageContext } from './interfaces/assistant.interface';
+import { ApprovalDecisionDto, SendAssistantMessageDto } from './dto/assistant.dto';
+import { OrgAiConnection } from '@/integrations/ai/interfaces/org-ai.interface';
 
 /** Most model responses in one user turn (each tool round is one). */
 /** Model calls per user message: building a workflow or an invoice with lines takes reads, a write and corrections. */
@@ -26,15 +28,6 @@ const PROVIDER_ENUM: Record<OrgAiConnection['provider'], IntegrationProvider> = 
 const PROVIDER_KEY: Partial<Record<IntegrationProvider, OrgAiConnection['provider']>> = { OPENAI: 'openai', ANTHROPIC: 'anthropic' };
 
 type Emit = (e: AssistantStreamEvent) => void;
-
-interface UserPageContext {
-    path?: string | null;
-    title?: string | null;
-    /** The record the page shows, resolved on the server (AssistantPageContextService), e.g. channel "lunch" (id …). */
-    record?: string | null;
-    /** The exact context line the model saw with this message (kept so the history never changes). */
-    context_line?: string;
-}
 
 /**
  * In-app AI assistant (21). A chat belongs to one member and runs on the organization's DEFAULT AI connection (OpenAI or
@@ -214,9 +207,9 @@ export class AssistantService {
             let result: ModelTurnResult;
             const started = Date.now();
             try {
-                const run = conn.provider === 'anthropic' ? runAnthropicTurn : runOpenAiTurn;
-                result = await run(
-                    { apiKey: conn.apiKey, model, system, history, tools: ASSISTANT_TOOLS, openai: { baseUrl: conn.baseUrl, organization: conn.openaiOrganization, project: conn.openaiProject }, signal },
+                result = await runModelTurn(
+                    conn.provider,
+                    { apiKey: conn.apiKey, model, system, history, tools: ASSISTANT_TOOLS, parseToolInput: parseAssistantToolInput, openai: { baseUrl: conn.baseUrl, organization: conn.openaiOrganization, project: conn.openaiProject }, signal },
                     {
                         onText: (text) => emit({ event: 'text.delta', data: { message_id: message.id, text } }),
                         onReset: () => emit({ event: 'text.reset', data: { message_id: message.id } }),
@@ -259,7 +252,7 @@ export class AssistantService {
                 return;
             }
 
-            const parts = result.parts;
+            const parts: AssistantPart[] = result.parts;
             message = await this.prisma.assistantMessage.update({
                 where: { id: message.id },
                 data: { ...usageData, parts: parts as unknown as Prisma.InputJsonValue, provider_content: (result.provider_content ?? Prisma.DbNull) as Prisma.InputJsonValue },

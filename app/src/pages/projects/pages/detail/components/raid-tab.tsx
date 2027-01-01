@@ -14,8 +14,8 @@ import { IssueKindFormOptions, IssueStatusFormOptions, RaidKindOptions, RiskStat
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { SeverityBadge } from "../../../components/project-badges";
-import { DecisionDialog, IssueDialog, RiskDialog } from "../../../components/raid-dialogs";
+import { SeverityBadge } from "@/components/projects/project-badges";
+import { DecisionDialog, IssueDialog, RiskDialog } from "@/pages/projects/components/raid-dialogs";
 
 type Kind = "risks" | "issues" | "decisions";
 type Row = Risk | Issue | Decision;

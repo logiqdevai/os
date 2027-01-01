@@ -9,7 +9,7 @@ import { AudienceService } from './audience/audience.service';
 import { ListsService } from './audience/lists.service';
 import { SegmentsService } from './audience/segments.service';
 import { ComplianceService } from './audience/compliance.service';
-import { ComplianceController, ListsController, SegmentsController } from './audience/audience.controller';
+import { ComplianceController } from './audience/controllers/compliance.controller';
 import { SendersService } from './senders/senders.service';
 import { SendersController } from './senders/senders.controller';
 import { TemplatesService } from './templates/templates.service';
@@ -33,6 +33,8 @@ import { CommThreadsController } from './threads/comm-threads.controller';
 import { CommunicationsMcp } from './communications.mcp';
 import { CommunicationsTrash } from './communications.trash';
 import { CommunicationsSearch } from './communications.search';
+import { ListsController } from './audience/controllers/lists.controller';
+import { SegmentsController } from './audience/controllers/segments.controller';
 
 /**
  * 11 Communication Center — outbound email & SMS (docs/features/11-communication-center.md).

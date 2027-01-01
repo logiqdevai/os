@@ -13,7 +13,8 @@ import { signUpSchema, type SignUpFormValues } from "@/features/session/validati
 import { getApiErrorMessage } from "@/lib/api-error";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { ListSkeleton } from "@/components/ui/states";
-import { AuthCard, FieldError } from "../../components/auth-card";
+import { AuthCard, FieldError } from "@/pages/auth/components/auth-card";
+import { Routes } from "@/routes/routes";
 
 /**
  * Create account — /auth/sign-up. Without an invitation it creates the person's agency workspace (agency name + country).
@@ -50,13 +51,13 @@ export default function SignUpPage() {
         }
         signUp.mutate(
             { ...values, organization_name: invitationToken ? undefined : values.organization_name, country: invitationToken ? undefined : values.country || undefined, invitation_token: invitationToken ?? undefined },
-            { onSuccess: () => navigate(invitation.data?.audience === "CUSTOMER_PORTAL" ? "/portal" : "/home", { replace: true }) }
+            { onSuccess: () => navigate(invitation.data?.audience === "CUSTOMER_PORTAL" ? Routes.clientPortal.customerPortal : Routes.home.root, { replace: true }) }
         );
     });
 
     if (invitationToken && invitation.isLoading) return <ListSkeleton rows={3} />;
     // The invitation decides the page: an invited email that already has an account signs in instead (the invite page shows other states).
-    if (invitationToken && (!invitation.data || invitation.data.status !== "PENDING")) return <Navigate to={`/auth/invite/${encodeURIComponent(invitationToken)}`} replace />;
+    if (invitationToken && (!invitation.data || invitation.data.status !== "PENDING")) return <Navigate to={Routes.auth.invite(encodeURIComponent(invitationToken))} replace />;
     if (invitationToken && invitation.data?.has_account) return <Navigate to={invitationAuthPath(invitationToken, true)} replace />;
     const inv = invitation.data;
 
@@ -68,7 +69,7 @@ export default function SignUpPage() {
                 inv ? undefined : (
                     <>
                         Already have an account?{" "}
-                        <Link to="/auth/sign-in" className="font-medium text-foreground hover:underline">
+                        <Link to={Routes.auth.signIn} className="font-medium text-foreground hover:underline">
                             Sign in
                         </Link>
                     </>

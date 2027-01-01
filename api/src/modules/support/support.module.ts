@@ -16,13 +16,13 @@ import { ConversationsController } from './conversations/conversations.controlle
 import { TicketWorkflowService } from './tickets/ticket-workflow.service';
 import { TicketsService } from './tickets/tickets.service';
 import { TicketConfigService } from './tickets/ticket-config.service';
-import { TicketConfigController, TicketsController } from './tickets/tickets.controller';
+import { TicketsController } from './tickets/tickets.controller';
 import { CsatService } from './csat/csat.service';
 import { CsatController } from './csat/csat.controller';
 import { CannedResponsesService } from './canned-responses/canned-responses.service';
 import { CannedResponsesController } from './canned-responses/canned-responses.controller';
 import { KnowledgeService } from './knowledge/knowledge.service';
-import { HelpCenterController, KnowledgeController } from './knowledge/knowledge.controller';
+import { KnowledgeController } from './knowledge/knowledge.controller';
 import { IncidentsService } from './incidents/incidents.service';
 import { IncidentsController } from './incidents/incidents.controller';
 import { SupportAnalyticsService } from './analytics/analytics.service';
@@ -39,10 +39,13 @@ import { SupportGateway } from './realtime/support.gateway';
 import { CommunicationsModule } from '@/modules/communications/communications.module';
 import { AiIntegrationModule } from '@/integrations/ai/ai.module';
 import { SupportEmailService } from './email/support-email.service';
-import { SupportEmailInboundController, SupportEmailSetupController } from './email/support-email.controller';
+import { SupportEmailInboundController } from './email/support-email-inbound.controller';
 import { SupportStarterData } from './support.starter-data';
 import { SupportTrash } from './support.trash';
 import { SupportSearch } from './support.search';
+import { SupportEmailSetupController } from './email/support-email-setup.controller';
+import { HelpCenterController } from './knowledge/help-center.controller';
+import { TicketConfigController } from './tickets/ticket-config.controller';
 
 /** 13 Customer Support & Communication Hub (docs/features/13-customer-support-communication-hub.md). */
 @Module({

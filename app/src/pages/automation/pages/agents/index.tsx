@@ -10,9 +10,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { formatDate, formatRelative, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { McpCallStatusOptions, OverviewPeriodOptions } from "@/config/constants/dropdowns/automation/automation.options";
+import { McpCallStatusOptions } from "@/config/constants/dropdowns/automation/automation.options";
 import { useAgentsOverview } from "@/features/automation/hooks/use-automation";
-import { StatusBadge, formatDuration } from "../../components/automation-ui";
+import { StatusBadge, formatDuration } from "@/components/automation/automation-ui";
+import { LastDaysOptions } from "@/config/constants/dropdowns/shared/period.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * /automation/agents — AI agents & MCP overview (20 §12). Read-only: management lives in Admin.
@@ -38,7 +40,7 @@ export default function AgentsOverviewPage() {
                 actions={
                     <Select value={days} onValueChange={setDays}>
                         <SelectTrigger className="h-8 w-40" aria-label="Period"><SelectValue /></SelectTrigger>
-                        <SelectContent>{OverviewPeriodOptions.map((p) => <SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>)}</SelectContent>
+                        <SelectContent>{LastDaysOptions.map((p) => <SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>)}</SelectContent>
                     </Select>
                 }
             />
@@ -61,13 +63,13 @@ export default function AgentsOverviewPage() {
                 <div className="mb-6 flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-[13px] text-foreground sm:flex-row sm:items-center">
                     <ShieldAlert className="size-4 shrink-0 text-warning" />
                     <span className="flex-1">{m.awaiting_confirmation} sensitive tool call(s) are waiting for a person to confirm or reject.</span>
-                    <Button size="sm" variant="outline" asChild><Link to="/admin/api-activity?status=AWAITING_CONFIRMATION">Review in Admin</Link></Button>
+                    <Button size="sm" variant="outline" asChild><Link to={`${Routes.admin.apiActivity}?status=AWAITING_CONFIRMATION`}>Review in Admin</Link></Button>
                 </div>
             )}
 
             {m && (
                 <div className="mb-6 grid gap-6 lg:grid-cols-2">
-                    <Section title="Most used tools" actions={<AdminLink to="/admin/api-activity?channel=MCP" label="All calls" show={o.can.api_activity} />}>
+                    <Section title="Most used tools" actions={<AdminLink to={`${Routes.admin.apiActivity}?channel=MCP`} label="All calls" show={o.can.api_activity} />}>
                         <RankList empty="No tool calls in this period." rows={m.top_tools.map((t) => ({ key: t.tool_name, label: <span className="font-mono text-xs">{t.tool_name}</span>, count: t.count, hint: t.avg_duration_ms !== null ? `avg ${formatDuration(t.avg_duration_ms)}` : undefined }))} />
                     </Section>
                     <Section title="Callers">
@@ -96,7 +98,7 @@ export default function AgentsOverviewPage() {
                 </Section>
             )}
 
-            <Section title="Service accounts used by workflows" description="Workflows run with the permissions of these accounts (or of their owner when none is set)." actions={<AdminLink to="/admin/service-accounts" label="Manage" show={o.can.service_accounts} />}>
+            <Section title="Service accounts used by workflows" description="Workflows run with the permissions of these accounts (or of their owner when none is set)." actions={<AdminLink to={Routes.admin.serviceAccounts} label="Manage" show={o.can.service_accounts} />}>
                 {!o.service_accounts.length ? (
                     <div className="rounded-lg border border-border bg-card">
                         <EmptyState icon={Bot} title="No workflow runs as a service account" description="Choose “Run as service account” in a workflow's settings, or set a default in Automation settings." />
@@ -127,14 +129,14 @@ export default function AgentsOverviewPage() {
                                     <ul className="space-y-1">
                                         {a.rules.map((r) => (
                                             <li key={r.id} className="flex items-center gap-2 text-[13px]">
-                                                <Link to={`/automation/workflows/${r.id}`} className="min-w-0 flex-1 truncate text-foreground hover:underline">{r.name}</Link>
+                                                <Link to={Routes.automation.workflow(r.id)} className="min-w-0 flex-1 truncate text-foreground hover:underline">{r.name}</Link>
                                                 <Badge variant={r.status === "PUBLISHED" && r.enabled ? "success" : "neutral"}>{r.status === "PUBLISHED" ? (r.enabled ? "Live" : "Disabled") : "Draft"}</Badge>
                                             </li>
                                         ))}
                                     </ul>
                                 )}
                                 {o.can.service_accounts && (
-                                    <Button size="sm" variant="outline" asChild><Link to={`/admin/service-accounts/${a.id}`}>Permissions & keys <ExternalLink /></Link></Button>
+                                    <Button size="sm" variant="outline" asChild><Link to={Routes.admin.serviceAccount(a.id)}>Permissions & keys <ExternalLink /></Link></Button>
                                 )}
                             </div>
                         ))}

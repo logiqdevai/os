@@ -1,6 +1,7 @@
 import { lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { RequirePermission } from "@/components/access/can";
+import { Routes as AppRoutes } from "@/routes/routes";
 
 const OverviewPage = lazy(() => import("./pages/overview"));
 const WorkflowsPage = lazy(() => import("./pages/workflows"));
@@ -23,7 +24,7 @@ export default function AutomationRoutes() {
     return (
         <Routes>
             <Route index element={<RequirePermission permission="automation.rules.read"><OverviewPage /></RequirePermission>} />
-            <Route path="overview" element={<Navigate to="/automation" replace />} />
+            <Route path="overview" element={<Navigate to={AppRoutes.automation.root} replace />} />
             <Route path="workflows" element={<RequirePermission permission="automation.rules.read"><WorkflowsPage /></RequirePermission>} />
             <Route path="workflows/new" element={<RequirePermission permission="automation.rules.create"><WorkflowBuilderPage /></RequirePermission>} />
             <Route path="workflows/:id" element={<RequirePermission permission="automation.rules.read"><WorkflowDetailPage /></RequirePermission>} />
@@ -37,9 +38,9 @@ export default function AutomationRoutes() {
             <Route path="jobs" element={<RequirePermission permission="automation.jobs.read"><JobsPage /></RequirePermission>} />
             <Route path="jobs/:id" element={<RequirePermission permission="automation.jobs.read"><JobDetailPage /></RequirePermission>} />
             <Route path="agents" element={<RequirePermission permission="automation.rules.read"><AgentsOverviewPage /></RequirePermission>} />
-            <Route path="trash" element={<RequirePermission anyOf={["automation.rules.delete", "automation.trash.manage"]}><TrashPage module="AUTOMATION" appLabel="Automation" appPath="/automation" /></RequirePermission>} />
+            <Route path="trash" element={<RequirePermission anyOf={["automation.rules.delete", "automation.trash.manage"]}><TrashPage module="AUTOMATION" appLabel="Automation" appPath={AppRoutes.automation.root} /></RequirePermission>} />
             <Route path="settings" element={<RequirePermission permission="automation.rules.read"><SettingsPage /></RequirePermission>} />
-            <Route path="*" element={<Navigate to="/automation" replace />} />
+            <Route path="*" element={<Navigate to={AppRoutes.automation.root} replace />} />
         </Routes>
     );
 }

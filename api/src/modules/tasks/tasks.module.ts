@@ -3,7 +3,7 @@ import { AiIntegrationModule } from '@/integrations/ai/ai.module';
 import { FilesModule } from '@/modules/files/files.module';
 import { AutomationModule } from '@/modules/automation/automation.module';
 import { TasksController } from './controllers/tasks.controller';
-import { CyclesController, ReleasesController, TaskConfigController } from './controllers/task-planning.controller';
+import { ReleasesController } from './controllers/releases.controller';
 import { TasksService } from './services/tasks.service';
 import { TaskDetailsService } from './services/task-details.service';
 import { TaskRecurrenceService } from './services/task-recurrence.service';
@@ -19,6 +19,8 @@ import { TasksStarterData } from './tasks.starter-data';
 import { TasksActivityUndo } from './tasks.activity-undo';
 import { TasksTrash } from './tasks.trash';
 import { TasksSearch } from './tasks.search';
+import { TaskConfigController } from './controllers/task-config.controller';
+import { CyclesController } from './controllers/cycles.controller';
 
 /**
  * 06 Task Management. Other modules import this module and use `TasksService.lookup / assertAccess / scopeWhere / create`.

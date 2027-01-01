@@ -5,8 +5,9 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { TasksService } from '@/modules/tasks/services/tasks.service';
 import { taskIdentifier } from '@/modules/tasks/utils/task-number.utils';
 import { PortfolioTimelineQuery, ProjectTimelineQuery } from '../dto/project-timeline.schema';
-import { CLOSED_PROJECT_CATEGORIES, MEMBER_SELECT } from '../utils/projects.utils';
+import { CLOSED_PROJECT_CATEGORIES } from '../utils/projects.utils';
 import { ProjectsService } from './projects.service';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const CLOSED_TASK: TaskStatusCategory[] = [TaskStatusCategory.DONE, TaskStatusCategory.CANCELLED];
 const MILESTONE_SELECT = { id: true, project_id: true, workstream_id: true, name: true, planned_date: true, actual_date: true, status: true, progress_percent: true, is_billing_milestone: true, customer_visible: true } satisfies Prisma.ProjectMilestoneSelect;
@@ -42,7 +43,7 @@ export class ProjectTimelineService {
                 planned_start: true, target_completion: true, actual_start: true, actual_completion: true,
                 status: { select: { id: true, name: true, category: true } },
                 company: { select: { id: true, name: true } },
-                owner: { select: MEMBER_SELECT },
+                owner: { select: MEMBER_SUMMARY_SELECT },
             },
         });
         const ids = projects.map((p) => p.id);
@@ -73,7 +74,7 @@ export class ProjectTimelineService {
             id: true, number: true, title: true, start_date: true, due_date: true, workstream_id: true, milestone_id: true, priority: true, completed_at: true,
             team: { select: { task_key: true } },
             status: { select: { id: true, name: true, category: true } },
-            assignees: { select: { membership: { select: MEMBER_SELECT } }, orderBy: { assigned_at: 'asc' } },
+            assignees: { select: { membership: { select: MEMBER_SUMMARY_SELECT } }, orderBy: { assigned_at: 'asc' } },
         } satisfies Prisma.TaskSelect;
         const [milestones, workstreams, dependencies, dated, unscheduled] = await Promise.all([
             this.prisma.projectMilestone.findMany({ where: { project_id: projectId }, orderBy: [{ planned_date: { sort: 'asc', nulls: 'last' } }, { sort_order: 'asc' }], select: MILESTONE_SELECT }),

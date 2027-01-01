@@ -4,18 +4,19 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { ChannelsService } from '../services/channels.service';
 import { MessagesService } from '../services/messages.service';
 import { MessageRemindersService } from '../services/message-reminders.service';
 import { CreateMessageReminderDto, ListMessageRemindersQuery, UpdateMessageReminderDto } from '../dto/message-reminder.dto';
 import { PresenceService } from '../services/presence.service';
-import { CreateMessageWorkItemBody, CreateMessageWorkItemBodySchema, DraftMessageWorkItemBody, DraftMessageWorkItemBodySchema, MessageWorkService } from '../services/message-work.service';
+import { MessageWorkService } from '../services/message-work.service';
 import { OpenDmDto } from '../dto/channel.dto';
 import { EditMessageDto, ForwardMessageDto, ReactionDto, RescheduleMessageDto, SaveMessageDto, SetMessageExpiryDto, UpdatePresenceDto } from '../dto/message.dto';
 import {
     DirectoryQuery, DirectoryQuerySchema, InboxQuery, InboxQuerySchema, PresenceQuery, PresenceQuerySchema, SearchMessagesQuery, SearchMessagesQuerySchema,
 } from '../dto/messaging-query.schema';
+import { CreateMessageWorkItemBody, CreateMessageWorkItemBodySchema, DraftMessageWorkItemBody, DraftMessageWorkItemBodySchema } from '../dto/message-work.dto';
 
 /** Message-level actions, DMs, personal inboxes (threads, mentions, saved, drafts), search, directory and presence (12). */
 @ApiTags('Messaging · Messages')

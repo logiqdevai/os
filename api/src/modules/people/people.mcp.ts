@@ -9,16 +9,18 @@ import { DirectoryQuerySchema, EmployeeQuerySchema } from './employees/dto/emplo
 import { LeaveService } from './leave/leave.service';
 import { LeaveBalanceQuerySchema, LeaveRequestQuerySchema, LeaveRequestSchema } from './leave/dto/leave.dto';
 import { AttendanceService } from './attendance/attendance.service';
-import { CapacityQuerySchema, CapacityService } from './capacity/capacity.service';
-import { SkillSearchSchema, SkillsService } from './skills/skills.service';
+import { CapacityService } from './capacity/capacity.service';
+import { SkillsService } from './skills/skills.service';
 import { PerformanceService } from './performance/performance.service';
-import { GoalQuerySchema, ReviewQuerySchema } from './performance/performance.dto';
+import { GoalQuerySchema, ReviewQuerySchema } from './performance/dto/performance.dto';
 import { PeopleReportsService } from './reports/people-reports.service';
 import { EmployeeChecklistsService } from './lifecycle/employee-checklists.service';
 import { PerformancePlansService } from './performance/performance-plans.service';
-import { CalibrateSchema, FeedbackRequestSchema, PipSchema } from './performance/performance-plans.dto';
+import { CalibrateSchema, FeedbackRequestSchema, PipSchema } from './performance/dto/performance-plans.dto';
+import { CapacityQuerySchema } from './capacity/dto/capacity-query.schema';
+import { SkillSearchSchema } from './skills/dto/skills.dto';
+import { idInput } from '@/core/mcp/mcp.schemas';
 
-const id = z.object({ id: z.string().uuid() });
 const decide = z.object({ id: z.string().uuid(), note: z.string().max(1000).optional() });
 
 /** MCP adapter for module 10 — same service methods and validation as REST; tools are listed only to holders of the key. */
@@ -41,9 +43,9 @@ export class PeopleMcp implements OnModuleInit {
         const m = ModuleKey.EMPLOYEES;
         this.registry.registerMany([
             { name: 'employees_employees_list', description: 'List employees (HR view; search, status, department, branch, skill filters). Personal fields are stripped without the key.', permission: P.read, module: m, resource_type: 'employee', input: EmployeeQuerySchema, handler: (ctx, a) => this.employees.findAll(ctx, a) },
-            { name: 'employees_employees_get', description: 'Get one employee profile (restricted_fields lists what the caller may not see).', permission: P.read, module: m, resource_type: 'employee', input: id, handler: (ctx, a) => this.employees.findOne(ctx, a.id) },
+            { name: 'employees_employees_get', description: 'Get one employee profile (restricted_fields lists what the caller may not see).', permission: P.read, module: m, resource_type: 'employee', input: idInput, handler: (ctx, a) => this.employees.findOne(ctx, a.id) },
             { name: 'employees_employees_create', description: 'Create an employee record from an existing member (membership_id) or a new hire (email, first_name, last_name).', permission: P.create, module: m, resource_type: 'employee', input: CreateEmployeeSchema, handler: (ctx, a) => this.employees.create(ctx, a as any) },
-            { name: 'employees_employees_update', description: 'Update job, department, manager, status or profile fields of an employee.', permission: P.update, module: m, resource_type: 'employee', input: UpdateEmployeeSchema, handler: (ctx, { id: employeeId, ...dto }) => this.employees.update(ctx, employeeId, dto as any) },
+            { name: 'employees_employees_update', description: 'Update job, department, manager, status or profile fields of an employee.', permission: P.update, module: m, resource_type: 'employee', input: UpdateEmployeeSchema, handler: (ctx, { idInput: employeeId, ...dto }) => this.employees.update(ctx, employeeId, dto as any) },
             { name: 'employees_directory_read', description: 'Search the company directory (name, title, department, availability, work contact).', permission: P.directoryRead, module: m, resource_type: 'employee', input: DirectoryQuerySchema, handler: (ctx, a) => this.employees.directory(ctx, a) },
             { name: 'employees_leave_list', description: 'List leave requests in scope (status, employee, dates; to_approve=true for the approval queue).', permission: P.leaveReadAll, module: m, resource_type: 'leave_request', input: LeaveRequestQuerySchema, handler: (ctx, a) => this.leave.list(ctx, a) },
             { name: 'employees_leave_my_requests', description: 'List my own leave requests.', permission: P.leaveReadOwn, module: m, resource_type: 'leave_request', input: LeaveRequestQuerySchema, handler: (ctx, a) => this.leave.list(ctx, { ...a, mine: true }) },
@@ -62,7 +64,7 @@ export class PeopleMcp implements OnModuleInit {
             { name: 'employees_change_requests_list', description: 'Profile change requests (status PENDING = waiting for HR); personal values are masked without the key.', permission: P.update, module: m, resource_type: 'employee_change_request', input: z.object({ status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']).optional(), page: z.number().int().min(1).optional() }), handler: (ctx, a) => this.employees.listChangeRequests(ctx, { page: a.page ?? 1, limit: 25, status: a.status } as any) },
             { name: 'employees_change_requests_decide', description: 'Approve (applies every change) or reject a profile change request.', permission: P.update, module: m, resource_type: 'employee_change_request', sensitive: true, input: z.object({ id: z.string().uuid(), approve: z.boolean(), decision_note: z.string().max(1000).optional() }), handler: (ctx, a) => this.employees.decideChangeRequest(ctx, a.id, a.approve, { decision_note: a.decision_note }) },
             { name: 'employees_org_chart_read', description: 'Org chart nodes (id, name, title, manager_employee_id, department, branch, status).', permission: P.directoryRead, module: m, resource_type: 'employee', input: z.object({}), handler: (ctx) => this.employees.orgChart(ctx) },
-            { name: 'employees_checklists_list', description: 'Onboarding / offboarding checklist runs of an employee with progress and items.', permission: P.read, module: m, resource_type: 'wiki_checklist_run', input: id, handler: (ctx, a) => this.checklists.list(ctx, a.id) },
+            { name: 'employees_checklists_list', description: 'Onboarding / offboarding checklist runs of an employee with progress and items.', permission: P.read, module: m, resource_type: 'wiki_checklist_run', input: idInput, handler: (ctx, a) => this.checklists.list(ctx, a.id) },
             { name: 'employees_checklists_start', description: 'Start an onboarding / offboarding checklist (15) for an employee.', permission: P.update, module: m, resource_type: 'wiki_checklist_run', input: z.object({ employee_id: z.string().uuid(), checklist_id: z.string().uuid(), due_at: z.string().date().optional() }), handler: (ctx, a) => this.checklists.start(ctx, a.employee_id, { checklist_id: a.checklist_id, due_at: a.due_at }) },
             { name: 'employees_improvement_plans_list', description: 'Improvement plans (PIP) visible to the caller.', permission: P.perfReadAll, module: m, resource_type: 'performance_improvement_plan', input: z.object({ employee_id: z.string().uuid().optional(), page: z.number().int().min(1).optional() }), handler: (ctx, a) => this.plans.plans(ctx, { page: a.page ?? 1, limit: 25, employee_id: a.employee_id } as any) },
             { name: 'employees_improvement_plans_create', description: 'Open a draft improvement plan with measurable items.', permission: P.perfManage, module: m, resource_type: 'performance_improvement_plan', sensitive: true, input: PipSchema, handler: (ctx, a) => this.plans.createPlan(ctx, a as any) },

@@ -16,9 +16,10 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { toast } from "@/hooks/use-toast";
 import { ListSkeleton } from "@/components/ui/states";
-import { AuthCard, FieldError } from "../../components/auth-card";
+import { AuthCard, FieldError } from "@/pages/auth/components/auth-card";
+import { Routes } from "@/routes/routes";
 
-const safeNext = (next: string | null | undefined) => (next && next.startsWith("/") && !next.startsWith("//") ? next : "/home");
+const safeNext = (next: string | null | undefined) => (next && next.startsWith("/") && !next.startsWith("//") ? next : Routes.home.root);
 
 /** `?sso_error=` codes set by the API after a failed single sign-on (01 §69). Plain words; nothing secret. */
 const SSO_ERRORS: Record<string, string> = {
@@ -61,7 +62,7 @@ export default function SignInPage() {
     useEffect(() => {
         if (invitedEmail) form.setValue("email", invitedEmail);
     }, [invitedEmail, form]);
-    const next = invitationToken ? `/auth/invite/${encodeURIComponent(invitationToken)}` : params.get("next");
+    const next = invitationToken ? Routes.auth.invite(encodeURIComponent(invitationToken)) : params.get("next");
     const idle = params.get("reason") === "idle";
     const passwordReset = params.get("reason") === "password-reset";
     // Back from the identity provider after single logout (01 §69).
@@ -131,7 +132,7 @@ export default function SignInPage() {
     }
     if (invitationToken && invitation.isLoading) return <ListSkeleton rows={3} />;
     // The invitation decides the page: an invited email without an account signs up instead (the invite page shows other states).
-    if (invitationToken && (!invitation.data || invitation.data.status !== "PENDING")) return <Navigate to={`/auth/invite/${encodeURIComponent(invitationToken)}`} replace />;
+    if (invitationToken && (!invitation.data || invitation.data.status !== "PENDING")) return <Navigate to={Routes.auth.invite(encodeURIComponent(invitationToken))} replace />;
     if (invitationToken && invitation.data && !invitation.data.has_account) return <Navigate to={invitationAuthPath(invitationToken, false)} replace />;
     const inv = invitation.data;
 
@@ -143,7 +144,7 @@ export default function SignInPage() {
                 inv ? undefined : (
                     <>
                         New to Logiqdev OS?{" "}
-                        <Link to={`/auth/sign-up${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-medium text-foreground hover:underline">
+                        <Link to={`${Routes.auth.signUp}${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-medium text-foreground hover:underline">
                             Create an account
                         </Link>
                     </>
@@ -193,7 +194,7 @@ export default function SignInPage() {
                 <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                         <Label htmlFor="password">Password</Label>
-                        <Link to="/auth/forgot-password" className="text-xs text-muted-foreground hover:text-foreground">
+                        <Link to={Routes.auth.forgotPassword} className="text-xs text-muted-foreground hover:text-foreground">
                             Forgot password?
                         </Link>
                     </div>

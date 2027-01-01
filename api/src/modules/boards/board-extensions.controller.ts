@@ -1,11 +1,10 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { z } from 'zod';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZParsed } from '@/shared/pipes/zod-validation.pipe';
 import { BOARD_PERMS as P } from './services/boards-access.service';
 import { BoardFigmaService } from './services/board-figma.service';
 import { BoardScriptsService } from './services/board-scripts.service';
@@ -14,8 +13,6 @@ import {
     CreatePluginDto, CreatePluginSchema, FigmaImportDto, FigmaImportSchema, InstallStarterDto, InstallStarterSchema, PluginListQuery, PluginListQuerySchema,
     PluginRunDto, PluginRunSchema, ScriptRunDto, ScriptRunSchema, UpdatePluginDto, UpdatePluginSchema,
 } from './dto/board-extensions.dto';
-
-const v = <T extends z.ZodTypeAny>(s: T) => new ZodValidationPipe(s);
 
 const PLUGIN_ID = 'ID of the plugin (UUID).';
 
@@ -58,7 +55,7 @@ export class BoardExtensionsController {
             'Errors (`400`): `figma_not_connected`, `figma_forbidden` (the connected account cannot open the file), `figma_file_not_found`, `figma_rate_limited`, `figma_too_large`, `figma_error`, `board_import_failed`. Each import is tracked as a transfer job and recorded as a `board.imported` audit event.',
         ].join('\n'),
     })
-    figmaImport(@CurrentOrg() ctx: OrgContext, @Body(v(FigmaImportSchema)) dto: FigmaImportDto) {
+    figmaImport(@CurrentOrg() ctx: OrgContext, @Body(ZParsed(FigmaImportSchema)) dto: FigmaImportDto) {
         return this.figma.import(ctx, dto);
     }
 
@@ -70,7 +67,7 @@ export class BoardExtensionsController {
         summary: 'List organization plugins',
         description: 'Returns the plugins of the organization as `{ items, can_manage }`, sorted by placement and name. Members see enabled plugins without their code. Plugin managers (holders of both `boards.libraries.manage` and `boards.scripts.run`) also see disabled plugins, with code, and can filter by `enabled`. Filter by `placement` (`MENU` or `TOOLBAR`).',
     })
-    listPlugins(@CurrentOrg() ctx: OrgContext, @Query(v(PluginListQuerySchema)) q: PluginListQuery) {
+    listPlugins(@CurrentOrg() ctx: OrgContext, @Query(ZParsed(PluginListQuerySchema)) q: PluginListQuery) {
         return this.plugins.list(ctx, q);
     }
 
@@ -90,7 +87,7 @@ export class BoardExtensionsController {
         summary: 'Install a starter plugin',
         description: 'Installs a built-in starter as an organization plugin, optionally under another `name`, and returns the plugin with its code. Errors: `404` `board_plugin_starter_not_found`, `409` `board_plugin_name_taken`. Records a `board_plugin.created` audit event.',
     })
-    installStarter(@CurrentOrg() ctx: OrgContext, @Body(v(InstallStarterSchema)) dto: InstallStarterDto) {
+    installStarter(@CurrentOrg() ctx: OrgContext, @Body(ZParsed(InstallStarterSchema)) dto: InstallStarterDto) {
         return this.plugins.installStarter(ctx, dto);
     }
 
@@ -104,7 +101,7 @@ export class BoardExtensionsController {
             'Plugin names are unique in the organization, ignoring case (`409` `board_plugin_name_taken`). Returns the plugin with its code. Records a `board_plugin.created` audit event with a hash of the code.',
         ].join('\n'),
     })
-    createPlugin(@CurrentOrg() ctx: OrgContext, @Body(v(CreatePluginSchema)) dto: CreatePluginDto) {
+    createPlugin(@CurrentOrg() ctx: OrgContext, @Body(ZParsed(CreatePluginSchema)) dto: CreatePluginDto) {
         return this.plugins.create(ctx, dto);
     }
 
@@ -126,7 +123,7 @@ export class BoardExtensionsController {
         description: 'Changes a plugin; send only the fields to change (an empty body is rejected). Changing `code` or `inputs` increments `version`. `enabled: false` hides the plugin from members and stops it from running. Errors: `404` `board_plugin_not_found`, `409` `board_plugin_name_taken`. Returns the plugin with its code and records a `board_plugin.updated` audit event.',
     })
     @ApiParam({ name: 'pluginId', description: PLUGIN_ID })
-    updatePlugin(@CurrentOrg() ctx: OrgContext, @Param('pluginId', ParseUUIDPipe) pluginId: string, @Body(v(UpdatePluginSchema)) dto: UpdatePluginDto) {
+    updatePlugin(@CurrentOrg() ctx: OrgContext, @Param('pluginId', ParseUUIDPipe) pluginId: string, @Body(ZParsed(UpdatePluginSchema)) dto: UpdatePluginDto) {
         return this.plugins.update(ctx, pluginId, dto);
     }
 
@@ -156,7 +153,7 @@ export class BoardExtensionsController {
         ].join('\n'),
     })
     @ApiParam({ name: 'id', description: 'ID of the board (UUID).' })
-    runScript(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(ScriptRunSchema)) dto: ScriptRunDto) {
+    runScript(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(ScriptRunSchema)) dto: ScriptRunDto) {
         return this.scripts.run(ctx, id, dto);
     }
 
@@ -172,7 +169,7 @@ export class BoardExtensionsController {
     })
     @ApiParam({ name: 'id', description: 'ID of the board (UUID).' })
     @ApiParam({ name: 'pluginId', description: PLUGIN_ID })
-    runPlugin(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('pluginId', ParseUUIDPipe) pluginId: string, @Body(v(PluginRunSchema)) dto: PluginRunDto) {
+    runPlugin(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('pluginId', ParseUUIDPipe) pluginId: string, @Body(ZParsed(PluginRunSchema)) dto: PluginRunDto) {
         return this.plugins.run(ctx, id, pluginId, dto);
     }
 }

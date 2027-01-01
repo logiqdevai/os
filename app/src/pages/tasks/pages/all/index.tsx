@@ -8,12 +8,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { useTasks, useWorkflows } from "@/features/tasks/hooks/use-tasks";
-import { TaskList } from "../../components/task-list";
-import { TaskBoard, NO_TEAM } from "../../components/task-board";
-import { ProjectPicker } from "../../components/task-pickers";
-import { useQuickCreate } from "../../components/quick-create";
-import { TaskDisplayMenu, TaskFilterChips, TaskFilterMenu, useTaskViewState } from "../../components/task-view-controls";
-import { SavedViewsMenu } from "@/pages/crm/components/saved-views-menu";
+import { TaskList } from "@/pages/tasks/components/task-list";
+import { TaskBoard, NO_TEAM } from "@/pages/tasks/components/task-board";
+import { ProjectPicker } from "@/components/tasks/task-pickers";
+import { useQuickCreate } from "@/pages/tasks/components/quick-create";
+import { TaskDisplayMenu, TaskFilterChips, TaskFilterMenu, useTaskViewState } from "@/pages/tasks/components/task-view-controls";
+import { SavedViewsMenu } from "@/components/crm/saved-views-menu";
 
 /**
  * /tasks/all — the one Tasks page (Linear-style): list or board layout, filters, grouping, ordering and visible properties.

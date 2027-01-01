@@ -2,10 +2,11 @@ import { ConflictException, Injectable, OnModuleInit } from '@nestjs/common';
 import { ModuleKey, Prisma, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { TrashableType, TrashRegistry, TrashRow } from '@/shared/trash/trash.registry';
+import { TrashRegistry } from '@/shared/trash/trash.registry';
 import { PeopleAccessService } from './common/people-access.service';
 import { P } from './common/people.utils';
 import { PerformanceService } from './performance/performance.service';
+import { TrashableType, TrashRow } from '@/shared/trash/interfaces/trash.interface';
 
 /** Directory-level name only (preferred name or the member's account name) — never the legal name or other personal data. */
 const displayName = (r: { preferred_name?: string | null; employee_number?: string | null; membership?: { user?: { display_name?: string | null; first_name?: string | null; last_name?: string | null } | null } | null }) => {

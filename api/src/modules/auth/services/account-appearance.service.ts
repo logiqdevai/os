@@ -1,16 +1,7 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AppColorMode, AppTheme } from 'generated/prisma';
-
-export interface AppearanceDto {
-    color_mode?: AppColorMode;
-    theme?: AppTheme;
-    /** #rrggbb; null resets to the theme color. */
-    primary_color?: string | null;
-    font_family?: string;
-    mono_font_family?: string;
-    font_size?: number;
-}
+import { AppearanceDto } from '../interfaces/account-appearance.interface';
 
 /** Ids of the fonts the app offers (app/src/config/constants/dropdowns/shared/font-family.options.ts). */
 export const FONT_FAMILY_IDS = ['inter', 'geist', 'dm-sans', 'system'];

@@ -1,9 +1,7 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiHeader, ApiOperation, ApiParam, ApiProperty, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ApiBearerAuth, ApiHeader, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
-import { CurrentUser } from '@/shared/decorators/current-user.decorator';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { PortalGuard } from '../common/portal.guard';
 import { CurrentPortal, PortalContext, PortalMember, RequirePortalPermission } from '../common/portal-context';
 import { PortalCustomerService } from './portal-customer.service';
@@ -18,38 +16,8 @@ import {
     PortalTeamUpdateDto,
     ProfileChangeRequestDto,
     StartPortalConversationDto,
-    UpdatePortalRequestDto,
+    UpdatePortalRequestDto, KnowledgeFeedbackDto,
 } from './dto/portal-customer.dto';
-
-class KnowledgeFeedbackDto {
-    @ApiProperty({ description: '`true` when the article helped, `false` when it did not.' })
-    @IsBoolean()
-    is_helpful: boolean;
-
-    @ApiProperty({ required: false, description: 'Optional feedback for the agency (up to 2,000 characters).' })
-    @IsOptional()
-    @IsString()
-    @MaxLength(2000)
-    comment?: string;
-}
-
-/** Session bootstrap that needs only a signed-in user (before a company is chosen). */
-@ApiTags('Client portal · Customer')
-@ApiBearerAuth()
-@Controller('portal/me')
-@UseGuards(JwtGuard)
-export class PortalSessionController {
-    constructor(private readonly portal: PortalCustomerService) { }
-
-    @Get('memberships')
-    @ApiOperation({
-        summary: 'List your portal memberships',
-        description: 'Lists every company the signed-in user can open in the client portal: the membership `id`, the agency `organization` (name, logo, slug), the customer `company`, your role name and when you were last active, most recently used first. Send the chosen `id` as the `X-Portal-Membership-Id` header on the other portal endpoints when there is more than one.',
-    })
-    memberships(@CurrentUser('id') userId: string) {
-        return this.portal.memberships(userId);
-    }
-}
 
 /**
  * Customer portal API. Guards: JwtGuard → PortalGuard (portal.* keys of the caller's customer role only).

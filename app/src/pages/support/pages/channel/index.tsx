@@ -12,15 +12,15 @@ import { formatDate } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { SupportChannelTypeDescriptionOptions, SupportChannelTypeOptions } from "@/config/constants/dropdowns/support/support.options";
 import { useChannel, useDeleteChannel, useUpdateChannel } from "@/features/support/hooks/use-support";
-import { SUPPORT_PATHS } from "../../support-paths";
 import { ChannelDialog } from "../channels/components/channel-dialog";
 import { WidgetSetup } from "../channels/components/widget-setup";
 import { EmailSetup } from "../channels/components/email-setup";
 import { ChannelAutomationRow } from "../channels/components/channel-automation";
 import { ApiChannelSetup, FormChannelSetup, PhoneChannelSetup } from "../channels/components/channel-type-setup";
 import { DeveloperGuide } from "./components/developer-guide";
+import { Routes } from "@/routes/routes";
 
-const CHANNELS_TAB = `${SUPPORT_PATHS.channels}?tab=channels`;
+const CHANNELS_TAB = `${Routes.support.channels}?tab=channels`;
 
 /**
  * One support channel — /support/channels/:id. Overview, setup (widget snippet + appearance + page rules, the email

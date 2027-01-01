@@ -20,6 +20,7 @@ import { ChannelBadges, EventStatusBadge, ScopeBadge } from "../components/admin
 import { EventTypeFormDialog } from "../components/event-type-form-dialog";
 import { DefaultDialog } from "../components/default-dialog";
 import { TemplateEditorDialog, type TemplateEditorTarget } from "../components/template-editor-dialog";
+import { Routes } from "@/routes/routes";
 
 /**
  * /notifications/admin/events/:id — one event type: definition, organization default, templates, recent events, rules.
@@ -40,7 +41,7 @@ export default function EventTypeDetailPage() {
     const [template, setTemplate] = useState<TemplateEditorTarget | null>(null);
 
     if (q.isLoading) return <PageSkeleton />;
-    if (q.error || !q.data) return <Page><PageHeader title="Event type" back={{ to: "/notifications/admin/events", label: "Event catalog" }} /><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
+    if (q.error || !q.data) return <Page><PageHeader title="Event type" back={{ to: Routes.notifications.adminEvents, label: "Event catalog" }} /><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
     const t: EventTypeDetail = q.data;
     const d = t.org_default;
 
@@ -54,7 +55,7 @@ export default function EventTypeDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/notifications/admin/events", label: "Event catalog" }}
+                back={{ to: Routes.notifications.adminEvents, label: "Event catalog" }}
                 title={t.name}
                 documentTitle={t.name}
                 meta={<>

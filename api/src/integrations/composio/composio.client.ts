@@ -1,36 +1,9 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { ComposioToolkit, ComposioAccount, ComposioProxyRequest } from './interfaces/composio.interface';
+import { ComposioError } from './composio.errors';
 
 const BASE = 'https://backend.composio.dev/api/v3.1';
-
-/** Composio toolkits used by the platform (19 §7). */
-export type ComposioToolkit = 'googlecalendar' | 'outlook';
-
-export interface ComposioAccount {
-    id: string;
-    status: string;
-    status_reason?: string | null;
-    is_disabled?: boolean;
-    toolkit?: { slug: string };
-    user_id?: string;
-    data?: Record<string, unknown>;
-}
-
-export interface ComposioProxyRequest {
-    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-    /** Path relative to the toolkit's API base (Google: after /calendar/v3, Microsoft: after /v1.0). */
-    endpoint: string;
-    query?: Record<string, string | number | boolean | undefined | null>;
-    body?: unknown;
-    headers?: Record<string, string>;
-}
-
-/** Thrown when Composio or the provider behind it answers with an error; `status` is the provider's HTTP status when known. */
-export class ComposioError extends Error {
-    constructor(message: string, readonly status: number | null, readonly code: string | null = null, readonly details: unknown = null) {
-        super(message);
-    }
-}
 
 /**
  * Thin REST client for Composio (https://docs.composio.dev/reference), the integration broker that runs OAuth for Google

@@ -2,10 +2,9 @@ import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import { downloadFile } from "@/features/files/services/file-download.services";
 import type {
-    ApprovalRule, ApprovalRuleDto, CompareResult, CreateProposalDto, CreateTemplateDto, LookupOption, MyApproval, Paginated, ProposalActivity, ProposalAnalytics, ProposalComment, CreateTaskFromCommentDto,
-    ProposalDetail, ProposalListItem, ProposalSummary, ProposalTracking, AiApplyDto, AiGenerateDto, AiGenerateResult, ProposalTemplate, PublicDecisionDto, PublicProposal, PublicTotals, ReviewPreview, SaveContentDto, SendPreview,
-    SendProposalDto, SendResult, UpdateProposalDto,
+    ApprovalRule, ApprovalRuleDto, CompareResult, CreateProposalDto, CreateTemplateDto, LookupOption, MyApproval, ProposalActivity, ProposalAnalytics, ProposalComment, CreateTaskFromCommentDto, ProposalDetail, ProposalListItem, ProposalSummary, ProposalTracking, AiApplyDto, AiGenerateDto, AiGenerateResult, ProposalTemplate, PublicDecisionDto, PublicProposal, PublicTotals, ReviewPreview, SaveContentDto, SendPreview, SendProposalDto, SendResult, UpdateProposalDto,
 } from "../interfaces/proposals.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 
 const R = () => ApiRoutes.proposals;
 

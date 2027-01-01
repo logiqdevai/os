@@ -22,9 +22,9 @@ import { toast } from "@/hooks/use-toast";
 import { useAutosave } from "@/hooks/use-autosave";
 import { SaveStatus } from "@/components/ui/save-status";
 import { cn } from "@/lib/utils";
-import { TimerWidget } from "../../components/timer-widget";
-import { EntryFormDialog } from "../../components/entry-form-dialog";
-import { ActivitySelect, ProjectSelect, TaskSelect, parseDuration, toClock } from "../../components/pickers";
+import { TimerWidget } from "@/components/time/timer-widget";
+import { EntryFormDialog } from "@/components/time/entry-form-dialog";
+import { ActivitySelect, ProjectSelect, TaskSelect, parseDuration, toClock } from "@/components/time/pickers";
 import { humanizeKey } from "@/lib/humanize";
 
 interface GridRow {

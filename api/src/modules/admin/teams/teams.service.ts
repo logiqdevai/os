@@ -9,6 +9,7 @@ import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/paginatio
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { AddTeamMemberDto, CreateTeamDto, UpdateTeamDto } from './dto/create-team.dto';
 import { TeamQuery } from './dto/team-query.schema';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const READ = 'organizations.teams.read';
 
@@ -168,7 +169,7 @@ export class TeamsService {
     }
 
     private rethrowUnique(error: unknown): never {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        if (isUniqueViolation(error)) {
             throw new ConflictException({ message: 'A team with this task key already exists', code: 'team_conflict' });
         }
         throw error;

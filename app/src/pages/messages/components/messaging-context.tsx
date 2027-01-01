@@ -2,10 +2,11 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useSessionData } from "@/features/session/hooks/use-session";
 import { useDirectory, useOnlinePresence } from "@/features/messaging/hooks/use-messaging";
 import { useMessagingRealtime, type MessagingRealtimeState } from "@/features/messaging/hooks/use-messaging-realtime";
-import { useCallMedia, type CallMediaState } from "@/features/messaging/hooks/use-call-media";
+import { useCallMedia } from "@/features/messaging/hooks/use-call-media";
 import type { DirectoryMember, PresenceState } from "@/features/messaging/interfaces/messaging.interfaces";
 import { E2EEProvider } from "./encryption/e2ee-context";
 import { EncryptionDialog } from "./encryption/encryption-dialog";
+import type { CallMediaState } from "@/features/messaging/interfaces/messaging-calls.interfaces";
 
 interface MessagingContextValue extends MessagingRealtimeState {
     myMembershipId: string | undefined;

@@ -1,577 +1,163 @@
 ---
-description: Architectural rules, naming conventions, and coding patterns for the NestJS + TypeScript API. Follow when reading, writing, or refactoring API code.
+description: Structure, conventions and required patterns of the NestJS API. Follow when reading, writing or refactoring code in api/.
 globs: api/**
 alwaysApply: false
 ---
 
-# AI Agent Rules — NestJS Backend
+# API rules (`api/`)
 
-## 1. Purpose
+NestJS, TypeScript, Prisma, PostgreSQL, Redis. MUST and NEVER have no exceptions unless one is written here. When this file is silent, copy the closest existing module. Good references: `modules/tasks` (one resource family) and `modules/crm` (several resources). Permissions, tenant isolation, MCP and audit are in `roles-and-permissions-in-every-feature.mdc`; workflow (type-check, OpenAPI, migrations, Guide) is in `AGENTS.md`.
 
-This file defines architectural rules, naming conventions, and coding patterns for AI coding agents working in a NestJS + TypeScript backend. Follow these rules precisely when reading, writing, or refactoring code.
+## 1. Where code goes
 
----
+| Folder | Holds |
+| --- | --- |
+| `src/modules/<name>/` | Business modules: reachable through the API, or owning database tables |
+| `src/integrations/<provider>/` | Third-party SDKs and HTTP APIs (AI, Composio, email, payments, GCS) |
+| `src/shared/` | Cross-cutting code: authorization, audit, events, trash, search, pipes, config, services, utils |
+| `src/core/` | Infrastructure without business logic: Prisma, Redis, queues, realtime, MCP server, rate limits, API-call log |
 
-## 2. Project Structure Guidelines
+- `core/`, `shared/` and `integrations/` NEVER import from `modules/`.
+- A technical service (PDF, storage, email) is never a module. It goes in `shared/services/` or `integrations/`.
+- An SDK is imported only inside `integrations/`, or in a driver under `shared/services/<name>/drivers/`.
+- A module uses another module only through the services that module exports. Never import its internal utils, and never read or write its tables when a service method exists.
+- No circular imports and no `forwardRef`. Move the shared part down a layer, or react to an event.
 
-```
-src/
-├── main.ts                        # Bootstrap: CORS, Swagger, global middleware
-├── app.module.ts                  # Root module: imports all feature modules
-├── app.controller.ts              # Minimal root controller (health check only)
-├── modules/                       # Feature-based domain modules
-├── core/                          # Infrastructure: database, cache, websockets, queues
-├── shared/                        # Cross-cutting: guards, decorators, pipes, config, utils
-├── integrations/                  # Third-party service wrappers (payment, email, storage, AI)
-└── background/                    # Cron jobs and background processors
-```
-
-### Key Principles
-
-- `modules/` — every domain feature is self-contained here
-- `core/` — low-level infrastructure modules (DB, Redis, WebSockets) with no business logic
-- `shared/` — reusable cross-cutting concerns exported and injected anywhere
-- `integrations/` — each external service has its own module; never call SDKs directly in feature modules
-- `background/` — cron and queue processors are isolated from main request flow
-
----
-
-## 3. Module Architecture
-
-### Feature Module Structure
-
-Every domain feature follows this exact layout:
+### Module layout
 
 ```
-modules/<feature-name>/
-├── <feature-name>.module.ts
-├── <feature-name>.controller.ts
-├── <feature-name>.service.ts
-├── dto/
-│   ├── create-<feature-name>.dto.ts
-│   ├── update-<feature-name>.dto.ts
-│   └── <feature-name>-query.schema.ts   # Zod schema for query params
-├── entities/
-│   └── <feature-name>.entity.ts         # Swagger response entity
-├── interfaces/
-│   └── <feature-name>.interface.ts      # TypeScript response interfaces
-└── utils/ (optional)
-    └── <feature-name>.utils.ts
+modules/<name>/
+├── <name>.module.ts
+├── controllers/<resource>.controller.ts
+├── services/<resource>.service.ts
+├── dto/            # request DTO classes and Zod schemas, <resource>-query.schema.ts
+├── interfaces/     # <resource>.interface.ts
+├── utils/          # <resource>.utils.ts, <name>.constants.ts, <name>.errors.ts
+├── <name>.mcp.ts             # MCP tools
+├── <name>.search.ts          # global search provider
+├── <name>.trash.ts           # trash provider
+├── <name>.starter-data.ts    # default data of a new organization
+├── <name>.activity-undo.ts   # undo handlers
+└── <name>.jobs.ts            # cron jobs; queue workers are <queue>.processor.ts
 ```
 
-### Module Registration
+A module with several resources (like `crm`) has one folder per resource with the same layout inside. Create only the files you need. Files are `kebab-case`; classes are `PascalCase` with the Nest suffix; database columns and JSON fields are `snake_case`.
 
-- Every feature module declares its own controller and service
-- `PrismaModule` is imported wherever DB access is needed
-- Integration modules are imported into feature modules that need them
-- The root `AppModule` imports all feature modules — no dynamic lazy loading
+### One responsibility per file
 
-### Internal Modules
+- One controller, service, guard, pipe, gateway or processor per file.
+- Exported interfaces and types go in `interfaces/`, request schemas and DTOs in `dto/`. Never declare them in a controller, service or engine file. A Zod-inferred type stays next to its schema.
+- When a service passes about 600 lines, put the next responsibility in a new service. Don't grow it.
 
-Put internal infrastructure facades (mail, SMS, cache, storage, AI) in a dedicated location (e.g., `modules/internal/` or `shared/services/`). Feature modules import these facades — never the underlying SDK directly.
+## 2. Reuse before you write
 
----
+Search these first. A helper that a second module needs MOVES here. Copying one is a bug.
 
-## 4. Naming Conventions
+| Need | Use |
+| --- | --- |
+| Pagination | `BaseListQuerySchema`, `paginate`, `skipTake`, `orderBy`, `csv`, `boolish` from `shared/utils/pagination` |
+| Dates (UTC) | `isoDate`, `isoDateOrNull`, `addDays`, `startOfUtcDay`, `todayUtc`, `monthKey` from `shared/utils/dates` |
+| Zod fields | `dateString`, `optionalText` from `shared/utils/zod` |
+| Money, rounding | `shared/utils/money`, `shared/utils/numbers`. Never do float arithmetic on amounts |
+| Hashes, codes, encryption | `shared/utils/crypto`. Never use `Math.random()` for a code, token or secret |
+| HTML, CSV, zip, UUID, names, chunks | `escapeHtml`, `toCsv` and `parseCsv`, `createZip`, `isUuid`, `displayName`, `chunk` from `shared/utils/*` |
+| Outgoing requests to user-supplied URLs | `shared/utils/safe-url` |
+| Unique-constraint errors | `isUniqueViolation` from `core/databases/prisma` |
+| Links to the app or API | `appBaseUrl`, `apiBaseUrl`, `invitationUrl` from `shared/config/app-urls` |
+| Files, PDF | `StorageService`, `PdfService` from `shared/services` |
+| AI calls | `integrations/ai` (the organization's own key, usage is tracked) |
+| Context for jobs and automations | `systemContext`, `backgroundContext`, `externalContext` from `shared/authorization/utils` |
 
-### Files
+`PlatformModule` is global: inject `PrismaService`, `AuditService`, `EventsService`, `AuthorizationService` and the MCP, trash, search, starter-data and undo registries without importing a module.
 
-| Type         | Pattern                     | Example                     |
-| ------------ | --------------------------- | --------------------------- |
-| Module       | `<feature>.module.ts`       | `feature.module.ts`         |
-| Controller   | `<feature>.controller.ts`   | `feature.controller.ts`     |
-| Service      | `<feature>.service.ts`      | `feature.service.ts`        |
-| Create DTO   | `create-<feature>.dto.ts`   | `create-feature.dto.ts`     |
-| Update DTO   | `update-<feature>.dto.ts`   | `update-feature.dto.ts`     |
-| Entity       | `<feature>.entity.ts`       | `feature.entity.ts`         |
-| Interface    | `<feature>.interface.ts`    | `feature.interface.ts`      |
-| Query Schema | `<feature>-query.schema.ts` | `feature-query.schema.ts`   |
-| Guard        | `<name>.guard.ts`           | `jwt.guard.ts`              |
-| Decorator    | `<name>.decorator.ts`       | `current-user.decorator.ts` |
-| Strategy     | `<name>.strategy.ts`        | `jwt.strategy.ts`           |
-| Pipe         | `<name>.pipe.ts`            | `zod-validation.pipe.ts`    |
-| Processor    | `<name>.processor.ts`       | `feature.processor.ts`      |
-| Config       | `<service>.config.ts`       | `service.config.ts`         |
-| Utils        | `<feature>.utils.ts`        | `feature.utils.ts`          |
-| Constants    | `<name>.constants.ts`       | `feature.constants.ts`      |
+## 3. Controllers
 
-All files use `kebab-case`.
-
-### Classes
-
-| Type       | Pattern                | Example                                |
-| ---------- | ---------------------- | -------------------------------------- |
-| Module     | `<Feature>Module`      | `FeatureModule`                        |
-| Controller | `<Feature>Controller`  | `FeatureController`                    |
-| Service    | `<Feature>Service`     | `FeatureService`                       |
-| DTO        | `<Action><Feature>Dto` | `CreateFeatureDto`, `UpdateFeatureDto` |
-| Entity     | `<Feature>`            | `Feature`                              |
-| Guard      | `<Name>Guard`          | `JwtGuard`, `RolesGuard`               |
-| Strategy   | `<Name>Strategy`       | `JwtStrategy`                          |
-| Pipe       | `<Name>Pipe`           | `ZodValidationPipe`                    |
-| Interface  | `<Feature>[Purpose]`   | `Feature`, `FeatureListResponse`       |
-
----
-
-## 5. Controllers Guidelines
-
-- Controllers handle HTTP routing only — no business logic
-- Inject and call the feature's service; nothing else
-- Use `@UseGuards(JwtGuard)` for protected routes; add `RolesGuard` when role checks are needed
-- Use `@CurrentUser()` to extract the authenticated user from the request
-- Use `@CurrentUser('field_name')` to extract a specific field from the user object
-- Decorate list endpoints with `@ApiQuery` and validate query params via `ZodValidationPipe`
-- Every controller has `@ApiTags`; every handler has `@ApiOperation({ summary })` (short sentence, notable filters or side effects in parentheses). `npm run openapi:check` fails without them
-- Don't write `@ApiResponse` for normal JSON results: the success-response schema is generated from the handler's return type (`npm run openapi:responses`). Add `@ApiOkResponse` only when the type can't say it (files, streams, form posts)
-- Validate queries and bodies with a Zod pipe (`ZodValidationPipe`, `ZBody`, `AdminBody`) or a class-validator DTO: both are documented automatically. A body validated anywhere else needs `@ApiBody`
-- Two DTO classes with one name overwrite each other's schema: give one `@ApiSchema({ name: '<Module><Name>' })`
-- Use `@UseInterceptors(ClassSerializerInterceptor)` when DTO serialization is needed
-- Default HTTP methods: `POST` create, `GET` list/get, `PATCH` update, `DELETE` delete
+Routing only: no logic, no Prisma, no `req` or `res` handling (except streams and webhooks).
 
 ```ts
-@Controller('feature')
-@UseGuards(JwtGuard)
-export class FeatureController {
-  constructor(private readonly featureService: FeatureService) {}
+@ApiTags('Tasks · Cycles')
+@ApiBearerAuth()
+@Controller('cycles')
+@UseGuards(JwtGuard, PermissionsGuard)
+export class CyclesController {
+    constructor(private readonly cycles: CyclesService) { }
 
-  @Post()
-  create(
-    @CurrentUser('account_uuid') accountUuid: string,
-    @Body() dto: CreateFeatureDto,
-  ) {
-    return this.featureService.create(accountUuid, dto);
-  }
+    @Get()
+    @RequirePermission('tasks.tasks.read')
+    @ApiOperation({ summary: 'List cycles', description: 'Filters, side effects and error codes.' })
+    list(@CurrentOrg() ctx: OrgContext, @Query(ZParsed(CycleQuerySchema)) query: CycleQuery) {
+        return this.cycles.list(ctx, query);
+    }
 
-  @Get()
-  findAll(
-    @CurrentUser('account_uuid') accountUuid: string,
-    @Query(new ZodValidationPipe(FeatureQuerySchema)) query: FeatureQueryType,
-  ) {
-    return this.featureService.findAll(accountUuid, query);
-  }
+    @Patch(':id')
+    @RequirePermission('tasks.cycles.manage')
+    @ApiOperation({ summary: 'Update a cycle' })
+    update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCycleDto) {
+        return this.cycles.update(ctx, id, dto);
+    }
 }
 ```
 
----
+- Every organization endpoint has both guards and one of `@RequirePermission`, `@RequireAnyPermission` or `@RequireOrgMember`. A public endpoint says `@Public()`.
+- Pass the whole `ctx: OrgContext` to the service as its first argument.
+- `POST` creates or runs an action (`POST :id/complete`), `PATCH` updates, `DELETE` deletes. UUID parameters use `ParseUUIDPipe`.
+- Every controller has `@ApiTags` and every handler `@ApiOperation({ summary })`. Don't add `@ApiResponse` for JSON: response schemas come from return types. Use `@ApiOkResponse` only for files, streams and form posts.
 
-## 6. Services Guidelines
+## 4. Validation
 
-- Services contain all business logic and data access
-- Inject `PrismaService` for DB calls — no repository classes
-- Inject other services directly via constructor DI when cross-module logic is needed
-- Throw NestJS exceptions (`NotFoundException`, `ConflictException`, etc.) — never raw `Error`
-- Use `setImmediate(async () => { ... })` for fire-and-forget side effects (emails, notifications) — wrap in `try/catch` internally
-- Delete sensitive fields (e.g., passwords) before returning data to the controller
-- Services do not call `res` or `req` — they are HTTP-agnostic
-- Public service methods never return `any`: the API reference documents responses from these types. Type shape helpers with the Prisma payload (`private shape<R extends Prisma.XGetPayload<{ include: typeof xInclude }>>(r: R)`), never `r: any`; annotate `let x;` (it is `any` here, not inferred); give results of untyped engines or SDKs an explicit return type. `node --max-old-space-size=12288 scripts/openapi/response-schemas.mjs --verbose` lists handlers still returning `any`
+- Query: a Zod schema extending `BaseListQuerySchema`, applied with `ZParsed(Schema)`.
+- Body: a class-validator DTO with `@ApiProperty`, or a Zod schema with `ZBody(Schema)`. An update DTO is `PartialType(CreateDto)`.
+- An action that is also an MCP tool has one Zod schema in `dto/`, which the tool uses. When a DTO class exists too, both sit in the same file and change together.
+- Limit every string length, array size and number range. Describe every field.
+- Two DTO classes with the same name need `@ApiSchema({ name: '<Module><Name>' })`.
+- Services trust validated input and check only business rules.
 
-```ts
-@Injectable()
-export class FeatureService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly otherService: OtherService,
-  ) {}
+## 5. Services
 
-  async create(accountUuid: string, dto: CreateFeatureDto): Promise<Feature> {
-    const existing = await this.prisma.feature.findFirst({
-      where: { name: dto.name, account_uuid: accountUuid },
-    });
-    if (existing) throw new ConflictException('Feature already exists');
+- All business logic and data access live here. Use `PrismaService` directly; no repository classes.
+- Every query on a tenant table filters by `ctx.organization_id`, and by the module's scope filter (`scopeWhere`). See the permissions rule.
+- Lists return `paginate(items, total, query)`. Never return an unbounded list.
+- Run independent queries with `Promise.all`. Never query inside a loop: use `include`, `in`, `createMany` or `groupBy`.
+- Writes that belong together go in one `$transaction`. No network call, email or queue job inside it.
+- Use `$queryRaw` only for reporting aggregates that Prisma can't express, always as a tagged template with parameters.
+- `select` only what you return. Never return secrets, password hashes or tokens.
+- Use enums and model types from `generated/prisma`. Never redeclare them.
+- Deleting a user-visible record moves it to the module's trash. Archiving is separate and always reversible.
+- Every write calls `this.audit.record(ctx, …)`. Changes that other modules, automations or webhooks may react to also call `this.events.publish(ctx, …)`.
 
-    const feature = await this.prisma.feature.create({
-      data: { ...dto, account_uuid: accountUuid },
-    });
+**Types.** Public methods NEVER return `any`, because the API reference is generated from these types. Type shape helpers with `Prisma.XGetPayload<{ include: typeof X_INCLUDE }>`, never `r: any`. Annotate every `let x;`. Give untyped SDK results an explicit type. `npm run openapi:responses -- --verbose` lists handlers that still return `any`.
 
-    setImmediate(async () => {
-      try {
-        await this.otherService.notify(feature);
-      } catch {}
-    });
-
-    return feature;
-  }
-}
-```
-
----
-
-## 7. DTOs and Validation
-
-### Create DTOs
-
-Use `class-validator` decorators. Add `@ApiProperty` for Swagger.
+## 6. Errors
 
 ```ts
-export class CreateFeatureDto {
-  @ApiProperty({ description: 'Name of the feature', example: 'Example' })
-  @IsString()
-  @MinLength(1)
-  name: string;
-
-  @ApiProperty({ required: false })
-  @IsOptional()
-  @IsString()
-  description?: string;
-}
+throw new ConflictException({ message: 'This cycle is already completed', code: 'cycle_completed' });
 ```
 
-### Update DTOs
+- Throw Nest exceptions with `message` (shown to people) and `code` (stable, `snake_case`, listed in the endpoint description). Use `new Error` only for programming mistakes and inside integrations.
+- `400` invalid input, `403` missing permission, `404` not found or not visible to this person, `409` conflicts with the current state.
+- Never swallow an error silently. Handle it, or log it with the class `Logger`; no `console.log`. An empty `catch` needs a comment saying why it is safe.
+- Never put secrets, tokens or personal data in logs or messages.
 
-Always extend `PartialType` from `@nestjs/swagger`:
+## 7. Background work
 
-```ts
-export class UpdateFeatureDto extends PartialType(CreateFeatureDto) {}
-```
+- Work that must not be lost goes to a BullMQ queue (names in `core/queues/queues.constants.ts`) with a `*.processor.ts`. Scheduled work is `@Cron` in `<name>.jobs.ts`.
+- Jobs are idempotent, handle organizations separately so that one failure doesn't stop the rest, and catch and log their own errors.
+- `setImmediate` is only for work that may be lost, always with its own error handling.
 
-### Query Schemas
+## 8. Configuration
 
-Use Zod schemas for query parameter validation (not class-validator):
+- New variables go in `shared/config/env` (Zod schema and typed loader) and are read through `ConfigService`. No `process.env` in modules. Optional integrations are optional in the schema, so the API starts without them.
+- Provider keys belong to the organization (Admin → Integrations), not to `.env`.
 
-```ts
-export const FeatureQuerySchema = z.object({
-  page: z
-    .string()
-    .optional()
-    .transform((v) => (v ? parseInt(v, 10) : 1)),
-  limit: z
-    .string()
-    .optional()
-    .transform((v) => (v ? parseInt(v, 10) : 10)),
-  search: z.string().optional(),
-  order_by: z.enum(['created_at', 'name']).optional().default('created_at'),
-  order_direction: z.enum(['asc', 'desc']).optional().default('desc'),
-});
+## 9. Tests
 
-export type FeatureQueryType = z.infer<typeof FeatureQuerySchema>;
-```
+Pure logic (dates, money, policies, parsing) gets a `*.spec.ts` next to the file. The permission cases are listed in the permissions rule. Run `npm test`.
 
-Apply with `ZodValidationPipe` at the controller level:
+## 10. Before you finish
 
-```ts
-@Get()
-findAll(@Query(new ZodValidationPipe(FeatureQuerySchema)) query: FeatureQueryType) { ... }
-```
-
-### Rules
-
-- Use `class-validator` for body DTOs; use Zod for query schemas
-- Always use `PartialType` for update DTOs — never redeclare fields
-- Export the inferred Zod type alongside the schema in the same file
-- Services trust validated data — no re-validation inside services
-
----
-
-## 8. Database & Data Access Layer
-
-**ORM**: Prisma with PostgreSQL.
-
-- All DB access is through the injected `PrismaService` — no repository classes, no raw SQL
-- `PrismaService` is provided by `PrismaModule`; import `PrismaModule` in any module that needs DB access
-- Use Prisma-generated types from `generated/prisma` for enums and model types — do not redeclare them
-- Use `upsert()` for create-or-update patterns
-- Use `include` for eager loading relations
-- Use `Promise.all()` to run independent queries (e.g., data + count) in parallel
-- Use `$transaction()` when multiple writes must be atomic
-
-### Pagination Pattern
-
-Return a consistent shape for all paginated list endpoints:
-
-```ts
-return {
-  data: items,
-  pagination: {
-    total: count,
-    page: query.page,
-    limit: query.limit,
-    total_pages: Math.ceil(count / query.limit),
-    has_next: query.page < Math.ceil(count / query.limit),
-    has_prev: query.page > 1,
-  },
-};
-```
-
-### Data Access Rules
-
-- `findUnique` / `findFirst` for single records; `findMany` for lists
-- Always pass `skip` and `take` for paginated queries
-- Never call Prisma from a controller — always through a service
-- Services own all DB interaction
-
----
-
-## 9. Authentication & Authorization
-
-### Authentication
-
-- JWT with Passport — `passport-jwt` strategy
-- Tokens signed with `@nestjs/jwt` and a `JWT_SECRET` from config
-- Strategy validates the token and attaches the user payload to `request.user`
-- Password hashing with `bcrypt` (salt rounds: 10)
-
-### Guards
-
-- `JwtGuard` — validates Bearer token; throws `UnauthorizedException` on failure
-- `PermissionsGuard` + `@RequirePermission('module.resource.action')` — organization permission checks through the central authorization service. **Mandatory on every organization endpoint.** See `roles-and-permissions-in-every-feature.mdc`
-- `RolesGuard` — checks `@Roles()` against the platform role (`AuthRole`) only, for SaaS-staff endpoints. Never use it for organization features
-- WebSocket endpoints use a separate `WsJwtGuard`
-
-### Usage
-
-```ts
-@UseGuards(JwtGuard)                          // Auth only (public-to-any-signed-in-user endpoints)
-@UseGuards(JwtGuard, PermissionsGuard)        // Auth + organization permission check
-@RequirePermission('tasks.tasks.update')      // Required permission key
-@UseGuards(JwtGuard, RolesGuard)              // Platform staff only
-@Roles('SUPER_ADMIN')                         // Platform role (AuthRole)
-
-@CurrentUser()                     // Full user object
-@CurrentUser('account_uuid')       // Specific field from user
-```
-
-### Rules
-
-- All non-public endpoints must have `@UseGuards(JwtGuard)`
-- Every organization endpoint declares `@RequirePermission(...)`; add the key to the permission catalog and role templates in the same change
-- Check permissions, not role names; never write `user.role === ...` in feature code
-- `organization_id` comes from the authenticated context, never from the request body; filter lists by the person's branch, team and project scope
-- `@Roles()` with `RolesGuard` is for platform roles only
-- Never decode or verify tokens manually in a controller or service
-- Auth strategy and guards live in `shared/` — do not duplicate them in feature modules
-
----
-
-## 10. Error Handling & Logging
-
-### Exception Types
-
-Always throw NestJS exceptions — never a raw `new Error()`:
-
-| Exception               | HTTP | When to use                   |
-| ----------------------- | ---- | ----------------------------- |
-| `BadRequestException`   | 400  | Invalid input, malformed data |
-| `UnauthorizedException` | 401  | Missing or invalid token      |
-| `ForbiddenException`    | 403  | Insufficient permissions      |
-| `NotFoundException`     | 404  | Resource not found            |
-| `ConflictException`     | 409  | Duplicate resource            |
-
-### Error Handling Rules
-
-- Services throw exceptions; the default NestJS exception filter handles HTTP mapping
-- Wrap entire service method bodies in `try/catch` only when you need to rethrow with a cleaner message
-- Fire-and-forget blocks (`setImmediate`) must always have an internal `try/catch` — failures must not surface
-- Use static error code constants for repeated messages (e.g., `ErrorCodes.Feature.ALREADY_EXISTS`)
-- Do not add a global exception filter unless the default behavior is insufficient
-
----
-
-## 11. Configuration & Environment
-
-### Framework
-
-`@nestjs/config` with environment-specific `.env` files.
-
-### Setup
-
-- Validate all env vars at startup using a Zod schema; the app must not boot if validation fails
-- Use `ConfigModule.forRoot({ isGlobal: true })` — import it once in `AppModule`
-- Export a typed config loader function that maps raw `process.env` values to typed properties
-- Access config via injected `ConfigService` — never use `process.env` directly in feature code
-
-```ts
-const ConfigModule = ConfigModule.forRoot({
-  isGlobal: true,
-  envFilePath: [`.env.${process.env.NODE_ENV || 'local'}`],
-  ignoreEnvFile: process.env.NODE_ENV === 'production',
-  load: [envConfig],
-  validate: validateEnv,
-});
-```
-
-### Environment Files
-
-- `.env.local` — local development
-- `.env.development` — remote dev
-- `.env.staging` — staging
-- `.env.production` — production
-- `.env.template` — reference file committed to the repo
-
-### Rules
-
-- All env vars are prefixed consistently (e.g., `DATABASE_URL`, `JWT_SECRET`)
-- Optional integration keys are `z.string().optional()` in the Zod schema so the app boots without them
-- Static app-level config (URLs, categories, fee structures) lives in `shared/config/` as typed constants
-- Integration-specific config (API keys, endpoints) lives in `integrations/<service>/config/`
-
----
-
-## 12. Do / Don't Rules
-
-| Do                                                   | Don't                                           |
-| ---------------------------------------------------- | ----------------------------------------------- |
-| Put all business logic in services                   | Put logic in controllers                        |
-| Use `PrismaService` directly in services             | Create repository classes around Prisma         |
-| Use `PartialType(CreateDto)` for update DTOs         | Redeclare properties in update DTOs             |
-| Use class-validator for body DTOs                    | Use class-validator for query params            |
-| Use Zod schemas for query param validation           | Use manual query param parsing                  |
-| Throw NestJS exceptions (`NotFoundException`, etc.)  | Throw `new Error()` from services               |
-| Wrap fire-and-forget in `setImmediate` + `try/catch` | `await` side effects in the request path        |
-| Import integration modules into feature modules      | Import SDK clients directly into services       |
-| Define all guards and decorators in `shared/`        | Duplicate auth logic in feature modules         |
-| Add `@RequirePermission` and catalog keys with the feature | Ship endpoints now and add permissions later |
-| Use `@nestjs/config` + `ConfigService` for env vars  | Access `process.env` directly in features       |
-| Export Zod inferred types next to their schemas      | Re-define types that duplicate Zod shapes       |
-| Use `Promise.all()` for independent parallel queries | Await independent DB calls sequentially         |
-| Use `$transaction()` for multi-write atomicity       | Make multi-step writes without a transaction    |
-| Return paginated lists as `{ data, pagination }`     | Return raw arrays for paginated endpoints       |
-| Use Prisma-generated enums from `generated/prisma`   | Redeclare enums that Prisma already provides    |
-| Delete sensitive fields before returning data        | Return DB records with hashed passwords or keys |
-| Use `@ApiProperty` on all DTO fields                 | Leave Swagger decorators off DTO fields         |
-| Type every public service method's result            | Return `any` (shape helpers with `r: any`, bare `let x;`) |
-| Run `npm run openapi:generate` after endpoint changes | Commit endpoint changes with a stale `openapi.json` |
-
----
-
-## 13. Examples
-
-### Feature Module
-
-```ts
-@Module({
-  imports: [PrismaModule, IntegrationModule],
-  controllers: [FeatureController],
-  providers: [FeatureService],
-  exports: [FeatureService],
-})
-export class FeatureModule {}
-```
-
-### Service with Pagination
-
-```ts
-async findAll(accountUuid: string, query: FeatureQueryType) {
-  const where = { account_uuid: accountUuid, ...(query.search && { name: { contains: query.search } }) };
-
-  const [items, count] = await Promise.all([
-    this.prisma.feature.findMany({
-      where,
-      skip: (query.page - 1) * query.limit,
-      take: query.limit,
-      orderBy: { [query.order_by]: query.order_direction },
-    }),
-    this.prisma.feature.count({ where }),
-  ]);
-
-  return {
-    data: items,
-    pagination: {
-      total: count,
-      page: query.page,
-      limit: query.limit,
-      total_pages: Math.ceil(count / query.limit),
-      has_next: query.page < Math.ceil(count / query.limit),
-      has_prev: query.page > 1,
-    },
-  };
-}
-```
-
-### JWT Guard
-
-```ts
-@Injectable()
-export class JwtGuard extends AuthGuard('jwt') {
-  getRequest(context: ExecutionContext) {
-    return context.switchToHttp().getRequest();
-  }
-}
-```
-
-### Roles Guard
-
-```ts
-@Injectable()
-export class RolesGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
-
-  canActivate(context: ExecutionContext): boolean {
-    const roles = this.reflector.get<string[]>(ROLES_KEY, context.getHandler());
-    if (!roles) return true;
-    const { user } = context.switchToHttp().getRequest();
-    return roles.includes(user.role);
-  }
-}
-```
-
-### CurrentUser Decorator
-
-```ts
-export const CurrentUser = createParamDecorator(
-  (field: string | undefined, ctx: ExecutionContext) => {
-    const request = ctx.switchToHttp().getRequest();
-    return field ? request.user?.[field] : request.user;
-  },
-);
-```
-
-### ZodValidationPipe
-
-```ts
-@Injectable()
-export class ZodValidationPipe implements PipeTransform {
-  constructor(private readonly schema: ZodSchema) {}
-
-  transform(value: unknown) {
-    const result = this.schema.safeParse(value);
-    if (!result.success) throw new BadRequestException(result.error.format());
-    return result.data;
-  }
-}
-```
-
-### Prisma Transaction
-
-```ts
-async createWithRelated(dto: CreateFeatureDto) {
-  return this.prisma.$transaction(async (tx) => {
-    const parent = await tx.feature.create({ data: dto });
-    await tx.relatedEntity.create({ data: { feature_id: parent.id } });
-    return parent;
-  });
-}
-```
-
-### Fire-and-Forget Side Effect
-
-```ts
-setImmediate(async () => {
-  try {
-    await this.notificationService.send({ userId, event: 'feature.created' });
-  } catch (error) {
-  }
-});
-```
-
-### Env Validation (Zod)
-
-```ts
-const EnvSchema = z.object({
-  NODE_ENV: z.enum(['local', 'development', 'staging', 'production']),
-  PORT: z.coerce.number().default(3000),
-  DATABASE_URL: z.string().url(),
-  JWT_SECRET: z.string().min(1),
-  EXTERNAL_API_KEY: z.string().optional(),
-});
-
-export const validateEnv = (config: Record<string, unknown>) => {
-  const result = EnvSchema.safeParse(config);
-  if (!result.success)
-    throw new Error(`Config validation failed: ${result.error.message}`);
-  return result.data;
-};
-```
-
-## Schema changes
-
-Every change to `api/prisma/schema.prisma` ships with a new migration that is **applied to the staging database in the same task, without asking**. Run `migrate status`, then `migrate deploy` with `.env.staging`, plus `prisma db seed` and the authz cache bump when permissions or seeded data change. Then test the feature against staging. Full steps: "Schema changes" in `AGENTS.md`.
+- [ ] No copied helper, no import from `modules/` in a lower layer, no `any` in a public return type
+- [ ] Organization and scope filters on every query, permission on every endpoint, audit on every write
+- [ ] `npm run typecheck` and `npm test` pass
+- [ ] Endpoint, DTO or return type changed: `npm run openapi:generate`, then `npm run openapi:check`
+- [ ] Schema changed: migrated on staging and tested there (`AGENTS.md`)
+- [ ] Screen, permission or tool changed: Guide articles updated, `npm run help:check` passes

@@ -3,6 +3,7 @@ import * as s from "../services/communications.services";
 import { patchEntity, removeEntity, useEntityRemove, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
 import { STALE } from "@/lib/query/stale";
 import type { CampaignStatus, CommChannel, SegmentDefinition, SegmentEntityType } from "../interfaces/communications.interfaces";
+import type { ErrorToastMeta } from "@/lib/query/mutation-meta";
 
 /** Query keys share the ["communications", resource] prefix; mutations refresh the whole resource (and the overview). */
 const K = {
@@ -18,15 +19,14 @@ const K = {
     senders: ["communications", "senders"] as const,
 };
 
-type Meta = { errorTitle?: string; errorToast?: boolean };
 /** Autosaved editors show failures in their <SaveStatus />, so the global toast is skipped. */
-const INLINE: Meta = { errorToast: false };
+const INLINE: ErrorToastMeta = { errorToast: false };
 
 /**
  * Mutation without an optimistic change (create, send, verify…): refreshes `keys` (+ overview) when it settles.
  * No success toast (the UI shows the result); a failure is toasted once globally with `errorTitle`.
  */
-function useCommMutation<TVars, TData>(fn: (v: TVars) => Promise<TData>, keys: (readonly string[])[], meta: Meta) {
+function useCommMutation<TVars, TData>(fn: (v: TVars) => Promise<TData>, keys: (readonly string[])[], meta: ErrorToastMeta) {
     const qc = useQueryClient();
     return useMutation({ mutationFn: fn, meta, onSettled: () => Promise.all([...keys, K.overview].map((queryKey) => qc.invalidateQueries({ queryKey }))) });
 }
@@ -35,7 +35,7 @@ function useCommMutation<TVars, TData>(fn: (v: TVars) => Promise<TData>, keys: (
  * Autosave of one record whose response is the full detail: the response is written into the detail cache (no refetch
  * of the record being edited), and only the lists (+ overview) that show it are refreshed.
  */
-function useCommSave<TVars extends { id: string }, TData>(fn: (v: TVars) => Promise<TData>, root: readonly string[], meta: Meta) {
+function useCommSave<TVars extends { id: string }, TData>(fn: (v: TVars) => Promise<TData>, root: readonly string[], meta: ErrorToastMeta) {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: fn,

@@ -8,10 +8,9 @@ import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/paginatio
 import { AutomationEngineService } from '../engine/automation-engine.service';
 import { RulesService } from '../rules/rules.service';
 import { ApprovalQuery, DecideApprovalDto, EventQuery, PublishEventDto, RunQuery } from './dto/run.dto';
-import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { MEMBER_PERSON } from '@/shared/constants/person-select';
 
 const RUNS_READ = 'automation.runs.read';
-const PERSON = { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } as const;
 const SECRET_KEYS = /(password|secret|token|api_key|authorization|credential)/i;
 
 /** Mask secret-looking keys in payloads shown in the run / event log (20 §8). */
@@ -71,8 +70,8 @@ export class RunsService {
             include: {
                 rule: { select: { id: true, name: true, trigger_kind: true, owner_membership_id: true, graph: true } },
                 rule_version_ref: { select: { version: true, graph: true } },
-                steps: { orderBy: { step_index: 'asc' }, include: { waiter: { select: { event_keys: true, entity_id: true, expires_at: true, resolution: true, resolved_at: true } }, approval: { include: { requested_from_member: PERSON, approver: PERSON } }, webhook_deliveries: { select: { id: true, status: true, response_status_code: true, duration_ms: true, created_at: true } } } },
-                actor_membership: PERSON,
+                steps: { orderBy: { step_index: 'asc' }, include: { waiter: { select: { event_keys: true, entity_id: true, expires_at: true, resolution: true, resolved_at: true } }, approval: { include: { requested_from_member: MEMBER_PERSON, approver: MEMBER_PERSON } }, webhook_deliveries: { select: { id: true, status: true, response_status_code: true, duration_ms: true, created_at: true } } } },
+                actor_membership: MEMBER_PERSON,
                 run_as: { select: { id: true, name: true } },
                 parent_run: { select: { id: true, rule: { select: { name: true } } } },
                 child_runs: { select: { id: true, status: true, rule: { select: { name: true } } }, take: 20 },
@@ -136,8 +135,8 @@ export class RunsService {
                 ...skipTake(query),
                 orderBy: { requested_at: 'desc' },
                 include: {
-                    requested_from_member: PERSON,
-                    approver: PERSON,
+                    requested_from_member: MEMBER_PERSON,
+                    approver: MEMBER_PERSON,
                     run: { select: { id: true, status: true, rule: { select: { id: true, name: true } } } },
                     step: { select: { step_key: true, action_key: true, input: true } },
                 },
@@ -199,7 +198,7 @@ export class RunsService {
                 select: {
                     id: true, event_key: true, module: true, source: true, entity_type: true, entity_kind: true, entity_id: true, actor_type: true, trigger_depth: true,
                     occurred_at: true, rules_processed_at: true, rules_matched_count: true, webhooks_processed_at: true, processing_attempts: true, processing_error: true, dead_lettered_at: true, causation_run_id: true,
-                    actor_membership: PERSON,
+                    actor_membership: MEMBER_PERSON,
                 },
             }),
             this.prisma.platformEvent.count({ where }),
@@ -211,7 +210,7 @@ export class RunsService {
         const event = await this.prisma.platformEvent.findFirst({
             where: { id, organization_id: ctx.organization_id },
             include: {
-                actor_membership: PERSON,
+                actor_membership: MEMBER_PERSON,
                 actor_service_account: { select: { id: true, name: true } },
                 triggered_runs: { select: { id: true, status: true, mode: true, created_at: true, rule: { select: { id: true, name: true } } }, orderBy: { created_at: 'desc' }, take: 50 },
                 webhook_deliveries: { select: { id: true, status: true, response_status_code: true, created_at: true, webhook: { select: { id: true, name: true } } }, take: 50 },

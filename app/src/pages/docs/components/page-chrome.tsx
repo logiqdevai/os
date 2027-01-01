@@ -6,15 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { environments } from "@/config/environments";
 import { WikiPageTypeFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { formatRelative, personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { WikiPageDetail, WikiPageType } from "@/features/docs/interfaces/docs.interfaces";
-import { DOC_ICONS, DocIcon } from "./doc-icons";
-
-/** Signed API paths (covers, images) → absolute URL for <img src>. */
-export const apiUrl = (path: string) => `${environments.API_URL.replace(/\/$/, "")}${path}`;
+import { DOC_ICONS, DocIcon } from "@/components/docs/doc-icons";
+import { Routes } from "@/routes/routes";
 
 export function pickImageFile(onFile: (f: File) => void) {
     const input = document.createElement("input");
@@ -30,8 +27,8 @@ export function pickImageFile(onFile: (f: File) => void) {
 
 export function PageBreadcrumbs({ page, title }: { page: WikiPageDetail; title: string }) {
     const crumbs = [
-        { to: `/docs/spaces/${page.space.id}`, icon: page.space.icon, label: page.space.name },
-        ...page.breadcrumbs.map((b) => ({ to: `/docs/pages/${b.id}`, icon: b.icon, label: b.title || "Untitled" })),
+        { to: Routes.docs.space(page.space.id), icon: page.space.icon, label: page.space.name },
+        ...page.breadcrumbs.map((b) => ({ to: Routes.docs.page(b.id), icon: b.icon, label: b.title || "Untitled" })),
     ];
     return (
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-0.5 text-[13px] text-muted-foreground">

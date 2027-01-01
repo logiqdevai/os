@@ -4,6 +4,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { activeWindow } from '@/shared/authorization/utils/active-window.utils';
 
 /**
  * Who counts as an owner: holders of the ownership permission at organization scope. We never compare role slugs
@@ -14,11 +15,6 @@ export const OWNER_PERMISSION = 'users.members.transfer_ownership';
 const ADMIN_KEYS = [OWNER_PERMISSION, 'users.roles.manage', 'users.roles.assign', 'organizations.settings.manage'];
 
 export const USER_SELECT = USER_SUMMARY_SELECT;
-
-const activeWindow = () => {
-    const now = new Date();
-    return { revoked_at: null, valid_from: { lte: now }, OR: [{ valid_until: null }, { valid_until: { gt: now } }] };
-};
 
 /**
  * Shared guard rails for module 01 admin services: tenant reference checks, privilege-escalation rules

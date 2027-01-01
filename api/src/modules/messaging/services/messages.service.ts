@@ -9,19 +9,22 @@ import { InboxQuery, MessageListQuery, SearchMessagesQuery } from '../dto/messag
 import { parseBody, preview } from '../utils/message-format.utils';
 import { parseSearchText } from '../utils/message-search.utils';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { ACTIVE_MEMBER, ChannelWithMe, DM_KINDS, MEMBERSHIP_PERSON_SELECT, MessagingAccessService, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
+import { ACTIVE_MEMBER, DM_KINDS, MEMBERSHIP_PERSON_SELECT, MessagingAccessService, personName } from './messaging-access.service';
 import { MessagingRealtimeService } from './messaging-realtime.service';
 import { attachmentKind } from '../utils/attachment-kind.utils';
 import { UNSENT_STATUSES } from '../utils/message-status.utils';
-import { systemContext } from '@/modules/notifications/utils/system-context';
 import { MessagingEncryptionService } from './encryption.service';
 import { MessageRecordSharesService } from './record-shares.service';
 import { E2EE_ALGORITHM, fromB64, toB64 } from '../utils/e2ee.utils';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
+import { backgroundContext } from '@/shared/authorization/utils/system-context.utils';
+import { MessageMeta } from '../interfaces/messages.interface';
+import { ChannelWithMe } from '../interfaces/messaging-access.interface';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 export const MESSAGE_INCLUDE = {
     author: { select: MEMBERSHIP_PERSON_SELECT },
-    author_user: { select: USER_PUBLIC_SELECT },
+    author_user: { select: USER_SUMMARY_SELECT },
     reactions: { select: { emoji: true, membership_id: true, external_user_id: true, created_at: true }, orderBy: { created_at: 'asc' } },
     attachments: { select: { id: true, document_id: true, kind: true, file_name: true, mime_type: true, size_bytes: true, preview: true, duration_seconds: true, is_encrypted: true }, orderBy: { sort_order: 'asc' } },
     mentions: { select: { kind: true, membership_id: true } },
@@ -32,11 +35,6 @@ export const MESSAGE_INCLUDE = {
 type MessageRow = Prisma.MessageGetPayload<{ include: typeof MESSAGE_INCLUDE }>;
 
 
-interface MessageMeta {
-    pending_mentions?: { membership_ids: string[]; broadcast: boolean };
-    failure_reason?: string;
-    forwarded?: { author_name: string; author_membership_id: string | null; channel_label: string | null; sent_at: string };
-}
 /** Why a scheduled message could not be sent (shown to its author). */
 export const SCHEDULE_FAILURES: Record<string, string> = {
     author_inactive: 'You are no longer active in this organization',
@@ -114,7 +112,7 @@ export function serializeMessage(m: MessageRow, extra: { is_saved?: boolean } = 
     };
 }
 
-export type SerializedMessage = ReturnType<typeof serializeMessage>;
+type SerializedMessage = ReturnType<typeof serializeMessage>;
 
 /**
  * Messages, threads, reactions, pins, saved items, read state, drafts, search and inboxes (12 §10–24, §30, §46–47).
@@ -720,7 +718,7 @@ export class MessagesService {
         // Only people schedule messages; a row without an author (imported / integration data) is never delivered.
         const authorId = m.author_membership_id ?? '';
         const author = authorId ? await this.prisma.membership.findUnique({ where: { id: authorId }, select: { user_id: true, status: true } }) : null;
-        const ctx: OrgContext = { ...systemContext(m.organization_id, authorId || null), user_id: author?.user_id ?? null };
+        const ctx: OrgContext = { ...backgroundContext(m.organization_id, authorId || null), user_id: author?.user_id ?? null };
 
         const fail = async (reason: string) => {
             const row = await this.prisma.message.update({ where: { id: m.id }, data: { status: 'FAILED', metadata: { ...messageMeta(m), failure_reason: reason } as Prisma.InputJsonValue }, include: MESSAGE_INCLUDE });
@@ -819,7 +817,7 @@ export class MessagesService {
             return docIds.filter((id) => !stillUsed.has(id));
         });
         if (!orphans) return null;
-        const ctx = systemContext(m.organization_id);
+        const ctx = backgroundContext(m.organization_id);
         await this.audit.record(ctx, 'message.expired', { resource_type: 'message', resource_id: m.id, metadata: { channel_id: m.channel_id, author_membership_id: m.author_membership_id, legal_hold: held, files: docIds.length } });
         this.events.publish(ctx, { event_key: 'messaging.message.expired', module: ModuleKey.MESSAGING, entity_type: RecordEntityType.MESSAGE, entity_id: m.id, payload: { channel_id: m.channel_id } });
         this.realtime.toChannel(m.channel_id, 'message.deleted', { channel_id: m.channel_id, message_id: m.id, parent_message_id: m.parent_message_id, has_replies: m.reply_count > 0, placeholder: m.reply_count > 0, expired: true });

@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { ModuleKey, Prisma, SupportCallDirection, SupportChannelType, SupportMessageKind } from 'generated/prisma';
+import { ModuleKey, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -7,7 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { SupportSetupService } from '../common/support-setup.service';
 import { conversationScopeWhere } from '../common/support-scope.utils';
-import { INBOX_PROJECT_SELECT, MEMBER_SELECT, repliesByEmail, SUPPORT_PERMS, USER_PUBLIC_SELECT } from '../common/support.constants';
+import { INBOX_PROJECT_SELECT, repliesByEmail, SUPPORT_PERMS } from '../common/support.constants';
 import { SlaService } from '../sla/sla.service';
 import { TicketWorkflowService } from '../tickets/ticket-workflow.service';
 import { CsatService } from '../csat/csat.service';
@@ -22,35 +22,19 @@ import {
     PostMessageDto,
     UpdateConversationDto,
 } from './dto/conversation.dto';
+import { AddMessageInput } from './interfaces/conversations.interface';
+import { MEMBER_SUMMARY_SELECT, USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 type Tx = Prisma.TransactionClient;
 
 const READ = SUPPORT_PERMS.conversationsRead;
 
-export interface AddMessageInput {
-    kind: SupportMessageKind;
-    body: string;
-    author_membership_id?: string | null;
-    author_user_id?: string | null;
-    author_name?: string | null;
-    author_email?: string | null;
-    mentions?: string[];
-    canned_response_id?: string | null;
-    channel_type?: SupportChannelType | null;
-    /** AI_AGENT only: false for notices (e.g. "passing you to the team") that must not count as a response for SLA / metrics. */
-    counts_as_response?: boolean;
-    /** A logged phone call: recorded, never delivered (INBOUND with kind CUSTOMER, OUTBOUND with kind AGENT). */
-    call?: { direction: SupportCallDirection; duration_seconds?: number | null };
-    /** The inbox's automatic reply (kind AGENT, counts_as_response false): delivered like a reply, never a response for SLA or the AI agent. */
-    auto_reply?: boolean;
-}
-
 const LIST_INCLUDE = {
     inbox: { select: { id: true, name: true, color: true, project: { select: INBOX_PROJECT_SELECT } } },
-    assignee: { select: MEMBER_SELECT },
+    assignee: { select: MEMBER_SUMMARY_SELECT },
     company: { select: { id: true, name: true } },
     contact: { select: { id: true, first_name: true, last_name: true, email: true } },
-    customer: { select: USER_PUBLIC_SELECT },
+    customer: { select: USER_SUMMARY_SELECT },
     primary_tickets: { select: { id: true, reference: true, sla_breached: true, sla_at_risk: true }, take: 3 },
     messages: { where: { deleted_at: null }, orderBy: { created_at: 'desc' as const }, take: 1, select: { id: true, kind: true, body: true, created_at: true, author_name: true } },
 } satisfies Prisma.SupportConversationInclude;
@@ -174,20 +158,20 @@ export class ConversationsService {
             include: {
                 inbox: { select: { id: true, name: true, signature: true, project: { select: INBOX_PROJECT_SELECT } } },
                 channel: { select: { id: true, name: true, type: true, email_address: true, form_id: true } },
-                assignee: { select: MEMBER_SELECT },
+                assignee: { select: MEMBER_SUMMARY_SELECT },
                 team: { select: { id: true, name: true } },
                 company: { select: { id: true, name: true, website: true, email: true, phone: true, type: true } },
                 contact: { select: { id: true, first_name: true, last_name: true, email: true, phone: true, job_title: true } },
-                customer: { select: USER_PUBLIC_SELECT },
+                customer: { select: USER_SUMMARY_SELECT },
                 merged_into: { select: { id: true, subject: true } },
-                participants: { include: { membership: { select: MEMBER_SELECT } } },
+                participants: { include: { membership: { select: MEMBER_SUMMARY_SELECT } } },
                 primary_tickets: { select: { id: true, reference: true, subject: true, priority: true, sla_breached: true, sla_at_risk: true, resolution_due_at: true, first_response_due_at: true, status: { select: { id: true, name: true, category: true, color: true } } } },
                 ticket_links: { include: { ticket: { select: { id: true, reference: true, subject: true, status: { select: { id: true, name: true, category: true, color: true } } } } } },
                 csat_ratings: { select: { id: true, rating: true, comment: true, submitted_at: true, requested_at: true }, orderBy: { requested_at: 'desc' }, take: 3 },
                 messages: {
                     where: { deleted_at: null },
                     orderBy: { created_at: 'asc' },
-                    include: { author: { select: MEMBER_SELECT }, author_user: { select: USER_PUBLIC_SELECT }, attachments: true },
+                    include: { author: { select: MEMBER_SUMMARY_SELECT }, author_user: { select: USER_SUMMARY_SELECT }, attachments: true },
                 },
             },
         });
@@ -468,7 +452,7 @@ export class ConversationsService {
                 delivery_status: isPublicReply && !input.call ? (byEmail ? 'PENDING' : 'DELIVERED') : null,
                 delivered_at: isPublicReply && !input.call && !byEmail ? now : null,
             },
-            include: { author: { select: MEMBER_SELECT }, author_user: { select: USER_PUBLIC_SELECT } },
+            include: { author: { select: MEMBER_SUMMARY_SELECT }, author_user: { select: USER_SUMMARY_SELECT } },
         });
 
         const convData: Prisma.SupportConversationUpdateInput = { message_count: { increment: 1 }, last_message_at: now };

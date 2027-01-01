@@ -27,3 +27,29 @@ export const MergeFieldOptions: DropdownOption[] = [
     { id: "primary_contact_id", label: "Primary contact" }, { id: "value", label: "Value" }, { id: "expected_close_date", label: "Expected close" },
     { id: "next_step", label: "Next step" }, { id: "deal_type", label: "Deal type" }, { id: "competitor", label: "Competitor" },
 ];
+
+/** Linked records a merge moves to the kept record (api: `<model>.<foreign key>`), worded to follow a count. */
+export const MergeMoveOptions: DropdownOption[] = [
+    { id: "crmContact.company_id", label: "contacts" },
+    { id: "crmDeal.company_id", label: "deals" },
+    { id: "crmLead.company_id", label: "leads" },
+    { id: "crmActivity.company_id", label: "activities" },
+    { id: "crmActivity.contact_id", label: "activities" },
+    { id: "crmActivity.lead_id", label: "activities" },
+    { id: "crmActivity.deal_id", label: "activities" },
+    { id: "proposal.company_id", label: "proposals" },
+    { id: "proposal.contact_id", label: "proposals" },
+    { id: "proposal.deal_id", label: "proposals" },
+    { id: "project.company_id", label: "projects" },
+    { id: "invoice.company_id", label: "invoices" },
+    { id: "ticket.company_id", label: "tickets" },
+    { id: "ticket.requester_contact_id", label: "tickets" },
+    { id: "document.company_id", label: "files" },
+    { id: "crmDeal.primary_contact_id", label: "deals (primary contact)" },
+    { id: "crmDealContact.contact_id", label: "deal contacts" },
+    { id: "crmDealLineItem.deal_id", label: "line items" },
+    { id: "crmDealStageHistory.deal_id", label: "stage history" },
+    { id: "notes", label: "notes" },
+    { id: "tags", label: "tags" },
+    { id: "custom_field_values", label: "custom field values" },
+];

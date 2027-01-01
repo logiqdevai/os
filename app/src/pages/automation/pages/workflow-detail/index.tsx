@@ -26,10 +26,11 @@ import {
     useRunRule, useRuns, useSetRuleEnabled, useTestRule,
 } from "@/features/automation/hooks/use-automation";
 import type { ConditionGroup, ConditionPredicate, RunListItem, RunMode, WorkflowGraph } from "@/features/automation/interfaces/automation.interfaces";
-import { StatusBadge, formatDuration } from "../../components/automation-ui";
+import { StatusBadge, formatDuration } from "@/components/automation/automation-ui";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { WorkflowCanvas } from "../workflow-builder/components/workflow-canvas";
 import { autoLayout } from "../workflow-builder/graph-model";
+import { Routes } from "@/routes/routes";
 
 /**
  * /automation/workflows/:id?tab=overview|versions|runs
@@ -96,7 +97,7 @@ export default function WorkflowDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/automation/workflows", label: "Workflows" }}
+                back={{ to: Routes.automation.workflows, label: "Workflows" }}
                 title={r.name}
                 description={r.description ?? undefined}
                 meta={
@@ -120,7 +121,7 @@ export default function WorkflowDetailPage() {
                             </label>
                         )}
                         {p.can("automation.rules.delete") && r.status === "ARCHIVED" && <Button variant="outline" onClick={() => restore.mutate(r.id)} loading={restore.isPending}><ArchiveRestore /> Restore</Button>}
-                        {p.can("automation.rules.update") && r.status !== "ARCHIVED" && <Button variant="outline" asChild><Link to={`/automation/workflows/${r.id}/edit`}><Pencil /> Edit</Link></Button>}
+                        {p.can("automation.rules.update") && r.status !== "ARCHIVED" && <Button variant="outline" asChild><Link to={Routes.automation.editWorkflow(r.id)}><Pencil /> Edit</Link></Button>}
                         {p.can("automation.rules.enable") && r.status !== "ARCHIVED" && (r.status === "DRAFT" || r.draft_definition) && (
                             <Button onClick={() => { setSummary(""); setPublishOpen(true); }}><Rocket /> Publish</Button>
                         )}
@@ -131,7 +132,7 @@ export default function WorkflowDetailPage() {
                                 {p.can("automation.rules.run") && r.status === "PUBLISHED" && <DropdownMenuItem onSelect={() => setConfirm("run")}><Play /> Run now</DropdownMenuItem>}
                                 {p.can("automation.rules.update") && r.draft_definition && <DropdownMenuItem onSelect={() => setConfirm("discard")}><Undo2 /> Discard unpublished changes</DropdownMenuItem>}
                                 <DropdownMenuItem onSelect={doExport}><Download /> Export JSON</DropdownMenuItem>
-                                {p.can("automation.rules.create") && <DropdownMenuItem onSelect={() => duplicate.mutate(r.id, { onSuccess: (c) => navigate(`/automation/workflows/${c.id}`) })}><Copy /> Duplicate</DropdownMenuItem>}
+                                {p.can("automation.rules.create") && <DropdownMenuItem onSelect={() => duplicate.mutate(r.id, { onSuccess: (c) => navigate(Routes.automation.workflow(c.id)) })}><Copy /> Duplicate</DropdownMenuItem>}
                                 {p.can("automation.rules.delete") && (
                                     <>
                                         <DropdownMenuSeparator />
@@ -250,7 +251,7 @@ export default function WorkflowDetailPage() {
                         onRetry={() => runs.refetch()}
                         pagination={runs.data?.pagination}
                         onPageChange={setRunsPage}
-                        rowHref={(x) => `/automation/runs/${x.id}`}
+                        rowHref={(x) => Routes.automation.run(x.id)}
                         empty={{ title: "No runs yet", description: "Runs appear once the workflow is triggered, tested or run manually." }}
                     />
                 </TabsContent>
@@ -280,7 +281,7 @@ export default function WorkflowDetailPage() {
                 onOpenChange={setTestOpen}
                 canTest={p.can("automation.rules.update")}
                 pending={test.isPending}
-                onRun={(mode, payload) => test.mutate({ id: r.id, mode, payload }, { onSuccess: (x) => { setTestOpen(false); if (x) navigate(`/automation/runs/${x.id}`); } })}
+                onRun={(mode, payload) => test.mutate({ id: r.id, mode, payload }, { onSuccess: (x) => { setTestOpen(false); if (x) navigate(Routes.automation.run(x.id)); } })}
             />
 
             <ConfirmationDialog
@@ -298,10 +299,10 @@ export default function WorkflowDetailPage() {
                 onConfirm={() => {
                     const done = { onSuccess: () => setConfirm(null) };
                     // Delete and archive are optimistic (the workflow leaves the lists at once); the others wait for the API.
-                    if (confirm === "delete") { remove.mutate(r.id); navigate("/automation/workflows"); }
+                    if (confirm === "delete") { remove.mutate(r.id); navigate(Routes.automation.workflows); }
                     else if (confirm === "archive") { archive.mutate(r.id); setConfirm(null); }
                     else if (confirm === "discard") discard.mutate(r.id, done);
-                    else if (confirm === "run") run.mutate({ id: r.id }, { onSuccess: (x) => { setConfirm(null); navigate(`/automation/runs/${x.id}`); } });
+                    else if (confirm === "run") run.mutate({ id: r.id }, { onSuccess: (x) => { setConfirm(null); navigate(Routes.automation.run(x.id)); } });
                     else if (confirm && typeof confirm === "object") restoreVersion.mutate({ id: r.id, version: confirm.version }, done);
                 }}
             />

@@ -13,7 +13,8 @@ import { useCreateIntegration } from "@/features/admin/integrations/hooks/use-in
 import type { IntegrationMode, IntegrationProviderSpec } from "@/features/admin/integrations/interfaces/integrations.interfaces";
 import { IntegrationCategoryFormOptions, IntegrationModeFormOptions } from "@/config/constants/dropdowns/admin/developer-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { IntegrationConfigInput } from "../../../components/integration-config-input";
+import { IntegrationConfigInput } from "@/pages/admin/components/integration-config-input";
+import { Routes } from "@/routes/routes";
 
 /**
  * Connect a provider with the organization's own credentials. Fields come from the provider registry
@@ -52,7 +53,7 @@ export function ConnectIntegrationDialog({ spec, defaults = [], onClose }: { spe
                 // No toast: the integration page shows the status (and the verification error, if any).
                 onSuccess: (row) => {
                     onClose();
-                    navigate(`/admin/integrations/${row.id}`);
+                    navigate(Routes.admin.integration(row.id));
                 },
             }
         );

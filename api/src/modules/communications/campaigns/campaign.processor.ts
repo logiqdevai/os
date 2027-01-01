@@ -2,8 +2,9 @@ import { Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { COMM_CAMPAIGNS_QUEUE } from '@/core/queues/queues.constants';
-import { CampaignJob, CampaignJobData, CommQueueService } from '../delivery/comm-queue.service';
+import { CampaignJob, CommQueueService } from '../delivery/comm-queue.service';
 import { CampaignRunnerService } from './campaign-runner.service';
+import { CampaignJobData } from '../delivery/interfaces/comm-queue.interface';
 
 const SWEEP_EVERY_MS = 60_000;
 

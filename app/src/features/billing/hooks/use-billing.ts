@@ -1,5 +1,5 @@
 import { getApiErrorStatus } from "@/lib/api-error";
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { patchEntity, removeEntity, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
 import { STALE } from "@/lib/query/stale";
 import { crmKeys } from "@/features/crm/common/hooks/use-crm-invalidate";
@@ -8,6 +8,8 @@ import { TIME_KEY } from "@/features/time/settings/hooks/use-time-settings";
 import * as s from "../services/billing.services";
 import type { ApprovalInbox } from "../interfaces/billing.interfaces";
 import { BILLING_KEY } from "./query-keys";
+import type { UnknownRecord } from "@/interfaces/api/unknown-record.interface";
+import { useRefreshMutation } from "@/lib/query/use-refresh-mutation";
 
 /**
  * 08 Billing query + mutation hooks. No success toasts (the UI shows the result); failures are toasted once by the
@@ -19,8 +21,6 @@ import { BILLING_KEY } from "./query-keys";
  */
 const KEY = BILLING_KEY;
 const LEDGER = ["expenses"] as const;
-type P = Record<string, unknown>;
-
 const RECORDS: QueryKey[] = [
     "dashboard", "report", "invoices", "invoice", "credit-notes", "payments", "payment", "refunds", "subscriptions", "subscription",
     "profiles", "profile", "links", "approvals",
@@ -30,14 +30,7 @@ const LINKED: QueryKey[] = [...RECORDS, LEDGER, TIME_KEY, crmKeys.companies, crm
 const ALL: QueryKey[] = [KEY, LEDGER];
 
 function useBillingMutation<TVars, TData = unknown>(fn: (v: TVars) => Promise<TData>, errorTitle = "Something went wrong", errorToast = true, keys: QueryKey[] = LINKED) {
-    const qc = useQueryClient();
-    return useMutation({
-        mutationFn: fn,
-        meta: { errorTitle, errorToast },
-        onSettled: () => {
-            for (const queryKey of keys) qc.invalidateQueries({ queryKey });
-        },
-    });
+    return useRefreshMutation(fn, { errorTitle, errorToast, keys });
 }
 
 /** Drop an invoice / refund from the cached approvals inbox (the approver sees it leave at once). */
@@ -48,20 +41,20 @@ function dropFromApprovals(qc: QueryClient, match: (i: ApprovalInbox["items"][nu
 }
 
 // --- Queries -------------------------------------------------------------------------------------
-export const useFinanceDashboard = (params: P, enabled = true) => useQuery({ queryKey: [...KEY, "dashboard", params], queryFn: () => s.getFinanceDashboard(params), enabled });
-export const useFinanceReport = (key: string, params: P) => useQuery({ queryKey: [...KEY, "report", key, params], queryFn: () => s.getFinanceReport(key, params), placeholderData: keepPreviousData });
-export const useInvoices = (params: P, enabled = true) => useQuery({ queryKey: [...KEY, "invoices", params], queryFn: () => s.getInvoices(params), placeholderData: keepPreviousData, enabled });
+export const useFinanceDashboard = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "dashboard", params], queryFn: () => s.getFinanceDashboard(params), enabled });
+export const useFinanceReport = (key: string, params: UnknownRecord) => useQuery({ queryKey: [...KEY, "report", key, params], queryFn: () => s.getFinanceReport(key, params), placeholderData: keepPreviousData });
+export const useInvoices = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "invoices", params], queryFn: () => s.getInvoices(params), placeholderData: keepPreviousData, enabled });
 export const useInvoice = (id: string | undefined) => useQuery({ queryKey: [...KEY, "invoice", id], queryFn: () => s.getInvoice(id as string), enabled: !!id });
-export const useCreditNotes = (params: P) => useQuery({ queryKey: [...KEY, "credit-notes", params], queryFn: () => s.getCreditNotes(params), placeholderData: keepPreviousData });
-export const usePayments = (params: P, enabled = true) => useQuery({ queryKey: [...KEY, "payments", params], queryFn: () => s.getPayments(params), placeholderData: keepPreviousData, enabled });
+export const useCreditNotes = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "credit-notes", params], queryFn: () => s.getCreditNotes(params), placeholderData: keepPreviousData });
+export const usePayments = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "payments", params], queryFn: () => s.getPayments(params), placeholderData: keepPreviousData, enabled });
 export const usePayment = (id: string | undefined) => useQuery({ queryKey: [...KEY, "payment", id], queryFn: () => s.getPayment(id as string), enabled: !!id });
-export const useRefunds = (params: P, enabled = true) => useQuery({ queryKey: [...KEY, "refunds", params], queryFn: () => s.getRefunds(params), enabled });
-export const useSubscriptions = (params: P) => useQuery({ queryKey: [...KEY, "subscriptions", params], queryFn: () => s.getSubscriptions(params), placeholderData: keepPreviousData });
+export const useRefunds = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "refunds", params], queryFn: () => s.getRefunds(params), enabled });
+export const useSubscriptions = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "subscriptions", params], queryFn: () => s.getSubscriptions(params), placeholderData: keepPreviousData });
 export const useSubscription = (id: string | undefined) => useQuery({ queryKey: [...KEY, "subscription", id], queryFn: () => s.getSubscription(id as string), enabled: !!id });
-export const useProducts = (params: P, enabled = true) => useQuery({ queryKey: [...KEY, "products", params], queryFn: () => s.getProducts(params), placeholderData: keepPreviousData, enabled });
-export const useTaxRates = (params?: P, enabled = true) => useQuery({ queryKey: [...KEY, "tax-rates", params], queryFn: () => s.getTaxRates(params), enabled, staleTime: STALE.config });
-export const useCoupons = (params?: P, enabled = true) => useQuery({ queryKey: [...KEY, "coupons", params], queryFn: () => s.getCoupons(params), enabled, staleTime: STALE.config });
-export const useBillingProfiles = (params: P, enabled = true) => useQuery({ queryKey: [...KEY, "profiles", params], queryFn: () => s.getBillingProfiles(params), placeholderData: keepPreviousData, enabled });
+export const useProducts = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "products", params], queryFn: () => s.getProducts(params), placeholderData: keepPreviousData, enabled });
+export const useTaxRates = (params?: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "tax-rates", params], queryFn: () => s.getTaxRates(params), enabled, staleTime: STALE.config });
+export const useCoupons = (params?: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "coupons", params], queryFn: () => s.getCoupons(params), enabled, staleTime: STALE.config });
+export const useBillingProfiles = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "profiles", params], queryFn: () => s.getBillingProfiles(params), placeholderData: keepPreviousData, enabled });
 export const useBillingProfile = (id: string | undefined) => useQuery({ queryKey: [...KEY, "profile", id], queryFn: () => s.getBillingProfile(id as string), enabled: !!id });
 /** The billing profile of a CRM company, or null when it has none (404 is an answer, not an error). */
 export const useCompanyBillingProfile = (companyId: string | undefined, enabled = true) =>
@@ -78,7 +71,7 @@ export const useBillingProfileSuggestion = (companyId: string | undefined, enabl
     useQuery({ queryKey: [...KEY, "profile-suggestion", companyId], queryFn: () => s.suggestBillingProfile(companyId as string), enabled: !!companyId && enabled, staleTime: 0 });
 export const useProviders = (enabled = true) => useQuery({ queryKey: [...KEY, "providers"], queryFn: s.getProviders, enabled });
 export const useProvider = (id: string | undefined) => useQuery({ queryKey: [...KEY, "provider", id], queryFn: () => s.getProvider(id as string), enabled: !!id });
-export const usePaymentLinks = (params: P) => useQuery({ queryKey: [...KEY, "links", params], queryFn: () => s.getPaymentLinks(params), placeholderData: keepPreviousData });
+export const usePaymentLinks = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "links", params], queryFn: () => s.getPaymentLinks(params), placeholderData: keepPreviousData });
 export const useBillingApprovals = (enabled = true) => useQuery({ queryKey: [...KEY, "approvals"], queryFn: s.getApprovals, enabled });
 export const useDunningPolicies = (enabled = true) => useQuery({ queryKey: [...KEY, "dunning"], queryFn: s.getDunningPolicies, enabled });
 export const useCompanyLookup = (search: string, enabled = true) => useQuery({ queryKey: [...KEY, "company-lookup", search], queryFn: () => s.lookupCompanies(search), enabled, placeholderData: keepPreviousData, staleTime: STALE.options });
@@ -140,7 +133,7 @@ export const useCouponAction = () =>
     });
 export const useCreateBillingProfile = () => useBillingMutation(s.createBillingProfile, "Could not create the profile");
 /** Autosaved edit form: failures show in its <SaveStatus />. */
-export const useUpdateBillingProfile = () => useOptimisticMutation<unknown, Parameters<typeof s.updateBillingProfile>[0] & { optimistic?: P }>({
+export const useUpdateBillingProfile = () => useOptimisticMutation<unknown, Parameters<typeof s.updateBillingProfile>[0] & { optimistic?: UnknownRecord }>({
         roots: RECORDS, meta: { errorTitle: "Could not save the profile", errorToast: false },
         mutationFn: ({ optimistic: _o, ...body }) => s.updateBillingProfile(body as Parameters<typeof s.updateBillingProfile>[0]),
         apply: (qc, { id, optimistic, ...body }) => patchEntity(qc, KEY, id, { ...body, ...(optimistic ?? {}) }),

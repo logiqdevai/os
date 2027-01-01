@@ -15,10 +15,11 @@ import { SsoProtocolFormOptions, SsoReadinessOptions, type SsoReadiness } from "
 import { formatDateTime } from "@/lib/format";
 import { ModuleKeyOptions } from "@/config/constants/dropdowns/admin/module-key.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { CopyField } from "../../components/copy-field";
+import { CopyField } from "@/components/ui/copy-field";
 import { ProviderDialog } from "./components/provider-dialog";
 import { MappingDialog } from "./components/mapping-dialog";
 import { ScimSection } from "./components/scim-section";
+import { Routes } from "@/routes/routes";
 
 /**
  * Single sign-on — /admin/sso   (mockup 01-admin `sso`, spec §68–71)
@@ -56,7 +57,7 @@ export default function SsoPage() {
             <div className="mb-4 flex items-start gap-2 rounded-lg border border-border bg-info-soft p-3 text-[13px] text-info">
                 <Info className="mt-0.5 size-4 flex-none" />
                 <span>
-                    Members sign in with SSO when their email is on a <Link className="underline" to="/admin/domains">verified domain</Link> and the provider is enabled. Run a test sign-in before enabling. To block password sign-in, turn on <strong>Require SSO</strong> in <Link className="underline" to="/admin/security">Sign-in &amp; security</Link>.
+                    Members sign in with SSO when their email is on a <Link className="underline" to={Routes.admin.domains}>verified domain</Link> and the provider is enabled. Run a test sign-in before enabling. To block password sign-in, turn on <strong>Require SSO</strong> in <Link className="underline" to={Routes.admin.security}>Sign-in &amp; security</Link>.
                 </span>
             </div>
             {providers.error ? (

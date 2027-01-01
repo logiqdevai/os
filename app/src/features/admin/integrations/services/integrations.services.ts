@@ -1,6 +1,6 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import type { Paginated } from "@/features/admin/teams/interfaces/teams.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 import type { CreateIntegrationDto, IntegrationConnection, IntegrationDetail, IntegrationProviderSpec, UpdateIntegrationDto } from "../interfaces/integrations.interfaces";
 
 const R = ApiRoutes.admin.integrations;

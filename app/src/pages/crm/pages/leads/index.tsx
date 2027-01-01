@@ -9,16 +9,17 @@ import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { formatDate } from "@/lib/format";
-import { ArchivedFilterOptions, LeadStateFilterOptions, OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
+import { LeadStateFilterOptions, OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
 import { useExportLeads, useLeads } from "@/features/crm/leads/hooks/use-leads";
 import { useCrmSettings } from "@/features/crm/settings/hooks/use-crm-settings";
 import type { Lead } from "@/features/crm/leads/interfaces/leads.interfaces";
-import { CrmPaths } from "../../crm-paths";
-import { MemberChip, Money, TagList, ToneBadge } from "../../components/crm-ui";
-import { ExportButton } from "../../components/crm-actions";
-import { LeadFormDialog } from "../../components/lead-form-dialog";
-import { SavedViewsMenu, useHiddenColumns } from "../../components/saved-views-menu";
-import { BulkActionBar, selectionColumn, useCanBulk, useRowSelection } from "../../components/bulk-actions";
+import { MemberChip, Money, TagList, ToneBadge } from "@/components/crm/crm-ui";
+import { ExportButton } from "@/pages/crm/components/crm-actions";
+import { LeadFormDialog } from "@/pages/crm/components/lead-form-dialog";
+import { SavedViewsMenu, useHiddenColumns } from "@/components/crm/saved-views-menu";
+import { BulkActionBar, selectionColumn, useCanBulk, useRowSelection } from "@/pages/crm/components/bulk-actions";
+import { ArchivedFilterOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * Leads (mockup `leads`).
@@ -111,7 +112,7 @@ export default function LeadsPage() {
                 onRetry={() => leads.refetch()}
                 pagination={leads.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(l) => CrmPaths.lead(l.id)}
+                rowHref={(l) => Routes.crm.lead(l.id)}
                 empty={{
                     icon: Inbox,
                     title: search ? "No leads match your search" : state === "open" ? "No open leads" : "Nothing here",

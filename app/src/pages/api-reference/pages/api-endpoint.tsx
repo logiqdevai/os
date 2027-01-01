@@ -13,6 +13,7 @@ import { MethodBadge } from "../components/method-badge";
 import { ParameterList, SchemaProperties } from "../components/schema-fields";
 import { typeLabel } from "../components/schema-type-label";
 import { CodeSamples } from "../components/code-samples";
+import { Routes } from "@/routes/routes";
 
 function Section({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
     return (
@@ -80,7 +81,7 @@ export default function ApiEndpointPage() {
         return (
             <main className="mx-auto w-full max-w-3xl px-4 py-10">
                 {getApiErrorStatus(q.error) === 404 ? (
-                    <EmptyState icon={Braces} title="Endpoint not found" description="It may have been renamed or removed." action={<Link className="text-info hover:underline" to="/api-reference">API reference home</Link>} />
+                    <EmptyState icon={Braces} title="Endpoint not found" description="It may have been renamed or removed." action={<Link className="text-info hover:underline" to={Routes.apiReference.root}>API reference home</Link>} />
                 ) : (
                     <ErrorState error={q.error} onRetry={() => q.refetch()} />
                 )}
@@ -95,11 +96,11 @@ export default function ApiEndpointPage() {
         <main className="mx-auto grid w-full max-w-[1400px] gap-10 px-4 py-8 md:px-8 md:py-10 xl:grid-cols-[minmax(0,1fr)_440px]">
             <article className="min-w-0 max-w-3xl">
                 <nav className="mb-3 flex items-center gap-1 text-[13px] text-muted-foreground" aria-label="Breadcrumb">
-                    <Link to="/api-reference" className="hover:text-foreground">API reference</Link>
+                    <Link to={Routes.apiReference.root} className="hover:text-foreground">API reference</Link>
                     <ChevronRight className="size-3.5" />
                     <span>{op.section.title}</span>
                     <ChevronRight className="size-3.5" />
-                    <Link to={`/api-reference/${op.tag.slug}`} className="hover:text-foreground">{op.tag.title}</Link>
+                    <Link to={Routes.apiReference.tag(op.tag.slug)} className="hover:text-foreground">{op.tag.title}</Link>
                 </nav>
                 <h1 className="text-2xl font-semibold leading-tight md:text-[28px]">{op.summary}</h1>
                 {op.deprecated && <p className="mt-2 text-[13px] font-medium text-warning">Deprecated: avoid this endpoint in new code.</p>}
@@ -116,7 +117,7 @@ export default function ApiEndpointPage() {
                 <div className="mt-3 flex flex-wrap items-center gap-1 text-[12.5px] text-muted-foreground">
                     <CopyButton text={op.url} label="Copy link" variant="ghost" size="sm" />
                     {/* This endpoint as Markdown for AI agents: any reference page URL + /llms.txt (proxied to the API). */}
-                    <a href={`/api-reference/${op.tag.slug}/${op.slug}/llms.txt`} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 font-medium hover:bg-accent hover:text-foreground">
+                    <a href={Routes.apiReference.operationLlms(op.tag.slug, op.slug)} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 font-medium hover:bg-accent hover:text-foreground">
                         <FileText className="size-4" /> llms.txt
                     </a>
                 </div>
@@ -131,7 +132,7 @@ export default function ApiEndpointPage() {
                                 <span>
                                     Send an API key or access token as <code className="rounded bg-secondary px-1 font-mono text-[12px] text-foreground">Authorization: Bearer …</code>, or the API key in{" "}
                                     <code className="rounded bg-secondary px-1 font-mono text-[12px] text-foreground">X-Api-Key</code>.{" "}
-                                    <Link to="/api-reference#authentication" className="text-info hover:underline">More about authentication</Link>
+                                    <Link to={`${Routes.apiReference.root}#authentication`} className="text-info hover:underline">More about authentication</Link>
                                 </span>
                             </p>
                             {op.permissions && (
@@ -163,19 +164,19 @@ export default function ApiEndpointPage() {
                 <Section title="Errors">
                     <p className="py-3 text-[13.5px] text-muted-foreground">
                         Errors answer <code className="rounded bg-secondary px-1 font-mono text-[12px] text-foreground">{"{ statusCode, code, message }"}</code>. See{" "}
-                        <Link to="/api-reference#errors" className="text-info hover:underline">Errors</Link> for the status codes.
+                        <Link to={`${Routes.apiReference.root}#errors`} className="text-info hover:underline">Errors</Link> for the status codes.
                     </p>
                 </Section>
 
                 <nav className="mt-12 grid gap-3 border-t border-border pt-6 sm:grid-cols-2" aria-label="Previous and next endpoint">
                     {op.previous ? (
-                        <Link to={`/api-reference/${op.previous.tag_slug}/${op.previous.slug}`} className="rounded-lg border border-border p-3 hover:bg-accent/50">
+                        <Link to={Routes.apiReference.operation(op.previous.tag_slug, op.previous.slug)} className="rounded-lg border border-border p-3 hover:bg-accent/50">
                             <span className="flex items-center gap-1 text-[12px] text-muted-foreground"><ArrowLeft className="size-3.5" /> Previous</span>
                             <span className="mt-0.5 block text-[13.5px] font-medium">{op.previous.summary}</span>
                         </Link>
                     ) : <span />}
                     {op.next && (
-                        <Link to={`/api-reference/${op.next.tag_slug}/${op.next.slug}`} className="rounded-lg border border-border p-3 text-right hover:bg-accent/50">
+                        <Link to={Routes.apiReference.operation(op.next.tag_slug, op.next.slug)} className="rounded-lg border border-border p-3 text-right hover:bg-accent/50">
                             <span className="flex items-center justify-end gap-1 text-[12px] text-muted-foreground">Next <ArrowRight className="size-3.5" /></span>
                             <span className="mt-0.5 block text-[13.5px] font-medium">{op.next.summary}</span>
                         </Link>

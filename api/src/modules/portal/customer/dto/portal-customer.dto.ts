@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsEmail, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsEmail, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, IsBoolean } from 'class-validator';
 import { MembershipStatus, PortalProfileChangeTarget, TicketPriority, TicketType } from 'generated/prisma';
 import { z } from 'zod';
 import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
@@ -152,4 +152,16 @@ export class PortalTeamUpdateDto {
     @IsOptional()
     @IsIn(['ACTIVE', 'DEACTIVATED'])
     status?: MembershipStatus;
+}
+
+export class KnowledgeFeedbackDto {
+    @ApiProperty({ description: '`true` when the article helped, `false` when it did not.' })
+    @IsBoolean()
+    is_helpful: boolean;
+
+    @ApiProperty({ required: false, description: 'Optional feedback for the agency (up to 2,000 characters).' })
+    @IsOptional()
+    @IsString()
+    @MaxLength(2000)
+    comment?: string;
 }

@@ -1,4 +1,4 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
+import type { PaginationMeta } from "@/interfaces/pagination/pagination.interface";
 import type { TimeMember, TimeNonBillableCategory } from "@/features/time/settings/interfaces/time-settings.interfaces";
 
 export type TimeEntryStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED" | "INVOICED" | "LOCKED";

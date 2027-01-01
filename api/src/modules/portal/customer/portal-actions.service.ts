@@ -1,10 +1,9 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { DocumentSource, ModuleKey, NotificationDigestFrequency, NotificationRecipientType, Prisma } from 'generated/prisma';
-import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
-import { DocumentsService, IncomingFile } from '@/modules/files/services/documents.service';
+import { DocumentsService } from '@/modules/files/services/documents.service';
 import { ProposalFlowService } from '@/modules/proposals/proposal-flow.service';
 import { SignaturesService } from '@/modules/contracts/signatures/signatures.service';
 import { ContractPdfService } from '@/modules/contracts/shared/contract-pdf.service';
@@ -12,6 +11,9 @@ import { ProposalPdfService } from '@/modules/proposals/proposal-pdf.service';
 import { PortalCustomerService, VISIBLE_PROPOSAL_STATUSES } from './portal-customer.service';
 import { PortalContext, PortalFeature } from '../common/portal-context';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { PortalUploadFields, PortalNotificationPreferences } from './dto/portal-actions.dto';
+import { IncomingFile } from '@/modules/files/interfaces/documents.interface';
+import { assertPortalFeature } from './utils/portal-feature.utils';
 
 /** Notification topics a portal user can switch off; each maps to a module of the 14 preference model (scope `module:<KEY>`). */
 export const PORTAL_NOTIFICATION_TOPICS: { module: ModuleKey; feature: PortalFeature; label: string; description: string }[] = [
@@ -22,21 +24,6 @@ export const PORTAL_NOTIFICATION_TOPICS: { module: ModuleKey; feature: PortalFea
     { module: ModuleKey.FINANCE, feature: 'billing', label: 'Invoices and payments', description: 'New invoices, payment confirmations and reminders.' },
     { module: ModuleKey.DOCUMENTS, feature: 'documents', label: 'Documents', description: 'Files the team shares with you.' },
 ];
-
-export const PortalUploadFieldsSchema = z.object({
-    title: z.string().trim().min(1).max(255).optional().describe('Document title (1–255 characters). Defaults to the file name.'),
-    project_id: z.string().uuid().optional().describe('One of your visible projects to file the document under.'),
-    description: z.string().max(2000).optional().describe('Short description of the file (up to 2,000 characters).'),
-});
-export type PortalUploadFields = z.infer<typeof PortalUploadFieldsSchema>;
-
-export const PortalNotificationPreferencesSchema = z.object({
-    email_enabled: z.boolean().optional().describe('Receive notifications by email.'),
-    in_app_enabled: z.boolean().optional().describe('Receive notifications in the portal.'),
-    digest_frequency: z.nativeEnum(NotificationDigestFrequency).optional().describe('How often email notifications are sent: `IMMEDIATE`, or bundled `HOURLY`, `DAILY` or `WEEKLY`.'),
-    topics: z.array(z.object({ module: z.nativeEnum(ModuleKey), enabled: z.boolean() })).max(20).optional().describe('Topics to switch on or off, each with a `module` (such as `SUPPORT`, `PROJECTS`, `PROPOSALS`, `CONTRACTS`, `FINANCE`, `DOCUMENTS`) and `enabled`.'),
-});
-export type PortalNotificationPreferences = z.infer<typeof PortalNotificationPreferencesSchema>;
 
 /**
  * Customer portal actions that reuse other modules (07 §9, §10, §11, §13):
@@ -60,10 +47,6 @@ export class PortalActionsService {
         private readonly customer: PortalCustomerService,
     ) { }
 
-    private feature(p: PortalContext, f: PortalFeature) {
-        if (!p.features[f]) throw new ForbiddenException({ message: 'This part of the portal is switched off', code: 'portal_feature_disabled', feature: f });
-    }
-
     private async user(p: PortalContext) {
         return this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: USER_SUMMARY_SELECT });
     }
@@ -71,7 +54,7 @@ export class PortalActionsService {
     // --- Documents --------------------------------------------------------------------------------
 
     async uploadDocument(p: PortalContext, file: IncomingFile, fields: PortalUploadFields) {
-        this.feature(p, 'documents');
+        assertPortalFeature(p, 'documents');
         if (fields.project_id) {
             const project = await this.prisma.project.findFirst({ where: { id: fields.project_id, organization_id: p.organization_id, company_id: p.customer_id, visibility: 'CUSTOMER_VISIBLE', archived_at: null }, select: { id: true } });
             const access = await this.prisma.customerPortalMembershipProject.findMany({ where: { portal_membership_id: p.portal_membership_id }, select: { project_id: true } });
@@ -99,7 +82,7 @@ export class PortalActionsService {
 
     /** Signed download link of a customer-visible document of the caller's company / visible projects. */
     async documentDownload(p: PortalContext, id: string) {
-        this.feature(p, 'documents');
+        assertPortalFeature(p, 'documents');
         const access = await this.prisma.customerPortalMembershipProject.findMany({ where: { portal_membership_id: p.portal_membership_id }, select: { project_id: true } });
         const projects = await this.prisma.project.findMany({
             where: { organization_id: p.organization_id, company_id: p.customer_id, visibility: 'CUSTOMER_VISIBLE', archived_at: null, ...(access.length && { id: { in: access.map((a) => a.project_id) } }) },
@@ -120,13 +103,13 @@ export class PortalActionsService {
     // --- Proposals & contracts -------------------------------------------------------------------
 
     async proposalLink(p: PortalContext, proposalId: string) {
-        this.feature(p, 'proposals');
+        assertPortalFeature(p, 'proposals');
         const user = await this.user(p);
         return this.proposals.portalLink({ organization_id: p.organization_id, company_id: p.customer_id, proposal_id: proposalId, user_id: p.user_id, email: user.email, ip: p.actor.ip_address ?? null });
     }
 
     async contractSigningLink(p: PortalContext, contractId: string) {
-        this.feature(p, 'contracts');
+        assertPortalFeature(p, 'contracts');
         const user = await this.user(p);
         return this.signatures.portalSigningLink({ organization_id: p.organization_id, company_id: p.customer_id, contract_id: contractId, user_id: p.user_id, email: user.email, ip: p.actor.ip_address ?? null });
     }
@@ -142,7 +125,7 @@ export class PortalActionsService {
 
     /** PDF of the version of a proposal that was sent to the customer (03). */
     async proposalPdf(p: PortalContext, proposalId: string) {
-        this.feature(p, 'proposals');
+        assertPortalFeature(p, 'proposals');
         const proposal = await this.prisma.proposal.findFirst({
             where: { id: proposalId, organization_id: p.organization_id, company_id: p.customer_id, archived_at: null, status: { in: [...VISIBLE_PROPOSAL_STATUSES] }, sent_version_id: { not: null } },
             select: { id: true, sent_version_id: true },

@@ -1,29 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter } from 'events';
-import { ModuleKey, PlatformEventSource, Prisma, RecordEntityType } from 'generated/prisma';
+import { PlatformEventSource, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { channelColumn, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-
-export interface PublishEventInput {
-    /** Stable key from the trigger catalog, e.g. `crm.deal.stage_changed`. */
-    event_key: string;
-    module: ModuleKey;
-    entity_type?: RecordEntityType | null;
-    entity_kind?: string | null;
-    entity_id?: string | null;
-    payload?: Record<string, unknown>;
-    changes?: Record<string, unknown> | null;
-    /** When set, also writes an ActivityEvent (14 activity feed). */
-    activity?: {
-        summary: string;
-        entity_label?: string | null;
-        project_id?: string | null;
-        company_id?: string | null;
-        branch_id?: string | null;
-        customer_visible?: boolean;
-    };
-    dedupe_key?: string | null;
-}
+import { PublishEventInput, PublishedEvent } from './interfaces/events.interface';
 
 const LIFECYCLE = /\.(archived|unarchived|restored)$/;
 const LABEL_FIELDS = ['name', 'title', 'subject', 'number', 'identifier', 'reference'] as const;
@@ -41,13 +21,6 @@ export function withLifecycleActivity(input: PublishEventInput): PublishEventInp
     const kind = String(input.entity_type).replace(/^CRM_/, '').toLowerCase().replace(/_/g, ' ');
     const action = verb === 'archived' ? 'archived' : 'restored';
     return { ...input, activity: { summary: `${action} ${kind}${label ? ` ${label}` : ''}`, entity_label: label } };
-}
-
-export interface PublishedEvent extends PublishEventInput {
-    id: string;
-    organization_id: string;
-    actor_membership_id: string | null;
-    actor_type: OrgContext['actor_type'];
 }
 
 /** 20 §2 — event source per request channel: the web app is the module itself; REST and MCP stay apart. */

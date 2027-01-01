@@ -1,6 +1,6 @@
 import { ChartColumn, List, ListTodo, RefreshCw, Rocket, Settings, SquareCheck, Trash2, Users } from "lucide-react";
 import type { AppDefinition } from "../app.types";
-import { TaskSavedViewsNav } from "@/pages/tasks/components/saved-views-nav";
+import { TaskSavedViewsNav } from "@/components/tasks/saved-views-nav";
 
 export const tasksApp: AppDefinition = {
     id: "tasks",

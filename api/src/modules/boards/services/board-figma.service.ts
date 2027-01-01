@@ -10,9 +10,11 @@ import { BoardDocumentService } from './board-document.service';
 import { BoardsService } from './boards.service';
 import { HeadlessBoardEngine } from '../engine/headless-board-engine';
 import {
-    buildFromFigmaRest, canvasesFromNodesResponse, collectFigmaAssets, FigmaImportReport, FigmaUrlError, parseFigmaUrl,
+    buildFromFigmaRest, canvasesFromNodesResponse, collectFigmaAssets, parseFigmaUrl,
 } from '../engine/figma-rest-import';
 import { FigmaImportDto } from '../dto/board-extensions.dto';
+import { FigmaImportReport } from '../engine/interfaces/figma-rest-import.interface';
+import { FigmaUrlError, FigmaApiError } from '../engine/board-engine.errors';
 
 const FIGMA_API = 'https://api.figma.com';
 export const FIGMA_NOT_CONNECTED_MESSAGE = 'Connect Figma in Admin → Integrations';
@@ -30,13 +32,6 @@ const LIMITS = {
     apiTimeoutMs: 60_000,
     downloadTimeoutMs: 30_000,
 };
-
-/** A Figma API failure with a readable message (the token never appears in it). */
-class FigmaApiError extends Error {
-    constructor(readonly status: number, message: string, readonly code: string) {
-        super(message);
-    }
-}
 
 async function readCapped(res: { body: any; headers: { get(name: string): string | null } }, max: number, what: string): Promise<Buffer> {
     const declared = Number(res.headers.get('content-length') ?? 0);

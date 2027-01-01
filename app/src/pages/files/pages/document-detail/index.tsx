@@ -24,9 +24,11 @@ import {
     useArchiveDocument, useCreateShare, useDeleteDocument, useDocument, useUnarchiveDocument, useUpdateDocument, useDocumentVersions, useFileApprovals, useRequestApproval, useRestoreDocumentVersion, useRevokeShare, useSetDocumentFavorite, useSetLegalHold, useShares,
 } from "@/features/files/hooks/use-files";
 import type { DocumentDetail, ShareSubjectType } from "@/features/files/interfaces/files.interfaces";
-import { CopyButton, FileIcon, FilesMemberPicker, FilesStatusBadge, UploadDialog, apiUrl, formatBytes, openDocument } from "../../components/files-ui";
+import { CopyButton, FileIcon, FilesMemberPicker, FilesStatusBadge, UploadDialog, formatBytes, openDocument } from "@/components/files/files-ui";
 import { MemberAvatar } from "@/components/ui/member-avatar";
-import { MoveDocumentDialog } from "../../components/folder-dialogs";
+import { MoveDocumentDialog } from "@/pages/files/components/folder-dialogs";
+import { apiUrl } from "@/lib/api-url";
+import { Routes } from "@/routes/routes";
 
 /**
  * /files/documents/:id?tab=versions|shares|approvals — preview, metadata, versions, shares, approvals, legal hold (17 §4–10)
@@ -59,8 +61,8 @@ export default function DocumentDetailPage() {
     return (
         <Page width="wide">
             <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                <Link to="/files" className="hover:text-foreground">All files</Link>
-                {d.breadcrumbs.map((b) => <span key={b.id} className="flex items-center gap-1"><ChevronRight className="size-3" /><Link to={`/files?folder=${b.id}`} className="hover:text-foreground">{b.name}</Link></span>)}
+                <Link to={Routes.files.root} className="hover:text-foreground">All files</Link>
+                {d.breadcrumbs.map((b) => <span key={b.id} className="flex items-center gap-1"><ChevronRight className="size-3" /><Link to={`${Routes.files.root}?folder=${b.id}`} className="hover:text-foreground">{b.name}</Link></span>)}
             </nav>
             <PageHeader
                 title={<span className="flex min-w-0 items-center gap-2"><FileIcon type={d.type_group} className="size-5" />{canRename ? <InlineText value={d.title} aria-label="File title" fit maxLength={255} onSave={(title) => update.mutate({ id, title })} /> : <span className="truncate">{d.title}</span>}</span>}
@@ -98,7 +100,7 @@ export default function DocumentDetailPage() {
                                 { label: "Type", value: d.mimetype },
                                 { label: "Version", value: d.current_version ? `v${d.current_version.version_number} · ${formatDateTime(d.current_version.created_at)}` : null },
                                 { label: "Owner", value: d.owner ? <MemberAvatar person={d.owner.user} size="xs" showName /> : null },
-                                { label: "Folder", value: d.folder ? <Link className="text-info hover:underline" to={`/files?folder=${d.folder.id}`}>{d.folder.name}</Link> : "No folder" },
+                                { label: "Folder", value: d.folder ? <Link className="text-info hover:underline" to={`${Routes.files.root}?folder=${d.folder.id}`}>{d.folder.name}</Link> : "No folder" },
                                 { label: "Project", value: d.project?.name },
                                 { label: "Customer", value: d.company?.name },
                                 { label: "Retention", value: d.retention_policy ? `${d.retention_policy.name} (${d.retention_policy.retain_days} days)` : null },
@@ -121,7 +123,7 @@ export default function DocumentDetailPage() {
 
             <UploadDialog open={uploadOpen} onOpenChange={setUploadOpen} documentId={id} />
             <MoveDocumentDialog document={moving ? { id, title: d.title, folder_id: d.folder?.id ?? null } : null} onOpenChange={setMoving} />
-            <ConfirmationDialog isOpen={trashing} onClose={() => setTrashing(false)} title={`Move “${d.title}” to trash?`} description="It goes to the Files trash: shares stop working, and you can restore it from Trash until the trash period ends." confirmText="Move to trash" variant="destructive" onConfirm={() => { trash.mutate(id); navigate(d.folder ? `/files?folder=${d.folder.id}` : "/files"); }} />
+            <ConfirmationDialog isOpen={trashing} onClose={() => setTrashing(false)} title={`Move “${d.title}” to trash?`} description="It goes to the Files trash: shares stop working, and you can restore it from Trash until the trash period ends." confirmText="Move to trash" variant="destructive" onConfirm={() => { trash.mutate(id); navigate(d.folder ? `${Routes.files.root}?folder=${d.folder.id}` : Routes.files.root); }} />
             <Dialog open={holdOpen} onOpenChange={setHoldOpen}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader><DialogTitle>Place a legal hold</DialogTitle><DialogDescription>The file cannot be deleted or changed by retention while the hold is active.</DialogDescription></DialogHeader>
@@ -310,7 +312,7 @@ function ApprovalsTab({ doc }: { doc: DocumentDetail }) {
                         <li key={a.id} className="px-3 py-2.5">
                             <div className="flex items-center justify-between gap-2"><span className="text-[13px] font-medium text-foreground">{a.title ?? "Approval"} · v{a.version?.version_number}</span><FilesStatusBadge status={a.status} /></div>
                             <div className="mt-1 text-xs text-muted-foreground">{a.approvers.map((x) => `${x.membership ? personName(x.membership.user) : "—"}: ${x.decision?.toLowerCase().replace("_", " ") ?? "pending"}`).join(" · ")}</div>
-                            {a.can_decide && <Button size="sm" className="mt-2" asChild><Link to="/files/approvals">Decide</Link></Button>}
+                            {a.can_decide && <Button size="sm" className="mt-2" asChild><Link to={Routes.files.approvals}>Decide</Link></Button>}
                         </li>
                     ))}
                 </ul>

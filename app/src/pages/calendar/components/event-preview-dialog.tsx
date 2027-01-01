@@ -10,11 +10,11 @@ import { cn } from "@/lib/utils";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { AttendeeResponseOptions, EventVisibilityFormOptions, ReminderFormOptions, RepeatFormOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
 import { useCalendarEvent, useRespondEvent } from "@/features/calendar/hooks/use-calendar";
-import type { AttendeeResponse } from "@/features/calendar/interfaces/calendar.interfaces";
 import { dotClass, dotStyle } from "../utils/calendar.utils";
 import { CancelEventDialog, DeleteEventDialog } from "./event-remove-dialogs";
+import { RESPONSE_VARIANT } from "./response-variant";
+import { Routes } from "@/routes/routes";
 
-const RESPONSE_VARIANT: Record<AttendeeResponse, "success" | "warning" | "danger" | "neutral"> = { ACCEPTED: "success", TENTATIVE: "warning", DECLINED: "danger", NEEDS_ACTION: "neutral" };
 const PEOPLE_SHOWN = 6;
 
 /**
@@ -29,7 +29,7 @@ export function EventPreviewDialog({ eventId, occurrence, onClose }: { eventId: 
     const respond = useRespondEvent();
     const [confirm, setConfirm] = useState<"cancel" | "delete" | null>(null);
     const e = q.data;
-    const href = eventId ? `/calendar/events/${eventId}${occurrence ? `?occurrence=${encodeURIComponent(occurrence)}` : ""}` : "#";
+    const href = eventId ? `${Routes.calendar.event(eventId)}${occurrence ? `?occurrence=${encodeURIComponent(occurrence)}` : ""}` : "#";
 
     const start = e ? (occurrence ? parseISO(occurrence) : parseISO(e.starts_at)) : null;
     const end = e && start ? new Date(start.getTime() + (parseISO(e.ends_at).getTime() - parseISO(e.starts_at).getTime())) : null;

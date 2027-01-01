@@ -10,6 +10,7 @@ import {
     RequestPrincipal,
     ScopedSource,
 } from './interfaces/org-context.interface';
+import { TemplateOverridePermission } from './interfaces/authorization.interface';
 
 const CACHE_TTL_SECONDS = 300;
 
@@ -24,12 +25,6 @@ export const NON_DELEGABLE_PERMISSIONS = [
     'users.delegations.manage',
 ];
 const LOCAL_TTL_MS = 15_000;
-
-/** One permission of a system role as edited by an organization (RoleTemplateOverride). */
-export interface TemplateOverridePermission {
-    effect: PermissionEffect;
-    permission: { id: string; key: string; module: ModuleKey };
-}
 
 const emptyScope = (): PermissionScope => ({
     organization: false,

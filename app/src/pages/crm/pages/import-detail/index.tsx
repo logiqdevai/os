@@ -22,8 +22,8 @@ import {
     useDownloadImportErrors, useImport, usePreviewImport, useRollbackImport, useSavedMappings, useSetImportMapping, useStartImport,
 } from "@/features/crm/imports/hooks/use-imports";
 import type { DuplicateMode, ImportJob, ImportRowResult } from "@/features/crm/imports/interfaces/imports.interfaces";
-import { CrmPaths } from "../../crm-paths";
-import { Panel } from "../../components/crm-ui";
+import { Panel } from "@/components/crm/crm-ui";
+import { Routes } from "@/routes/routes";
 
 const SKIP = "__skip";
 const STEPS = ["Upload", "Map columns", "Preview", "Import"] as const;
@@ -49,7 +49,7 @@ export default function ImportDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: CrmPaths.imports, label: "Import" }}
+                back={{ to: Routes.crm.imports, label: "Import" }}
                 title={j.file_name ?? "Import"}
                 meta={<><Badge variant={status?.variant}>{status?.label}</Badge><Badge>{getDropdownOptionLabel(CustomFieldEntityOptions, j.entity_type)}</Badge></>}
                 description={`${formatNumber(j.total_rows)} rows · uploaded ${formatDateTime(j.created_at)}`}
@@ -289,7 +289,7 @@ function ResultStep({ job }: { job: ImportJob }) {
                 onConfirm={() => rollback.mutate(job.id, { onSuccess: (r) => { setRolledBack(r); setConfirm(false); } })}
             />
             {rolledBack && <p role="status" className="text-right text-[13px] text-muted-foreground">Rolled back: {rolledBack.deleted} deleted{rolledBack.kept ? `, ${rolledBack.kept} kept` : ""}.</p>}
-            {!running && <div className="flex justify-end"><Button variant="ghost" asChild><Link to={CrmPaths.imports}><Save /> New import</Link></Button></div>}
+            {!running && <div className="flex justify-end"><Button variant="ghost" asChild><Link to={Routes.crm.imports}><Save /> New import</Link></Button></div>}
         </div>
     );
 }

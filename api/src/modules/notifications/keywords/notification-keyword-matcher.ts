@@ -1,10 +1,12 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ChannelKind, ChannelNotificationLevel, ModuleKey, NotificationCategory, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { EventsService, PublishedEvent } from '@/shared/events/events.service';
+import { EventsService } from '@/shared/events/events.service';
 import { NotificationsService } from '../notifications.service';
 import { NotifyRecipient } from '../interfaces/notify.interface';
-import { displayName, memberUserSelect } from '../utils/system-context';
+import { displayName } from '@/shared/utils/people/display-name.utils';
+import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Event key of a keyword notification (registered in the event catalog by NotificationPreferencesService). */
 export const KEYWORD_EVENT_KEY = 'messaging.keyword_matched';
@@ -103,7 +105,7 @@ export class NotificationKeywordMatcher implements OnModuleInit, OnModuleDestroy
         if (!matches.size) return;
 
         const actor = message.author_membership_id
-            ? await this.prisma.membership.findUnique({ where: { id: message.author_membership_id }, select: { user: { select: memberUserSelect } } })
+            ? await this.prisma.membership.findUnique({ where: { id: message.author_membership_id }, select: { user: { select: USER_SUMMARY_SELECT } } })
             : null;
         const who = actor ? displayName(actor.user) : 'Someone';
         const where = message.channel.kind === ChannelKind.GROUP_DIRECT || !message.channel.name ? 'a conversation' : `#${message.channel.name}`;

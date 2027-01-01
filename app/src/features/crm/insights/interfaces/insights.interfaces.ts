@@ -1,5 +1,6 @@
-import type { CompanyRef, MemberRef, Money } from "../../common/interfaces/crm-common.interfaces";
-import type { ActivityType, Priority } from "../../activities/interfaces/activities.interfaces";
+import type { CompanyRef, Money } from "@/features/crm/common/interfaces/crm-common.interfaces";
+import type { ActivityType, Priority } from "@/features/crm/activities/interfaces/activities.interfaces";
+import type { MemberRef } from "@/interfaces/person/person.interface";
 
 export interface CrmDashboard {
     currency: string | null;

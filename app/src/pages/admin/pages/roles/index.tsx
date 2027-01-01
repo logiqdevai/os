@@ -15,9 +15,10 @@ import { useRoles } from "@/features/admin/roles/hooks/use-roles";
 import type { Role } from "@/features/admin/roles/interfaces/roles.interfaces";
 import { RoleSourceFilterOptions, RoleStatusFilterOptions, RoleTypeFormOptions } from "@/config/constants/dropdowns/admin/access-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { RoleStatusBadge } from "../../components/status-badges";
+import { RoleStatusBadge } from "@/pages/admin/components/status-badges";
 import { groupRoles } from "@/config/constants/admin/role-groups";
 import { CreateRoleDialog } from "./components/create-role-dialog";
+import { Routes } from "@/routes/routes";
 
 /**
  * Roles — /admin/roles?source=&status=&q=
@@ -100,7 +101,7 @@ export default function RolesPage() {
                             count={list.length}
                             meta={<span className="truncate text-xs text-muted-foreground">{group.description}</span>}
                         >
-                            <DataTable bare columns={columns} data={list} rowKey={(r) => r.id} rowHref={(r) => `/admin/roles/${r.id}`} />
+                            <DataTable bare columns={columns} data={list} rowKey={(r) => r.id} rowHref={(r) => Routes.admin.role(r.id)} />
                         </CollapsibleGroup>
                     ))}
                 </div>

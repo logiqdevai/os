@@ -12,7 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useApprovalPolicies, useLookup, useRules } from "@/features/automation/hooks/use-automation";
 import type { BlockField, BlockLibrary, CatalogField, ConditionGroup, OutboundWebhook, TriggerEntry } from "@/features/automation/interfaces/automation.interfaces";
-import { MemberPicker, OptionMultiPicker } from "../../../components/automation-ui";
+import { MemberPicker, OptionMultiPicker } from "@/components/automation/automation-ui";
 import { ConditionsEditor } from "./conditions-editor";
 import { EventPicker } from "./trigger-panel";
 import type { VariableOption } from "../graph-model";

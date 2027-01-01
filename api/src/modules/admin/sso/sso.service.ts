@@ -8,7 +8,7 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { encryptJson, encryptSecret, secretHint } from '@/shared/utils/crypto/secret-box.utils';
-import { sha256 } from '@/shared/authorization/credentials.service';
+import { sha256 } from '@/shared/utils/crypto/hash.utils';
 import { generateSpCertificate } from '../../auth/sso/sp-certificate';
 import { AdminAccessService } from '../shared/admin-access.service';
 import {
@@ -31,6 +31,8 @@ import {
     SSO_TEST_TTL_SECONDS,
     StoredSsoConfig as StoredConfig,
 } from './sso-config.utils';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
+import { apiBaseUrl } from '@/shared/config/app-urls';
 
 const MAPPING_INCLUDE = {
     role: { select: { id: true, name: true } },
@@ -288,7 +290,7 @@ export class SsoService {
     }
 
     private apiUrl() {
-        return (this.config.get<string>('API_URL') ?? 'http://localhost:3000').replace(/\/+$/, '');
+        return apiBaseUrl(this.config);
     }
 
     /** configured = every required setting is present (and the OIDC client secret is stored). */
@@ -362,7 +364,7 @@ export class SsoService {
     }
 
     private rethrowUnique(error: unknown): never {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        if (isUniqueViolation(error)) {
             throw new ConflictException({ message: 'This group is already mapped', code: 'sso_mapping_conflict' });
         }
         throw error;

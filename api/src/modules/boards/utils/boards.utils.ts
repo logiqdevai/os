@@ -2,8 +2,8 @@ import { Board, BoardGeneralAccess, Prisma, RecordEntityType } from 'generated/p
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
-
-export type MemberSummary = { id: string; job_title: string | null; user: { id: string; email: string; display_name: string | null; first_name: string | null; last_name: string | null; profile_photo_url: string | null } };
+import { MemberSummary } from '../interfaces/boards.interface';
+import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 
 /** Member summaries by membership id (boards store plain membership ids, 21 §22); the photo goes out as its public URL. */
 export async function membersById(prisma: PrismaService, ids: (string | null | undefined)[]): Promise<Map<string, MemberSummary>> {
@@ -62,4 +62,10 @@ export async function purgeTrashedBoard(db: Prisma.TransactionClient, row: { id:
     await db.wikiPageLink.deleteMany({ where });
     await db.documentAttachment.deleteMany({ where });
     await db.board.deleteMany({ where: { id: row.id, organization_id: row.organization_id } });
+}
+
+/** Name shown on versions and activity for the caller. */
+export async function callerName(prisma: PrismaService, ctx: OrgContext) {
+    if (!ctx.membership_id) return ctx.service_account_id ? 'Service account' : 'API';
+    return memberName((await membersById(prisma, [ctx.membership_id])).get(ctx.membership_id));
 }

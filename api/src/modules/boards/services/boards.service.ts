@@ -6,13 +6,14 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { TrashService } from '@/shared/trash/trash.service';
 import { NotificationsService } from '@/modules/notifications/notifications.service';
-import { BOARD_PERMS, BoardCapabilities, BoardPrincipals, BoardsAccessService } from './boards-access.service';
+import { BOARD_PERMS, BoardsAccessService } from './boards-access.service';
 import { BoardDocumentService } from './board-document.service';
 import { BoardSettingsService } from './board-settings.service';
 import { HeadlessBoardEngine } from '../engine/headless-board-engine';
 import { BUILTIN_TEMPLATES, templateByKey } from '../engine/board-templates';
 import { BoardListQuery, CreateBoardDto, DuplicateBoardDto, GeneralAccessDto, TransferBoardDto, UpdateBoardDto } from '../dto/boards.dto';
 import { boardLink, memberName, membersById, purgeTrashedBoard, visibilityOf } from '../utils/boards.utils';
+import { BoardCapabilities, BoardPrincipals } from '../interfaces/boards-access.interface';
 
 const M = ModuleKey.BOARDS;
 const E = RecordEntityType.BOARD;

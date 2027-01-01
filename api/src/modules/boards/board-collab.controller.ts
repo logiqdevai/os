@@ -1,20 +1,19 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { z } from 'zod';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZParsed } from '@/shared/pipes/zod-validation.pipe';
 import { BOARD_PERMS } from './services/boards-access.service';
 import { BoardCollabService, LIBRARIES_PERM, REVIEWS_PERM } from './services/board-collab.service';
+import { boardNodeIdParam } from './dto/board-id.schema';
 import {
     CastVoteDto, CastVoteSchema, CreateReviewDto, CreateReviewSchema, FacilitationDto, FacilitationSchema, LibraryInsertDto, LibraryInsertSchema, LibraryUpdateDto, LibraryUpdateSchema,
     PublishLibraryDto, PublishLibrarySchema, ReviewDecisionDto, ReviewDecisionSchema, ReviewListQuery, ReviewListQuerySchema, SetFrameStatusDto, SetFrameStatusSchema, StartVoteDto, StartVoteSchema,
 } from './dto/board-collab.dto';
 
-const v = <T extends z.ZodTypeAny>(s: T) => new ZodValidationPipe(s);
-const NodeIdPipe = new ZodValidationPipe(z.string().min(1).max(64));
+const NodeIdPipe = ZParsed(boardNodeIdParam);
 
 const BOARD_ID = 'ID of the board (UUID).';
 const LIBRARY_ID = 'ID of the library (UUID).';
@@ -38,7 +37,7 @@ export class BoardCollabController {
         description: 'Returns up to 100 design reviews of the board, newest first, with the requester, reviewers, frames under review (`node_ids`), `status`, `due_at` and every per-frame decision with the version it was made on. `i_am_reviewer` tells whether you were asked to review. Filter by `status`: `OPEN`, `APPROVED`, `CHANGES_REQUESTED`, `CANCELLED` or `all` (default).',
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    reviews(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query(v(ReviewListQuerySchema)) q: ReviewListQuery) {
+    reviews(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Query(ZParsed(ReviewListQuerySchema)) q: ReviewListQuery) {
         return this.collab.listReviews(ctx, id, q);
     }
 
@@ -53,7 +52,7 @@ export class BoardCollabController {
         ].join('\n'),
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    createReview(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(CreateReviewSchema)) dto: CreateReviewDto) {
+    createReview(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(CreateReviewSchema)) dto: CreateReviewDto) {
         return this.collab.createReview(ctx, id, dto);
     }
 
@@ -72,7 +71,7 @@ export class BoardCollabController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'reviewId', description: 'ID of the design review (UUID).' })
-    decide(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('reviewId', ParseUUIDPipe) reviewId: string, @Body(v(ReviewDecisionSchema)) dto: ReviewDecisionDto) {
+    decide(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('reviewId', ParseUUIDPipe) reviewId: string, @Body(ZParsed(ReviewDecisionSchema)) dto: ReviewDecisionDto) {
         return this.collab.decide(ctx, id, reviewId, dto);
     }
 
@@ -113,7 +112,7 @@ export class BoardCollabController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'nodeId', description: 'ID of the frame node in the scene graph, e.g. `12:345`.' })
-    setFrame(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('nodeId', NodeIdPipe) nodeId: string, @Body(v(SetFrameStatusSchema)) dto: SetFrameStatusDto) {
+    setFrame(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('nodeId', NodeIdPipe) nodeId: string, @Body(ZParsed(SetFrameStatusSchema)) dto: SetFrameStatusDto) {
         return this.collab.setFrameStatus(ctx, id, nodeId, dto);
     }
 
@@ -185,7 +184,7 @@ export class BoardCollabController {
         ].join('\n'),
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    publish(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(PublishLibrarySchema)) dto: PublishLibraryDto) {
+    publish(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(PublishLibrarySchema)) dto: PublishLibraryDto) {
         return this.collab.publish(ctx, id, dto);
     }
 
@@ -221,7 +220,7 @@ export class BoardCollabController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'libraryId', description: LIBRARY_ID })
-    insert(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('libraryId', ParseUUIDPipe) libraryId: string, @Body(v(LibraryInsertSchema)) dto: LibraryInsertDto) {
+    insert(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('libraryId', ParseUUIDPipe) libraryId: string, @Body(ZParsed(LibraryInsertSchema)) dto: LibraryInsertDto) {
         return this.collab.insert(ctx, id, libraryId, dto);
     }
 
@@ -245,7 +244,7 @@ export class BoardCollabController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'libraryId', description: LIBRARY_ID })
-    accept(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('libraryId', ParseUUIDPipe) libraryId: string, @Body(v(LibraryUpdateSchema)) dto: LibraryUpdateDto) {
+    accept(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('libraryId', ParseUUIDPipe) libraryId: string, @Body(ZParsed(LibraryUpdateSchema)) dto: LibraryUpdateDto) {
         return this.collab.acceptUpdate(ctx, id, libraryId, dto);
     }
 
@@ -268,7 +267,7 @@ export class BoardCollabController {
         description: 'Starts a vote on the board and returns its `id`. People with the Commenter role or higher can then place up to `votes_per_person` votes (default 3) on sticky notes or layers. Set `anonymous` to hide who voted for what, and `duration_s` to end the vote automatically. Only one vote can run on a board at a time (`409` `board_vote_open`). Needs the Editor role (`403` `board_role_required`). Records a `board.vote_started` audit event.',
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    startVote(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(StartVoteSchema)) dto: StartVoteDto) {
+    startVote(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(StartVoteSchema)) dto: StartVoteDto) {
         return this.collab.startVote(ctx, id, dto);
     }
 
@@ -281,7 +280,7 @@ export class BoardCollabController {
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
     @ApiParam({ name: 'sessionId', description: 'ID of the voting session (UUID).' })
-    cast(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('sessionId', ParseUUIDPipe) sessionId: string, @Body(v(CastVoteSchema)) dto: CastVoteDto) {
+    cast(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('sessionId', ParseUUIDPipe) sessionId: string, @Body(ZParsed(CastVoteSchema)) dto: CastVoteDto) {
         return this.collab.cast(ctx, id, sessionId, dto);
     }
 
@@ -327,7 +326,7 @@ export class BoardCollabController {
         ].join('\n'),
     })
     @ApiParam({ name: 'id', description: BOARD_ID })
-    setFacilitation(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(v(FacilitationSchema)) dto: FacilitationDto) {
+    setFacilitation(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(ZParsed(FacilitationSchema)) dto: FacilitationDto) {
         return this.collab.setFacilitation(ctx, id, dto);
     }
 }

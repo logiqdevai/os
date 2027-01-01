@@ -10,7 +10,7 @@ import { useCreateProjectTemplate, useProjectTypes, usePublishProjectTemplateVer
 import type { ProjectTemplate, TemplateStructure } from "@/features/projects/interfaces/projects.interfaces";
 import { TaskPriorityFormOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
 import type { TaskPriority } from "@/features/tasks/interfaces/tasks.interfaces";
-import { PriorityGlyph } from "@/pages/tasks/components/task-badges";
+import { PriorityGlyph } from "@/components/tasks/task-badges";
 
 type MilestoneRow = ListEditorItem & { key: string; name: string; offset: string; customer_visible: boolean; is_billing_milestone: boolean; description?: string };
 type TaskRow = ListEditorItem & { title: string; milestone_key: string; offset: string; priority: TaskPriority; estimate_points?: number; description?: string };

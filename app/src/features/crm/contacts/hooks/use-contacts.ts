@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import { crmKeys, useCrmArchive, useCrmMutation, useCrmPatchById, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
+import { crmKeys, useCrmArchive, useCrmMutation, useCrmPatchById, useCrmRemove, useCrmUpdate } from "@/features/crm/common/hooks/use-crm-invalidate";
 import * as service from "../services/contacts.services";
+import type { ErrorToastMeta } from "@/lib/query/mutation-meta";
 
 const KEY = crmKeys.contacts;
 
@@ -10,9 +11,9 @@ export const useContact = (id: string | undefined) => useQuery({ queryKey: [...K
 export const useContactLookup = (search: string, company_id?: string, enabled = true) =>
     useQuery({ queryKey: [...KEY, "lookup", search, company_id], queryFn: () => service.lookupContacts({ search: search || undefined, company_id, limit: 20 }), enabled, placeholderData: keepPreviousData });
 
-export const useCreateContact = (meta: CrmMutationMeta = { errorTitle: "Could not create contact" }) => useCrmMutation(service.createContact, meta, "linked");
+export const useCreateContact = (meta: ErrorToastMeta = { errorTitle: "Could not create contact" }) => useCrmMutation(service.createContact, meta, "linked");
 /** Optimistic; pass display objects through `optimistic`. */
-export const useUpdateContact = (meta: CrmMutationMeta = { errorTitle: "Could not update contact" }) => useCrmUpdate(KEY, service.updateContact, meta);
+export const useUpdateContact = (meta: ErrorToastMeta = { errorTitle: "Could not update contact" }) => useCrmUpdate(KEY, service.updateContact, meta);
 export const useArchiveContact = () => useCrmArchive(KEY, service.archiveContact, { errorTitle: "Could not archive contact" });
 export const useRestoreContact = () => useCrmPatchById(KEY, service.restoreContact, () => ({ archived_at: null }), { errorTitle: "Could not restore contact" });
 export const useDeleteContact = () => useCrmRemove(KEY, service.deleteContact, { errorTitle: "Could not delete contact" });

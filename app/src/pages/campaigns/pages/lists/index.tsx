@@ -14,9 +14,9 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { useDeleteList, useListAction, useLists } from "@/features/communications/hooks/use-communications";
 import type { RecipientList } from "@/features/communications/interfaces/communications.interfaces";
 import { CommChannelFormOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
-import { CommArchivedFilterOptions } from "@/config/constants/dropdowns/communications/comm-archived-filter.options";
-import { ListFormDialog } from "../../components/list-form-dialog";
-import { CampaignPaths } from "../../campaign-paths";
+import { ListFormDialog } from "@/pages/campaigns/components/list-form-dialog";
+import { ArchivedStateOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * /campaigns/lists
@@ -77,7 +77,7 @@ export default function ListsPage() {
             <TableToolbar search={search} onSearch={setSearch} placeholder="Search lists…">
                 <Select value={archived ? "true" : "all"} onValueChange={(v) => setFilter("archived", v)}>
                     <SelectTrigger className="h-8 w-full sm:w-32" aria-label="Active or archived"><SelectValue /></SelectTrigger>
-                    <SelectContent>{CommArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>{ArchivedStateOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
             <DataTable
@@ -89,7 +89,7 @@ export default function ListsPage() {
                 onRetry={() => lists.refetch()}
                 pagination={lists.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(l) => CampaignPaths.list(l.id)}
+                rowHref={(l) => Routes.campaigns.list(l.id)}
                 empty={{
                     icon: List,
                     title: search ? "No lists match your search" : archived ? "No archived lists" : "No recipient lists yet",

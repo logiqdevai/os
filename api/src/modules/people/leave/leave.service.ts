@@ -6,11 +6,14 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { PeopleAccessService } from '../common/people-access.service';
-import { DAY_MS, P, addDays, employeeSearch, inTeam, isoDay, num, personName, round2, toDay, today, userSelect } from '../common/people.utils';
+import { P, employeeSearch, inTeam, num, personName, toDay, userSelect } from '../common/people.utils';
 import { LeaveConfigService } from './leave-config.service';
 import { AdjustBalanceDto, CancelLeaveDto, DecideLeaveDto, LeaveBalanceQuery, LeaveCalendarQuery, LeaveRequestDto, LeaveRequestQuery } from './dto/leave.dto';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { PreviewDay, LeavePolicyWarning } from './interfaces/leave.interface';
+import { addDays, todayUtc, isoDate, DAY_MS } from '@/shared/utils/dates/date.utils';
+import { roundTo2 } from '@/shared/utils/numbers/round.utils';
 
 const OPEN = ['PENDING', 'APPROVED'] as const;
 
@@ -29,11 +32,6 @@ const requestInclude = {
 } satisfies Prisma.LeaveRequestInclude;
 type LeaveRequestRow = Prisma.LeaveRequestGetPayload<{ include: typeof requestInclude }>;
 type LeaveBalanceAmounts = { entitled_days: Prisma.Decimal; accrued_days: Prisma.Decimal; carried_over_days: Prisma.Decimal; adjusted_days: Prisma.Decimal; used_days: Prisma.Decimal; pending_days: Prisma.Decimal };
-
-export interface PreviewDay { date: string; day_part: LeaveDayPart; days: number; hours: number }
-
-/** A leave-type rule the request breaks. Recorded on the request (policy_warnings) and shown to the requester and approvers; never blocks. */
-export interface LeavePolicyWarning { code: 'leave_notice_too_short' | 'leave_too_long' | 'leave_insufficient_balance' | 'leave_team_threshold' | 'leave_overlap'; message: string }
 
 /**
  * 10 "Leave Management": requests with working-day calculation (schedule − holidays), overlap and balance checks,
@@ -102,7 +100,7 @@ export class LeaveService {
         if (overlaps.length) warnings.push({ code: 'leave_overlap', message: 'Overlaps another request of yours' });
         return {
             ...calc,
-            balance: balance && { available: balance.available, after: round2(balance.available - calc.total_days), period_start: balance.row.period_start, period_end: balance.row.period_end },
+            balance: balance && { available: balance.available, after: roundTo2(balance.available - calc.total_days), period_start: balance.row.period_start, period_end: balance.row.period_end },
             conflicts,
             overlaps,
             warnings,
@@ -209,7 +207,7 @@ export class LeaveService {
         if (!this.access.isOwn(ctx, r.employee) && !ctx.can(P.leaveBalances)) throw new NotFoundException({ message: 'Leave request not found', code: 'leave_request_not_found' });
         if (r.status !== 'DRAFT') throw new ConflictException({ message: 'Only drafts can be submitted', code: 'leave_not_draft', status: r.status });
         const dto: LeaveRequestDto = {
-            employee_id: r.employee_id, leave_type_id: r.leave_type_id, start_date: isoDay(r.start_date), end_date: isoDay(r.end_date),
+            employee_id: r.employee_id, leave_type_id: r.leave_type_id, start_date: isoDate(r.start_date), end_date: isoDate(r.end_date),
             start_day_part: r.start_day_part, end_day_part: r.end_day_part, reason: r.reason ?? undefined, covering_employee_id: r.covering_employee_id ?? undefined,
             attachment_document_id: r.attachment_document_id ?? undefined, submit: true,
         };
@@ -249,7 +247,7 @@ export class LeaveService {
         });
         this.events.publish(ctx, {
             event_key: needsHrStep ? 'employees.leave.step_approved' : 'employees.leave.approved', module: ModuleKey.EMPLOYEES, entity_type: RecordEntityType.LEAVE_REQUEST, entity_id: id,
-            payload: { employee_id: employee.id, owner_membership_id: employee.membership_id, approver_membership_ids: [], leave_type: request.leave_type.name, start_date: isoDay(request.start_date), end_date: isoDay(request.end_date), total_days: num(request.total_days) },
+            payload: { employee_id: employee.id, owner_membership_id: employee.membership_id, approver_membership_ids: [], leave_type: request.leave_type.name, start_date: isoDate(request.start_date), end_date: isoDate(request.end_date), total_days: num(request.total_days) },
             activity: needsHrStep ? undefined : { summary: `Approved ${num(request.total_days)} day(s) of ${request.leave_type.name} for ${personName(employee as any)}`, entity_label: request.leave_type.name, branch_id: employee.primary_branch_id },
         });
         return this.findOne(ctx, updated.id);
@@ -280,7 +278,7 @@ export class LeaveService {
         const manager = !own && ctx.can(P.leaveBalances) && this.access.scopeWhere(ctx, P.leaveBalances) && (await this.prisma.employee.count({ where: { id: request.employee_id, ...this.access.scopeWhere(ctx, P.leaveBalances) } }));
         if (!own && !manager) throw new NotFoundException({ message: 'Leave request not found', code: 'leave_request_not_found' });
         if (!['DRAFT', 'PENDING', 'APPROVED'].includes(request.status)) throw new ConflictException({ message: `Request is already ${request.status.toLowerCase()}`, code: 'leave_not_cancellable', status: request.status });
-        if (own && !manager && request.status === 'APPROVED' && request.start_date <= today()) {
+        if (own && !manager && request.status === 'APPROVED' && request.start_date <= todayUtc()) {
             throw new ConflictException({ message: 'Leave that already started can only be cancelled by HR', code: 'leave_started' });
         }
         const wasApproved = request.status === 'APPROVED';
@@ -291,7 +289,7 @@ export class LeaveService {
             if (wasApproved && balance) {
                 const days = num(request.total_days);
                 await tx.leaveBalance.update({ where: { id: balance.row.id }, data: { used_days: { decrement: days } } });
-                await tx.leaveBalanceTransaction.create({ data: { leave_balance_id: balance.row.id, leave_request_id: id, type: 'REVERSAL', days, effective_on: today(), reason: dto.cancellation_reason ?? 'Leave cancelled', created_by_membership_id: ctx.membership_id } });
+                await tx.leaveBalanceTransaction.create({ data: { leave_balance_id: balance.row.id, leave_request_id: id, type: 'REVERSAL', days, effective_on: todayUtc(), reason: dto.cancellation_reason ?? 'Leave cancelled', created_by_membership_id: ctx.membership_id } });
             }
             if (wasApproved) await tx.employeeAvailabilityEntry.deleteMany({ where: { leave_request_id: id } });
         });
@@ -331,7 +329,7 @@ export class LeaveService {
                 if (r.status === 'APPROVED') {
                     if (balanceId) {
                         await tx.leaveBalance.update({ where: { id: balanceId }, data: { used_days: { decrement: days } } });
-                        await tx.leaveBalanceTransaction.create({ data: { leave_balance_id: balanceId, leave_request_id: r.id, type: 'REVERSAL', days, effective_on: today(), reason: 'Employee offboarded', created_by_membership_id: ctx.membership_id } });
+                        await tx.leaveBalanceTransaction.create({ data: { leave_balance_id: balanceId, leave_request_id: r.id, type: 'REVERSAL', days, effective_on: todayUtc(), reason: 'Employee offboarded', created_by_membership_id: ctx.membership_id } });
                     }
                     await tx.employeeAvailabilityEntry.deleteMany({ where: { leave_request_id: r.id } });
                 }
@@ -344,7 +342,7 @@ export class LeaveService {
     /** Leave-type rules the request breaks (notice, length, balance). Sick leave and requests entered on someone's behalf skip the notice rule. */
     private policyWarnings(type: LeaveType, start: Date, totalDays: number, balance: Awaited<ReturnType<LeaveService['balanceFor']>> | null, onBehalf: boolean): LeavePolicyWarning[] {
         const warnings: LeavePolicyWarning[] = [];
-        const notice = Math.round((start.getTime() - today().getTime()) / DAY_MS);
+        const notice = Math.round((start.getTime() - todayUtc().getTime()) / DAY_MS);
         if (!onBehalf && type.min_notice_days && type.category !== 'SICK' && notice < type.min_notice_days) {
             warnings.push({ code: 'leave_notice_too_short', message: `${type.name} needs at least ${type.min_notice_days} days notice (${Math.max(notice, 0)} given)` });
         }
@@ -368,7 +366,7 @@ export class LeaveService {
      */
     async balances(ctx: OrgContext, query: LeaveBalanceQuery) {
         await this.config.ensureDefaults(ctx.organization_id);
-        const on = query.year ? new Date(Date.UTC(query.year, 6, 1)) : today();
+        const on = query.year ? new Date(Date.UTC(query.year, 6, 1)) : todayUtc();
         // Scope and filters are separate AND entries: a filter must never replace the scope's OR / id condition.
         const where: Prisma.EmployeeWhereInput = {
             organization_id: ctx.organization_id,
@@ -411,7 +409,7 @@ export class LeaveService {
         if (!balance) throw new NotFoundException({ message: 'Balance not found', code: 'leave_balance_not_found' });
         if (dto.days === 0) throw new BadRequestException({ message: 'Days must not be 0', code: 'invalid_days' });
         const updated = await this.prisma.$transaction(async (tx) => {
-            await tx.leaveBalanceTransaction.create({ data: { leave_balance_id: balanceId, type: 'ADJUSTMENT', days: dto.days, effective_on: today(), reason: dto.reason, created_by_membership_id: ctx.membership_id } });
+            await tx.leaveBalanceTransaction.create({ data: { leave_balance_id: balanceId, type: 'ADJUSTMENT', days: dto.days, effective_on: todayUtc(), reason: dto.reason, created_by_membership_id: ctx.membership_id } });
             return tx.leaveBalance.update({ where: { id: balanceId }, data: { adjusted_days: { increment: dto.days } } });
         });
         await this.audit.record(ctx, 'leave_balance.adjusted', { resource_type: 'leave_balance', resource_id: balanceId, metadata: { employee_id: balance.employee_id, days: dto.days, reason: dto.reason } });
@@ -449,7 +447,7 @@ export class LeaveService {
         return {
             from: query.from, to: query.to,
             employees: employees.map((e) => ({ id: e.id, name: personName(e), photo_url: profilePhotoUrl(e.membership.user.profile_photo_key), department: e.department, is_me: this.access.isOwn(ctx, e) })),
-            days: days.map((d) => ({ employee_id: d.leave_request.employee_id, date: isoDay(d.date), day_part: d.day_part, status: d.leave_request.status, request_id: d.leave_request.id, leave_type: d.leave_request.leave_type })),
+            days: days.map((d) => ({ employee_id: d.leave_request.employee_id, date: isoDate(d.date), day_part: d.day_part, status: d.leave_request.status, request_id: d.leave_request.id, leave_type: d.leave_request.leave_type })),
             holidays: [...holidays.entries()].map(([date, h]) => ({ date, name: h.name, is_half_day: h.half })),
             availability,
         };
@@ -511,7 +509,7 @@ export class LeaveService {
             if (d.hours <= 0) continue;
             let fraction = 1;
             if (d.holiday) {
-                holidays.push({ date: isoDay(d.date), name: d.holiday.name });
+                holidays.push({ date: isoDate(d.date), name: d.holiday.name });
                 if (!d.holiday.half) continue;
                 fraction = 0.5;
             }
@@ -521,11 +519,11 @@ export class LeaveService {
             if (isStart && startPart !== 'FULL_DAY') part = startPart;
             else if (isEnd && endPart !== 'FULL_DAY') part = endPart;
             if (part !== 'FULL_DAY') fraction = Math.min(fraction, 0.5);
-            days.push({ date: isoDay(d.date), day_part: part, days: fraction, hours: round2(d.hours * fraction) });
+            days.push({ date: isoDate(d.date), day_part: part, days: fraction, hours: roundTo2(d.hours * fraction) });
         }
-        const total_days = round2(days.reduce((s, d) => s + d.days, 0));
+        const total_days = roundTo2(days.reduce((s, d) => s + d.days, 0));
         if (!total_days) throw new BadRequestException({ message: 'There are no working days in this range', code: 'leave_no_working_days', holidays });
-        return { days, holidays, total_days, total_hours: round2(days.reduce((s, d) => s + d.hours, 0)) };
+        return { days, holidays, total_days, total_hours: roundTo2(days.reduce((s, d) => s + d.hours, 0)) };
     }
 
     private async overlaps(employeeId: string, dates: string[]) {
@@ -534,7 +532,7 @@ export class LeaveService {
             where: { date: { in: dates.map((d) => toDay(d)) }, leave_request: { employee_id: employeeId, status: { in: [...OPEN] } } },
             select: { date: true, leave_request_id: true },
         });
-        return rows.map((r) => ({ date: isoDay(r.date), leave_request_id: r.leave_request_id }));
+        return rows.map((r) => ({ date: isoDate(r.date), leave_request_id: r.leave_request_id }));
     }
 
     /** Colleagues of the same department (or manager) who are off on overlapping days. */
@@ -549,7 +547,7 @@ export class LeaveService {
             include: { employee: { select: { id: true, preferred_name: true, legal_first_name: true, legal_last_name: true, membership: { select: { user: { select: userSelect } } } } } },
             take: 20,
         });
-        return rows.map((r) => ({ employee_id: r.employee_id, name: personName(r.employee), start_date: isoDay(r.start_date), end_date: isoDay(r.end_date), status: r.status }));
+        return rows.map((r) => ({ employee_id: r.employee_id, name: personName(r.employee), start_date: isoDate(r.start_date), end_date: isoDate(r.end_date), status: r.status }));
     }
 
     /**
@@ -574,14 +572,14 @@ export class LeaveService {
         });
         const offByDay = new Map<string, Set<string>>();
         for (const r of rows) {
-            const key = isoDay(r.date);
+            const key = isoDate(r.date);
             if (!offByDay.has(key)) offByDay.set(key, new Set());
             offByDay.get(key)!.add(r.leave_request.employee_id);
         }
         let worst: { date: string; off: number } | null = null;
         for (const [date, ids] of offByDay) if (!worst || ids.size + 1 > worst.off) worst = { date, off: ids.size + 1 };
         if (!worst) return null;
-        const share = round2((worst.off / size) * 100);
+        const share = roundTo2((worst.off / size) * 100);
         if (share <= num(threshold)) return null;
         return { code: 'leave_team_threshold', message: `${worst.off} of ${size} people in the team would be off on ${worst.date} (${share}%, above the ${num(threshold)}% limit)` };
     }
@@ -624,7 +622,7 @@ export class LeaveService {
             const half = (n: number) => Math.round(n * 2) / 2;
             if (policy.accrual_method === 'ANNUAL_UPFRONT') entitled = half(annual * factor);
             else if (policy.accrual_method === 'MONTHLY') {
-                const months = Math.min(12, Math.max(0, (today().getUTCFullYear() - start.getUTCFullYear()) * 12 + today().getUTCMonth() - start.getUTCMonth() + 1));
+                const months = Math.min(12, Math.max(0, (todayUtc().getUTCFullYear() - start.getUTCFullYear()) * 12 + todayUtc().getUTCMonth() - start.getUTCMonth() + 1));
                 accrued = half((annual * months) / 12 * factor);
             }
         }
@@ -641,13 +639,13 @@ export class LeaveService {
         } else if (policy?.accrual_method === 'MONTHLY' && num(row.accrued_days) !== accrued) {
             const delta = accrued - num(row.accrued_days);
             row = await this.prisma.leaveBalance.update({ where: { id: row.id }, data: { accrued_days: accrued, last_accrued_at: new Date() } });
-            await this.prisma.leaveBalanceTransaction.create({ data: { leave_balance_id: row.id, type: 'ACCRUAL', days: delta, effective_on: today(), reason: 'Monthly accrual' } });
+            await this.prisma.leaveBalanceTransaction.create({ data: { leave_balance_id: row.id, type: 'ACCRUAL', days: delta, effective_on: todayUtc(), reason: 'Monthly accrual' } });
         }
         return { row, policy, available: this.available(row) };
     }
 
     private available(b: LeaveBalanceAmounts) {
-        return round2(num(b.entitled_days) + num(b.accrued_days) + num(b.carried_over_days) + num(b.adjusted_days) - num(b.used_days) - num(b.pending_days));
+        return roundTo2(num(b.entitled_days) + num(b.accrued_days) + num(b.carried_over_days) + num(b.adjusted_days) - num(b.used_days) - num(b.pending_days));
     }
 
     private balanceShape<B extends LeaveBalanceAmounts>(b: B) {
@@ -698,7 +696,7 @@ export class LeaveService {
         await tx.employeeAvailabilityEntry.create({
             data: { organization_id: employee.organization_id, employee_id: employee.id, status, starts_at: start, ends_at: addDays(end, 1), all_day: true, source: 'LEAVE', leave_request_id: requestId, note: type.name },
         });
-        const now = today();
+        const now = todayUtc();
         if (start <= now && end >= now) await tx.employee.update({ where: { id: employee.id }, data: { availability_status: status, availability_updated_at: new Date() } });
     }
 

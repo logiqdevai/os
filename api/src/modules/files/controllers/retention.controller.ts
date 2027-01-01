@@ -4,7 +4,7 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { RetentionService } from '../services/retention.service';
 import { FoldersService } from '../services/folders.service';
 import { CreateRetentionPolicyDto, DeletionQuery, DeletionQuerySchema, RejectDeletionDto, RequestDeletionDto, RetentionPolicyQuery, RetentionPolicyQuerySchema, UpdateRetentionPolicyDto } from '../dto/retention.dto';

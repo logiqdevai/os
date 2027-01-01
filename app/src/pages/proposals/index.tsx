@@ -19,7 +19,8 @@ import {
 } from "@/features/proposals/hooks/use-proposals";
 import type { ProposalListItem } from "@/features/proposals/interfaces/proposals.interfaces";
 import { ProposalViewFilterOptions } from "@/config/constants/dropdowns/proposals/proposal-status.options";
-import { MemberChip, ProposalStatusBadge } from "./components/proposal-badges";
+import { MemberChip, ProposalStatusBadge } from "@/components/proposals/proposal-badges";
+import { Routes } from "@/routes/routes";
 
 type PendingAction = { kind: "cancel" | "archive" | "delete"; proposal: ProposalListItem } | null;
 
@@ -95,11 +96,11 @@ export default function ProposalsListPage() {
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                        <DropdownMenuItem onSelect={() => navigate(`/proposals/${r.id}`)}><FileText /> Open</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => navigate(Routes.proposals.proposal(r.id))}><FileText /> Open</DropdownMenuItem>
                         {p.can("proposals.proposals.create") && (
                             <DropdownMenuItem
                                 onSelect={() =>
-                                    duplicate.mutate(r.id, { onSuccess: (n) => navigate(`/proposals/${n.id}`) })
+                                    duplicate.mutate(r.id, { onSuccess: (n) => navigate(Routes.proposals.proposal(n.id)) })
                                 }
                             >
                                 <Copy /> Duplicate
@@ -142,7 +143,7 @@ export default function ProposalsListPage() {
                 description="Quotes and proposals from first draft to accepted work. Every sent proposal stays bound to the exact version that was sent."
                 actions={
                     <Can permission="proposals.proposals.create">
-                        <Button onClick={() => navigate("/proposals/new")}>
+                        <Button onClick={() => navigate(Routes.proposals.newProposal)}>
                             <Plus /> New proposal
                         </Button>
                     </Can>
@@ -167,7 +168,7 @@ export default function ProposalsListPage() {
                     </div>
                     <div className="space-y-1">
                         {approvals.data.map((a) => (
-                            <Link key={a.id} to={`/proposals/${a.version.proposal.id}?tab=review`} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md px-2 py-1.5 text-[13px] hover:bg-accent">
+                            <Link key={a.id} to={`${Routes.proposals.proposal(a.version.proposal.id)}?tab=review`} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md px-2 py-1.5 text-[13px] hover:bg-accent">
                                 <span className="font-mono text-xs text-muted-foreground">{a.version.proposal.number}</span>
                                 <span className="min-w-0 flex-1 truncate text-foreground">{a.version.proposal.title}</span>
                                 <span className="text-xs text-muted-foreground">v{a.version.version_number} · step {a.step}</span>
@@ -207,14 +208,14 @@ export default function ProposalsListPage() {
                 onRetry={() => list.refetch()}
                 pagination={list.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(r) => `/proposals/${r.id}`}
+                rowHref={(r) => Routes.proposals.proposal(r.id)}
                 empty={{
                     icon: FileText,
                     title: search || view.id !== "all" ? "No proposals match these filters" : "No proposals yet",
                     description: search || view.id !== "all" ? "Try another view or search." : "Create your first proposal for a customer or a deal.",
                     action:
                         p.can("proposals.proposals.create") && !search && view.id === "all" ? (
-                            <Button size="sm" onClick={() => navigate("/proposals/new")}><Plus /> New proposal</Button>
+                            <Button size="sm" onClick={() => navigate(Routes.proposals.newProposal)}><Plus /> New proposal</Button>
                         ) : undefined,
                 }}
             />

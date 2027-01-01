@@ -4,16 +4,16 @@ import { randomBytes } from 'crypto';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { Prisma } from 'generated/prisma';
 import { CreateJwtService } from '@/shared/utils/jwt/jwt.service';
-import { CredentialsService, sha256 } from '@/shared/authorization/credentials.service';
+import { CredentialsService } from '@/shared/authorization/credentials.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { RegisterEmailDto } from '../dto/register-email.dto';
 import { LoginEmailDto } from '../dto/login-email.dto';
 import { OrganizationSetupService, validTimezone } from './organization-setup.service';
-import { CopySourceInput, OrganizationCopyService } from '../../admin/organizations/copy/organization-copy.service';
+import { OrganizationCopyService } from '../../admin/organizations/copy/organization-copy.service';
 import { SecurityPolicyService } from '../../admin/security/security-policy.service';
 import { MfaRequirementService } from '@/shared/authorization/mfa-requirement.service';
-import { MFA_CHALLENGE_TTL_SECONDS, MfaFactorInput, MfaService } from '../mfa/mfa.service';
+import { MFA_CHALLENGE_TTL_SECONDS, MfaService } from '../mfa/mfa.service';
 import { AuthRateLimitService } from '../mfa/auth-rate-limit.service';
 import { AccountAppearanceService } from './account-appearance.service';
 import { AccountPreferencesService } from './account-preferences.service';
@@ -21,13 +21,14 @@ import { StarterDataService } from '@/shared/starter-data/starter-data.service';
 import { organizationLogoUrl, profilePhotoUrl } from '@/shared/media/media-urls';
 import { SsoEnforcementService } from '../sso/sso-enforcement.service';
 import { SsoLogoutService } from '../sso/sso-logout.service';
-import { openSsoSessionLink, SsoSessionLink, ssoSessionColumns } from '../sso/sso-session-link';
+import { openSsoSessionLink, ssoSessionColumns } from '../sso/sso-session-link';
 import { countryOfIp } from '@/shared/utils/geo/ip-country.utils';
-
-export interface ClientMeta {
-    ip_address?: string | null;
-    user_agent?: string | null;
-}
+import { CopySourceInput } from '../../admin/organizations/copy/interfaces/organization-copy.interface';
+import { MfaFactorInput } from '../mfa/interfaces/mfa.interface';
+import { ClientMeta } from '../interfaces/email.interface';
+import { SsoSessionLink } from '../sso/interfaces/sso-session-link.interface';
+import { sha256 } from '@/shared/utils/crypto/hash.utils';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 /** bcrypt hash of a random value: compared against when the email has no account, so timing does not leak it. */
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync(randomBytes(16).toString('hex'), 10);
@@ -502,7 +503,7 @@ export class EmailAuthService {
         const user = await this.prisma.user
             .update({ where: { id: userId }, data: { ...data, ...(phoneChanged ? { phone_verified_at: null } : {}) } })
             .catch((e) => {
-                if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'This phone number is already used by another account', code: 'phone_taken' });
+                if (isUniqueViolation(e)) throw new ConflictException({ message: 'This phone number is already used by another account', code: 'phone_taken' });
                 throw e;
             });
         if (phoneChanged) await this.audit.record(null, 'user.phone_changed', { resource_type: 'user', resource_id: userId, metadata: { removed: !data.phone } });

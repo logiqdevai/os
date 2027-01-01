@@ -6,16 +6,15 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { addDays, addInterval, computeVat, dec, todayUtc, toDateOnly } from '@/modules/finance-shared/money.utils';
-import { scopeFilter } from '@/modules/finance-shared/finance-scope.utils';
-import { systemContext } from '@/modules/finance-shared/system-context.utils';
+import { addInterval, computeVat, dec, toDateOnly } from '@/shared/utils/money/money.utils';
+import { scopeFilter } from '@/shared/authorization/utils/scope-filter.utils';
+import { systemContext } from '@/shared/authorization/utils/system-context.utils';
 import { LedgerConfigService } from './ledger-config.service';
 import { LedgerRecordsService } from './ledger-records.service';
 import { CreateRecurringExpenseDto, RecurringQuery, UpdateRecurringExpenseDto } from '../dto/ledger.schemas';
+import { addDays, todayUtc, isoDateOrNull } from '@/shared/utils/dates/date.utils';
 
 const READ = 'finance.recurring_expenses.read';
-const iso = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : null);
-
 /**
  * 09 "Recurring Expenses" — templates that generate expense records on a schedule. The daily job (below) generates every
  * due occurrence; editing a template only affects future records.
@@ -86,11 +85,11 @@ export class RecurringExpensesService {
             expected_net_amount: dto.expected_net_amount ?? before.expected_net_amount.toString(),
             vat_percent: dto.vat_percent ?? before.vat_percent.toString(),
             pricing_mode: dto.pricing_mode ?? before.pricing_mode,
-            start_date: dto.start_date ?? iso(before.start_date)!,
+            start_date: dto.start_date ?? isoDateOrNull(before.start_date)!,
             interval: dto.interval ?? before.interval,
             interval_count: dto.interval_count ?? before.interval_count,
             day_of_month: dto.day_of_month !== undefined ? dto.day_of_month : before.day_of_month,
-            end_date: dto.end_date !== undefined ? dto.end_date : iso(before.end_date),
+            end_date: dto.end_date !== undefined ? dto.end_date : isoDateOrNull(before.end_date),
             currency: dto.currency ?? before.currency,
         };
         const data = await this.toData(ctx, { ...dto, ...merged } as CreateRecurringExpenseDto, before);
@@ -140,7 +139,7 @@ export class RecurringExpensesService {
         for (const r of rows) {
             let d = r.next_occurrence_date!;
             while (d <= until && (!r.end_date || d <= r.end_date)) {
-                out.push({ recurring_expense_id: r.id, name: r.name, date: iso(d)!, gross: r.expected_gross_amount.toString(), currency: r.currency, company: r.company?.name, category: r.category?.name });
+                out.push({ recurring_expense_id: r.id, name: r.name, date: isoDateOrNull(d)!, gross: r.expected_gross_amount.toString(), currency: r.currency, company: r.company?.name, category: r.category?.name });
                 d = addInterval(d, r.interval, r.interval_count, r.day_of_month);
             }
         }
@@ -180,7 +179,7 @@ export class RecurringExpensesService {
                 category_id: r.category_id, subcategory_id: r.subcategory_id, company_id: r.company_id, project_id: r.project_id, department_id: r.department_id,
                 branch_id: r.branch_id, payment_method_id: r.payment_method_id, tax_rate_id: r.tax_rate_id, vat_treatment: r.vat_treatment,
                 pricing_mode: 'EXCLUSIVE', net_amount: r.expected_net_amount.toString(), vat_percent: r.vat_percent.toString(), currency: r.currency,
-                transaction_date: iso(date)!, due_date: r.due_days != null ? iso(addDays(date, r.due_days)) : null, status: 'POSTED',
+                transaction_date: isoDateOrNull(date)!, due_date: r.due_days != null ? isoDateOrNull(addDays(date, r.due_days)) : null, status: 'POSTED',
             },
             { source: LedgerRecordSource.RECURRING_EXPENSE, recurring_expense_id: r.id, recurrence_sequence: sequence, is_manual: false },
         );
@@ -198,7 +197,7 @@ export class RecurringExpensesService {
         const out: { date: string; gross: string }[] = [];
         let d = r.next_occurrence_date ?? r.start_date;
         for (let i = 0; i < count && (!r.end_date || d <= r.end_date); i++) {
-            out.push({ date: iso(d)!, gross: r.expected_gross_amount.toString() });
+            out.push({ date: isoDateOrNull(d)!, gross: r.expected_gross_amount.toString() });
             d = addInterval(d, r.interval, r.interval_count, r.day_of_month);
         }
         return out;
@@ -212,7 +211,7 @@ export class RecurringExpensesService {
         }
         const amounts = computeVat({ net_amount: dto.expected_net_amount, gross_amount: dto.expected_net_amount, vat_percent: vatPercent ?? '0', pricing_mode: dto.pricing_mode ?? 'EXCLUSIVE' });
         const start = toDateOnly(dto.start_date)!;
-        const scheduleChanged = !before || dto.start_date !== iso(before.start_date) || dto.interval !== before.interval || dto.interval_count !== before.interval_count || dto.day_of_month !== before.day_of_month;
+        const scheduleChanged = !before || dto.start_date !== isoDateOrNull(before.start_date) || dto.interval !== before.interval || dto.interval_count !== before.interval_count || dto.day_of_month !== before.day_of_month;
         let next = before?.next_occurrence_date ?? start;
         if (scheduleChanged) {
             next = start;

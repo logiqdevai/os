@@ -17,9 +17,10 @@ import { InvitationStatusFilterOptions } from "@/config/constants/dropdowns/admi
 import { MembershipTypeFormOptions } from "@/config/constants/dropdowns/admin/membership-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatRelative, personName } from "@/lib/format";
-import { InvitationStatusBadge } from "../../components/status-badges";
-import { CopyField } from "../../components/copy-field";
+import { InvitationStatusBadge } from "@/pages/admin/components/status-badges";
+import { CopyField } from "@/components/ui/copy-field";
 import { InviteDialog } from "./components/invite-dialog";
+import { Routes } from "@/routes/routes";
 
 /**
  * Invitations — /admin/invitations?status=  ·  /admin/invitations/new opens the invite dialog
@@ -41,7 +42,7 @@ export default function InvitationsPage({ openInvite = false }: { openInvite?: b
     useEffect(() => setInviteOpen(openInvite), [openInvite]);
     const closeInvite = (o: boolean) => {
         setInviteOpen(o);
-        if (!o && openInvite) navigate("/admin/invitations", { replace: true });
+        if (!o && openInvite) navigate(Routes.admin.invitations, { replace: true });
     };
 
     /** A pending invitation keeps its expiry; an expired one is renewed for the default 7 days. */

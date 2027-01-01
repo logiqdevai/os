@@ -4,7 +4,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { toast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import { usePermission } from "@/hooks/use-permission";
-import { TaskCreateForm, type TaskCreateDefaults } from "./task-create-form";
+import { TaskCreateForm, type TaskCreateDefaults } from "@/components/tasks/task-create-form";
+import { Routes } from "@/routes/routes";
 
 interface QuickCreateContextValue {
     open: (defaults?: TaskCreateDefaults, onClose?: () => void) => void;
@@ -60,7 +61,7 @@ export function QuickCreateProvider({ children }: { children: ReactNode }) {
                             defaults={defaults}
                             allowCreateMore
                             onCancel={close}
-                            onCreated={(task) => toast({ title: "Task created", description: `${task.identifier} · ${task.title}`, action: <ToastAction altText="Open task" onClick={() => navigate(`/tasks/${task.identifier}`)}>Open</ToastAction> })}
+                            onCreated={(task) => toast({ title: "Task created", description: `${task.identifier} · ${task.title}`, action: <ToastAction altText="Open task" onClick={() => navigate(Routes.tasks.task(task.identifier))}>Open</ToastAction> })}
                         />
                     )}
                 </DialogContent>

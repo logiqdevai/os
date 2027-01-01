@@ -15,7 +15,8 @@ import { formatDateTime, formatRelative, personName } from "@/lib/format";
 import { ApprovalDecisionFilterOptions } from "@/config/constants/dropdowns/automation/automation.options";
 import { useApprovals, useDecideApproval } from "@/features/automation/hooks/use-automation";
 import type { ApprovalRow } from "@/features/automation/interfaces/automation.interfaces";
-import { JsonBlock, StatusBadge } from "../../components/automation-ui";
+import { JsonBlock, StatusBadge } from "@/components/automation/automation-ui";
+import { Routes } from "@/routes/routes";
 
 /**
  * /automation/approvals — human gates of workflow runs (20 §4, §6)
@@ -38,7 +39,7 @@ export default function ApprovalsPage() {
             header: "Request",
             cell: (a) => (
                 <div className="min-w-0">
-                    <Link to={`/automation/runs/${a.run.id}`} className="truncate font-medium text-foreground hover:underline">{a.run.rule.name}</Link>
+                    <Link to={Routes.automation.run(a.run.id)} className="truncate font-medium text-foreground hover:underline">{a.run.rule.name}</Link>
                     <div className="line-clamp-2 text-xs text-muted-foreground">{a.context?.message ?? a.step.action_key}</div>
                 </div>
             ),

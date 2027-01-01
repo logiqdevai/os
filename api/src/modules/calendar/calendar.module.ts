@@ -4,7 +4,7 @@ import { ProjectsModule } from '@/modules/projects/projects.module';
 import { TasksModule } from '@/modules/tasks/tasks.module';
 import { PeopleModule } from '@/modules/people/people.module';
 import { ComposioModule } from '@/integrations/composio/composio.module';
-import { AvailabilityController, BookingLinksController, CalendarEventsController, CalendarFeedController, CalendarsController, PublicBookingController, ResourcesController } from './calendar.controller';
+import { PublicBookingController } from './controllers/public-booking.controller';
 import { CalendarFeedService } from './calendar-feed.service';
 import { CalendarAccessService } from './calendar-access.service';
 import { CalendarEventsService } from './calendar-events.service';
@@ -28,8 +28,15 @@ import { CalendarSyncQueue } from './sync/calendar-sync.queue';
 import { CalendarSyncProcessor } from './sync/calendar-sync.processor';
 import { CalendarSyncService } from './sync/calendar-sync.service';
 import { CalendarConnectionsService } from './sync/calendar-connections.service';
-import { CalendarConnectionsController, ComposioWebhooksController } from './sync/calendar-connections.controller';
+import { CalendarConnectionsController } from './sync/calendar-connections.controller';
 import { CalendarSyncMcp } from './sync/calendar-sync.mcp';
+import { CalendarEventsController } from './controllers/calendar-events.controller';
+import { CalendarsController } from './controllers/calendars.controller';
+import { AvailabilityController } from './controllers/availability.controller';
+import { ResourcesController } from './controllers/resources.controller';
+import { BookingLinksController } from './controllers/booking-links.controller';
+import { CalendarFeedController } from './controllers/calendar-feed.controller';
+import { ComposioWebhooksController } from './sync/composio-webhooks.controller';
 
 /**
  * 19 Calendar — events, calendars, availability, resources, booking links (+ public page), reminders, calendar sources

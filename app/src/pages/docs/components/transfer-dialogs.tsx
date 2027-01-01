@@ -9,6 +9,7 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { DocsExportScopeOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useExportDocs, useImportDocs } from "@/features/docs/hooks/use-docs";
 import type { DocsExportScope, DocsImportResult } from "@/features/docs/interfaces/docs.interfaces";
+import { Routes } from "@/routes/routes";
 
 interface ImportProps {
     open: boolean;
@@ -85,7 +86,7 @@ export function ImportDocsDialog({ open, onOpenChange, spaceId, parentPageId, pa
                     {result ? (
                         <>
                             <Button variant="ghost" onClick={() => onOpenChange(false)}>Close</Button>
-                            {result.root_page_id && <Button onClick={() => { onOpenChange(false); navigate(`/docs/pages/${result.root_page_id}`); }}>Open first page</Button>}
+                            {result.root_page_id && <Button onClick={() => { onOpenChange(false); navigate(Routes.docs.page(result.root_page_id as string)); }}>Open first page</Button>}
                         </>
                     ) : (
                         <>

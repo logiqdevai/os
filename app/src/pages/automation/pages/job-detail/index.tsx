@@ -11,7 +11,8 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ModuleKeyOptions } from "@/config/constants/dropdowns/automation/automation.options";
 import { useJob, useJobAction, useJobRuns } from "@/features/automation/hooks/use-automation";
 import type { JobRun } from "@/features/automation/interfaces/automation.interfaces";
-import { JsonBlock, StatusBadge, describeSchedule, formatDuration } from "../../components/automation-ui";
+import { JsonBlock, StatusBadge, describeSchedule, formatDuration } from "@/components/automation/automation-ui";
+import { Routes } from "@/routes/routes";
 
 /**
  * /automation/jobs/:id — job config and run log (20 §7)
@@ -43,7 +44,7 @@ export default function JobDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/automation/jobs", label: "Scheduled jobs" }}
+                back={{ to: Routes.automation.jobs, label: "Scheduled jobs" }}
                 title={j.name}
                 description={j.description ?? undefined}
                 meta={<StatusBadge status={j.status} />}
@@ -79,7 +80,7 @@ export default function JobDetailPage() {
                                 { label: "Handler", value: j.handler_info?.name ?? j.handler },
                                 { label: "Schedule", value: <span className="font-mono text-xs">{describeSchedule(j)}</span> },
                                 { label: "Next run", value: j.next_run_at ? formatDateTime(j.next_run_at) : null },
-                                { label: "Workflow", value: j.rule ? <Link className="text-info hover:underline" to={`/automation/workflows/${j.rule.id}`}>{j.rule.name}</Link> : null },
+                                { label: "Workflow", value: j.rule ? <Link className="text-info hover:underline" to={Routes.automation.workflow(j.rule.id)}>{j.rule.name}</Link> : null },
                                 { label: "Runs", value: `${j.run_count} (${j.failure_count} failed)` },
                                 { label: "Retries", value: `${j.max_retries} · backoff ${j.retry_backoff_seconds}s` },
                             ]}

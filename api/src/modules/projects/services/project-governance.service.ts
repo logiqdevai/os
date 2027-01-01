@@ -24,8 +24,10 @@ import {
     UpdateHandoverInput,
     UpdateReviewInput,
 } from '../dto/project-governance.schema';
-import { compact, MEMBER_SELECT, toDate } from '../utils/projects.utils';
+import { toDate } from '../utils/projects.utils';
 import { ProjectsService } from './projects.service';
+import { defined } from '@/shared/utils/objects/defined.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const UPDATE = 'projects.projects.update';
 const DECIDE = 'projects.gates.decide';
@@ -84,7 +86,7 @@ export class ProjectGovernanceService {
         return this.prisma.projectGate.findMany({
             where: { project_id: projectId },
             orderBy: [{ sort_order: 'asc' }, { created_at: 'asc' }],
-            include: { milestone: { select: { id: true, name: true, planned_date: true } }, approver: { select: MEMBER_SELECT } },
+            include: { milestone: { select: { id: true, name: true, planned_date: true } }, approver: { select: MEMBER_SUMMARY_SELECT } },
         });
     }
 
@@ -102,7 +104,7 @@ export class ProjectGovernanceService {
         const project = await this.project(ctx, projectId, UPDATE);
         const before = await this.findGate(projectId, id);
         await this.assertRefs(ctx, projectId, { members: [dto.approver_membership_id], milestone_id: dto.milestone_id });
-        const gate = await this.prisma.projectGate.update({ where: { id }, data: compact(dto) });
+        const gate = await this.prisma.projectGate.update({ where: { id }, data: defined(dto) });
         await this.audit.record(ctx, 'project_gate.updated', {
             resource_type: 'project_gate', resource_id: id, branch_id: project.branch_id,
             metadata: { project_id: projectId, before: { name: before.name, approver_membership_id: before.approver_membership_id, blocks_completion: before.blocks_completion }, after: dto },
@@ -217,7 +219,7 @@ export class ProjectGovernanceService {
         const project = await this.project(ctx, projectId, UPDATE);
         const before = await this.findReview(projectId, id);
         await this.assertRefs(ctx, projectId, { members: [dto.facilitator_membership_id, ...(dto.participants ?? []), ...(dto.actions ?? []).map((a) => a.owner_membership_id)], milestone_id: dto.milestone_id });
-        const data: Prisma.ProjectReviewUncheckedUpdateInput = compact({ ...dto, held_at: toDate(dto.held_at), actions: dto.actions as Prisma.InputJsonValue | undefined });
+        const data: Prisma.ProjectReviewUncheckedUpdateInput = defined({ ...dto, held_at: toDate(dto.held_at), actions: dto.actions as Prisma.InputJsonValue | undefined });
         const review = await this.prisma.projectReview.update({ where: { id }, data });
         await this.audit.record(ctx, 'project_review.updated', { resource_type: 'project_review', resource_id: id, branch_id: project.branch_id, metadata: { project_id: projectId, before: { title: before.title }, after: { ...dto, actions: dto.actions?.length } } });
         return review;
@@ -290,7 +292,7 @@ export class ProjectGovernanceService {
     async updateChecklist(ctx: OrgContext, projectId: string, id: string, dto: UpdateChecklistInput) {
         const project = await this.project(ctx, projectId, UPDATE);
         const before = await this.findChecklist(projectId, id);
-        const checklist = await this.prisma.projectChecklist.update({ where: { id }, data: compact(dto) });
+        const checklist = await this.prisma.projectChecklist.update({ where: { id }, data: defined(dto) });
         await this.audit.record(ctx, 'project_checklist.updated', { resource_type: 'project_checklist', resource_id: id, branch_id: project.branch_id, metadata: { project_id: projectId, before: { name: before.name, phase: before.phase }, after: dto } });
         return checklist;
     }
@@ -314,7 +316,7 @@ export class ProjectGovernanceService {
     async updateItem(ctx: OrgContext, projectId: string, checklistId: string, id: string, dto: UpdateChecklistItemInput) {
         const project = await this.project(ctx, projectId, UPDATE);
         const before = await this.findItem(projectId, checklistId, id);
-        const data: Prisma.ProjectChecklistItemUncheckedUpdateInput = compact(dto);
+        const data: Prisma.ProjectChecklistItemUncheckedUpdateInput = defined(dto);
         if (dto.is_completed === true && !before.is_completed) Object.assign(data, { completed_at: new Date(), completed_by_membership_id: ctx.membership_id });
         if (dto.is_completed === false && before.is_completed) Object.assign(data, { completed_at: null, completed_by_membership_id: null });
         const item = await this.prisma.projectChecklistItem.update({ where: { id }, data });
@@ -412,7 +414,7 @@ export class ProjectGovernanceService {
         const before = await this.findHandover(projectId, id);
         if (!OPEN_HANDOVER.includes(before.status)) throw new ConflictException({ message: 'Completed or cancelled handovers cannot be changed', code: 'handover_closed' });
         await this.assertRefs(ctx, projectId, { members: [dto.new_owner_membership_id], teams: [dto.from_team_id, dto.to_team_id] });
-        const data: Prisma.ProjectHandoverUncheckedUpdateInput = compact({ ...dto, scheduled_at: toDate(dto.scheduled_at), details: dto.details as Prisma.InputJsonValue | undefined });
+        const data: Prisma.ProjectHandoverUncheckedUpdateInput = defined({ ...dto, scheduled_at: toDate(dto.scheduled_at), details: dto.details as Prisma.InputJsonValue | undefined });
         const handover = await this.prisma.projectHandover.update({ where: { id }, data });
         await this.audit.record(ctx, dto.status === 'CANCELLED' ? 'project_handover.cancelled' : 'project_handover.updated', {
             resource_type: 'project_handover', resource_id: id, branch_id: project.branch_id,
@@ -544,7 +546,7 @@ export class ProjectGovernanceService {
         const { customer_acceptance_recorded, ...fields } = dto;
         const acceptance = customer_acceptance_recorded === undefined ? undefined : customer_acceptance_recorded ? before?.customer_acceptance_recorded_at ?? new Date() : null;
         const snapshot = (await this.closeout(ctx, project.id)).requirements;
-        const data = { ...compact(fields), ...(acceptance !== undefined && { customer_acceptance_recorded_at: acceptance }), completion_checklist: snapshot as Prisma.InputJsonValue, ...extra };
+        const data = { ...defined(fields), ...(acceptance !== undefined && { customer_acceptance_recorded_at: acceptance }), completion_checklist: snapshot as Prisma.InputJsonValue, ...extra };
         const write = (db: Prisma.TransactionClient) => db.projectCloseout.upsert({
             where: { project_id: project.id },
             update: data,

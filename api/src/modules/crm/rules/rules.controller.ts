@@ -1,21 +1,18 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import { CrmTargetPeriod } from 'generated/prisma';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
+import { ZBody } from '@/shared/pipes/zod-body.pipe';
 import { CrmLeadRulesService } from './lead-rules.service';
 import { CrmTargetsService } from './targets.service';
 import {
     CreateAssignmentRuleInput, CreateAssignmentRuleSchema, CreateScoringRuleInput, CreateScoringRuleSchema, CreateTargetInput, CreateTargetSchema,
-    TargetQuery, TargetQuerySchema, UpdateAssignmentRuleInput, UpdateAssignmentRuleSchema, UpdateScoringRuleInput, UpdateScoringRuleSchema, UpdateTargetInput, UpdateTargetSchema,
+    TargetQuery, TargetQuerySchema, UpdateAssignmentRuleInput, UpdateAssignmentRuleSchema, UpdateScoringRuleInput, UpdateScoringRuleSchema, UpdateTargetInput, UpdateTargetSchema, TargetListQuerySchema,
 } from './dto/rules.dto';
-
-export const TargetListQuerySchema = z.object({ period: z.nativeEnum(CrmTargetPeriod).optional().describe('Only targets of this period length.'), year: z.coerce.number().int().min(2000).max(2100).optional().describe('Calendar year whose targets to list (by period start). Defaults to the current year.') });
 
 /** 02 §6, §11, §31, §33 — lead assignment rules, lead scoring rules and sales targets. */
 @ApiTags('CRM · Rules & targets')

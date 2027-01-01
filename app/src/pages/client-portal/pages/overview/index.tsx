@@ -11,7 +11,7 @@ import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { eventLabel } from "@/lib/event-label";
 import { usePortalOverview } from "@/features/client-portal/hooks/use-client-portal";
-import { CLIENT_PORTAL_PATHS } from "../../client-portal-paths";
+import { Routes } from "@/routes/routes";
 
 /**
  * Client portal overview — /client-portal (mockup 07-portal `dashboard`).
@@ -31,8 +31,8 @@ export default function PortalOverviewPage() {
                 meta={<Badge variant={o.enabled ? "success" : "neutral"}>{o.enabled ? "Portal on" : "Portal off"}</Badge>}
                 actions={
                     <>
-                        <Button variant="outline" asChild><a href={CLIENT_PORTAL_PATHS.customerPortal} target="_blank" rel="noreferrer"><ExternalLink /> Open portal</a></Button>
-                        <Can permission="portal.users.manage"><Button asChild><Link to={CLIENT_PORTAL_PATHS.invite}><MailPlus /> Invite</Link></Button></Can>
+                        <Button variant="outline" asChild><a href={Routes.clientPortal.customerPortal} target="_blank" rel="noreferrer"><ExternalLink /> Open portal</a></Button>
+                        <Can permission="portal.users.manage"><Button asChild><Link to={Routes.clientPortal.invite}><MailPlus /> Invite</Link></Button></Can>
                     </>
                 }
             />
@@ -45,7 +45,7 @@ export default function PortalOverviewPage() {
                 {o.deliverables_awaiting_review !== null && <StatCard label="Deliverables awaiting client" value={o.deliverables_awaiting_review} icon={CheckCheck} />}
             </StatGrid>
             {o.recent_activity && (
-                <Section title="Recent portal activity" className="mt-6" actions={<Button variant="ghost" size="sm" asChild><Link to={CLIENT_PORTAL_PATHS.activity}>View all</Link></Button>}>
+                <Section title="Recent portal activity" className="mt-6" actions={<Button variant="ghost" size="sm" asChild><Link to={Routes.clientPortal.activity}>View all</Link></Button>}>
                     <div className="rounded-lg border border-border bg-card">
                         {o.recent_activity.length ? (
                             <ul className="divide-y divide-border-soft">

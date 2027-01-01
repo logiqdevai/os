@@ -1,12 +1,10 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { z } from 'zod';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { boolish } from '@/shared/utils/pagination/pagination.utils';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { ProjectSettingsService } from '../services/project-settings.service';
 import {
     CreateProjectStatusDto,
@@ -15,11 +13,8 @@ import {
     PublishTemplateVersionDto,
     UpdateProjectStatusDto,
     UpdateProjectTemplateDto,
-    UpdateProjectTypeDto,
+    UpdateProjectTypeDto, IncludeArchivedSchema, IncludeArchived,
 } from '../dto/project-settings.dto';
-
-const IncludeArchivedSchema = z.object({ include_archived: boolish.describe('Set to `true` to include archived types and statuses, or deactivated templates. Default `false`.') });
-type IncludeArchived = z.infer<typeof IncludeArchivedSchema>;
 
 /** 05 §2, §4, §36–37 — project types, statuses and templates. Reading is open to project readers (pickers); changes need projects.settings.manage. */
 @ApiTags('Projects · Setup')

@@ -1,25 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { ModuleKey, Prisma, SlaMetric, SupportChannelType, TicketPriority, TicketStatusCategory, TicketType } from 'generated/prisma';
+import { ModuleKey, Prisma, SlaMetric, TicketPriority, TicketStatusCategory } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { EventsService } from '@/shared/events/events.service';
 import { AuditService } from '@/shared/audit/audit.service';
-import { addBusinessMinutes, BusinessHours, parseBusinessHours } from './business-hours.utils';
+import { addBusinessMinutes, parseBusinessHours } from './business-hours.utils';
+import { BusinessHours } from './interfaces/business-hours.interface';
+import { PolicyMatchInput } from './interfaces/sla.interface';
 
 type Tx = Prisma.TransactionClient;
 
 type PolicyWithTargets = Prisma.SlaPolicyGetPayload<{ include: { targets: true } }>;
-
-interface PolicyMatchInput {
-    sla_policy_id?: string | null;
-    category_id?: string | null;
-    inbox_id?: string | null;
-    priority: TicketPriority;
-    channel_type?: SupportChannelType | null;
-    company_id?: string | null;
-    type?: TicketType | null;
-}
 
 const targetFor = (policy: PolicyWithTargets, priority: TicketPriority, metric: SlaMetric) => {
     const t = policy.targets.find((x) => x.priority === priority);

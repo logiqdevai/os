@@ -14,6 +14,7 @@ import { useAdminDefaults, useAdminEventTypes, useRemoveDefault } from "@/featur
 import type { OrgDefault } from "@/features/notifications/interfaces/notification-admin.interfaces";
 import { ChannelBadges } from "../components/admin-ui";
 import { DefaultDialog, type DefaultTarget } from "../components/default-dialog";
+import { Routes } from "@/routes/routes";
 
 interface ModuleRow {
     module: string;
@@ -66,7 +67,7 @@ export default function OrgDefaultsPage() {
             header: "Event",
             cell: (d) => (
                 <div className="min-w-0">
-                    <Link to={`/notifications/admin/events/${d.event_type_id}`} className="truncate font-medium text-foreground hover:underline">{d.event_type?.name ?? "Event"}</Link>
+                    <Link to={Routes.notifications.adminEvent(d.event_type_id as string)} className="truncate font-medium text-foreground hover:underline">{d.event_type?.name ?? "Event"}</Link>
                     <code className="block truncate text-xs text-muted-foreground">{d.event_type?.key}</code>
                 </div>
             ),

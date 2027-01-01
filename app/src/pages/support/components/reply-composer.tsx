@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { useCannedResponses, useRenderCannedResponse, useSuggestReply } from "@/features/support/hooks/use-support";
 import type { AiReplySuggestion } from "@/features/support/interfaces/support.interfaces";
 import { CannedResponseDialog } from "./canned-response-dialog";
-import { SUPPORT_PATHS } from "../support-paths";
+import { Routes } from "@/routes/routes";
 
 export interface ComposerSendInput {
     kind: "AGENT" | "INTERNAL_NOTE";
@@ -176,7 +176,7 @@ export function ReplyComposer({ onSend, conversationId, ticketId, allowResolve, 
                                 <BookmarkPlus /> Save text as reply
                             </Button>
                             <Button type="button" variant="ghost" size="sm" asChild>
-                                <Link to={SUPPORT_PATHS.macros}><Settings2 /> Manage</Link>
+                                <Link to={Routes.support.macros}><Settings2 /> Manage</Link>
                             </Button>
                         </div>
                     </PopoverContent>

@@ -1,8 +1,9 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
-import { SearchRegistry, SearchRow } from '@/shared/search/search.registry';
+import { SearchRegistry } from '@/shared/search/search.registry';
 import { TasksService } from './services/tasks.service';
 import { DEFAULT_TASK_KEY, taskIdentifier } from './utils/task-number.utils';
+import { SearchRow } from '@/shared/search/interfaces/search.interface';
 
 const ident = (r: SearchRow) => taskIdentifier({ number: r.number, team: r.team });
 

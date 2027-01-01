@@ -8,10 +8,10 @@ import { formatDate } from "@/lib/format";
 import { useChannelFiles, usePins, useSetPinned } from "@/features/messaging/hooks/use-messaging";
 import { useOpenAttachment } from "@/features/messaging/hooks/use-messaging-admin";
 import type { ChannelFile } from "@/features/messaging/interfaces/messaging.interfaces";
-import { apiFileUrl } from "./message-attachments";
 import { MessageContent } from "./encryption/encrypted-content";
 import { PersonAvatar } from "./person-avatar";
 import { formatBytes } from "./pending-attachments";
+import { apiUrl } from "@/lib/api-url";
 
 export const CHANNEL_TABS = ["messages", "files", "pins"] as const;
 export type ChannelTab = (typeof CHANNEL_TABS)[number];
@@ -45,7 +45,7 @@ const PanelSkeleton = () => <div className="space-y-2 p-4">{Array.from({ length:
 export function ChannelFilesPanel({ channelId, onOpenMessage }: { channelId: string; onOpenMessage: (file: ChannelFile) => void }) {
     const files = useChannelFiles(channelId);
     const open = useOpenAttachment();
-    const download = (f: ChannelFile) => open.mutate({ id: f.id, disposition: "attachment" }, { onSuccess: (r) => window.open(apiFileUrl(r.path), "_blank", "noopener") });
+    const download = (f: ChannelFile) => open.mutate({ id: f.id, disposition: "attachment" }, { onSuccess: (r) => window.open(apiUrl(r.path), "_blank", "noopener") });
     if (files.isPending) return <PanelSkeleton />;
     if (files.error) return <div className="p-4"><ErrorState error={files.error} onRetry={() => files.refetch()} /></div>;
     if (!files.data.data.length) return <EmptyState icon={Paperclip} title="No files yet" description="Files shared in this conversation show up here." />;

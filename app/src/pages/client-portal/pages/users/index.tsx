@@ -12,14 +12,15 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
-import { InviteLinkNotice } from "../../components/invite-link";
+import { InviteLinkNotice } from "@/pages/client-portal/components/invite-link";
 import { formatDate, formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { InvitationStatusFilterOptions, InvitationStatusOptions, InvitationStatusTone, PortalMembershipStatusFilterOptions, PortalMembershipStatusOptions, PortalMembershipStatusTone } from "@/config/constants/dropdowns/portal/portal.options";
+import { InvitationStatusFilterOptions, InvitationStatusTone, PortalMembershipStatusFilterOptions, PortalMembershipStatusOptions, PortalMembershipStatusTone } from "@/config/constants/dropdowns/portal/portal.options";
 import { useCancelPortalInvitation, useCustomerRoles, usePortalInvitations, usePortalUsers, useResendPortalInvitation, useResendingPortalInvitationIds, useUpdatePortalUser } from "@/features/client-portal/hooks/use-client-portal";
 import type { PortalInvitationRow, PortalMembershipRow } from "@/features/client-portal/interfaces/client-portal.interfaces";
-import { InviteDialog } from "../../components/invite-dialog";
-import { CLIENT_PORTAL_PATHS } from "../../client-portal-paths";
+import { InviteDialog } from "@/pages/client-portal/components/invite-dialog";
+import { InvitationStatusOptions } from "@/config/constants/dropdowns/shared/invitation-status.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * Portal users and invitations — /client-portal/users (+ /users/invite opens the invite dialog).
@@ -36,7 +37,7 @@ export default function PortalUsersPage() {
     useEffect(() => setInviteOpen(location.pathname.endsWith("/invite") && canManage), [location.pathname, canManage]);
     const closeInvite = (o: boolean) => {
         setInviteOpen(o);
-        if (!o && location.pathname.endsWith("/invite")) navigate(CLIENT_PORTAL_PATHS.users, { replace: true });
+        if (!o && location.pathname.endsWith("/invite")) navigate(Routes.clientPortal.users, { replace: true });
     };
     const { tab: _tab, ...queryParams } = params;
     void _tab;
@@ -46,7 +47,7 @@ export default function PortalUsersPage() {
             <PageHeader
                 title="Portal users"
                 description="Client people who can sign in to the portal, and pending invitations."
-                actions={<Can permission="portal.users.manage"><Button asChild><Link to={CLIENT_PORTAL_PATHS.invite}><MailPlus /> Invite</Link></Button></Can>}
+                actions={<Can permission="portal.users.manage"><Button asChild><Link to={Routes.clientPortal.invite}><MailPlus /> Invite</Link></Button></Can>}
             />
             <Tabs value={tab} onValueChange={(v) => { setFilter("status", null); setFilter("tab", v === "users" ? null : v); }} className="mb-3">
                 <TabsList>
@@ -80,7 +81,7 @@ function UsersTable({ params, search, setSearch, filters, setFilter, setPage }: 
     const canManage = usePermission("portal.users.manage");
     const columns: DataTableColumn<PortalMembershipRow>[] = [
         { key: "user", header: "User", cell: (u) => <div className="min-w-0"><MemberAvatar person={u.user} showName size="xs" /><div className="truncate pl-7 text-xs text-muted-foreground">{u.user.email}</div></div> },
-        { key: "company", header: "Client", cell: (u) => (u.company ? <Link className="hover:underline" to={CLIENT_PORTAL_PATHS.client(u.company.id)}>{u.company.name}</Link> : "—"), hideBelow: "sm" },
+        { key: "company", header: "Client", cell: (u) => (u.company ? <Link className="hover:underline" to={Routes.clientPortal.client(u.company.id)}>{u.company.name}</Link> : "—"), hideBelow: "sm" },
         { key: "role", header: "Role", cell: (u) => <Badge variant="neutral">{u.role?.name ?? "No role"}</Badge>, hideBelow: "md" },
         { key: "status", header: "Status", cell: (u) => <Badge variant={PortalMembershipStatusTone[u.status]}>{getDropdownOptionLabel(PortalMembershipStatusOptions, u.status)}</Badge> },
         { key: "active", header: "Last active", cell: (u) => <span className="text-xs text-muted-foreground">{u.last_active_at ? formatRelative(u.last_active_at) : "Never"}</span>, hideBelow: "lg" },

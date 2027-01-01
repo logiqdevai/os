@@ -1,0 +1,1 @@
+export type MemberSummary = { id: string; job_title: string | null; user: { id: string; email: string; display_name: string | null; first_name: string | null; last_name: string | null; profile_photo_url: string | null } };

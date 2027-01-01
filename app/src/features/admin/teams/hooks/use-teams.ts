@@ -1,8 +1,9 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { patchEntity, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
 import type { MemberDetail } from "@/features/admin/members/interfaces/members.interfaces";
 import type { TeamDetail } from "../interfaces/teams.interfaces";
 import * as service from "../services/teams.services";
+import { useInvalidateKeys } from "@/lib/query/use-invalidate-keys";
 
 export const TEAMS_KEY = ["admin", "teams"] as const;
 const KEY = TEAMS_KEY;
@@ -18,13 +19,7 @@ export const useTeam = (id: string | undefined) => useQuery({ queryKey: [...KEY,
 const MEMBERS = ["admin", "members"] as const;
 
 /** Team membership shows on member pages too, so both are refreshed. */
-function useInvalidate() {
-    const qc = useQueryClient();
-    return () => {
-        qc.invalidateQueries({ queryKey: KEY });
-        qc.invalidateQueries({ queryKey: MEMBERS });
-    };
-}
+const useInvalidate = () => useInvalidateKeys(KEY, MEMBERS);
 
 export const useCreateTeam = () => {
     const invalidate = useInvalidate();

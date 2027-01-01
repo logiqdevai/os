@@ -1,9 +1,9 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
 import type {
-    AvailableChecklist, ChangeRequest, ChecklistKind, EmployeeChecklistRun, Compensation, CompensationDto, CreateEmployeeDto, DirectoryCard, DocumentDto, EmergencyContactDto, Employee, EmployeeDetail, EmployeeDocument,
-    Equipment, EquipmentDto, HrNote, HrNoteDto, MemberCandidate, OffboardingDto, OrgChartNode, Paginated, UpdateEmployeeDto, UpdateOwnProfileDto, UpdateOwnProfileResult, WorkScheduleDto,
+    AvailableChecklist, ChangeRequest, ChecklistKind, EmployeeChecklistRun, Compensation, CompensationDto, CreateEmployeeDto, DirectoryCard, DocumentDto, EmergencyContactDto, Employee, EmployeeDetail, EmployeeDocument, Equipment, EquipmentDto, HrNote, HrNoteDto, MemberCandidate, OffboardingDto, OrgChartNode, UpdateEmployeeDto, UpdateOwnProfileDto, UpdateOwnProfileResult, WorkScheduleDto,
 } from "../interfaces/employees.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 
 const R = ApiRoutes.people.employees;
 

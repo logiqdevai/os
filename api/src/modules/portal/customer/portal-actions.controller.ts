@@ -3,13 +3,14 @@ import { streamable } from '@/modules/files/utils/streamable.utils';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiHeader, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import type { IncomingFile } from '@/modules/files/services/documents.service';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
+import type { IncomingFile } from '@/modules/files/interfaces/documents.interface';
 import { PortalGuard } from '../common/portal.guard';
 import { CurrentPortal, PortalContext, PortalMember, RequirePortalPermission } from '../common/portal-context';
 import {
-    PortalActionsService, PortalNotificationPreferences, PortalNotificationPreferencesSchema, PortalUploadFields, PortalUploadFieldsSchema,
+    PortalActionsService,
 } from './portal-actions.service';
+import { PortalNotificationPreferences, PortalNotificationPreferencesSchema, PortalUploadFields, PortalUploadFieldsSchema } from './dto/portal-actions.dto';
 
 /** Portal uploads are capped lower than agency uploads (Files still applies the organization's type and quota rules). */
 const PORTAL_MAX_UPLOAD_BYTES = 50 * 1024 * 1024;

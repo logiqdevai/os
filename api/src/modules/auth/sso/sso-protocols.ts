@@ -1,7 +1,9 @@
 import { CacheItem, CacheProvider, Profile, SAML, ValidateInResponseTo } from '@node-saml/node-saml';
 import { BaseClient, custom, generators, Issuer } from 'openid-client';
 import { checkOutboundUrl, guardedLookup } from '@/shared/utils/safe-url/safe-url';
-import { OidcSettings, SamlSettings, SsoAttributeMapping } from '../../admin/sso/sso-config.utils';
+import { OidcSettings, SamlSettings, SsoAttributeMapping } from '../../admin/sso/interfaces/sso-config.interface';
+import { SsoIdentity, SamlSp, OidcStart, LogoutRequestStore, SamlLogoutMessage } from './interfaces/sso-protocols.interface';
+import { SsoProtocolError } from './sso.errors';
 
 /**
  * Protocol adapters for SSO sign-in (01 §6, §69). They only speak the protocol and return a normalized identity; who
@@ -12,42 +14,6 @@ import { OidcSettings, SamlSettings, SsoAttributeMapping } from '../../admin/sso
 export const CLOCK_SKEW_SECONDS = 120;
 /** How long a started sign-in may take at the identity provider. */
 export const SIGN_IN_TTL_SECONDS = 600;
-
-export interface SsoIdentity {
-    /** Stable subject at the IdP: OIDC `sub`, SAML NameID. */
-    subject: string;
-    email: string | null;
-    email_verified: boolean | null;
-    first_name: string | null;
-    last_name: string | null;
-    groups: string[];
-    /** What single logout needs later (stored on the session): SAML SessionIndex + NameID format, OIDC `sid` + ID token. */
-    session: SsoSessionRef;
-}
-
-export interface SsoSessionRef {
-    session_index: string | null;
-    name_id_format: string | null;
-    id_token: string | null;
-}
-
-/** Service-provider side of one SAML provider: its URLs and its own signing key pair (01 §69 single logout). */
-export interface SamlSp {
-    entity_id: string;
-    acs_url: string;
-    slo_url: string;
-    certificate: string | null;
-    private_key: string | null;
-}
-
-export class SsoProtocolError extends Error {
-    constructor(
-        readonly code: string,
-        message: string,
-    ) {
-        super(message);
-    }
-}
 
 const first = (value: unknown): string | null => {
     const v = Array.isArray(value) ? value[0] : value;
@@ -105,12 +71,6 @@ async function oidcClient(settings: OidcSettings, clientSecret: string, redirect
     client[custom.clock_tolerance] = CLOCK_SKEW_SECONDS;
     client[custom.http_options] = httpOptions;
     return client;
-}
-
-export interface OidcStart {
-    url: string;
-    nonce: string;
-    code_verifier: string;
 }
 
 export async function oidcStart(settings: OidcSettings, clientSecret: string, redirectUri: string, state: string, loginHint?: string | null): Promise<OidcStart> {
@@ -292,15 +252,6 @@ export async function samlCallback(
 // SAML 2.0 single logout — HTTP-Redirect (and HTTP-POST from the IdP), signed with the SP key
 // -------------------------------------------------------------------------------------------------
 
-/** Where LogoutRequest IDs we sent are kept until the IdP's LogoutResponse names them (Redis, 10 minutes). */
-export interface LogoutRequestStore {
-    save(id: string): Promise<void>;
-    /** Whether the ID is pending (not removed). */
-    has(id: string): Promise<boolean>;
-    /** Removes the ID; true when it was pending. */
-    take(id: string): Promise<boolean>;
-}
-
 class LogoutCache implements CacheProvider {
     constructor(private readonly store: LogoutRequestStore) { }
     async saveAsync(key: string, value: string): Promise<CacheItem | null> {
@@ -356,10 +307,6 @@ export async function samlLogoutUrl(settings: SamlSettings, sp: SamlSp, ref: { s
         {},
     );
 }
-
-export type SamlLogoutMessage =
-    | { kind: 'request'; request: Profile; relay_state: string | null }
-    | { kind: 'response'; relay_state: string | null };
 
 /**
  * A LogoutRequest (IdP-initiated) or LogoutResponse (answer to ours) at the SLO endpoint, over HTTP-Redirect (raw query

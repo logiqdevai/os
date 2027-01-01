@@ -8,7 +8,9 @@ import { AuthorizationService } from '@/shared/authorization/authorization.servi
 import { MessagesService } from '@/modules/communications/messages/messages.service';
 import { ProposalMailer } from './proposal-mailer.service';
 import { LIVE_STATUSES } from './proposals.service';
-import { dateOnly, escapeHtml, issueAccessToken } from './utils/proposal.utils';
+import { issueAccessToken } from './utils/proposal.utils';
+import { escapeHtml } from '../../shared/utils/html/escape-html.utils';
+import { startOfUtcDay } from '../../shared/utils/dates/date.utils';
 
 const SEND = 'proposals.proposals.send';
 /** Marker in ProposalDelivery.message that makes each reminder idempotent per version and day offset. */
@@ -46,7 +48,7 @@ export class ProposalRemindersService {
 
     /** Send due reminders (optionally for one organization). Returns the number of proposals reminded. */
     async run(organizationId?: string) {
-        const today = dateOnly(new Date());
+        const today = startOfUtcDay(new Date());
         const candidates = await this.prisma.proposal.findMany({
             where: {
                 ...(organizationId && { organization_id: organizationId }),
@@ -61,7 +63,7 @@ export class ProposalRemindersService {
         });
         let count = 0;
         for (const p of candidates) {
-            const days = Math.round((dateOnly(p.valid_until as Date).getTime() - today.getTime()) / 86_400_000);
+            const days = Math.round((startOfUtcDay(p.valid_until as Date).getTime() - today.getTime()) / 86_400_000);
             if (!p.reminder_days.includes(days)) continue;
             const already = await this.prisma.proposalDelivery.count({ where: { proposal_id: p.id, message: { startsWith: marker(p.sent_version_id as string, days) } } });
             if (already) continue;

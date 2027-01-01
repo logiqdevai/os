@@ -10,7 +10,7 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useGlobalSearch } from "@/features/search/hooks/use-search";
 import type { ModuleKey } from "@/config/apps/app.types";
 import { cn } from "@/lib/utils";
-import { appIconFor } from "@/features/search/app-icon";
+import { appIconFor } from "@/config/apps/app-icon";
 
 /**
  * /search?q=&app= — global search results grouped per app, with an app filter. Opened from "See all results" in the

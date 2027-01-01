@@ -12,7 +12,7 @@ import { Markdown } from "tiptap-markdown";
 import { Bold, Check, Code, FileText, Highlighter, Italic, Link2, Strikethrough, Underline, X } from "lucide-react";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { cn } from "@/lib/utils";
-import { DocIcon } from "../doc-icons";
+import { DocIcon } from "@/components/docs/doc-icons";
 import { EditorEnvContext, type EditorEnv, type MentionCandidate } from "./editor-env";
 import { Column, Columns, DateChip, InlineMath, Media, PageCodeBlock, TableOfContents } from "./block-nodes";
 import { Callout, PageImage, PageRef, PersonMention, Toggle, ToggleContent, ToggleSummary } from "./nodes";

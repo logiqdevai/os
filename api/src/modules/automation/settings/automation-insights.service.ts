@@ -7,6 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { TRIGGER_CATALOG } from '../catalog/trigger-catalog';
 import { RulesService } from '../rules/rules.service';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 const DAY = 86_400_000;
 
@@ -203,11 +204,11 @@ export class AutomationInsightsService {
             ]);
             const byDay = new Map<string, { date: string; succeeded: number; failed: number }>();
             for (let i = days - 1; i >= 0; i--) {
-                const d = new Date(Date.now() - i * DAY).toISOString().slice(0, 10);
+                const d = isoDate(new Date(Date.now() - i * DAY));
                 byDay.set(d, { date: d, succeeded: 0, failed: 0 });
             }
             for (const r of rows) {
-                const row = byDay.get(r.created_at.toISOString().slice(0, 10));
+                const row = byDay.get(isoDate(r.created_at));
                 if (!row) continue;
                 if (r.status === 'FAILED' || r.status === 'DENIED') row.failed++;
                 else row.succeeded++;
@@ -251,11 +252,11 @@ export class AutomationInsightsService {
         ]);
         const byDay = new Map<string, { date: string; succeeded: number; failed: number; other: number }>();
         for (let i = days - 1; i >= 0; i--) {
-            const d = new Date(Date.now() - i * DAY).toISOString().slice(0, 10);
+            const d = isoDate(new Date(Date.now() - i * DAY));
             byDay.set(d, { date: d, succeeded: 0, failed: 0, other: 0 });
         }
         for (const r of runs) {
-            const row = byDay.get(r.created_at.toISOString().slice(0, 10));
+            const row = byDay.get(isoDate(r.created_at));
             if (!row) continue;
             if (r.status === AutomationRunStatus.SUCCEEDED) row.succeeded++;
             else if (r.status === AutomationRunStatus.FAILED || r.status === AutomationRunStatus.DEAD_LETTERED) row.failed++;

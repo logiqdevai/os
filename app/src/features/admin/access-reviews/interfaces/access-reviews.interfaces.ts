@@ -1,6 +1,6 @@
 import type { ModuleKey } from "@/config/apps/app.types";
 import type { ScopeType } from "@/config/constants/dropdowns/admin/scope-type-form.options";
-import type { UserSummary } from "@/features/admin/members/interfaces/members.interfaces";
+import type { UserSummary } from "@/interfaces/person/person.interface";
 
 export type AccessReviewStatus = "DRAFT" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
 export type AccessReviewDecision = "PENDING" | "CERTIFIED" | "REVOKED" | "MODIFIED";

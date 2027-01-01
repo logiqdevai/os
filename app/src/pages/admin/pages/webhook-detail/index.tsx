@@ -18,10 +18,11 @@ import { formatDateTime, formatRelative } from "@/lib/format";
 import { DeliveryStatusFilterOptions } from "@/config/constants/dropdowns/automation/automation.options";
 import { useDeleteOutboundWebhook, useDeliveries, useDelivery, useOutboundAction, useOutboundWebhook, useRetryDelivery } from "@/features/automation/hooks/use-automation";
 import type { WebhookDelivery } from "@/features/automation/interfaces/automation.interfaces";
-import { JsonBlock, StatusBadge, formatDuration } from "../../../automation/components/automation-ui";
+import { JsonBlock, StatusBadge, formatDuration } from "@/components/automation/automation-ui";
 import { WebhookFormDialog } from "../webhooks/components/webhook-form-dialog";
 import { WebhookSecretDialog, type WebhookSecret } from "../webhooks/components/webhook-secret-dialog";
 import { eventLabel } from "@/lib/event-label";
+import { Routes } from "@/routes/routes";
 
 type Confirm = "delete" | "rotate" | null;
 
@@ -53,7 +54,7 @@ export default function WebhookDetailPage() {
 
     if (!p.can("automation.webhooks.read")) return <Page><NoAccessState /></Page>;
     if (hook.isPending) return <PageSkeleton />;
-    if (hook.error) return <Page><PageHeader title="Webhook" back={{ to: "/admin/webhooks", label: "Webhooks" }} /><ErrorState error={hook.error} onRetry={() => hook.refetch()} /></Page>;
+    if (hook.error) return <Page><PageHeader title="Webhook" back={{ to: Routes.admin.webhooks, label: "Webhooks" }} /><ErrorState error={hook.error} onRetry={() => hook.refetch()} /></Page>;
 
     const h = hook.data;
     const canManage = p.can("automation.webhooks.manage");
@@ -76,7 +77,7 @@ export default function WebhookDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/admin/webhooks", label: "Webhooks" }}
+                back={{ to: Routes.admin.webhooks, label: "Webhooks" }}
                 title={h.name}
                 meta={<StatusBadge status={h.status} />}
                 description={<span className="break-all font-mono text-xs">{h.url}</span>}
@@ -162,7 +163,7 @@ export default function WebhookDetailPage() {
                 confirmText="Delete"
                 variant="destructive"
                 isLoading={remove.isPending}
-                onConfirm={() => remove.mutate(h.id, { onSuccess: () => { navigate("/admin/webhooks", { replace: true }); }, onError: () => setConfirm(null) })}
+                onConfirm={() => remove.mutate(h.id, { onSuccess: () => { navigate(Routes.admin.webhooks, { replace: true }); }, onError: () => setConfirm(null) })}
             />
         </Page>
     );

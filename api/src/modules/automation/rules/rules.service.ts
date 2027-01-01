@@ -22,23 +22,24 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { BlockRegistryService } from '../catalog/block-registry.service';
-import { BlockField, describeField } from '../catalog/block-catalog';
+import { describeField } from '../catalog/block-catalog';
 import { SYSTEM_TEMPLATES } from '../catalog/template-catalog';
 import { TRIGGER_BY_KEY } from '../catalog/trigger-catalog';
 import { AutomationEngineService } from '../engine/automation-engine.service';
 import { DateTriggerService } from '../engine/date-trigger.service';
 import { DATE_SOURCE_BY_TRIGGER_KEY } from '../catalog/date-trigger-catalog';
-import { GraphNode, RuleDefinition, TRIGGER_NODE_ID, WorkflowGraph } from '../engine/rule-definition.types';
+import { TRIGGER_NODE_ID } from '../engine/rule-definition.types';
 import { reachableFromTrigger, validateGraphStructure } from '../engine/graph.utils';
 import { SchedulerService } from '../jobs/scheduler.service';
 import { CreateRuleSchema, CreateTemplateDto, RuleInput, RuleQuery, TestNodeDto, TestRuleDto, UpdateRuleSchema } from './dto/rule.dto';
+import { BlockField } from '../catalog/interfaces/block-catalog.interface';
+import { GraphNode, RuleDefinition, WorkflowGraph } from '../engine/interfaces/rule-definition.interface';
+import { MEMBER_PERSON } from '@/shared/constants/person-select';
 
 const READ = 'automation.rules.read';
 const EVENT_KEY = /^[a-z0-9_]+(\.[a-z0-9_-]+)+$/;
 /** Columns that make up the "definition" of a rule: edits to a live rule go to `draft_definition` (20 §5). */
 const DRAFTABLE = ['name', 'description', 'module', 'trigger_kind', 'trigger_key', 'trigger_config', 'entity_type', 'conditions', 'graph', 'scope_type', 'branch_id', 'team_id', 'project_type_id', 'project_id', 'serialize_per_record', 'max_retries', 'retry_backoff_seconds', 'rate_limit_per_hour', 'max_trigger_depth', 'allow_destructive_actions', 'require_approval_for_destructive', 'timeout_seconds'] as const;
-
-const PERSON = { select: { id: true, user: { select: { id: true, display_name: true, first_name: true, last_name: true, email: true, profile_photo_key: true } } } } as const;
 
 /** 20 §5 — workflows (rules): CRUD, drafts of live rules, publish with versions, enable/disable, test/dry run, import/export. */
 @Injectable()
@@ -85,7 +86,7 @@ export class RulesService {
                 where,
                 ...skipTake(query),
                 orderBy: orderBy(query, ['name', 'created_at', 'updated_at', 'last_run_at', 'run_count', 'failure_count'], 'updated_at'),
-                include: { owner: PERSON, run_as: { select: { id: true, name: true, status: true } } },
+                include: { owner: MEMBER_PERSON, run_as: { select: { id: true, name: true, status: true } } },
             }),
             this.prisma.automationRule.count({ where }),
         ]);
@@ -96,7 +97,7 @@ export class RulesService {
         const rule = await this.prisma.automationRule.findFirst({
             where: { id, organization_id: ctx.organization_id, AND: [this.scopeWhere(ctx)] },
             include: {
-                owner: PERSON,
+                owner: MEMBER_PERSON,
                 run_as: { select: { id: true, name: true, status: true, expires_at: true } },
                 branch: { select: { id: true, name: true } },
                 team: { select: { id: true, name: true } },
@@ -380,7 +381,7 @@ export class RulesService {
 
     async versions(ctx: OrgContext, id: string) {
         await this.findOne(ctx, id);
-        return this.prisma.automationRuleVersion.findMany({ where: { rule_id: id }, orderBy: { version: 'desc' }, include: { author: PERSON, _count: { select: { runs: true } } } });
+        return this.prisma.automationRuleVersion.findMany({ where: { rule_id: id }, orderBy: { version: 'desc' }, include: { author: MEMBER_PERSON, _count: { select: { runs: true } } } });
     }
 
     /** Restoring never rewrites history: the old definition is published as a NEW version. */

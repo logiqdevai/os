@@ -9,7 +9,8 @@ import { useResetPassword } from "@/features/session/hooks/use-session";
 import { resetPasswordSchema, type ResetPasswordFormValues } from "@/features/session/validation-schemas/session.schema";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
-import { AuthCard, FieldError } from "../../components/auth-card";
+import { AuthCard, FieldError } from "@/pages/auth/components/auth-card";
+import { Routes } from "@/routes/routes";
 
 export default function ResetPasswordPage() {
     usePageMetadata({ title: "Choose a new password" });
@@ -21,7 +22,7 @@ export default function ResetPasswordPage() {
 
     if (!token) {
         return (
-            <AuthCard title="Link is invalid" footer={<Link to="/auth/forgot-password" className="font-medium text-foreground hover:underline">Request a new link</Link>}>
+            <AuthCard title="Link is invalid" footer={<Link to={Routes.auth.forgotPassword} className="font-medium text-foreground hover:underline">Request a new link</Link>}>
                 <p className="text-[13px] text-body">This reset link is missing its token. Request a new one.</p>
             </AuthCard>
         );
@@ -35,7 +36,7 @@ export default function ResetPasswordPage() {
                         { token, password: v.password },
                         {
                             // No toast: the sign-in page says the password was updated.
-                            onSuccess: () => navigate("/auth/sign-in?reason=password-reset", { replace: true }),
+                            onSuccess: () => navigate(`${Routes.auth.signIn}?reason=password-reset`, { replace: true }),
                         }
                     )
                 )}

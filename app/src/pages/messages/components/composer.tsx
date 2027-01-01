@@ -14,7 +14,6 @@ import { messagingKeys, useChannel, useChannelMembers, useDraft, usePostMessage,
 import { usePermissions } from "@/hooks/use-permission";
 import { toast } from "@/hooks/use-toast";
 import { formatDateTime } from "@/lib/format";
-import { MessagesPaths } from "../messages-paths";
 import { describeExpiry, expiryFields, SendOptionsMenu, type ExpiryChoice } from "./message-timing";
 import { encryptFile, type EncryptedFileRef } from "@/lib/e2ee/crypto";
 import { useE2EE } from "./encryption/e2ee-context";
@@ -23,7 +22,7 @@ import type { Message, RecordShare, ShareableRecordType, UploadedAttachment } fr
 import { PendingRecordShares, ShareRecordDialog, type PendingRecord } from "./record-shares";
 import { useShareableTypes } from "./record-share-types";
 import { ShareMenu } from "./share-menu";
-import { PollDialog } from "@/pages/docs/components/poll-dialog";
+import { PollDialog } from "@/components/docs/poll-dialog";
 import type { WikiPoll } from "@/features/docs/interfaces/docs.interfaces";
 import { useUploadAttachment } from "@/features/messaging/hooks/use-messaging-admin";
 import { PendingAttachments, type PendingFile } from "./pending-attachments";
@@ -35,6 +34,7 @@ import { PersonAvatar, PresenceDot } from "./person-avatar";
 import { ClipRecorderDialog, canRecordClips, useDictation, type ClipMode } from "./media-capture";
 import { SnippetDialog, type SnippetResult } from "./snippet-dialog";
 import { MENTION_BROADCASTS } from "../utils/mention-broadcasts";
+import { Routes } from "@/routes/routes";
 
 /** Kind of an encrypted file (the server stores it as OTHER; this one travels inside the message). */
 const fileKind = (mime: string) => (mime.startsWith("image/") ? "IMAGE" : mime.startsWith("video/") ? "VIDEO" : mime.startsWith("audio/") ? "AUDIO" : mime === "application/pdf" ? "PDF" : "OTHER");
@@ -412,7 +412,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
         }
         const { uploaded } = await uploadFile(file, target, false);
         await post.mutateAsync({ channelId: target, body: textToTokens(message, {}), client_message_id: crypto.randomUUID(), attachments: [uploaded] });
-        toast({ title: "Snippet shared", description: <Link to={MessagesPaths.channel(target)} className="underline">Open the conversation</Link> });
+        toast({ title: "Snippet shared", description: <Link to={Routes.messages.channel(target)} className="underline">Open the conversation</Link> });
     };
 
     const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -436,7 +436,7 @@ export function Composer({ channelId, threadRootId, placeholder, disabled, disab
     }
     const sendDisabled = (!text.trim() && !ready.length && !records.length) || uploading;
     const scheduledNote = scheduled.length > 0 && (
-        <Link to={MessagesPaths.scheduled} className="mb-1 flex items-center gap-1.5 px-1 text-xs text-muted-foreground hover:text-foreground hover:underline">
+        <Link to={Routes.messages.scheduled} className="mb-1 flex items-center gap-1.5 px-1 text-xs text-muted-foreground hover:text-foreground hover:underline">
             <CalendarClock className="size-3.5" /> {scheduled.length} scheduled {scheduled.length === 1 ? "message" : "messages"} in this conversation{scheduled.some((m) => m.status === "FAILED") && <span className="text-danger">· not sent</span>}
         </Link>
     );

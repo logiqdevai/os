@@ -28,7 +28,11 @@ import { DeleteProjectQuery, LookupQuery, MilestoneQuery, ProjectQuery, RaidQuer
 import { ProjectSettingsService } from './project-settings.service';
 import { PROJECT_TEMPLATE_SOURCE, structureFromProject, TemplateStructure } from '../utils/template-structure';
 import { SaveProjectAsTemplateDto } from '../dto/project-settings.dto';
-import { addDays, CLOSED_PROJECT_CATEGORIES, compact, listPeople, MEMBER_SELECT, PROJECT_READ, projectScopeWhere, startOfDay, toDate, withDates } from '../utils/projects.utils';
+import { CLOSED_PROJECT_CATEGORIES, listPeople, PROJECT_READ, projectScopeWhere, toDate, withDates } from '../utils/projects.utils';
+import { addDays, startOfUtcDay } from '@/shared/utils/dates/date.utils';
+import { defined } from '@/shared/utils/objects/defined.utils';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const PROJECT_DATES = ['planned_start', 'actual_start', 'target_completion', 'internal_deadline', 'customer_deadline', 'review_date'] as const;
 const BUDGET_FIELDS = ['budget_hours', 'budget_amount', 'currency'] as const;
@@ -129,7 +133,7 @@ export class ProjectsService {
                     status: { select: { id: true, name: true, category: true, color: true } },
                     type: { select: { id: true, name: true } },
                     company: { select: { id: true, name: true } },
-                    owner: { select: MEMBER_SELECT },
+                    owner: { select: MEMBER_SUMMARY_SELECT },
                     team: { select: { id: true, name: true, task_key: true } },
                     favorites: { where: { membership_id: me ?? '' }, select: { id: true } },
                     _count: { select: { members: { where: { is_active: true } } } },
@@ -138,7 +142,7 @@ export class ProjectsService {
             this.prisma.project.count({ where }),
         ]);
         const ids = items.map((p) => p.id);
-        const today = startOfDay();
+        const today = startOfUtcDay();
         const [taskTotals, taskDone, nextMilestones] = ids.length
             ? await Promise.all([
                 this.prisma.task.groupBy({ by: ['project_id'], where: { project_id: { in: ids }, archived_at: null }, _count: { _all: true } }),
@@ -185,14 +189,14 @@ export class ProjectsService {
     async findOne(ctx: OrgContext, id: string) {
         await this.assertAccess(ctx, id);
         const me = ctx.membership_id ?? '';
-        const today = startOfDay();
+        const today = startOfUtcDay();
         const project = await this.prisma.project.findUnique({
             where: { id },
             include: {
                 status: true,
                 type: { select: { id: true, name: true, enabled_sections: true } },
                 company: { select: { id: true, name: true, website: true } },
-                owner: { select: MEMBER_SELECT },
+                owner: { select: MEMBER_SUMMARY_SELECT },
                 team: { select: { id: true, name: true, task_key: true } },
                 branch: { select: { id: true, name: true } },
                 template: { select: { id: true, name: true } },
@@ -203,7 +207,7 @@ export class ProjectsService {
                 members: {
                     where: { is_active: true },
                     orderBy: { joined_at: 'asc' },
-                    include: { membership: { select: MEMBER_SELECT }, role: { select: { id: true, name: true } } },
+                    include: { membership: { select: MEMBER_SUMMARY_SELECT }, role: { select: { id: true, name: true } } },
                 },
                 favorites: { where: { membership_id: me }, select: { id: true } },
             },
@@ -311,7 +315,7 @@ export class ProjectsService {
                         template_id: template?.id ?? null,
                         template_version_id: template?.current_version_id ?? null,
                         created_by_user_id: ctx.user_id,
-                        ...(status?.category === ProjectStatusCategory.IN_PROGRESS && !dto.actual_start ? { actual_start: startOfDay() } : {}),
+                        ...(status?.category === ProjectStatusCategory.IN_PROGRESS && !dto.actual_start ? { actual_start: startOfUtcDay() } : {}),
                     },
                 });
                 if (memberIds.length) {
@@ -398,7 +402,7 @@ export class ProjectsService {
 
     /** Copy a template version's structure into a new project; dates shift from planned_start (05 §37). */
     private async instantiateTemplate(tx: Prisma.TransactionClient, ctx: OrgContext, project: { id: string; planned_start: Date | null; team_id: string | null; owner_membership_id: string | null }, s: TemplateStructure, taskStatuses: { id: string; is_default: boolean; category: TaskStatusCategory }[]) {
-        const start = project.planned_start ?? startOfDay();
+        const start = project.planned_start ?? startOfUtcDay();
         const milestoneIds = new Map<string, string>();
         for (const [i, m] of (s.milestones ?? []).entries()) {
             const row = await tx.projectMilestone.create({
@@ -452,7 +456,7 @@ export class ProjectsService {
         await this.assertRefs(ctx, dto);
         const before = await this.prisma.project.findUniqueOrThrow({ where: { id }, include: { status: true } });
         const { member_ids: _m, template_id: _t, deal_id: _d, ...fields } = dto;
-        const data: Prisma.ProjectUncheckedUpdateInput = compact(withDates(fields, PROJECT_DATES)) as Prisma.ProjectUncheckedUpdateInput;
+        const data: Prisma.ProjectUncheckedUpdateInput = defined(withDates(fields, PROJECT_DATES)) as Prisma.ProjectUncheckedUpdateInput;
 
         let statusChange: { from: string | null; to: string; category: ProjectStatusCategory } | null = null;
         if (dto.status_id && dto.status_id !== before.status_id) {
@@ -501,7 +505,7 @@ export class ProjectsService {
         if (to === ProjectStatusCategory.COMPLETED) {
             if (!ctx.can('projects.projects.complete')) throw new ForbiddenException({ message: 'Completing a project needs projects.projects.complete', code: 'permission_denied' });
             await this.assertGatesPassed(id);
-            return { completed_at: new Date(), actual_completion: startOfDay(), cancelled_at: null, progress_percent: 100 };
+            return { completed_at: new Date(), actual_completion: startOfUtcDay(), cancelled_at: null, progress_percent: 100 };
         }
         if (to === ProjectStatusCategory.CANCELLED) return { cancelled_at: new Date() };
         if (wasClosed) {
@@ -510,7 +514,7 @@ export class ProjectsService {
         }
         if (to === ProjectStatusCategory.IN_PROGRESS) {
             const p = await this.prisma.project.findUnique({ where: { id }, select: { actual_start: true } });
-            if (!p?.actual_start) return { actual_start: startOfDay() };
+            if (!p?.actual_start) return { actual_start: startOfUtcDay() };
         }
         return {};
     }
@@ -553,7 +557,7 @@ export class ProjectsService {
         if (!status) throw new ConflictException({ message: 'Add a status with the Completed category first', code: 'project_status_missing' });
         await this.assertGatesPassed(id);
         const updated = await this.prisma.$transaction(async (tx) => {
-            const done = await tx.project.updateMany({ where: { id, completed_at: null }, data: { status_id: status.id, completed_at: new Date(), actual_completion: startOfDay(), progress_percent: 100, health: ProjectHealth.HEALTHY } });
+            const done = await tx.project.updateMany({ where: { id, completed_at: null }, data: { status_id: status.id, completed_at: new Date(), actual_completion: startOfUtcDay(), progress_percent: 100, health: ProjectHealth.HEALTHY } });
             if (!done.count) throw new ConflictException({ message: 'Project is already completed', code: 'project_already_completed' });
             if (withinTransaction) await withinTransaction(tx);
             return tx.project.findUniqueOrThrow({ where: { id } });
@@ -658,7 +662,7 @@ export class ProjectsService {
         return this.prisma.projectMember.findMany({
             where: { project_id: id, is_active: true },
             orderBy: { joined_at: 'asc' },
-            include: { membership: { select: MEMBER_SELECT }, role: { select: { id: true, name: true } } },
+            include: { membership: { select: MEMBER_SUMMARY_SELECT }, role: { select: { id: true, name: true } } },
         });
     }
 
@@ -674,7 +678,7 @@ export class ProjectsService {
             where: { project_id_membership_id: { project_id: id, membership_id: dto.membership_id } },
             update: { is_active: true, left_at: null, role_label: dto.role_label, role_id: dto.role_id, allocation_percent: dto.allocation_percent },
             create: { project_id: id, membership_id: dto.membership_id, role_label: dto.role_label, role_id: dto.role_id, allocation_percent: dto.allocation_percent },
-            include: { membership: { select: MEMBER_SELECT }, role: { select: { id: true, name: true } } },
+            include: { membership: { select: MEMBER_SUMMARY_SELECT }, role: { select: { id: true, name: true } } },
         });
         await this.audit.record(ctx, 'project.member_added', { resource_type: 'project', resource_id: id, branch_id: project.branch_id, metadata: { membership_id: dto.membership_id, role_label: dto.role_label ?? null } });
         this.events.publish(ctx, {
@@ -693,7 +697,7 @@ export class ProjectsService {
         const row = await this.prisma.projectMember.update({
             where: { id: existing.id },
             data: { ...dto, ...(dto.is_active === false ? { left_at: new Date() } : dto.is_active ? { left_at: null } : {}) },
-            include: { membership: { select: MEMBER_SELECT }, role: { select: { id: true, name: true } } },
+            include: { membership: { select: MEMBER_SUMMARY_SELECT }, role: { select: { id: true, name: true } } },
         });
         await this.audit.record(ctx, 'project.member_updated', { resource_type: 'project', resource_id: id, branch_id: project.branch_id, metadata: { membership_id: membershipId, before: { role_label: existing.role_label, allocation_percent: existing.allocation_percent }, after: dto } });
         return row;
@@ -739,14 +743,14 @@ export class ProjectsService {
 
     async portfolio(ctx: OrgContext) {
         await this.settings.ensureDefaults(ctx.organization_id);
-        const today = startOfDay();
+        const today = startOfUtcDay();
         const in14 = addDays(today, 14);
         const projectWhere: Prisma.ProjectWhereInput = { organization_id: ctx.organization_id, archived_at: null, ...this.scopeWhere(ctx) };
         const projects = await this.prisma.project.findMany({
             where: projectWhere,
             select: {
                 id: true, name: true, color: true, health: true, health_reason: true, progress_percent: true, target_completion: true, budget_hours: true, budget_amount: true, currency: true,
-                status: { select: { name: true, category: true } }, company: { select: { id: true, name: true } }, owner: { select: MEMBER_SELECT },
+                status: { select: { name: true, category: true } }, company: { select: { id: true, name: true } }, owner: { select: MEMBER_SUMMARY_SELECT },
             },
         });
         const active = projects.filter((p) => !p.status || !CLOSED_PROJECT_CATEGORIES.includes(p.status.category));
@@ -814,7 +818,7 @@ export class ProjectsService {
     }
 
     async milestones(ctx: OrgContext, query: MilestoneQuery) {
-        const today = startOfDay();
+        const today = startOfUtcDay();
         const and: Prisma.ProjectMilestoneWhereInput[] = [{ project: { organization_id: ctx.organization_id, archived_at: null, ...this.scopeWhere(ctx) } }];
         if (query.project_id) and.push({ project_id: query.project_id });
         if (query.status?.length) and.push({ status: { in: query.status } });
@@ -904,7 +908,7 @@ export class ProjectsService {
 
     /** Planned allocation per person (05 §51): ProjectAllocation rows overlapping the period, plus active project members. */
     async workload(ctx: OrgContext, query: WorkloadQuery) {
-        const from = (toDate(query.from) as Date) ?? startOfDay();
+        const from = (toDate(query.from) as Date) ?? startOfUtcDay();
         const to = (toDate(query.to) as Date) ?? addDays(from, 27);
         const projectWhere: Prisma.ProjectWhereInput = { organization_id: ctx.organization_id, archived_at: null, ...this.scopeWhere(ctx), ...(query.project_id && { id: query.project_id }) };
         const [allocations, members] = await Promise.all([
@@ -915,11 +919,11 @@ export class ProjectsService {
                     ...(query.team_id && { membership: { teams: { some: { team_id: query.team_id, ended_at: null } } } }),
                     AND: [{ OR: [{ start_date: null }, { start_date: { lte: to } }] }, { OR: [{ end_date: null }, { end_date: { gte: from } }] }],
                 },
-                include: { project: { select: { id: true, name: true, color: true } }, membership: { select: MEMBER_SELECT } },
+                include: { project: { select: { id: true, name: true, color: true } }, membership: { select: MEMBER_SUMMARY_SELECT } },
             }),
             this.prisma.projectMember.findMany({
                 where: { is_active: true, project: { ...projectWhere, completed_at: null }, ...(query.team_id && { membership: { teams: { some: { team_id: query.team_id, ended_at: null } } } }) },
-                include: { project: { select: { id: true, name: true, color: true } }, membership: { select: MEMBER_SELECT } },
+                include: { project: { select: { id: true, name: true, color: true } }, membership: { select: MEMBER_SUMMARY_SELECT } },
             }),
         ]);
         const people = new Map<string, { membership: (typeof members)[number]['membership']; total_percent: number; total_hours: number; projects: { project: { id: string; name: string; color: string | null }; allocation_percent: number | null; planned_hours: number | null; role_label: string | null; start_date: Date | null; end_date: Date | null; source: 'allocation' | 'member' }[] }>();
@@ -962,8 +966,8 @@ export class ProjectsService {
 
     async membersById(ids: (string | null | undefined)[]) {
         const unique = [...new Set(ids.filter(Boolean))] as string[];
-        if (!unique.length) return new Map<string, Prisma.MembershipGetPayload<{ select: typeof MEMBER_SELECT }>>();
-        const rows = await this.prisma.membership.findMany({ where: { id: { in: unique } }, select: MEMBER_SELECT });
+        if (!unique.length) return new Map<string, Prisma.MembershipGetPayload<{ select: typeof MEMBER_SUMMARY_SELECT }>>();
+        const rows = await this.prisma.membership.findMany({ where: { id: { in: unique } }, select: MEMBER_SUMMARY_SELECT });
         return new Map(rows.map((r) => [r.id, r]));
     }
 
@@ -1009,7 +1013,7 @@ export class ProjectsService {
 
     /** The error to throw for a failed create / update: a taken code (by a live or a trashed project) becomes a 409. */
     private async uniqueError(error: unknown, organizationId: string, code?: string | null): Promise<unknown> {
-        if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) return error;
+        if (!isUniqueViolation(error)) return error;
         // Trashed projects keep their code (unique per organization).
         const trashed = code ? await this.prisma.project.findFirst({ where: { organization_id: organizationId, code, deleted_at: { not: null } }, select: { id: true } }) : null;
         return trashed

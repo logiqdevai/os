@@ -23,7 +23,8 @@ import { recordFormSchema, type RecordFormValues } from "@/features/expenses/val
 import { PricingModeOptions, RecordTypeOptions, VatTreatmentOptions } from "@/config/constants/dropdowns/expenses/expenses.options";
 import { formatMoney } from "@/lib/format";
 import { CategoryPicker, CompanyPicker, ProjectPicker } from "../components/ledger-ui";
-import { todayIso } from "../utils/ranges";
+import { Routes } from "@/routes/routes";
+import { todayIso } from "@/lib/datetime-input";
 
 const NONE = "__none";
 const NO_RATES: TaxRate[] = [];
@@ -119,9 +120,9 @@ export default function RecordFormPage() {
     const save = (status: "DRAFT" | "POSTED") =>
         form.handleSubmit((vals) => {
             if (id) {
-                if (isDraft) { autosave.flush(); navigate(`/expenses/records/${id}`); return; }
-                update.mutate({ id, ...toPatch(vals) }, { onSuccess: () => navigate(`/expenses/records/${id}`) });
-            } else create.mutate(toDto(vals, status), { onSuccess: (r) => navigate(`/expenses/records/${r.id}`) });
+                if (isDraft) { autosave.flush(); navigate(Routes.expenses.record(id)); return; }
+                update.mutate({ id, ...toPatch(vals) }, { onSuccess: () => navigate(Routes.expenses.record(id)) });
+            } else create.mutate(toDto(vals, status), { onSuccess: (r) => navigate(Routes.expenses.record(r.id)) });
         })();
 
     if (id && existing.isPending) return <PageSkeleton />;
@@ -130,7 +131,7 @@ export default function RecordFormPage() {
 
     return (
         <Page width="wide">
-            <PageHeader title={id ? `Edit ${existing.data?.number}` : type === "INCOME" ? "New income" : "New expense"} back={{ to: id ? `/expenses/records/${id}` : "/expenses/ledger", label: id ? "Record" : "Ledger" }} description={synced ? "This record comes from Billing: amounts and dates are changed on the invoice." : "VAT is calculated from the amount and the rate."} meta={id && isDraft ? <SaveStatus state={autosave} /> : undefined} />
+            <PageHeader title={id ? `Edit ${existing.data?.number}` : type === "INCOME" ? "New income" : "New expense"} back={{ to: id ? Routes.expenses.record(id) : Routes.expenses.ledger, label: id ? "Record" : "Ledger" }} description={synced ? "This record comes from Billing: amounts and dates are changed on the invoice." : "VAT is calculated from the amount and the rate."} meta={id && isDraft ? <SaveStatus state={autosave} /> : undefined} />
             <Form {...form}>
                 <form onSubmit={(e) => { e.preventDefault(); save("POSTED"); }} className="space-y-6">
                     <Section title="Record">

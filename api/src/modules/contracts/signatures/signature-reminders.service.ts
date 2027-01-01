@@ -7,13 +7,14 @@ import { EventsService } from '@/shared/events/events.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { MessagesService } from '@/modules/communications/messages/messages.service';
 import { ContractMailerService } from '../shared/contract-mailer.service';
-import { newToken, sha256 } from '../shared/contracts.utils';
+import { newToken } from '../shared/contracts.utils';
+import { sha256 } from '@/shared/utils/crypto/hash.utils';
+import { escapeHtml } from '@/shared/utils/html/escape-html.utils';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 const SEND = 'contracts.signatures.send';
 const OPEN: SignatureRequestStatus[] = [SignatureRequestStatus.SENT, SignatureRequestStatus.DELIVERED, SignatureRequestStatus.VIEWED, SignatureRequestStatus.PARTIALLY_SIGNED];
 const DAY = 86_400_000;
-
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
 /**
  * 04 §37 — automatic signing reminders. Per request `reminder_settings` ({ frequency_days, max_reminders }):
@@ -89,7 +90,7 @@ export class SignatureRemindersService {
             const token = newToken();
             await this.prisma.signer.update({ where: { id: s.id }, data: { access_token_hash: sha256(token) } });
             const url = this.mailer.appUrl(`/sign/${token}`);
-            const expiry = r.expires_at ? r.expires_at.toISOString().slice(0, 10) : null;
+            const expiry = r.expires_at ? isoDate(r.expires_at) : null;
             const subject = kind === 'expiry' ? `Last reminder: please sign "${contract.title}"` : `Reminder: please sign "${contract.title}"`;
             const lead = `${org?.display_name ?? 'We'} asked you to sign "${contract.title}" (${contract.number}).${expiry ? ` The signing link expires on ${expiry}.` : ''}`;
             let status = 'FAILED';
@@ -98,7 +99,7 @@ export class SignatureRemindersService {
                 const msg = await this.messages.create(ctx, {
                     channel: CommChannel.EMAIL, kind: CommMessageKind.TRANSACTIONAL, to_address: s.email, to_name: s.name, company_id: contract.primary_company_id ?? undefined, subject,
                     body_text: `Hello ${s.name},\n\n${lead}\n\nReview and sign: ${url}\n\nYou will confirm your identity with a one-time code before signing.`,
-                    body_html: `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6"><p>Hello ${esc(s.name)},</p><p>${esc(lead)}</p><p><a href="${url}">Review and sign</a></p><p style="font-size:12px;color:#57606a">You will confirm your identity with a one-time code before signing.</p></div>`,
+                    body_html: `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6"><p>Hello ${escapeHtml(s.name)},</p><p>${escapeHtml(lead)}</p><p><a href="${url}">Review and sign</a></p><p style="font-size:12px;color:#57606a">You will confirm your identity with a one-time code before signing.</p></div>`,
                 }, { authorized_by_permission: SEND });
                 status = msg.status;
                 if (msg.status === CommMessageStatus.FAILED || msg.status === CommMessageStatus.CANCELLED) reason = msg.failure_reason ?? null;

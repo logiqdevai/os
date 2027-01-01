@@ -1,27 +1,19 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { patchEntity, removeEntity, useEntityRemove, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
 import { STALE } from "@/lib/query/stale";
 import { memberOptionsKey } from "@/features/admin/members/hooks/use-members";
 import * as service from "../services/files.services";
 import type { DocumentRow, VaultGrant, VaultEntryDetail } from "../interfaces/files.interfaces";
+import type { UnknownRecord } from "@/interfaces/api/unknown-record.interface";
+import { mutationFor } from "@/lib/query/use-refresh-mutation";
 
 const KEY = ["files"] as const;
 /** Files configuration (document categories): not refetched by every file write under KEY. */
 const CONFIG = ["files-config"] as const;
-type Params = Record<string, unknown>;
+/** Plain files mutation: refreshes the files cache when it settles; failures are toasted by the global MutationCache. */
+const mutation = mutationFor(KEY);
 
-/**
- * Plain files mutation: refreshes the files cache when it settles. No success toast (the UI shows the result); a failure
- * is toasted once by the global MutationCache with `errorTitle` (or shown inline when `errorToast` is false).
- */
-function mutation<TVars, TData>(fn: (v: TVars) => Promise<TData>, errorTitle: string, errorToast = true) {
-    return () => {
-        const qc = useQueryClient();
-        return useMutation({ mutationFn: fn, meta: { errorTitle, errorToast }, onSettled: () => qc.invalidateQueries({ queryKey: KEY }) });
-    };
-}
-
-export const useDocuments = (params: Params, enabled = true) => useQuery({ queryKey: [...KEY, "documents", params], queryFn: () => service.getDocuments(params), placeholderData: keepPreviousData, enabled });
+export const useDocuments = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "documents", params], queryFn: () => service.getDocuments(params), placeholderData: keepPreviousData, enabled });
 export const useRecentFiles = () => useQuery({ queryKey: [...KEY, "recent"], queryFn: service.getRecent });
 export const useFavoriteFiles = () => useQuery({ queryKey: [...KEY, "favorites"], queryFn: service.getFavorites });
 export const useStorageUsage = (enabled = true) => useQuery({ queryKey: [...KEY, "storage"], queryFn: service.getStorageUsage, enabled });
@@ -93,13 +85,13 @@ export const useMoveFolder = mutation(service.moveFolder, "Could not move the fo
 export const useDeleteFolder = () => useEntityRemove({ root: KEY, mutationFn: service.deleteFolder, meta: { errorTitle: "Could not delete the folder" } });
 
 export const useShareDirectory = (enabled = true) => useQuery({ queryKey: memberOptionsKey("files-share"), queryFn: service.getShareDirectory, enabled, staleTime: STALE.options });
-export const useShares = (params: Params, enabled = true) => useQuery({ queryKey: [...KEY, "shares", params], queryFn: () => service.getShares(params), placeholderData: keepPreviousData, enabled });
+export const useShares = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "shares", params], queryFn: () => service.getShares(params), placeholderData: keepPreviousData, enabled });
 export const useCreateShare = mutation(service.createShare, "Could not share");
 /** Optimistic: the share shows Revoked at once. */
 export const useRevokeShare = () =>
     useOptimisticMutation({ roots: [KEY], meta: { errorTitle: "Could not revoke the share" }, mutationFn: service.revokeShare, apply: (qc, id) => patchEntity(qc, KEY, id, { status: "REVOKED" }) });
 
-export const useFileApprovals = (params: Params, enabled = true) => useQuery({ queryKey: [...KEY, "approvals", params], queryFn: () => service.getApprovals(params), placeholderData: keepPreviousData, enabled });
+export const useFileApprovals = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "approvals", params], queryFn: () => service.getApprovals(params), placeholderData: keepPreviousData, enabled });
 export const useRequestApproval = mutation(service.requestApproval, "Could not request approval");
 /** Optimistic: the decide buttons disappear at once (the row's status refreshes when the request settles). */
 export const useDecideFileApproval = () =>
@@ -107,7 +99,7 @@ export const useDecideFileApproval = () =>
 export const useCancelFileApproval = () =>
     useOptimisticMutation({ roots: [KEY], meta: { errorTitle: "Could not cancel the request" }, mutationFn: service.cancelApproval, apply: (qc, id) => patchEntity(qc, KEY, id, { status: "CANCELLED" }) });
 
-export const useDeletionRequests = (params: Params, enabled = true) => useQuery({ queryKey: [...KEY, "deletions", params], queryFn: () => service.getDeletionRequests(params), enabled });
+export const useDeletionRequests = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "deletions", params], queryFn: () => service.getDeletionRequests(params), enabled });
 export const useRequestDeletion = mutation(service.requestDeletion, "Could not request deletion");
 /** Approve / reject / cancel: the request (and, when approved, the file) leaves the trash at once. */
 export const useDeletionRequestAction = () =>
@@ -120,7 +112,7 @@ export const useDeletionRequestAction = () =>
             if (v.action === "approve" && v.document_id) removeEntity(qc, [...KEY, "documents"], v.document_id);
         },
     });
-export const useVaultEntries = (params: Params) => useQuery({ queryKey: [...KEY, "vault", params], queryFn: () => service.getVaultEntries(params), placeholderData: keepPreviousData });
+export const useVaultEntries = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "vault", params], queryFn: () => service.getVaultEntries(params), placeholderData: keepPreviousData });
 export const useCreateVaultEntry = mutation(service.createVaultEntry, "Could not save the credential");
 export const useUpdateVaultEntry = () => useEntityUpdate({ root: KEY, mutationFn: service.updateVaultEntry, meta: { errorTitle: "Could not save the credential" } });
 export const useDeleteVaultEntry = () => useEntityRemove({ root: KEY, mutationFn: service.deleteVaultEntry, meta: { errorTitle: "Could not delete the credential" } });
@@ -169,7 +161,7 @@ export const useArchiveRetentionPolicy = () => useEntityRemove({ root: [...KEY, 
 /** Restore from archive: the policy leaves the Archived list (it comes back paused). */
 export const useRestoreRetentionPolicy = () => useEntityRemove({ root: [...KEY, "retention"], mutationFn: service.restoreRetentionPolicy, alsoInvalidate: [KEY], meta: { errorTitle: "Could not restore the policy" } });
 
-export const useFolderTemplates = (params: Params, enabled = true) => useQuery({ queryKey: [...KEY, "folder-templates", params], queryFn: () => service.getFolderTemplates(params), placeholderData: keepPreviousData, enabled });
+export const useFolderTemplates = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "folder-templates", params], queryFn: () => service.getFolderTemplates(params), placeholderData: keepPreviousData, enabled });
 export const useCreateFolderTemplate = mutation(service.createFolderTemplate, "Could not create the template");
 /** Autosaved edit form: failures show in its <SaveStatus />. */
 export const useUpdateFolderTemplate = () => useEntityUpdate({ root: KEY, mutationFn: service.updateFolderTemplate, meta: { errorTitle: "Could not save the template", errorToast: false } });
@@ -177,7 +169,7 @@ export const useArchiveFolderTemplate = () => useEntityRemove({ root: [...KEY, "
 /** Restore from archive: the template leaves the Archived list. */
 export const useRestoreFolderTemplate = () => useEntityRemove({ root: [...KEY, "folder-templates"], mutationFn: service.restoreFolderTemplate, alsoInvalidate: [KEY], meta: { errorTitle: "Could not restore the template" } });
 export const useApplyFolderTemplate = mutation(service.applyFolderTemplate, "Could not create the folders");
-export const useDocumentTemplates = (params: Params, enabled = true) => useQuery({ queryKey: [...KEY, "document-templates", params], queryFn: () => service.getDocumentTemplates(params), placeholderData: keepPreviousData, enabled });
+export const useDocumentTemplates = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "document-templates", params], queryFn: () => service.getDocumentTemplates(params), placeholderData: keepPreviousData, enabled });
 export const useDocumentTemplate = (id: string | null) => useQuery({ queryKey: [...KEY, "document-template", id], queryFn: () => service.getDocumentTemplate(id as string), enabled: !!id });
 export const useCreateDocumentTemplate = mutation(service.createDocumentTemplate, "Could not create the template");
 export const useUpdateDocumentTemplate = () => useEntityUpdate({ root: KEY, mutationFn: service.updateDocumentTemplate, meta: { errorTitle: "Could not save the template" } });

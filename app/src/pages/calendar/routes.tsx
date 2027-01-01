@@ -1,6 +1,7 @@
 import { lazy } from "react";
 import { Route, Routes } from "react-router-dom";
 import { RequirePermission } from "@/components/access/can";
+import { Routes as AppRoutes } from "@/routes/routes";
 
 const CalendarViewPage = lazy(() => import("./pages/calendar-view"));
 const EventDetailPage = lazy(() => import("./pages/event-detail"));
@@ -33,7 +34,7 @@ export default function CalendarRoutes() {
             <Route path="connections" element={<RequirePermission anyOf={["calendar.sync.manage_own", "calendar.sync.manage"]}><ConnectionsPage /></RequirePermission>} />
             <Route path="connections/:id" element={<RequirePermission anyOf={["calendar.sync.manage_own", "calendar.sync.manage"]}><ConnectionDetailPage /></RequirePermission>} />
             <Route path="resources" element={<RequirePermission anyOf={READ}><ResourcesPage /></RequirePermission>} />
-            <Route path="trash" element={<RequirePermission anyOf={["calendar.events.delete_own", "calendar.events.manage", "calendar.trash.manage"]}><TrashPage module="CALENDAR" appLabel="Calendar" appPath="/calendar" /></RequirePermission>} />
+            <Route path="trash" element={<RequirePermission anyOf={["calendar.events.delete_own", "calendar.events.manage", "calendar.trash.manage"]}><TrashPage module="CALENDAR" appLabel="Calendar" appPath={AppRoutes.calendar.root} /></RequirePermission>} />
             <Route path="*" element={<RequirePermission anyOf={READ}><CalendarViewPage /></RequirePermission>} />
         </Routes>
     );

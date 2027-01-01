@@ -1,4 +1,4 @@
-import { McpOverview } from "@/pages/admin/pages/mcp/components/mcp-overview";
+import { McpOverview } from "@/components/mcp/mcp-overview";
 
 /**
  * Settings → MCP clients — /settings/mcp. The signed-in member's own MCP connections in the active organization

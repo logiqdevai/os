@@ -8,7 +8,7 @@ import { GeneralTab, type GeneralSection } from "./components/general-tab";
 import { LeaveTypesTab } from "./components/leave-types-tab";
 import { LeavePoliciesTab } from "./components/leave-policies-tab";
 import { HolidaysTab } from "./components/holidays-tab";
-import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
+import { TrashRetentionCard } from "@/components/trash/trash-retention-card";
 
 /**
  * /people/settings?tab=general|types|policies|holidays|attendance|capacity|selfservice|trash — organization HR configuration.

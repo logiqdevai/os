@@ -3,7 +3,7 @@
  * each layer's plugin data (plugin `logiqdev.boards`): they sync live, export with `.fig` plugin data and undo with the
  * layer. Flow starting points and speaker notes are plugin data of the frame.
  */
-import type { BoardLive } from "../../engine/board-live";
+import type { BoardLive } from "@/pages/boards/engine/board-live";
 import { graphOf, isFrameLike, readPluginData, recordEdit, withPluginData, type Node } from "./design-utils";
 
 export type TriggerType = "ON_CLICK" | "ON_HOVER" | "ON_PRESS" | "AFTER_DELAY" | "ON_KEY";

@@ -6,8 +6,9 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { ApprovalPolicyQuery, CreateApprovalPolicyInput, UpdateApprovalPolicyInput } from './dto/approval-policy.dto';
-
-const PERSON = { select: { id: true, user: { select: { id: true, display_name: true, first_name: true, last_name: true, email: true, profile_photo_key: true } } } } as const;
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
+import { MEMBER_PERSON } from '@/shared/constants/person-select';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 /**
  * 20 §4, §6 — reusable approval policies ("any finance lead, escalate to the CFO after 24 h, skip people on leave").
@@ -101,7 +102,7 @@ export class ApprovalPoliciesService {
         const activeSet = new Set(active.map((m) => m.id));
         let approvers = ordered.filter((id) => activeSet.has(id) && (policy.allow_rule_owner || id !== ruleOwnerId));
         if (policy.delegate_when_out_of_office && approvers.length > 1) {
-            const today = new Date(new Date().toISOString().slice(0, 10));
+            const today = new Date(isoDate(new Date()));
             const away = await this.prisma.leaveRequest.findMany({
                 where: { status: 'APPROVED', start_date: { lte: today }, end_date: { gte: today }, employee: { membership_id: { in: approvers } } },
                 select: { employee: { select: { membership_id: true } } },
@@ -140,7 +141,7 @@ export class ApprovalPoliciesService {
         const teamIds = [...new Set(items.flatMap((p) => p.approver_team_ids))];
         const roleIds = [...new Set(items.flatMap((p) => p.approver_role_ids))];
         const [members, teams, roles] = await Promise.all([
-            memberIds.length ? this.prisma.membership.findMany({ where: { id: { in: memberIds }, organization_id: ctx.organization_id }, ...PERSON }) : [],
+            memberIds.length ? this.prisma.membership.findMany({ where: { id: { in: memberIds }, organization_id: ctx.organization_id }, ...MEMBER_PERSON }) : [],
             teamIds.length ? this.prisma.team.findMany({ where: { id: { in: teamIds }, organization_id: ctx.organization_id }, select: { id: true, name: true } }) : [],
             roleIds.length ? this.prisma.role.findMany({ where: { id: { in: roleIds } }, select: { id: true, name: true } }) : [],
         ]);
@@ -158,7 +159,7 @@ export class ApprovalPoliciesService {
     }
 
     private uniqueName(error: unknown) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return new ConflictException({ message: 'A policy with this name already exists', code: 'approval_policy_name_taken' });
+        if (isUniqueViolation(error)) return new ConflictException({ message: 'A policy with this name already exists', code: 'approval_policy_name_taken' });
         return error;
     }
 

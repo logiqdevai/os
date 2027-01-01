@@ -7,8 +7,9 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { TrashService } from '@/shared/trash/trash.service';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { ContractsService } from '../contracts/contracts.service';
-import { MEMBER_SELECT, addDays, today } from '../shared/contracts.utils';
 import { CreateObligationDto, ObligationQuery, UpdateObligationDto } from './dto/obligation.dto';
+import { addDays, todayUtc } from '@/shared/utils/dates/date.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const OPEN: ContractObligationStatus[] = [ContractObligationStatus.OPEN, ContractObligationStatus.IN_PROGRESS, ContractObligationStatus.OVERDUE];
 
@@ -24,11 +25,11 @@ export class ContractObligationsService {
     ) { }
 
     private decorate<T extends { status: ContractObligationStatus; due_date: Date | null }>(o: T) {
-        return { ...o, is_overdue: OPEN.includes(o.status) && !!o.due_date && o.due_date.getTime() < today().getTime() };
+        return { ...o, is_overdue: OPEN.includes(o.status) && !!o.due_date && o.due_date.getTime() < todayUtc().getTime() };
     }
 
     async findAll(ctx: OrgContext, query: ObligationQuery) {
-        const now = today();
+        const now = todayUtc();
         const where: Prisma.ContractObligationWhereInput = {
             contract: { organization_id: ctx.organization_id, deleted_at: null, ...this.contracts.scopeWhere(ctx) },
             ...(query.contract_id && { contract_id: query.contract_id }),
@@ -107,7 +108,7 @@ export class ContractObligationsService {
 
     private async members(ids: (string | null)[]) {
         const list = [...new Set(ids.filter(Boolean) as string[])];
-        return list.length ? this.prisma.membership.findMany({ where: { id: { in: list } }, select: MEMBER_SELECT }) : [];
+        return list.length ? this.prisma.membership.findMany({ where: { id: { in: list } }, select: MEMBER_SUMMARY_SELECT }) : [];
     }
 
     private async assertRefs(ctx: OrgContext, contractId: string, dto: Partial<CreateObligationDto>) {

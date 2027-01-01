@@ -1,54 +1,16 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { IsBoolean, IsIn, IsObject, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { SuggestionQuery, SuggestionQuerySchema, SupportAiService } from './support-ai.service';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
+import { SupportAiService } from './support-ai.service';
 import { SupportAiAgentService } from './support-ai-agent.service';
-import { CreateWorkItemInput, CreateWorkItemSchema, DraftWorkItemSchema, SupportWorkService } from './support-work.service';
+import { SupportWorkService } from './support-work.service';
 import { z } from 'zod';
-
-class ReviewSuggestionDto {
-    @ApiProperty({ description: '`true` when the suggestion was used, `false` when it was ignored.' })
-    @IsBoolean()
-    accepted: boolean;
-}
-
-class AcceptSuggestionDto {
-    @ApiProperty({ required: false, description: 'Edited text to use instead of the suggested text. Message suggestions only; when it differs, the suggestion is recorded as corrected.' })
-    @IsOptional()
-    @IsString()
-    @MinLength(1)
-    @MaxLength(50000)
-    body?: string;
-
-    @ApiProperty({ required: false, enum: ['AGENT', 'INTERNAL_NOTE'], description: 'Message suggestions: `AGENT` sends the text to the customer as a public reply (default); `INTERNAL_NOTE` posts it as a private note.' })
-    @IsOptional()
-    @IsIn(['AGENT', 'INTERNAL_NOTE'])
-    as?: 'AGENT' | 'INTERNAL_NOTE';
-
-    @ApiProperty({ required: false, description: 'Review note stored with the suggestion.' })
-    @IsOptional()
-    @IsString()
-    @MaxLength(1000)
-    note?: string;
-
-    @ApiProperty({ required: false, description: 'Ticket and task proposals: fields to change before creating. `task` takes the fields of `POST /tasks` (title, description, team, status, type, priority, assignees, labels, project, due date, estimate…); `ticket` those of `POST /support/tickets` (subject, description, type, priority, category, inbox, assignee, customer, requester, project, team). Fields left out keep the proposed values.', example: { task: { title: 'Export fails for large invoices', priority: 'HIGH', assignee_ids: ['5b1c2d3e-0000-4000-8000-000000000001'] } } })
-    @IsOptional()
-    @IsObject()
-    work?: Record<string, unknown>;
-}
-
-class RejectSuggestionDto {
-    @ApiProperty({ required: false, description: 'Why the suggestion was rejected; stored with it.' })
-    @IsOptional()
-    @IsString()
-    @MaxLength(1000)
-    note?: string;
-}
+import { SuggestionQuery, SuggestionQuerySchema, ReviewSuggestionDto, AcceptSuggestionDto, RejectSuggestionDto } from './dto/support-ai.dto';
+import { CreateWorkItemInput, CreateWorkItemSchema, DraftWorkItemSchema } from './dto/support-work.dto';
 
 @ApiTags('Support · AI')
 @ApiBearerAuth()

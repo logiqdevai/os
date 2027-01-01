@@ -1,11 +1,13 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { ModuleKey, Prisma, SupportConversation } from 'generated/prisma';
+import { ModuleKey, SupportConversation } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
-import { EventsService, PublishedEvent } from '@/shared/events/events.service';
-import { externalContext } from '@/modules/proposals/utils/system-context.utils';
+import { EventsService } from '@/shared/events/events.service';
+import { externalContext } from '@/shared/authorization/utils/system-context.utils';
 import { FieldsSchema, FormField } from '@/modules/docs/dto/form.dto';
 import { ConversationsService } from '../conversations/conversations.service';
+import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const NAME_HINT = /(^|_|\b)(full_?name|name|your_?name|contact_?name)($|_|\b)/i;
 const PHONE_HINT = /phone|mobile|tel/i;
@@ -100,7 +102,7 @@ export class SupportFormIntakeService implements OnModuleInit, OnModuleDestroy {
             });
         } catch (e) {
             // The same response was already turned into a conversation (event delivered twice).
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return null;
+            if (isUniqueViolation(e)) return null;
             throw e;
         }
         const ctx = externalContext(organizationId);

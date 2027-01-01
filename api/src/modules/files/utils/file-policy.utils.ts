@@ -1,4 +1,5 @@
 import { DocumentPreviewKind } from 'generated/prisma';
+import { FileTypeGroup } from '../interfaces/file-policy.interface';
 
 /** Extensions that are never accepted, whatever the organization settings say (17 §5). */
 export const ALWAYS_BLOCKED_EXTENSIONS = ['exe', 'msi', 'bat', 'cmd', 'com', 'scr', 'pif', 'vbs', 'vbe', 'ps1', 'jar', 'dll', 'cpl', 'hta', 'reg', 'lnk'];
@@ -90,8 +91,6 @@ export function previewKindFor(mime: string): DocumentPreviewKind | null {
     if (m.startsWith('text/') || ['application/json', 'application/xml', 'application/x-yaml'].includes(m)) return DocumentPreviewKind.TEXT;
     return null;
 }
-
-export type FileTypeGroup = 'image' | 'pdf' | 'document' | 'spreadsheet' | 'presentation' | 'video' | 'audio' | 'archive' | 'text' | 'other';
 
 /** Coarse type group used by filters and storage usage. */
 export function typeGroupOf(mime: string | null | undefined): FileTypeGroup {

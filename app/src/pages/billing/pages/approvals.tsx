@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { usePermissions } from "@/hooks/use-permission";
 import { useBillingApprovals, useInvoiceAction, useRefundDecision } from "@/features/billing/hooks/use-billing";
 import { formatDate, formatMoney } from "@/lib/format";
+import { Routes } from "@/routes/routes";
 
 /**
  * /billing/approvals — invoices and refunds waiting for approval (separation of duties: never your own).
@@ -35,7 +36,7 @@ export default function BillingApprovalsPage() {
                             <ul className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                                 {invoices.map((i) => (
                                     <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                                        <Link to={`/billing/invoices/${i.id}`} className="min-w-0 hover:underline"><div className="text-[13px] text-foreground">{i.company ?? "Customer"} · {i.number}</div><div className="text-xs text-muted-foreground">Since {formatDate(i.since)}{i.rule ? ` · ${i.rule}` : ""}</div></Link>
+                                        <Link to={Routes.billing.invoice(i.id)} className="min-w-0 hover:underline"><div className="text-[13px] text-foreground">{i.company ?? "Customer"} · {i.number}</div><div className="text-xs text-muted-foreground">Since {formatDate(i.since)}{i.rule ? ` · ${i.rule}` : ""}</div></Link>
                                         <div className="flex items-center gap-2">
                                             <span className="tabular text-[13px]">{formatMoney(i.total, i.currency)}</span>
                                             {i.mine ? <Badge>Created by you</Badge> : p.can("finance.invoices.approve") && <Button size="sm" loading={invoiceAction.isPending && invoiceAction.variables?.id === i.id} onClick={() => invoiceAction.mutate({ id: i.id, action: "approve" })}>Approve</Button>}
@@ -50,7 +51,7 @@ export default function BillingApprovalsPage() {
                             <ul className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                                 {refunds.map((r) => (
                                     <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                                        <Link to={`/billing/payments/${r.refund!.payment.id}`} className="min-w-0 hover:underline"><div className="text-[13px] text-foreground">{r.refund!.payment.billing_profile?.legal_name ?? "Payment"}</div><div className="text-xs text-muted-foreground">{r.refund!.reason}</div></Link>
+                                        <Link to={Routes.billing.payment(r.refund!.payment.id)} className="min-w-0 hover:underline"><div className="text-[13px] text-foreground">{r.refund!.payment.billing_profile?.legal_name ?? "Payment"}</div><div className="text-xs text-muted-foreground">{r.refund!.reason}</div></Link>
                                         <div className="flex items-center gap-2">
                                             <span className="tabular text-[13px]">{formatMoney(r.refund!.amount, r.refund!.payment.currency)}</span>
                                             {p.can("finance.refunds.approve") && <><Button size="sm" loading={refund.isPending} onClick={() => refund.mutate({ id: r.entity_id, action: "approve" })}>Approve</Button><Button size="sm" variant="ghost" onClick={() => refund.mutate({ id: r.entity_id, action: "reject", reason: "Rejected by approver" })}>Reject</Button></>}

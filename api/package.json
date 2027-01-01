@@ -43,21 +43,17 @@
   "dependencies": {
     "@ai-sdk/openai": "^4.0.101",
     "@anthropic-ai/sdk": "^1.25.0",
-    "@apollo/server": "^5.5.1",
     "@bull-board/api": "^9.14.0",
     "@bull-board/express": "^9.14.0",
     "@google-cloud/storage": "^8.4.0",
     "@ip-location-db/geo-whois-asn-country": "2.3.2026061719",
     "@modelcontextprotocol/sdk": "^1.32.3",
-    "@nestjs/apollo": "^14.0.3",
     "@nestjs/axios": "^12.0.1",
     "@nestjs/bull": "^12.0.0",
     "@nestjs/bullmq": "^12.0.0",
-    "@nestjs/cache-manager": "^12.0.1",
     "@nestjs/common": "^12.2.0",
     "@nestjs/config": "^12.0.1",
     "@nestjs/core": "^12.2.0",
-    "@nestjs/graphql": "^14.0.3",
     "@nestjs/jwt": "^12.0.3",
     "@nestjs/mapped-types": "^12.0.0",
     "@nestjs/passport": "^12.0.0",
@@ -82,15 +78,10 @@
     "bcrypt": "^6.0.0",
     "bull": "^4.16.5",
     "bullmq": "^6.4.0",
-    "cache-manager": "^7.2.9",
-    "cache-manager-memory-store": "^1.1.0",
-    "cache-manager-redis-store": "^3.0.1",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "express": "^5.3.0",
     "express-session": "^1.19.0",
-    "graphql": "^16.11.0",
-    "graphql-fields": "^2.0.3",
     "handlebars": "^4.7.10",
     "helmet": "^9.0.0",
     "ioredis": "^6.0.0",
@@ -99,7 +90,6 @@
     "node-telegram-bot-api": "^2.1.0",
     "nodemailer": "^10.2.1",
     "openid-client": "^5.7.1",
-    "otp-generator": "^4.0.1",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "pdf-lib": "^1.17.1",
@@ -132,7 +122,6 @@
     "@types/multer": "^2.3.0",
     "@types/node": "^26.6.5",
     "@types/nodemailer": "^8.0.2",
-    "@types/otp-generator": "^4.0.2",
     "@types/supertest": "^7.2.1",
     "@types/web-push": "^3.6.4",
     "@typescript-eslint/eslint-plugin": "^8.72.0",
@@ -169,12 +158,21 @@
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
+      "^.+\\.(t|j)s$": [
+        "ts-jest",
+        {
+          "tsconfig": "<rootDir>/../tsconfig.spec.json"
+        }
+      ]
     },
     "collectCoverageFrom": [
       "**/*.(t|j)s"
     ],
     "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/$1",
+      "^generated/(.*)$": "<rootDir>/generated/$1"
+    }
   }
 }

@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { ModuleKey, Prisma } from 'generated/prisma';
+import { ModuleKey } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -7,6 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { SupportSetupService } from '../common/support-setup.service';
 import { ArchiveTicketStatusDto, CreateTicketCategoryDto, CreateTicketStatusDto, UpdateTicketCategoryDto, UpdateTicketStatusDto } from './dto/ticket-config.dto';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 /** Configurable ticket statuses (with categories and transitions) and hierarchical categories (13 §2, §13). */
 @Injectable()
@@ -114,7 +115,7 @@ export class TicketConfigService {
             this.events.publish(ctx, { event_key: 'support.ticket_category.created', module: ModuleKey.SUPPORT, entity_kind: 'ticket_category', entity_id: row.id, payload: { name: row.name } });
             return row;
         } catch (e) {
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'A category with this name already exists', code: 'ticket_category_conflict' });
+            if (isUniqueViolation(e)) throw new ConflictException({ message: 'A category with this name already exists', code: 'ticket_category_conflict' });
             throw e;
         }
     }

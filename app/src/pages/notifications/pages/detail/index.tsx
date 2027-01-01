@@ -9,7 +9,8 @@ import { useNotification, useNotificationAction, useUpdateNotification } from "@
 import { formatDateTime, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ModuleLabelOptions, NotificationCategoryFormOptions, NotificationPriorityFormOptions } from "@/config/constants/dropdowns/notifications/notification.options";
-import { CATEGORY_ICON } from "../../components/notification-row";
+import { CATEGORY_ICON } from "@/components/notifications/notification-row";
+import { Routes } from "@/routes/routes";
 
 /**
  * /notifications/:id — one of my notifications (404 for anyone else's, never 403).
@@ -32,7 +33,7 @@ export default function NotificationDetailPage() {
     }, [q.data]);
 
     if (q.isLoading) return <PageSkeleton />;
-    if (q.error || !q.data) return <Page><PageHeader title="Notification" back={{ to: "/notifications", label: "Inbox" }} /><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
+    if (q.error || !q.data) return <Page><PageHeader title="Notification" back={{ to: Routes.notifications.root, label: "Inbox" }} /><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
 
     const n = q.data;
     const Icon = CATEGORY_ICON[n.category] ?? Bell;
@@ -42,7 +43,7 @@ export default function NotificationDetailPage() {
     return (
         <Page width="narrow">
             <PageHeader
-                back={{ to: "/notifications", label: "Inbox" }}
+                back={{ to: Routes.notifications.root, label: "Inbox" }}
                 title={n.title}
                 documentTitle="Notification"
                 meta={<>

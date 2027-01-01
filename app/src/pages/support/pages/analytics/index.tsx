@@ -9,8 +9,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { usePermission } from "@/hooks/use-permission";
 import { formatMinutes, formatPercent } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { AnalyticsRangeOptions, SlaMetricOptions, TicketPriorityFormOptions, TicketSourceOptions } from "@/config/constants/dropdowns/support/support.options";
+import { SlaMetricOptions, TicketPriorityFormOptions, TicketSourceOptions } from "@/config/constants/dropdowns/support/support.options";
 import { useCsatSummary, useInboxes, useSupportAnalytics } from "@/features/support/hooks/use-support";
+import { LastDaysOptions } from "@/config/constants/dropdowns/shared/period.options";
 
 /**
  * Support analytics — /support/analytics (mockup 13-support `analytics`, `csat`).
@@ -44,7 +45,7 @@ export default function SupportAnalyticsPage() {
                         </Select>
                         <Select value={days} onValueChange={setDays}>
                             <SelectTrigger className="h-8 w-36" aria-label="Period"><SelectValue /></SelectTrigger>
-                            <SelectContent>{AnalyticsRangeOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                            <SelectContent>{LastDaysOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                         </Select>
                     </>
                 }

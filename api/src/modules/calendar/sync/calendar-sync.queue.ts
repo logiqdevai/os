@@ -2,18 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { CALENDAR_SYNC_QUEUE } from '@/core/queues/queues.constants';
+import { SyncTrigger, CalendarSyncJobData } from './interfaces/calendar-sync.interface';
 
 export const CalendarSyncJob = { SYNC: 'sync', POLL: 'poll' } as const;
-
-export type SyncTrigger = 'full' | 'webhook' | 'incremental';
-
-export interface CalendarSyncJobData {
-    connection_id: string;
-    /** Also read provider changes (polls, webhooks, Sync now); app changes only push. */
-    pull: boolean;
-    /** full = first sync / Sync now (re-discovers calendars); webhook = Composio notification; incremental = app change or poll. */
-    trigger: SyncTrigger;
-}
 
 /** App changes are batched this long per connection before one sync runs (debounce). */
 export const PUSH_DEBOUNCE_MS = 4_000;

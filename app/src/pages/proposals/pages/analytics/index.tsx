@@ -12,14 +12,10 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ProposalLostReasonFormOptions } from "@/config/constants/dropdowns/proposals/proposal-content.options";
 import { ProposalStatusFormOptions } from "@/config/constants/dropdowns/proposals/proposal-status.options";
 import { useProposalAnalytics } from "@/features/proposals/hooks/use-proposals";
-import { MemberChip } from "../../components/proposal-badges";
-
-const RANGES = [
-    { id: "3", label: "Last 3 months" },
-    { id: "6", label: "Last 6 months" },
-    { id: "12", label: "Last 12 months" },
-];
-const tooltipStyle = { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12, color: "var(--popover-foreground)" };
+import { MemberChip } from "@/components/proposals/proposal-badges";
+import { ProposalAnalyticsPeriodOptions } from "@/config/constants/dropdowns/proposals/proposal-analytics.options";
+import { chartTooltipStyle } from "@/lib/chart-tooltip";
+import { isoDate } from "@/lib/datetime-input";
 
 /**
  * /proposals/analytics — funnel, win rate, values, monthly trend, owners and lost reasons.
@@ -29,7 +25,7 @@ export default function ProposalAnalyticsPage() {
     const [months, setMonths] = useState("12");
     const to = new Date();
     const from = new Date(Date.UTC(to.getUTCFullYear(), to.getUTCMonth() - (Number(months) - 1), 1));
-    const q = useProposalAnalytics({ from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) });
+    const q = useProposalAnalytics({ from: isoDate(from), to: isoDate(to) });
     const a = q.data;
     const currency = a?.currencies.length === 1 ? a.currencies[0] : "EUR";
 
@@ -41,7 +37,7 @@ export default function ProposalAnalyticsPage() {
                 actions={
                     <Select value={months} onValueChange={setMonths}>
                         <SelectTrigger className="h-8 w-40" aria-label="Period"><SelectValue /></SelectTrigger>
-                        <SelectContent>{RANGES.map((r) => <SelectItem key={r.id} value={r.id}>{r.label}</SelectItem>)}</SelectContent>
+                        <SelectContent>{ProposalAnalyticsPeriodOptions.map((r) => <SelectItem key={r.id} value={r.id}>{r.label}</SelectItem>)}</SelectContent>
                     </Select>
                 }
             />
@@ -71,7 +67,7 @@ export default function ProposalAnalyticsPage() {
                                     <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
                                     <XAxis dataKey="label" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} />
                                     <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} width={40} />
-                                    <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "var(--accent)" }} />
+                                    <Tooltip contentStyle={chartTooltipStyle} cursor={{ fill: "var(--accent)" }} />
                                     <Legend wrapperStyle={{ fontSize: 12 }} />
                                     <Bar dataKey="created" name="Created" fill="var(--chart-3)" radius={[3, 3, 0, 0]} />
                                     <Bar dataKey="sent" name="Sent" fill="var(--chart-1)" radius={[3, 3, 0, 0]} />

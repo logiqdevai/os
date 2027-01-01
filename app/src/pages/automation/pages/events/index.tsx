@@ -11,13 +11,15 @@ import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { EventSourceFilterOptions, EventSourceOptions, EventStateFilterOptions, ModuleKeyFilterOptions, ModuleKeyOptions } from "@/config/constants/dropdowns/automation/automation.options";
+import { EventSourceFilterOptions, EventSourceOptions, EventStateFilterOptions, ModuleKeyOptions } from "@/config/constants/dropdowns/automation/automation.options";
 import { useAutomationEvent, useAutomationEvents, useReprocessEvent } from "@/features/automation/hooks/use-automation";
 import type { PlatformEventRow } from "@/features/automation/interfaces/automation.interfaces";
-import { JsonBlock, StatusBadge } from "../../components/automation-ui";
+import { JsonBlock, StatusBadge } from "@/components/automation/automation-ui";
 import { eventLabel } from "@/lib/event-label";
 import { humanizeKey } from "@/lib/humanize";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { ModuleKeyFilterOptions } from "@/config/constants/dropdowns/admin/module-key.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * /automation/events — event bus log (20 §2)
@@ -114,7 +116,7 @@ function EventDetail({ id }: { id: string | null }) {
                     { label: "Record", value: e.entity_id ? `${e.entity_type ?? e.entity_kind ?? ""} ${e.entity_id}` : null },
                     { label: "Actor", value: e.actor_membership ? <MemberAvatar person={e.actor_membership.user} size="xs" showName /> : e.actor_service_account?.name ?? humanizeKey(e.actor_type) },
                     { label: "Chain depth", value: String(e.trigger_depth) },
-                    { label: "Caused by run", value: e.causation_run ? <Link className="text-info hover:underline" to={`/automation/runs/${e.causation_run.id}`}>{e.causation_run.rule.name}</Link> : null },
+                    { label: "Caused by run", value: e.causation_run ? <Link className="text-info hover:underline" to={Routes.automation.run(e.causation_run.id)}>{e.causation_run.rule.name}</Link> : null },
                     { label: "Processing", value: e.processing_error ?? (e.rules_processed_at ? `Matched ${e.rules_matched_count}` : "Pending") },
                 ]}
             />
@@ -130,7 +132,7 @@ function EventDetail({ id }: { id: string | null }) {
                 {e.triggered_runs.length ? (
                     <ul className="divide-y divide-border rounded-md border border-border">
                         {e.triggered_runs.map((r) => (
-                            <li key={r.id}><Link to={`/automation/runs/${r.id}`} className="flex items-center justify-between gap-2 px-3 py-2 text-[13px] hover:bg-secondary"><span className="truncate">{r.rule.name}</span><StatusBadge status={r.status} /></Link></li>
+                            <li key={r.id}><Link to={Routes.automation.run(r.id)} className="flex items-center justify-between gap-2 px-3 py-2 text-[13px] hover:bg-secondary"><span className="truncate">{r.rule.name}</span><StatusBadge status={r.status} /></Link></li>
                         ))}
                     </ul>
                 ) : <p className="text-xs text-muted-foreground">No workflow ran for this event.</p>}

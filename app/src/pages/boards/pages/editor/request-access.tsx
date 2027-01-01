@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BoardShareRoleFormOptions } from "@/config/constants/dropdowns/boards/boards.options";
 import { useRequestAccess } from "@/features/boards/hooks/use-boards";
 import type { BoardShareRole } from "@/features/boards/interfaces/boards.interfaces";
+import { Routes } from "@/routes/routes";
 
 /**
  * A member opened a board link without access (21 §12): ask the owner for a role. Only the title is shown.
@@ -37,7 +38,7 @@ export function RequestAccess({ boardId, title, pending, canRequest }: { boardId
                         <Button className="w-full" disabled={request.isPending} onClick={() => request.mutate({ id: boardId, role, message: message.trim() || undefined })}>{request.isPending && <Loader2 className="size-4 animate-spin" />}Request access</Button>
                     </div>
                 ) : <p className="text-sm text-muted-foreground">You cannot request access to this board.</p>}
-                <Button variant="ghost" asChild className="w-full"><Link to="/boards"><ArrowLeft className="size-4" />All boards</Link></Button>
+                <Button variant="ghost" asChild className="w-full"><Link to={Routes.boards.root}><ArrowLeft className="size-4" />All boards</Link></Button>
             </div>
         </div>
     );

@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useFigmaStatus, useImportFromFigma } from "@/features/boards/hooks/use-board-extensions";
 import type { FigmaImportReport } from "@/features/boards/interfaces/board-extensions.interfaces";
+import { Routes } from "@/routes/routes";
 
 /**
  * Import from Figma by link (21 §8, phase 2): uses the organization's Figma connection (Admin → Integrations) to read the
@@ -33,7 +34,7 @@ export function FigmaImportDialog({ open, onOpenChange, boardId, canEdit }: { op
         const r = await imp.mutateAsync({ url: url.trim(), ...(intoThis && boardId ? { board_id: boardId } : {}) });
         setReport(r.report);
         toast({ title: intoThis ? `Added ${r.report.pages} page(s) from Figma` : "Imported from Figma" });
-        if (!intoThis) { onOpenChange(false); navigate(`/boards/${r.board_id}`); }
+        if (!intoThis) { onOpenChange(false); navigate(Routes.boards.board(r.board_id)); }
     };
 
     return (
@@ -46,7 +47,7 @@ export function FigmaImportDialog({ open, onOpenChange, boardId, canEdit }: { op
                 {status.isPending ? <Skeleton className="h-20" /> : !status.data?.connected ? (
                     <div className="rounded-md border p-3 text-sm">
                         <p>{status.data?.message ?? "Your organization has not connected Figma yet."}</p>
-                        <Button asChild variant="link" className="h-auto px-0"><Link to="/admin/integrations">Open Admin → Integrations</Link></Button>
+                        <Button asChild variant="link" className="h-auto px-0"><Link to={Routes.admin.integrations}>Open Admin → Integrations</Link></Button>
                         <p className="mt-2 text-xs text-muted-foreground">You can still import a .fig file (Figma → File → Save local copy) from the board menu.</p>
                     </div>
                 ) : (
@@ -59,7 +60,7 @@ export function FigmaImportDialog({ open, onOpenChange, boardId, canEdit }: { op
                         {err && (
                             <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
                                 <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                                <span>{err.message}{err.code === "figma_not_connected" && <> · <Link to="/admin/integrations" className="underline">Connect Figma</Link></>}</span>
+                                <span>{err.message}{err.code === "figma_not_connected" && <> · <Link to={Routes.admin.integrations} className="underline">Connect Figma</Link></>}</span>
                             </div>
                         )}
                         {report && (

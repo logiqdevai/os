@@ -13,11 +13,10 @@ import { useSendMessage, useSenderIdentities, useTemplates } from "@/features/co
 import { composeFormSchema, type ComposeFormValues } from "@/features/communications/validation-schemas/communications.schema";
 import { CommChannelFormOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
 import { CommMessageKindFormOptions } from "@/config/constants/dropdowns/communications/comm-message-status-filter.options";
-import { CampaignPaths } from "../campaign-paths";
+import { escapeHtml } from "@/lib/escape-html";
+import { Routes } from "@/routes/routes";
 
 const NONE = "__none";
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
 /**
  * One-off email / SMS (POST /communications/messages). Needs communications.messages.send.
  * Consent is not required for one-off customer messages, but suppressions are enforced by the API.
@@ -46,7 +45,7 @@ export function ComposeMessageDialog({ open, onOpenChange }: { open: boolean; on
                 sender_identity_id: v.sender_identity_id || undefined,
             },
             // The message page shows its delivery status (or why it was not sent); no toast.
-            { onSuccess: (m) => { onOpenChange(false); navigate(CampaignPaths.message(m.id)); } },
+            { onSuccess: (m) => { onOpenChange(false); navigate(Routes.campaigns.message(m.id)); } },
         );
     });
 

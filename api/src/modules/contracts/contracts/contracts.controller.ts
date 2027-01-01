@@ -4,13 +4,14 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { ContractsService } from './contracts.service';
-import { ContractAnalyticsQuery, ContractAnalyticsQuerySchema, ContractAnalyticsService } from './contract-analytics.service';
+import { ContractAnalyticsService } from './contract-analytics.service';
 import {
     AmendContractDto, ContractQuery, ContractQuerySchema, CreateContractDto, LinkProjectDto, RenewContractDto, RenewalDecisionDto, RenewalsQuery, RenewalsQuerySchema, SetPartiesDto,
     TerminateContractDto, UpdateContractDto,
 } from './dto/contract.dto';
+import { ContractAnalyticsQuery, ContractAnalyticsQuerySchema } from './dto/contract-analytics-query.schema';
 
 const READ = 'contracts.contracts.read';
 

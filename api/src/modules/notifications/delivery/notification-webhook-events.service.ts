@@ -2,11 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { EventsService } from '@/shared/events/events.service';
-import { systemContext } from '../utils/system-context';
+import { backgroundContext } from '@/shared/authorization/utils/system-context.utils';
+import { NotificationWebhookEventKey } from './interfaces/notification-webhook-events.interface';
 
 const CACHE_MS = 30_000;
-
-export type NotificationWebhookEventKey = 'notification.created' | 'notification.delivered' | 'notification.failed';
 
 /**
  * 14 §14 — `notification.*` events on the platform bus (PlatformEvent → 20 outbound webhooks and automation triggers) when the
@@ -38,7 +37,7 @@ export class NotificationWebhookEvents {
 
     async emit(organizationId: string, event_key: NotificationWebhookEventKey, notificationId: string, payload: Record<string, unknown>) {
         if (!(await this.enabled(organizationId).catch(() => false))) return;
-        this.events.publish(systemContext(organizationId), { event_key, module: ModuleKey.NOTIFICATIONS, entity_type: 'NOTIFICATION', entity_id: notificationId, payload: { notification_id: notificationId, ...payload } });
+        this.events.publish(backgroundContext(organizationId), { event_key, module: ModuleKey.NOTIFICATIONS, entity_type: 'NOTIFICATION', entity_id: notificationId, payload: { notification_id: notificationId, ...payload } });
     }
 
     /** One `notification.created` per recipient of an engine event. */
@@ -50,7 +49,7 @@ export class NotificationWebhookEvents {
             take: 1000,
         });
         for (const n of rows) {
-            this.events.publish(systemContext(organizationId), {
+            this.events.publish(backgroundContext(organizationId), {
                 event_key: 'notification.created', module: ModuleKey.NOTIFICATIONS, entity_type: 'NOTIFICATION', entity_id: n.id,
                 payload: { notification_id: n.id, event_key: n.event_key, source_module: n.module, category: n.category, priority: n.priority, recipient_membership_id: n.recipient_membership_id, entity_type: n.entity_type, entity_id: n.entity_id, mandatory: n.is_mandatory },
             });

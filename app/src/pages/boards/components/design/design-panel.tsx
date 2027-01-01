@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import {
     BoardBlendModeOptions, BoardConstraintOptions, BoardFramePresetOptions, BoardLayoutSizingOptions,
 } from "@/config/constants/dropdowns/boards/boards-design.options";
-import type { BoardLive } from "../../engine/board-live";
+import type { BoardLive } from "@/pages/boards/engine/board-live";
 import { common, graphOf, isFrameLike, recordEdit, rgbToHex, selectedNodes, updateNodes, useLiveVersion, type Node, type Rgba } from "./design-utils";
 import { ColorField, IconAction, IconGroup, NumberField, Section, TextField } from "./fields";
 import { EffectsSection, ExportSection, FillSection, StrokeSection, TextSection } from "./paint-sections";

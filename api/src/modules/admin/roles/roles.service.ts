@@ -9,6 +9,7 @@ import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/paginatio
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { AdminAccessService, OWNER_PERMISSION, USER_SELECT } from '../shared/admin-access.service';
 import { CreateRoleDto, DeleteRoleInput, RolePermissionInput, RoleQuery, UpdateRoleDto } from './dto/role.dto';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const MODULE = ModuleKey.ADMINISTRATION;
 const CUSTOM_TYPES: RoleType[] = [RoleType.ORGANIZATION, RoleType.BRANCH, RoleType.TEAM, RoleType.PROJECT];
@@ -431,7 +432,7 @@ export class RolesService {
     }
 
     private rethrowUnique(error: unknown): never {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        if (isUniqueViolation(error)) {
             throw new ConflictException({ message: 'A role with this name already exists', code: 'role_conflict' });
         }
         throw error;

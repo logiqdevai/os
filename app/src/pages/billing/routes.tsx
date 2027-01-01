@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router-dom";
 import { RequirePermission } from "@/components/access/can";
 import { Page } from "@/components/ui/page";
 import { EmptyState } from "@/components/ui/states";
+import { Routes as AppRoutes } from "@/routes/routes";
 
 const Dashboard = lazy(() => import("./pages/dashboard"));
 const Invoices = lazy(() => import("./pages/invoices"));
@@ -45,7 +46,7 @@ export default function BillingRoutes() {
             <Route path="links" element={<RequirePermission anyOf={["finance.payments.read", "finance.payment_links.manage"]}><PaymentLinks /></RequirePermission>} />
             <Route path="reports" element={<RequirePermission permission="finance.reports.read"><Reports /></RequirePermission>} />
             <Route path="approvals" element={<RequirePermission anyOf={["finance.invoices.approve", "finance.refunds.approve", "finance.adjustments.approve"]}><Approvals /></RequirePermission>} />
-            <Route path="trash" element={<RequirePermission anyOf={["finance.invoices.delete", "finance.billing_trash.manage"]}><TrashPage module="FINANCE" appLabel="Billing" appPath="/billing" /></RequirePermission>} />
+            <Route path="trash" element={<RequirePermission anyOf={["finance.invoices.delete", "finance.billing_trash.manage"]}><TrashPage module="FINANCE" appLabel="Billing" appPath={AppRoutes.billing.root} /></RequirePermission>} />
             <Route path="*" element={<Page><EmptyState card title="Page not found" description="This billing page does not exist." /></Page>} />
         </Routes>
     );

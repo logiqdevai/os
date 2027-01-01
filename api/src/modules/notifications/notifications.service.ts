@@ -17,11 +17,13 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { BulkNotificationDto, NotificationQuery, NotificationState, ReadAllNotificationsDto, UpdateNotificationDto } from './dto/notification.dto';
 import { NotifyContext, NotifyInput, NotifyRecipient } from './interfaces/notify.interface';
-import { humanizeEventKey, memberUserSelect } from './utils/system-context';
+import { humanizeEventKey } from './utils/event-key.utils';
 import { NotificationRulesService } from './delivery/notification-rules.service';
 import { NotificationDeliveryService } from './delivery/notification-delivery.service';
 import { NotificationsRealtime } from './realtime/notifications-realtime.service';
 import { NotificationWebhookEvents } from './delivery/notification-webhook-events.service';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
+import { USER_SUMMARY_SELECT } from '../../shared/constants/person-select';
 
 type EventTypeRow = { id: string; key: string; mandatory_by_default: boolean; category: NotificationCategory; priority: NotificationPriority };
 
@@ -29,7 +31,7 @@ const IMPORTANT_CATEGORIES: NotificationCategory[] = [NotificationCategory.MENTI
 const DIRECT_CATEGORIES: NotificationCategory[] = [NotificationCategory.MENTION, NotificationCategory.DIRECT_MESSAGE, NotificationCategory.REPLY];
 
 const listInclude = {
-    actor: { select: { id: true, user: { select: memberUserSelect } } },
+    actor: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } },
     event_type: { select: { id: true, key: true, name: true } },
 } satisfies Prisma.NotificationInclude;
 
@@ -294,7 +296,7 @@ export class NotificationsService {
                     select: { id: true },
                 });
             } catch (error) {
-                if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+                if (isUniqueViolation(error)) {
                     event = await this.prisma.notificationEvent.findUnique({ where: { organization_id_idempotency_key: { organization_id: orgId, idempotency_key } }, select: { id: true } });
                 } else throw error;
             }

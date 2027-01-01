@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
     BoardPrototypeActionOptions, BoardPrototypeDirectionOptions, BoardPrototypeEasingOptions, BoardPrototypeTransitionOptions, BoardPrototypeTriggerOptions,
 } from "@/config/constants/dropdowns/boards/boards-design.options";
-import type { BoardLive } from "../../engine/board-live";
+import type { BoardLive } from "@/pages/boards/engine/board-live";
 import { selectedNodes, useLiveVersion } from "./design-utils";
 import { NumberField, Section, TextField } from "./fields";
 import { flowName, flowsOf, interactionsOf, newInteraction, screenOf, screensOf, setFlowStart, setInteractions, setSpeakerNotes, speakerNotes, type Interaction } from "./prototype";

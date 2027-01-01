@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useCreateRole, useRoles } from "@/features/admin/roles/hooks/use-roles";
 import { roleFormSchema, type RoleFormValues } from "@/features/admin/roles/validation-schemas/roles.schema";
 import { CustomRoleTypeOptions } from "@/config/constants/dropdowns/admin/access-form.options";
+import { Routes } from "@/routes/routes";
 
 const BLANK = "__blank";
 
@@ -32,7 +33,7 @@ export function CreateRoleDialog({ open, onOpenChange, templateId }: { open: boo
         create.mutate(
             { name: v.name, description: v.description || undefined, type: v.type, ...(v.template_role_id !== BLANK && { template_role_id: v.template_role_id }) },
             {
-                onSuccess: (role) => { onOpenChange(false); navigate(`/admin/roles/${role.id}`); },
+                onSuccess: (role) => { onOpenChange(false); navigate(Routes.admin.role(role.id)); },
             }
         )
     );

@@ -6,11 +6,11 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { COMPANY_REF_SELECT, CONTACT_REF_SELECT, CRM_FINANCIALS, MEMBER_SELECT } from '../common/crm.constants';
+import { COMPANY_REF_SELECT, CONTACT_REF_SELECT, CRM_FINANCIALS } from '../common/crm.constants';
 import { leadScopeWhere, ownerFilter, pick, redactLead } from '../common/crm-scope.utils';
 import { CrmRefsService } from '../common/crm-refs.service';
 import { CrmDefaultsService } from '../common/crm-defaults.service';
-import { CsvExport, memberLabel, toCsv } from '../common/csv.utils';
+import { memberLabel } from '../common/csv.utils';
 import { CrmCompaniesService } from '../companies/companies.service';
 import { CrmContactsService } from '../contacts/contacts.service';
 import { CrmPipelinesService } from '../pipelines/pipelines.service';
@@ -18,13 +18,17 @@ import { CrmCustomFieldValuesService } from '../custom-fields/custom-field-value
 import { CrmLeadRulesService } from '../rules/lead-rules.service';
 import { BillingProfilesService } from '@/modules/billing/services/billing-profiles.service';
 import { ConvertLeadDto, CreateLeadDto, LeadQuery, LeadStatusDto, UpdateLeadDto } from './dto/lead.dto';
+import { CsvExport } from '../common/interfaces/csv.interface';
+import { toCsv } from '@/shared/utils/csv/csv.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 const READ = 'crm.leads.read';
 
 const LIST_INCLUDE = {
     status: { select: { id: true, name: true, color: true, is_converted: true, is_lost: true } },
     lead_source: { select: { id: true, name: true } },
-    owner: { select: MEMBER_SELECT },
+    owner: { select: MEMBER_SUMMARY_SELECT },
     company: { select: COMPANY_REF_SELECT },
     contact: { select: CONTACT_REF_SELECT },
 } satisfies Prisma.CrmLeadInclude;
@@ -404,7 +408,7 @@ export class CrmLeadsService {
         );
         await this.audit.record(ctx, 'crm.records.exported', { resource_type: 'crm_lead', metadata: { entity: 'leads', count: rows.length, filters: query } });
         this.events.publish(ctx, { event_key: 'crm.records.exported', module: ModuleKey.CRM, payload: { entity: 'leads', count: rows.length } });
-        return { filename: `leads-${new Date().toISOString().slice(0, 10)}.csv`, content, count: rows.length };
+        return { filename: `leads-${isoDate(new Date())}.csv`, content, count: rows.length };
     }
 
     async getForWrite(ctx: OrgContext, id: string, key: string) {

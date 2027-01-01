@@ -6,9 +6,10 @@ import { TrashService } from '@/shared/trash/trash.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { branchScopeWhere, extractVariables, htmlToText, isUniqueError, notFound, renderTemplate, SAMPLE_CONTEXT, slugify, smsSegments } from '../common/comm.utils';
+import { branchScopeWhere, extractVariables, htmlToText, notFound, renderTemplate, SAMPLE_CONTEXT, slugify, smsSegments } from '../common/comm.utils';
 import { CreateTemplateDto, PreviewTemplateDto, TemplateContentDto, TemplateQuery, UpdateTemplateDto } from './dto/template.dto';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const READ = 'communications.templates.read';
 const CONTENT_KEYS = ['subject', 'preheader', 'body_html', 'body_text', 'design'] as const;
@@ -126,7 +127,7 @@ export class TemplatesService {
             this.events.publish(ctx, { event_key: 'communications.template.created', module: ModuleKey.COMMUNICATION, entity_type: RecordEntityType.COMM_TEMPLATE, entity_id: template.id, payload: { name: template.name, channel: template.channel } });
             return this.findOne(ctx, template.id);
         } catch (error) {
-            if (isUniqueError(error)) throw new ConflictException({ message: 'A template with this name already exists', code: 'template_conflict' });
+            if (isUniqueViolation(error)) throw new ConflictException({ message: 'A template with this name already exists', code: 'template_conflict' });
             throw error;
         }
     }

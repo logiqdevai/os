@@ -10,10 +10,12 @@ import { useListParams } from "@/hooks/use-list-params";
 import { useTaskWorkload, useWorkflows } from "@/features/tasks/hooks/use-tasks";
 import type { TaskWorkload } from "@/features/tasks/interfaces/tasks.interfaces";
 import { formatNumber } from "@/lib/format";
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { cn } from "@/lib/utils";
+import { Routes } from "@/routes/routes";
+import { TaskWorkloadFlagOptions } from "@/config/constants/dropdowns/tasks/task-view.options";
 
 type Row = TaskWorkload["people"][number];
-const FLAG_LABEL: Record<string, string> = { overdue: "Overdue work", blocked: "Blocked", overloaded: "Overloaded" };
 
 /**
  * /tasks/workload?team_id= — open task distribution per person (06 §10). Capacity lives in People / Time.
@@ -32,7 +34,7 @@ export default function TaskWorkloadPage() {
         { key: "week", header: "Due ≤ 7d", className: "tabular", hideBelow: "md", cell: (r) => r.due_this_week },
         { key: "blocked", header: "Blocked", className: "tabular", hideBelow: "md", cell: (r) => r.blocked },
         { key: "points", header: "Points", className: "tabular", hideBelow: "lg", cell: (r) => formatNumber(r.points, 1) },
-        { key: "flags", header: "", hideBelow: "sm", cell: (r) => <div className="flex flex-wrap gap-1">{r.flags.map((f) => <Badge key={f} variant={f === "overloaded" ? "warning" : "danger"}>{FLAG_LABEL[f] ?? f}</Badge>)}</div> },
+        { key: "flags", header: "", hideBelow: "sm", cell: (r) => <div className="flex flex-wrap gap-1">{r.flags.map((f) => <Badge key={f} variant={f === "overloaded" ? "warning" : "danger"}>{getDropdownOptionLabel(TaskWorkloadFlagOptions, f)}</Badge>)}</div> },
     ];
     const u = workload.data?.unassigned;
     return (
@@ -54,7 +56,7 @@ export default function TaskWorkloadPage() {
                 <StatGrid className="mb-4">
                     <StatCard label="Open tasks" value={workload.data.total_open} />
                     <StatCard label="People with work" value={workload.data.people.length} />
-                    <StatCard label="Unassigned" value={u?.open ?? 0} tone={u?.open ? "warning" : "default"} hint={<Link to="/tasks/all?assignee=none" className="underline-offset-4 hover:underline">View unassigned</Link>} />
+                    <StatCard label="Unassigned" value={u?.open ?? 0} tone={u?.open ? "warning" : "default"} hint={<Link to={`${Routes.tasks.all}?assignee=none`} className="underline-offset-4 hover:underline">View unassigned</Link>} />
                     <StatCard label="Overdue" value={workload.data.people.reduce((s, r) => s + r.overdue, 0) + (u?.overdue ?? 0)} tone="danger" />
                 </StatGrid>
             )}

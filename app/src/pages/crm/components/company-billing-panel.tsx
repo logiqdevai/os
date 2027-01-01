@@ -6,8 +6,9 @@ import { KeyValueList } from "@/components/ui/page";
 import { usePermissions } from "@/hooks/use-permission";
 import { formatMoney } from "@/lib/format";
 import { useCompanyBillingProfile } from "@/features/billing/hooks/use-billing";
-import { BillingProfileDialog } from "@/pages/billing/components/billing-profile-dialog";
-import { Panel } from "./crm-ui";
+import { BillingProfileDialog } from "@/components/billing/billing-profile-dialog";
+import { Panel } from "@/components/crm/crm-ui";
+import { Routes } from "@/routes/routes";
 
 /**
  * Billing (08) on the CRM company page: the company's billing profile, or "Create billing profile" (filled in from the
@@ -22,7 +23,7 @@ export function CompanyBillingPanel({ company }: { company: { id: string; name: 
     if (!canRead) return null;
     const bp = profile.data;
     return (
-        <Panel title="Billing" actions={bp && <Button variant="ghost" size="sm" asChild><Link to={`/billing/customers/${bp.id}`}>Open</Link></Button>}>
+        <Panel title="Billing" actions={bp && <Button variant="ghost" size="sm" asChild><Link to={Routes.billing.customer(bp.id)}>Open</Link></Button>}>
             {profile.isPending ? (
                 <p className="text-[13px] text-muted-foreground">Loading…</p>
             ) : profile.error ? (

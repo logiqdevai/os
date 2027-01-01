@@ -1,17 +1,9 @@
 import type { ModuleKey } from "@/config/apps/app.types";
 import type { MembershipStatus, MembershipType } from "@/config/constants/dropdowns/admin/membership-form.options";
 import type { ScopeType } from "@/config/constants/dropdowns/admin/scope-type-form.options";
+import type { UserSummary } from "@/interfaces/person/person.interface";
 
 export type { MembershipStatus, MembershipType, ScopeType };
-
-export interface UserSummary {
-    id: string;
-    email: string;
-    display_name: string | null;
-    first_name: string | null;
-    last_name: string | null;
-    profile_photo_url: string | null;
-}
 
 export interface MemberListItem {
     id: string;

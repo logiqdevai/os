@@ -12,12 +12,13 @@ import { useListParams } from "@/hooks/use-list-params";
 import { usePermissions } from "@/hooks/use-permission";
 import { useDirectory, useDownloadEmployeesCsv, useEmployees } from "@/features/people/employees/hooks/use-employees";
 import type { Employee } from "@/features/people/employees/interfaces/employees.interfaces";
-import { AvailabilityFilterOptions, EmploymentStatusFilterOptions, EmploymentTypeFilterOptions, EmploymentTypeFormOptions, PeopleArchivedFilterOptions } from "@/config/constants/dropdowns/people/employee-form.options";
+import { AvailabilityFilterOptions, EmploymentStatusFilterOptions, EmploymentTypeFilterOptions, EmploymentTypeFormOptions } from "@/config/constants/dropdowns/people/employee-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
 import { useSessionData } from "@/features/session/hooks/use-session";
-import { AvailabilityBadge, EmploymentStatusBadge, PersonCell } from "../../components/person";
-import { PeoplePaths } from "../../paths";
+import { AvailabilityBadge, EmploymentStatusBadge, PersonCell } from "@/components/people/person";
+import { ArchivedStateOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * /people — HR employee table (employees.employees.read, scoped) or the company directory cards (employees.directory.read).
@@ -62,7 +63,7 @@ export default function EmployeesPage() {
                     </Select>
                     <Select value={filters.archived ?? "all"} onValueChange={(v) => setFilter("archived", v)}>
                         <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
-                        <SelectContent>{PeopleArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                        <SelectContent>{ArchivedStateOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                     </Select>
                 </>
             )}
@@ -103,7 +104,7 @@ export default function EmployeesPage() {
                             </Button>
                         </Can>
                         <Can permission="employees.employees.create">
-                            <Button asChild><Link to={PeoplePaths.create}><Plus /> Add employee</Link></Button>
+                            <Button asChild><Link to={Routes.people.create}><Plus /> Add employee</Link></Button>
                         </Can>
                     </>
                 }
@@ -119,7 +120,7 @@ export default function EmployeesPage() {
                     onRetry={() => employees.refetch()}
                     pagination={employees.data?.pagination}
                     onPageChange={setPage}
-                    onRowClick={(e) => navigate(PeoplePaths.employee(e.id))}
+                    onRowClick={(e) => navigate(Routes.people.employee(e.id))}
                     empty={{ icon: Users, title: search ? "No employees match these filters" : "No employees yet", description: "Create HR records for your members to track leave, attendance and capacity." }}
                 />
             ) : (
@@ -154,7 +155,7 @@ function DirectoryGrid({ query, onPage, canOpen }: { query: ReturnType<typeof us
                             )}
                         </div>
                     );
-                    return canOpen || c.is_me ? <Link key={c.id} to={c.is_me ? PeoplePaths.me : PeoplePaths.employee(c.id)}>{card}</Link> : <div key={c.id}>{card}</div>;
+                    return canOpen || c.is_me ? <Link key={c.id} to={c.is_me ? Routes.people.me : Routes.people.employee(c.id)}>{card}</Link> : <div key={c.id}>{card}</div>;
                 })}
             </div>
             {query.data && query.data.pagination.total_pages > 1 && <Pagination currentPage={query.data.pagination.page} totalPages={query.data.pagination.total_pages} onPageChange={onPage} />}

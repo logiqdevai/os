@@ -8,8 +8,9 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useCreateGrant } from "@/features/admin/permissions/hooks/use-permissions-admin";
 import { PermissionEffectFormOptions } from "@/config/constants/dropdowns/admin/access-form.options";
 import type { ScopeType } from "@/config/constants/dropdowns/admin/scope-type-form.options";
-import { PermissionPicker } from "../../../components/permission-picker";
-import { ScopeFields, scopeComplete } from "../../../components/scope-fields";
+import { PermissionPicker } from "@/pages/admin/components/permission-picker";
+import { ScopeFields, scopeComplete } from "@/pages/admin/components/scope-fields";
+import { todayIso } from "@/lib/datetime-input";
 
 /** Add an explicit allow or deny for one permission (deny always wins). */
 export function GrantDialog({ open, onOpenChange, membershipId }: { open: boolean; onOpenChange: (o: boolean) => void; membershipId: string }) {
@@ -60,7 +61,7 @@ export function GrantDialog({ open, onOpenChange, membershipId }: { open: boolea
                     <ScopeFields scopeType={scopeType} scopeId={scopeId} onChange={(t, s) => { setScopeType(t); setScopeId(s); }} />
                     <div className="space-y-1.5">
                         <Label htmlFor="grant-until">Ends on (optional)</Label>
-                        <Input id="grant-until" type="date" value={until} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setUntil(e.target.value)} />
+                        <Input id="grant-until" type="date" value={until} min={todayIso()} onChange={(e) => setUntil(e.target.value)} />
                     </div>
                     <div className="space-y-1.5">
                         <Label htmlFor="grant-reason">Reason</Label>

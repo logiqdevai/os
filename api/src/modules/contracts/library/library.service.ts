@@ -11,6 +11,7 @@ import {
     ClauseVersionDto, CreateApprovalRuleDto, CreateContractClauseDto, CreateContractTemplateDto, CreateContractTypeDto, LibraryQuery,
     TemplateVersionDto, UpdateApprovalRuleDto, UpdateContractClauseDto, UpdateContractTemplateDto, UpdateContractTypeDto,
 } from './dto/library.dto';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const json = (v: unknown) => (v === undefined ? undefined : (v as Prisma.InputJsonValue));
 
@@ -238,7 +239,7 @@ export class ContractLibraryService {
             this.events.publish(ctx, { event_key: 'contracts.clause.created', module: ModuleKey.CONTRACTS, entity_kind: 'contract_clause', entity_id: clause.id, payload: { key: clause.key } });
             return this.getClause(ctx, clause.id);
         } catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException({ message: 'A clause with this key already exists', code: 'clause_key_taken' });
+            if (isUniqueViolation(error)) throw new ConflictException({ message: 'A clause with this key already exists', code: 'clause_key_taken' });
             throw error;
         }
     }

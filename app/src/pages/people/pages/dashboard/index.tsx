@@ -9,8 +9,8 @@ import { usePeopleOverview } from "@/features/people/overview/hooks/use-overview
 import { EmploymentTypeFormOptions } from "@/config/constants/dropdowns/people/employee-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatMinutes, formatNumber } from "@/lib/format";
-import { Panel, PersonCell, RestrictedCard } from "../../components/person";
-import { PeoplePaths } from "../../paths";
+import { Panel, PersonCell, RestrictedCard } from "@/components/people/person";
+import { Routes } from "@/routes/routes";
 
 /**
  * /people/dashboard — headcount, who is out, attendance, capacity, review progress. Blocks the caller may not read come
@@ -30,7 +30,7 @@ export default function PeopleDashboardPage() {
                 <StatGrid>
                     {headcount ? <StatCard label="Active employees" value={headcount.active} icon={Users} hint={`${headcount.onboarding} onboarding · ${headcount.offboarding} offboarding`} /> : <RestrictedCard title="Headcount" permission="employees.employees.read" />}
                     {leave ? <StatCard label="Out today" value={leave.out_today.length} icon={Plane} tone="info" hint={`${leave.upcoming_14d} leave starts in 14 days`} /> : <RestrictedCard title="Leave" permission="employees.leave.read_all" />}
-                    {leave && <StatCard label="Pending leave requests" value={leave.pending_requests} icon={CalendarClock} tone={leave.pending_requests ? "warning" : "default"} hint={<Link to={`${PeoplePaths.leave}?tab=approve`} className="hover:underline">Review requests</Link>} />}
+                    {leave && <StatCard label="Pending leave requests" value={leave.pending_requests} icon={CalendarClock} tone={leave.pending_requests ? "warning" : "default"} hint={<Link to={`${Routes.people.leave}?tab=approve`} className="hover:underline">Review requests</Link>} />}
                     {attendance ? <StatCard label="Clocked in now" value={attendance.clocked_in_now} icon={Clock} tone="success" hint={attendance.late_today ? `${attendance.late_today} late today` : "Nobody late today"} /> : <RestrictedCard title="Attendance" permission="employees.attendance.read_all" />}
                 </StatGrid>
                 <div className="grid gap-4 lg:grid-cols-3">
@@ -61,14 +61,14 @@ export default function PeopleDashboardPage() {
                         </Panel>
                     )}
                     {leave && (
-                        <Panel title="Out today" actions={<Link to={PeoplePaths.leaveCalendar} className="text-xs text-info hover:underline">Calendar</Link>}>
+                        <Panel title="Out today" actions={<Link to={Routes.people.leaveCalendar} className="text-xs text-info hover:underline">Calendar</Link>}>
                             {leave.out_today.length ? (
-                                <ul className="space-y-2.5">{leave.out_today.map((o) => <li key={o.request_id}><PersonCell name={o.name} photoUrl={o.photo_url} subtitle={`${o.leave_type.name} · until ${formatDate(o.until, "d MMM")}`} to={PeoplePaths.employee(o.employee_id)} /></li>)}</ul>
+                                <ul className="space-y-2.5">{leave.out_today.map((o) => <li key={o.request_id}><PersonCell name={o.name} photoUrl={o.photo_url} subtitle={`${o.leave_type.name} · until ${formatDate(o.until, "d MMM")}`} to={Routes.people.employee(o.employee_id)} /></li>)}</ul>
                             ) : <p className="text-[13px] text-muted-foreground">Everyone is in.</p>}
                         </Panel>
                     )}
                     {capacity ? (
-                        <Panel title="Capacity this week" actions={<Link to={PeoplePaths.capacity} className="text-xs text-info hover:underline">Details</Link>}>
+                        <Panel title="Capacity this week" actions={<Link to={Routes.people.capacity} className="text-xs text-info hover:underline">Details</Link>}>
                             {!capacity.computed ? <p className="text-[13px] text-muted-foreground">Open Capacity to compute this week.</p> : (
                                 <div className="space-y-3 text-[13px]">
                                     <div className="flex items-center gap-2"><Layers className="size-4 text-info" /><span className="text-2xl font-medium tabular text-foreground">{capacity.allocation_percent !== null ? `${formatNumber(capacity.allocation_percent)}%` : "—"}</span><span className="text-muted-foreground">allocated</span></div>
@@ -79,7 +79,7 @@ export default function PeopleDashboardPage() {
                         </Panel>
                     ) : <RestrictedCard title="Capacity" permission="employees.capacity.read" />}
                     {performance ? (
-                        <Panel title="Review cycle" actions={<Link to={PeoplePaths.performance} className="text-xs text-info hover:underline">Open</Link>}>
+                        <Panel title="Review cycle" actions={<Link to={Routes.people.performance} className="text-xs text-info hover:underline">Open</Link>}>
                             {!performance.active_cycle ? <p className="text-[13px] text-muted-foreground">No active review cycle.</p> : (
                                 <div className="space-y-2 text-[13px]">
                                     <div className="flex items-center gap-2 text-foreground"><Star className="size-4 text-warning" />{performance.active_cycle.name}</div>

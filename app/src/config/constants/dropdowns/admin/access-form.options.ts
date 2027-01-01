@@ -1,7 +1,8 @@
 import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 import type { RoleStatus, RoleType } from "@/features/admin/roles/interfaces/roles.interfaces";
-import type { InvitationStatus } from "@/features/admin/invitations/interfaces/invitations.interfaces";
+import type { InvitationStatus } from "@/interfaces/invitation/invitation.interface";
 import type { BranchKind, BranchStatus } from "@/features/admin/branches/interfaces/branches.interfaces";
+import { InvitationStatusOptions } from "@/config/constants/dropdowns/shared/invitation-status.options";
 
 /** Role.status (01 §109). */
 export const RoleStatusFormOptions: DropdownOption<RoleStatus>[] = [
@@ -30,15 +31,7 @@ export const RoleSourceFilterOptions: DropdownOption<"all" | "templates" | "cust
     { id: "custom", label: "Custom roles" },
 ];
 
-/** Invitation.status (01 §66). */
-export const InvitationStatusFormOptions: DropdownOption<InvitationStatus>[] = [
-    { id: "PENDING", label: "Pending" },
-    { id: "ACCEPTED", label: "Accepted" },
-    { id: "EXPIRED", label: "Expired" },
-    { id: "CANCELLED", label: "Cancelled" },
-    { id: "REJECTED", label: "Declined" },
-];
-export const InvitationStatusFilterOptions: DropdownOption<InvitationStatus | "all">[] = [{ id: "all", label: "All invitations" }, ...InvitationStatusFormOptions];
+export const InvitationStatusFilterOptions: DropdownOption<InvitationStatus | "all">[] = [{ id: "all", label: "All invitations" }, ...InvitationStatusOptions];
 
 /** Invitation expiry choices (days). */
 export const InvitationExpiryOptions: DropdownOption<"3" | "7" | "14" | "30">[] = [

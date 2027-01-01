@@ -15,9 +15,10 @@ import { DelegationStatusFilterOptions, DelegationStatusFormOptions } from "@/co
 import { ScopeTypeFormOptions } from "@/config/constants/dropdowns/admin/scope-type-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, personName } from "@/lib/format";
-import { PersonCell } from "../../components/person-cell";
-import { useScopeLabel } from "../../components/use-scope-label";
+import { PersonCell } from "@/pages/admin/components/person-cell";
+import { useScopeLabel } from "@/pages/admin/components/use-scope-label";
 import { DelegationDialog } from "./components/delegation-dialog";
+import { Routes } from "@/routes/routes";
 
 const tone: Record<string, BadgeVariant> = { ACTIVE: "success", SCHEDULED: "info", EXPIRED: "neutral", REVOKED: "neutral" };
 
@@ -39,7 +40,7 @@ export default function DelegationsPage() {
     useEffect(() => setFormOpen(location.pathname.endsWith("/new")), [location.pathname]);
     const closeForm = (o: boolean) => {
         setFormOpen(o);
-        if (!o && location.pathname.endsWith("/new")) navigate("/admin/delegations", { replace: true });
+        if (!o && location.pathname.endsWith("/new")) navigate(Routes.admin.delegations, { replace: true });
     };
 
     const columns: DataTableColumn<Delegation>[] = [

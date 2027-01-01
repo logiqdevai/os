@@ -1,14 +1,7 @@
 import { IntegrationProvider } from 'generated/prisma';
 import { safeFetch, UnsafeUrlError } from '@/shared/utils/safe-url/safe-url';
 import { ProviderError, verifySmtp } from '@/integrations/notifications/email/email-delivery';
-
-export interface VerifyResult {
-    ok: boolean;
-    /** `null` = this provider cannot be verified automatically; the connection stays PENDING. */
-    verified: boolean | null;
-    error?: string;
-    capabilities?: Record<string, unknown>;
-}
+import { VerifyResult } from './interfaces/integration-verifier.interface';
 
 const TIMEOUT_MS = 8000;
 

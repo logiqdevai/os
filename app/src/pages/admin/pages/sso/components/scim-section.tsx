@@ -13,8 +13,8 @@ import { formatDateTime } from "@/lib/format";
 import { ScimTokenExpiryOptions } from "@/config/constants/dropdowns/admin/sso-form.options";
 import { useCreateScimToken, useRevokeScimToken, useRotateScimToken } from "@/features/admin/sso/hooks/use-sso";
 import type { ScimToken, SsoConfiguration } from "@/features/admin/sso/interfaces/sso.interfaces";
-import { CopyField } from "../../../components/copy-field";
-import { SecretOnceDialog } from "../../../components/secret-once-dialog";
+import { CopyField } from "@/components/ui/copy-field";
+import { SecretOnceDialog } from "@/pages/admin/components/secret-once-dialog";
 
 /**
  * SCIM provisioning of one identity provider (mockup 01-admin `sso` SCIM card, spec §68).

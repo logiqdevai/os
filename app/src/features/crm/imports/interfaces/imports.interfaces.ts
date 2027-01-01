@@ -1,4 +1,4 @@
-import type { MemberRef } from "../../common/interfaces/crm-common.interfaces";
+import type { MemberRef } from "@/interfaces/person/person.interface";
 
 export type ImportEntity = "CRM_COMPANY" | "CRM_CONTACT" | "CRM_LEAD" | "CRM_DEAL";
 /** Prisma `CrmImportStatus`. */

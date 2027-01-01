@@ -1,4 +1,4 @@
-import { AssistantHistoryItem, AssistantPart } from './assistant.types';
+import { AssistantHistoryItem, AssistantPart } from './interfaces/assistant.interface';
 
 /**
  * Smart model routing (21): every message starts on the connection's default model (fast and cheap, e.g. gpt-6-luna) and

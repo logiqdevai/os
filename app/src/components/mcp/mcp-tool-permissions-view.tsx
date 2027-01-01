@@ -11,6 +11,7 @@ import type { McpToolMode, McpToolPermission } from "@/features/admin/mcp-tool-p
 import { McpToolModeChoices, McpToolModeFilterOptions } from "@/config/constants/dropdowns/admin/mcp-tool-mode.options";
 import { McpToolGroups, commonValue } from "./mcp-tool-groups";
 import { ToolModeToggle } from "./tool-mode-toggle";
+import { Routes } from "@/routes/routes";
 
 const RANK: Record<McpToolMode, number> = { ALLOW: 0, ASK: 1, BLOCK: 2 };
 
@@ -105,7 +106,7 @@ export function McpToolPermissionsView({ canManagePolicy, compact }: { canManage
             )}
             <p className="text-[11.5px] text-muted-foreground">
                 Only you can change these, here in the app: AI agents cannot change them. MCP clients may still ask you by their own settings, even for actions you always allow.
-                {canManagePolicy && <> Rules for everyone are in <Link to="/admin/mcp/tool-permissions" className="text-info hover:underline">Admin → MCP tool permissions</Link>.</>}
+                {canManagePolicy && <> Rules for everyone are in <Link to={Routes.admin.mcpToolPermissions} className="text-info hover:underline">Admin → MCP tool permissions</Link>.</>}
             </p>
         </div>
     );

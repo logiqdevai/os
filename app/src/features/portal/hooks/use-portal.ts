@@ -3,11 +3,10 @@ import { usePortalStore } from "@/stores/portal";
 import { patchEntity, removeEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import * as s from "../services/portal.services";
 import { STALE } from "@/lib/query/stale";
-import type { PortalDeliverable, PortalMessage, PortalNotificationPreferences, PortalNotificationPreferencesDto } from "../interfaces/portal.interfaces";
+import type { PortalDeliverable, PortalNotificationPreferences, PortalNotificationPreferencesDto, OutgoingPortalMessage } from "../interfaces/portal.interfaces";
+import type { ErrorToastMeta } from "@/lib/query/mutation-meta";
 
 const ROOT = ["portal"] as const;
-type Meta = { errorTitle?: string; errorToast?: boolean };
-
 /** Every query key includes the open company so switching companies never shows stale data. */
 function useKey() {
     const membership = usePortalStore((st) => st.membership_id);
@@ -18,12 +17,12 @@ function useKey() {
  * Portal mutation without an optimistic change (create, upload, invite): refreshes the portal when it settles.
  * No success toast (the page shows the result); a failure is toasted once globally with `errorTitle`.
  */
-function usePortalMutation<TVars, TData>(fn: (vars: TVars) => Promise<TData>, meta: Meta) {
+function usePortalMutation<TVars, TData>(fn: (vars: TVars) => Promise<TData>, meta: ErrorToastMeta) {
     const qc = useQueryClient();
     return useMutation({ mutationFn: fn, meta, onSettled: () => qc.invalidateQueries({ queryKey: ROOT }) });
 }
 /** Optimistic patch of one portal entity by id (lists and details), rolled back if the API refuses. */
-const usePortalPatch = <TVars, TData>(mutationFn: (v: TVars) => Promise<TData>, idOf: (v: TVars) => string, patch: (v: TVars) => object, meta: Meta) =>
+const usePortalPatch = <TVars, TData>(mutationFn: (v: TVars) => Promise<TData>, idOf: (v: TVars) => string, patch: (v: TVars) => object, meta: ErrorToastMeta) =>
     useOptimisticMutation<TData, TVars>({ roots: [ROOT], meta, mutationFn, apply: (qc, v) => patchEntity(qc, ROOT, idOf(v), patch(v)) });
 
 /** Patch a deliverable wherever it is cached: approval lists and the `deliverables` of a project page. */
@@ -38,8 +37,6 @@ function patchDeliverable(qc: QueryClient, id: string, fn: (d: PortalDeliverable
 
 // Replies and messages the client sends: shown in the thread at once ("Sending…"), "Not sent · Retry" when refused.
 
-/** A message the client sent that the server has not confirmed yet (kept outside the refetched portal queries). */
-export type OutgoingPortalMessage = PortalMessage & { local_state: "sending" | "failed" };
 const outboxKey = (threadId: string) => ["portal-outbox", threadId] as const;
 const setOutbox = (qc: QueryClient, threadId: string, fn: (l: OutgoingPortalMessage[]) => OutgoingPortalMessage[]) => qc.setQueryData<OutgoingPortalMessage[]>(outboxKey(threadId), (l) => fn(l ?? []));
 

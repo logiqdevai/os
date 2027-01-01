@@ -10,7 +10,7 @@ import { PortalAgreementStatusOptions } from "@/config/constants/dropdowns/porta
 import { ContractPartyTypeFormOptions } from "@/config/constants/dropdowns/contracts/contract-terms.options";
 import { useDownloadPortalContractPdf, usePortalContract, useSignPortalContract } from "@/features/portal/hooks/use-portal";
 import { PortalCard, PortalHeader } from "../components/portal-ui";
-import { PORTAL_PATHS } from "../portal-paths";
+import { Routes } from "@/routes/routes";
 
 /**
  * Read a contract — /portal/agreements/contracts/:id (07 §11, 04 §24, §61). Shows the text of the version shared with
@@ -38,7 +38,7 @@ export default function PortalContractPage() {
     ].filter((m) => m.value);
     return (
         <>
-            <Button variant="ghost" size="sm" asChild className="-ml-2 mb-2"><Link to={`${PORTAL_PATHS.agreements}?tab=contracts`}><ArrowLeft /> Agreements</Link></Button>
+            <Button variant="ghost" size="sm" asChild className="-ml-2 mb-2"><Link to={`${Routes.portal.agreements}?tab=contracts`}><ArrowLeft /> Agreements</Link></Button>
             <PortalHeader
                 title={c.title}
                 description={<span className="flex flex-wrap items-center gap-2">{c.type?.name ?? "Contract"}<Badge variant={c.awaiting_signature ? "warning" : c.status === "ACTIVE" || c.status === "FULLY_SIGNED" ? "success" : "neutral"}>{getDropdownOptionLabel(PortalAgreementStatusOptions, c.status)}</Badge></span>}

@@ -1,6 +1,6 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import type { MemberRef } from "../../common/interfaces/crm-common.interfaces";
+import type { MemberRef } from "@/interfaces/person/person.interface";
 import type { CrmSettings, SettingItemDto, SettingKind, SettingOption } from "../interfaces/settings.interfaces";
 
 const R = () => ApiRoutes.crm.settings;

@@ -1,11 +1,5 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
+import type { QueryKey } from "@tanstack/react-query";
 
-/** Lightweight membership projection returned for owners, authors and assignees. */
-export interface MemberRef {
-    id: string;
-    job_title: string | null;
-    user: { id: string; email: string; display_name: string | null; first_name: string | null; last_name: string | null; profile_photo_url: string | null };
-}
 
 export interface TagRef {
     id: string;
@@ -27,11 +21,6 @@ export interface ContactRef {
     email: string | null;
     job_title?: string | null;
     company_id?: string | null;
-}
-
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
 }
 
 /** Decimal columns arrive as strings; money is null without crm.financials.read. */
@@ -56,3 +45,11 @@ export const RecordEntityTypes = {
 export type CrmEntityType = (typeof RecordEntityTypes)[keyof typeof RecordEntityTypes];
 /** Record types that carry platform tags (02 §28): the CRM records plus projects. */
 export type TaggableEntityType = Exclude<CrmEntityType, "CRM_ACTIVITY"> | "PROJECT";
+
+/**
+ * What a CRM write refreshes when it settles:
+ *   - `"records"` (default): every CRM record query;
+ *   - `"linked"`: records + the other modules that show companies / contacts / deals;
+ *   - a list of keys: exactly those (setup writes pass their own key, plus records when records embed the setup row).
+ */
+export type CrmScope = "records" | "linked" | QueryKey[];

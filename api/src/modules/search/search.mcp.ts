@@ -2,7 +2,8 @@ import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { SearchRegistry } from '@/shared/search/search.registry';
-import { GlobalSearchQuerySchema, GlobalSearchService } from '@/shared/search/search.service';
+import { GlobalSearchQuerySchema } from '@/shared/search/dto/global-search.schema';
+import { GlobalSearchService } from '@/shared/search/search.service';
 
 /**
  * MCP tool for the global search: same service, permission and scope checks as GET /search. Registered after every

@@ -16,8 +16,9 @@ import {
 } from "@/config/constants/dropdowns/people/employee-form.options";
 import { useSessionData } from "@/features/session/hooks/use-session";
 import { personName } from "@/lib/format";
-import { Panel } from "../../components/person";
-import { PeoplePaths } from "../../paths";
+import { Panel } from "@/components/people/person";
+import { Routes } from "@/routes/routes";
+import { todayIso } from "@/lib/datetime-input";
 
 const NONE = "__none";
 
@@ -39,7 +40,7 @@ export default function NewEmployeePage() {
         resolver: zodResolver(employeeFormSchema),
         defaultValues: {
             source: "member", membership_id: params.get("membership") ?? "", email: "", first_name: "", last_name: "", job_title: "", seniority_level: NONE, employment_type: "FULL_TIME",
-            employment_status: "ONBOARDING", work_location: "OFFICE", hire_date: new Date().toISOString().slice(0, 10), probation_end_date: "", manager_employee_id: NONE,
+            employment_status: "ONBOARDING", work_location: "OFFICE", hire_date: todayIso(), probation_end_date: "", manager_employee_id: NONE,
             primary_branch_id: session?.active_organization?.default_branch_id ?? NONE, work_email: "", work_phone: "", weekly_capacity_hours: "40",
         },
     });
@@ -70,7 +71,7 @@ export default function NewEmployeePage() {
             weekly_capacity_hours: v.weekly_capacity_hours ? Number(v.weekly_capacity_hours) : undefined,
         };
         create.mutate(dto, {
-            onSuccess: (e) => navigate(PeoplePaths.employee(e.id)),
+            onSuccess: (e) => navigate(Routes.people.employee(e.id)),
         });
     });
 
@@ -101,7 +102,7 @@ export default function NewEmployeePage() {
 
     return (
         <Page width="narrow">
-            <PageHeader title="Add employee" description="Create the HR record. The employee number is allocated automatically." back={{ to: PeoplePaths.root, label: "Employees" }} />
+            <PageHeader title="Add employee" description="Create the HR record. The employee number is allocated automatically." back={{ to: Routes.people.root, label: "Employees" }} />
             <Form {...form}>
                 <form onSubmit={submit} className="space-y-4">
                     <Panel title="Person">
@@ -154,7 +155,7 @@ export default function NewEmployeePage() {
                         </div>
                     </Panel>
                     <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                        <Button type="button" variant="ghost" onClick={() => navigate(PeoplePaths.root)} disabled={create.isPending}>Cancel</Button>
+                        <Button type="button" variant="ghost" onClick={() => navigate(Routes.people.root)} disabled={create.isPending}>Cancel</Button>
                         <Button type="submit" loading={create.isPending}>Create employee</Button>
                     </div>
                 </form>

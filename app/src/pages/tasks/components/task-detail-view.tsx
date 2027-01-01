@@ -45,14 +45,17 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { cn } from "@/lib/utils";
 import { InlineText } from "@/components/ui/inline-edit";
 import { MarkdownField } from "@/components/ui/markdown-field";
-import { AssigneesPicker, LabelsPicker, PriorityPicker, ProjectPicker, StatusPicker, TypePicker } from "./task-pickers";
+import { AssigneesPicker, LabelsPicker, PriorityPicker, ProjectPicker, StatusPicker, TypePicker } from "@/components/tasks/task-pickers";
 import { TaskRepeatProp } from "./task-repeat";
-import { LabelChip, StatusIcon } from "./task-badges";
+import { LabelChip, StatusIcon } from "@/components/tasks/task-badges";
 import { TaskTimeSection } from "./task-time-section";
 import { TaskAttachments, useTaskFileDrop } from "./task-attachments";
 import { TaskActionsMenu } from "./task-actions-menu";
-import { RunWorkflowButton } from "@/features/automation/components/run-workflow-button";
+import { RunWorkflowButton } from "@/components/automation/run-workflow-button";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { Routes } from "@/routes/routes";
+import { TaskActivityEventOptions } from "@/config/constants/dropdowns/tasks/task-view.options";
+import { todayIso } from "@/lib/datetime-input";
 
 /**
  * Task detail (full page and side sheet): description, time, checklist, sub-tasks, links, uploaded files, comments, activity, properties.
@@ -91,7 +94,7 @@ function TaskDetailBody({ task: t, compact, onDeleted }: { task: TaskDetail; com
 
     // Optimistic: the panel, lists and boards change at once; `optimistic` carries display objects for id fields.
     const patch = (dto: UpdateTaskDto, optimistic?: Record<string, unknown>) => update.mutate({ id: t.id, ...dto, optimistic });
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
     const overdue = t.due_date && t.due_date.slice(0, 10) < today && t.status?.category !== "DONE" && t.status?.category !== "CANCELLED";
 
     return (
@@ -101,12 +104,12 @@ function TaskDetailBody({ task: t, compact, onDeleted }: { task: TaskDetail; com
                 <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span className="font-mono">{t.identifier}</span>
-                        {t.parent && <><span>·</span><span>Sub-task of</span><Link to={`/tasks/${t.parent.identifier}`} className="text-foreground hover:underline">{t.parent.identifier} {t.parent.title}</Link></>}
-                        {t.recurring_template && <><span>·</span><Repeat className="size-3" aria-hidden /><span>Repeat of</span><Link to={`/tasks/${t.recurring_template.identifier}`} className="text-foreground hover:underline">{t.recurring_template.identifier}</Link></>}
+                        {t.parent && <><span>·</span><span>Sub-task of</span><Link to={Routes.tasks.task(t.parent.identifier)} className="text-foreground hover:underline">{t.parent.identifier} {t.parent.title}</Link></>}
+                        {t.recurring_template && <><span>·</span><Repeat className="size-3" aria-hidden /><span>Repeat of</span><Link to={Routes.tasks.task(t.recurring_template.identifier)} className="text-foreground hover:underline">{t.recurring_template.identifier}</Link></>}
                         {t.archived_at && <Badge variant="warning">Archived</Badge>}
                         {t.blocked && <Badge variant="danger">Blocked</Badge>}
                         <span className="ml-auto" />
-                        <TaskActionsMenu task={{ id: t.id, identifier: t.identifier, archived_at: t.archived_at, subtask_count: t.subtasks.length }} onDeleted={onDeleted ?? (() => navigate("/tasks"))} />
+                        <TaskActionsMenu task={{ id: t.id, identifier: t.identifier, archived_at: t.archived_at, subtask_count: t.subtasks.length }} onDeleted={onDeleted ?? (() => navigate(Routes.tasks.root))} />
                     </div>
                     {t.archived_at && (
                         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/40 bg-warning-soft px-3 py-2 text-[13px] text-foreground" role="status">
@@ -259,7 +262,7 @@ function SubtasksSection({ task: t, canEdit }: { task: TaskDetail; canEdit: bool
                 {t.subtasks.map((s) => (
                     <li key={s.id}>
                         <Link
-                            to={`/tasks/${s.identifier}`}
+                            to={Routes.tasks.task(s.identifier)}
                             aria-disabled={isTempId(s.id) || undefined}
                             onClick={(e) => isTempId(s.id) && e.preventDefault()}
                             className={cn("flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-accent/50", isTempId(s.id) && "opacity-70")}
@@ -333,7 +336,7 @@ function LinksSection({ task: t, canEdit }: { task: TaskDetail; canEdit: boolean
                         <li key={l.id} className="flex items-center gap-2 px-3 py-2 text-[13px]">
                             <span className="w-24 shrink-0 text-xs text-muted-foreground">{l.label}</span>
                             <StatusIcon category={l.task.status?.category} color={l.task.status?.color} />
-                            <Link to={`/tasks/${l.task.identifier}`} className="min-w-0 flex-1 truncate hover:underline"><span className="font-mono text-xs text-muted-foreground">{l.task.identifier}</span> {l.task.title}</Link>
+                            <Link to={Routes.tasks.task(l.task.identifier)} className="min-w-0 flex-1 truncate hover:underline"><span className="font-mono text-xs text-muted-foreground">{l.task.identifier}</span> {l.task.title}</Link>
                             {canEdit && <Button variant="ghost" size="icon-sm" aria-label="Remove link" onClick={() => remove.mutate({ id: t.id, depId: l.id })}><X /></Button>}
                         </li>
                     ))}
@@ -463,18 +466,7 @@ function CommentsSection({ task: t, me, meRef }: { task: TaskDetail; me?: string
     );
 }
 
-const EVENT_LABELS: Record<string, string> = {
-    "task.created": "created the task",
-    "task.updated": "updated the task",
-    "task.status_changed": "changed the status",
-    "task.assigned": "changed the assignee",
-    "task.commented": "commented",
-    "task.archived": "archived the task",
-    "task.restored": "restored the task",
-    "task.dependency_added": "linked a task",
-    "task.attachment_added": "added an attachment",
-    "task.checklist_item_added": "added a checklist item",
-};
+const activityText = (type: string) => TaskActivityEventOptions.find((o) => o.id === type)?.label;
 
 function ActivitySection({ taskId }: { taskId: string }) {
     const activity = useTaskActivity(taskId);
@@ -482,7 +474,7 @@ function ActivitySection({ taskId }: { taskId: string }) {
     if (activity.isPending || activity.error) return null;
     const items = [
         ...activity.data.status_history.map((h) => ({ id: h.id, at: h.changed_at, text: `${h.changed_by ? personName(h.changed_by.user) : "Someone"} moved ${h.from_status ? `from ${h.from_status.name} ` : ""}to ${h.to_status?.name ?? "no status"}` })),
-        ...activity.data.events.filter((e) => !["task.status_changed", "task.updated"].includes(e.event_type) && EVENT_LABELS[e.event_type]).map((e) => ({ id: e.id, at: e.created_at, text: `${actorWithChannel(e.actor ? personName(e.actor) : null, e)} ${EVENT_LABELS[e.event_type]}` })),
+        ...activity.data.events.filter((e) => !["task.status_changed", "task.updated"].includes(e.event_type) && activityText(e.event_type)).map((e) => ({ id: e.id, at: e.created_at, text: `${actorWithChannel(e.actor ? personName(e.actor) : null, e)} ${activityText(e.event_type)}` })),
     ].sort((a, b) => b.at.localeCompare(a.at));
     const shown = open ? items : items.slice(0, 5);
     return (

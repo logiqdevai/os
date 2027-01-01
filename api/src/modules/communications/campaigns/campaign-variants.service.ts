@@ -7,10 +7,9 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { branchScopeWhere, htmlToText, notFound } from '../common/comm.utils';
 import { SetVariantsInput } from './dto/campaign.dto';
 import { CommQueueService } from '../delivery/comm-queue.service';
+import { EDITABLE_CAMPAIGN_STATUSES } from './campaigns.constants';
 
 const LABELS = ['A', 'B', 'C', 'D', 'E'];
-const EDITABLE: CampaignStatus[] = [CampaignStatus.DRAFT, CampaignStatus.PENDING_APPROVAL, CampaignStatus.APPROVED];
-
 /** Split 100 % over the variants: given shares are kept (scaled when they overflow), missing ones share the rest equally. */
 export function normalizeShares(shares: (number | null | undefined)[]): number[] {
     const given = shares.reduce<number>((a, s) => a + (s ?? 0), 0);
@@ -87,7 +86,7 @@ export class CampaignVariantsService {
 
     async replace(ctx: OrgContext, campaignId: string, dto: SetVariantsInput) {
         const c = await this.campaign(ctx, campaignId);
-        if (!EDITABLE.includes(c.status)) throw new ConflictException({ message: 'Variants can only change before the campaign is scheduled', code: 'campaign_not_editable' });
+        if (!EDITABLE_CAMPAIGN_STATUSES.includes(c.status)) throw new ConflictException({ message: 'Variants can only change before the campaign is scheduled', code: 'campaign_not_editable' });
         if (dto.variants.length === 1) throw new BadRequestException({ message: 'An A/B test needs at least two variants (or none)', code: 'variants_too_few' });
         const shares = normalizeShares(dto.variants.map((v) => v.share_percent));
         await this.prisma.$transaction(async (tx) => {

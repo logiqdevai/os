@@ -10,16 +10,17 @@ import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ContactRoleFilterOptions, ContactRoleFormOptions } from "@/config/constants/dropdowns/crm/contact-role-form.options";
-import { ArchivedFilterOptions, OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
+import { OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
 import { useContacts, useExportContacts } from "@/features/crm/contacts/hooks/use-contacts";
 import type { Contact } from "@/features/crm/contacts/interfaces/contacts.interfaces";
 import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
-import { CrmPaths } from "../../crm-paths";
-import { MemberChip, RecordLink, TagList } from "../../components/crm-ui";
-import { ExportButton } from "../../components/crm-actions";
-import { ContactFormDialog } from "../../components/contact-form-dialog";
-import { SavedViewsMenu, useHiddenColumns } from "../../components/saved-views-menu";
-import { BulkActionBar, selectionColumn, useCanBulk, useRowSelection } from "../../components/bulk-actions";
+import { MemberChip, RecordLink, TagList } from "@/components/crm/crm-ui";
+import { ExportButton } from "@/pages/crm/components/crm-actions";
+import { ContactFormDialog } from "@/pages/crm/components/contact-form-dialog";
+import { SavedViewsMenu, useHiddenColumns } from "@/components/crm/saved-views-menu";
+import { BulkActionBar, selectionColumn, useCanBulk, useRowSelection } from "@/pages/crm/components/bulk-actions";
+import { ArchivedFilterOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * Contacts (mockup `contacts`).
@@ -48,7 +49,7 @@ export default function ContactsPage() {
                 </div>
             ),
         },
-        { key: "company", header: "Company", cell: (c) => (c.company ? <RecordLink to={CrmPaths.company(c.company.id)}>{c.company.name}</RecordLink> : <span className="text-ash">—</span>), hideBelow: "sm" },
+        { key: "company", header: "Company", cell: (c) => (c.company ? <RecordLink to={Routes.crm.company(c.company.id)}>{c.company.name}</RecordLink> : <span className="text-ash">—</span>), hideBelow: "sm" },
         { key: "email", header: "Email", cell: (c) => c.email ?? <span className="text-ash">—</span>, hideBelow: "md" },
         { key: "phone", header: "Phone", cell: (c) => c.phone ?? c.mobile ?? <span className="text-ash">—</span>, hideBelow: "lg" },
         { key: "roles", header: "Roles", cell: (c) => <span className="flex flex-wrap gap-1">{c.roles.slice(0, 2).map((r) => <Badge key={r}>{getDropdownOptionLabel(ContactRoleFormOptions, r)}</Badge>)}</span>, hideBelow: "xl" },
@@ -96,7 +97,7 @@ export default function ContactsPage() {
                 onRetry={() => contacts.refetch()}
                 pagination={contacts.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(c) => CrmPaths.contact(c.id)}
+                rowHref={(c) => Routes.crm.contact(c.id)}
                 empty={{
                     icon: Users,
                     title: search ? "No contacts match your search" : "No contacts yet",

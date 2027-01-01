@@ -1,20 +1,15 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiProperty, ApiPropertyOptional, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { IsDateString, IsOptional, IsUUID } from 'class-validator';
+import { ApiBearerAuth, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { P } from '../common/people.utils';
 import { EmployeeChecklistsService } from './employee-checklists.service';
-
-export class StartEmployeeChecklistDto {
-    @ApiProperty({ description: 'Onboarding or offboarding checklist to start (from List startable checklists).' }) @IsUUID() checklist_id: string;
-    @ApiPropertyOptional({ description: 'Deadline for the whole run (ISO 8601 date or date-time).', example: '2026-03-31' }) @IsOptional() @IsDateString() due_at?: string;
-}
+import { StartEmployeeChecklistDto } from './dto/employee-checklists.dto';
+import { EMPLOYEE_ID } from '../common/people.params';
 
 const uuid = new ParseUUIDPipe();
-const EMPLOYEE_ID = { name: 'id', description: 'ID of the employee (UUID).' };
 const RUN_ID = { name: 'runId', description: 'ID of the checklist run (UUID).' };
 const ITEM_ID = { name: 'itemId', description: 'ID of the checklist item within the run (UUID).' };
 

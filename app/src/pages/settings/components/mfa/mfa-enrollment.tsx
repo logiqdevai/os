@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { QrCode } from "@/components/ui/qr-code";
-import { CopyField } from "@/pages/admin/components/copy-field";
+import { CopyField } from "@/components/ui/copy-field";
 import { useConfirmTotpSetup, useRefreshMfa, useStartTotpSetup } from "@/features/session/hooks/use-session";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { toast } from "@/hooks/use-toast";

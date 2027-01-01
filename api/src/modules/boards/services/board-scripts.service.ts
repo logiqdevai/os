@@ -2,24 +2,15 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Board } from 'generated/prisma';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { AuditService } from '@/shared/audit/audit.service';
-import { BOARD_PERMS, BoardCapabilities, BoardsAccessService } from './boards-access.service';
+import { BOARD_PERMS, BoardsAccessService } from './boards-access.service';
 import { BoardDocumentService } from './board-document.service';
-import { BoardScriptRunner, codeHash, ScriptRunOutcome } from '../engine/script-runner';
+import { BoardScriptRunner, codeHash } from '../engine/script-runner';
 import { ScriptRunDto } from '../dto/board-extensions.dto';
+import { ScriptRunResponse } from '../interfaces/board-scripts.interface';
+import { BoardCapabilities } from '../interfaces/boards-access.interface';
 
 /** Code bodies up to this size are kept in the audit event; larger ones only by hash (21 §24). */
 const AUDIT_CODE_MAX = 2 * 1024;
-
-export interface ScriptRunResponse {
-    ok: boolean;
-    logs: string[];
-    result: unknown;
-    /** Layers created, changed or deleted (0 when the run failed: a failed run changes nothing). */
-    changed_nodes: number;
-    changed: { created: number; updated: number; deleted: number; ids: string[] };
-    duration_ms: number;
-    error: ScriptRunOutcome['error'];
-}
 
 /**
  * 21 §8 — Figma Plugin API scripts on a board. The script runs in the isolated worker (script-runner.ts) against the

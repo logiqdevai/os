@@ -1,20 +1,6 @@
 import { BoardKind } from 'generated/prisma';
-import type { BoardSession } from './headless-board-engine';
-
-/**
- * 21 §4 — built-in templates per kind. Each one seeds a new board's document with real, editable nodes through the
- * headless engine (sections, sticky notes, Mermaid diagrams, frames). Organization templates are boards flagged
- * `is_template` and are copied instead.
- */
-export interface BuiltinTemplate {
-    key: string;
-    name: string;
-    description: string;
-    kind: BoardKind;
-    category: string;
-    featured?: boolean;
-    seed?: (s: BoardSession) => Promise<void>;
-}
+import type { BoardSession } from './interfaces/headless-board-engine.interface';
+import { BuiltinTemplate, LabelOpts, BoxOpts } from './interfaces/board-templates.interface';
 
 /** FigJam-like sticky palette (21 §17: palette tokens; stored as plain colours, readable in both themes). */
 export const STICKY_COLORS: Record<string, { r: number; g: number; b: number }> = {
@@ -65,8 +51,6 @@ async function rect(s: BoardSession, parent: string, x: number, y: number, width
 
 // --- Layout helpers for the richer templates ------------------------------------------------------------------
 
-interface LabelOpts { parent?: string; size?: number; weight?: number; color?: string; width?: number; align?: 'LEFT' | 'CENTER' | 'RIGHT'; name?: string }
-
 /** A text layer; with `width` it wraps at that width (auto height) and can be centred. */
 async function label(s: BoardSession, text: string, x: number, y: number, o: LabelOpts = {}) {
     const node = await s.run('create_shape', { type: 'TEXT', x, y, name: o.name ?? text.slice(0, 40), ...(o.parent ? { parent_id: o.parent } : {}) });
@@ -80,8 +64,6 @@ async function label(s: BoardSession, text: string, x: number, y: number, o: Lab
     if (o.color) await s.run('set_fill', { id: node.id, color: o.color }).catch(() => undefined);
     return node.id as string;
 }
-
-interface BoxOpts { parent?: string; radius?: number; stroke?: string; name?: string; text?: string; size?: number; weight?: number; textColor?: string; type?: 'RECTANGLE' | 'ELLIPSE'; align?: 'LEFT' | 'CENTER' }
 
 /** A filled rectangle (or ellipse) with an optional label: centred, or left-aligned with `align: 'LEFT'` (always vertically centred). */
 async function box(s: BoardSession, x: number, y: number, w: number, h: number, fill: string, o: BoxOpts = {}) {

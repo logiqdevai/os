@@ -26,12 +26,12 @@ import {
 } from "@/config/constants/dropdowns/people/performance-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatNumber, formatRelative, personName } from "@/lib/format";
-import { PersonCell } from "../../components/person";
-import { PeoplePaths } from "../../paths";
+import { PersonCell } from "@/components/people/person";
 import { PlansTab } from "./components/plans-tab";
 import { RequestsTab } from "./components/requests-tab";
 import { CalibrationTab } from "./components/calibration-tab";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { Routes } from "@/routes/routes";
 
 
 /**
@@ -89,7 +89,7 @@ function ReviewsTab() {
                 </Select>
             </TableToolbar>
             <DataTable columns={columns} data={q.data?.data} rowKey={(r) => r.id} loading={q.isFetching} error={q.error} onRetry={() => q.refetch()} pagination={q.data?.pagination} onPageChange={setPage}
-                onRowClick={(r) => navigate(PeoplePaths.review(r.id))} empty={{ icon: Star, title: "No reviews", description: "Reviews appear here when a cycle is launched." }} />
+                onRowClick={(r) => navigate(Routes.people.review(r.id))} empty={{ icon: Star, title: "No reviews", description: "Reviews appear here when a cycle is launched." }} />
         </>
     );
 }

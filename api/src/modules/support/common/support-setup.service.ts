@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { DEFAULT_SLA_TARGETS, DEFAULT_TICKET_STATUSES } from './support.constants';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 /**
  * Creates the per-organization Support defaults on first use (13 §2, §13): settings row, the six ticket statuses,
@@ -44,7 +44,7 @@ export class SupportSetupService {
         if (!inbox) {
             const created = await this.prisma.supportInbox
                 .create({ data: { organization_id: organizationId, name: 'Support', slug: 'support', is_default: true, description: 'Default shared inbox' } })
-                .catch((e) => (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002' ? this.prisma.supportInbox.findFirst({ where: { organization_id: organizationId, slug: 'support' } }) : Promise.reject(e)));
+                .catch((e) => (isUniqueViolation(e) ? this.prisma.supportInbox.findFirst({ where: { organization_id: organizationId, slug: 'support' } }) : Promise.reject(e)));
             inboxId = created?.id ?? null;
         }
 
@@ -61,7 +61,7 @@ export class SupportSetupService {
                         targets: { create: DEFAULT_SLA_TARGETS },
                     },
                 })
-                .catch((e) => (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002' ? this.prisma.slaPolicy.findFirst({ where: { organization_id: organizationId, name: 'Standard' } }) : Promise.reject(e)));
+                .catch((e) => (isUniqueViolation(e) ? this.prisma.slaPolicy.findFirst({ where: { organization_id: organizationId, name: 'Standard' } }) : Promise.reject(e)));
             policyId = created?.id ?? null;
         }
 

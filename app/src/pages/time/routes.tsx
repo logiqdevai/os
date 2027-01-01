@@ -1,8 +1,8 @@
 import { lazy } from "react";
 import { Route, Routes, useNavigate } from "react-router-dom";
 import { RequirePermission } from "@/components/access/can";
-import { EntryFormDialog } from "./components/entry-form-dialog";
-import { TimePaths } from "./paths";
+import { EntryFormDialog } from "@/components/time/entry-form-dialog";
+import { Routes as AppRoutes } from "@/routes/routes";
 
 const MyWeekPage = lazy(() => import("./pages/week"));
 const EntriesPage = lazy(() => import("./pages/entries"));
@@ -27,7 +27,7 @@ function NewEntryRoute() {
     return (
         <>
             <MyWeekPage />
-            <EntryFormDialog open onOpenChange={(o) => !o && navigate(TimePaths.week)} />
+            <EntryFormDialog open onOpenChange={(o) => !o && navigate(AppRoutes.time.week)} />
         </>
     );
 }
@@ -50,7 +50,7 @@ export default function TimeRoutes() {
             <Route path="import" element={<RequirePermission allOf={["time.imports.manage", "time.entries.create_own"]}><ImportPage /></RequirePermission>} />
             <Route path="schedules" element={<RequirePermission allOf={["time.reports.read", "time.entries.export"]}><SchedulesPage /></RequirePermission>} />
             <Route path="projects" element={<RequirePermission permission="time.settings.manage"><ProjectSettingsPage /></RequirePermission>} />
-            <Route path="trash" element={<RequirePermission anyOf={["time.entries.delete_own", "time.entries.update_team", "time.trash.manage"]}><TrashPage module="TIME_TRACKING" appLabel="Time" appPath="/time" /></RequirePermission>} />
+            <Route path="trash" element={<RequirePermission anyOf={["time.entries.delete_own", "time.entries.update_team", "time.trash.manage"]}><TrashPage module="TIME_TRACKING" appLabel="Time" appPath={AppRoutes.time.week} /></RequirePermission>} />
             <Route path="*" element={<RequirePermission anyOf={READ}><EntriesPage /></RequirePermission>} />
         </Routes>
     );

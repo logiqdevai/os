@@ -15,8 +15,8 @@ import type { ChangeRequest } from "@/features/people/employees/interfaces/emplo
 import { ChangeRequestStatusFilterOptions, ChangeRequestStatusFormOptions, ChangeRequestStatusTone, ProfileFieldFormOptions } from "@/config/constants/dropdowns/people/employee-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
-import { PersonCell } from "../../components/person";
-import { PeoplePaths } from "../../paths";
+import { PersonCell } from "@/components/people/person";
+import { Routes } from "@/routes/routes";
 
 function show(value: unknown): string {
     if (value === null || value === undefined || value === "") return "—";
@@ -56,7 +56,7 @@ export default function ChangeRequestsPage() {
     const canDecide = p.can("employees.employees.update");
 
     const columns: DataTableColumn<ChangeRequest>[] = [
-        { key: "employee", header: "Employee", cell: (r) => <PersonCell name={r.employee.name} subtitle={r.employee.employee_number} to={PeoplePaths.employee(r.employee.id)} /> },
+        { key: "employee", header: "Employee", cell: (r) => <PersonCell name={r.employee.name} subtitle={r.employee.employee_number} to={Routes.people.employee(r.employee.id)} /> },
         { key: "changes", header: "Changes", cell: (r) => <div className="space-y-0.5">{Object.entries(r.changes).map(([f, c]) => <Diff key={f} field={f} change={c} />)}</div> },
         { key: "note", header: "Employee note", cell: (r) => <span className="line-clamp-2 text-[13px] text-muted-foreground">{r.employee_note || "—"}</span>, hideBelow: "lg" },
         { key: "submitted", header: "Submitted", cell: (r) => <span className="tabular">{formatDate(r.created_at, "d MMM")}</span>, hideBelow: "md" },

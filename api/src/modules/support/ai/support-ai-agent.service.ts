@@ -1,27 +1,26 @@
 import { ForbiddenException, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ModuleKey, Prisma, SupportAiSessionStatus, SupportChannelType } from 'generated/prisma';
-import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
-import { EventsService, PublishedEvent } from '@/shared/events/events.service';
+import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { OrgAiService } from '@/integrations/ai/services/org-ai.service';
 import { supportAiModel } from '../common/support-ai-model.utils';
-import { externalContext } from '@/modules/proposals/utils/system-context.utils';
+import { externalContext } from '@/shared/authorization/utils/system-context.utils';
 import { ConversationsService } from '../conversations/conversations.service';
 import { SupportRealtimeService } from '../realtime/support-realtime.service';
 import { ChannelAiConfig, readAiConfig } from '../common/channel-config.utils';
 import { AI_REPLY_LABEL, SUPPORT_PERMS } from '../common/support.constants';
-
-/** Events after which the customer is waiting for an answer. */
-const TRIGGERS = new Set(['support.conversation.created', 'support.conversation.customer_replied']);
+import { AiAnswerSchema } from './dto/support-ai-output.schema';
+import { HandoverReason, GroundingArticle } from './interfaces/support-ai-agent.interface';
+import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
+import { appBaseUrl } from '@/shared/config/app-urls';
+import { CUSTOMER_MESSAGE_EVENTS } from './support-ai.constants';
 
 /** Phrases that always hand over to a person (any language the model may see is covered by the custom phrases). */
 const HANDOVER_PHRASES = ['human', 'agent', 'a person', 'real person', 'representative', 'operator', 'speak to someone', 'talk to someone', 'someone from your team', 'support team'];
 
-
-export type HandoverReason = 'customer_request' | 'max_turns' | 'low_confidence' | 'no_grounding' | 'ai_unparseable' | 'agent_took_over' | 'agent_replied';
 
 const HANDOVER_LABEL: Record<HandoverReason, string> = {
     customer_request: 'the customer asked for a person',
@@ -33,14 +32,6 @@ const HANDOVER_LABEL: Record<HandoverReason, string> = {
     agent_replied: 'an agent replied',
 };
 
-const AiAnswerSchema = z.object({
-    answer: z.string().default(''),
-    confidence: z.coerce.number().min(0).max(1).default(0),
-    article_ids: z.array(z.string()).default([]),
-    needs_human: z.boolean().default(false),
-    reason: z.string().optional(),
-});
-
 /** Project (and client) of the conversation's inbox, given to the model so it answers about the right product. */
 const AI_PROJECT_SELECT = { id: true, name: true, code: true, description: true, company: { select: { name: true } } } as const;
 type AiProject = { id: string; name: string; code: string | null; description: string | null; company: { name: string } | null };
@@ -49,15 +40,6 @@ export function projectLine(p: AiProject) {
     const name = p.code ? `${p.name} (${p.code})` : p.name;
     const about = p.description ? ` About it: ${p.description.replace(/\s+/g, ' ').slice(0, 400)}` : '';
     return `This conversation comes from the customer's project "${name}"${p.company ? ` for the client ${p.company.name}` : ''}. Answer about this project only.${about}`;
-}
-
-interface GroundingArticle {
-    id: string;
-    title: string;
-    slug: string;
-    summary: string | null;
-    body: string;
-    url: string;
 }
 
 /**
@@ -101,7 +83,7 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
     private onEvent(e: PublishedEvent) {
         if (e.entity_type !== 'SUPPORT_CONVERSATION' || !e.entity_id) return;
         const conversationId = e.entity_id;
-        if (TRIGGERS.has(e.event_key)) {
+        if (CUSTOMER_MESSAGE_EVENTS.has(e.event_key)) {
             setImmediate(() => this.handle(e.organization_id, conversationId));
             return;
         }
@@ -383,7 +365,7 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
         });
         const score = (r: { title: string; summary: string | null; body: string; keywords: string[] }) =>
             words.reduce((n, w) => n + (r.title.toLowerCase().includes(w) ? 3 : 0) + (r.keywords.includes(w) ? 3 : 0) + ((r.summary ?? '').toLowerCase().includes(w) ? 2 : 0) + (r.body.toLowerCase().includes(w) ? 1 : 0), 0);
-        const base = (this.config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '');
+        const base = appBaseUrl(this.config);
         return rows
             .map((r) => ({ r, s: score(r) }))
             .filter((x) => x.s >= 2)

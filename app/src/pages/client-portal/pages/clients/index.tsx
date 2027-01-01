@@ -9,7 +9,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { PortalClientStatusFilterOptions, PortalClientStatusOptions, PortalClientStatusTone } from "@/config/constants/dropdowns/portal/portal.options";
 import { usePortalClients } from "@/features/client-portal/hooks/use-client-portal";
 import type { PortalClientRow } from "@/features/client-portal/interfaces/client-portal.interfaces";
-import { CLIENT_PORTAL_PATHS } from "../../client-portal-paths";
+import { Routes } from "@/routes/routes";
 
 /**
  * Portal clients — /client-portal/clients (mockup 07-portal `clients`).
@@ -42,7 +42,7 @@ export default function PortalClientsPage() {
                 onRetry={() => clients.refetch()}
                 pagination={clients.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(c) => CLIENT_PORTAL_PATHS.client(c.id)}
+                rowHref={(c) => Routes.clientPortal.client(c.id)}
                 empty={{ icon: Building2, title: search ? "No clients match" : "No customers yet", description: "Companies of type Customer in the CRM appear here." }}
             />
         </Page>

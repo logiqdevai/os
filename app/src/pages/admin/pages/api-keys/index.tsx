@@ -13,8 +13,9 @@ import { useApiKeys, useRevokeApiKey, useRotateApiKey } from "@/features/admin/a
 import type { ApiKey } from "@/features/admin/api-keys/interfaces/api-keys.interfaces";
 import { ApiKeyStatusFilterOptions } from "@/config/constants/dropdowns/admin/developer-form.options";
 import { formatDate, formatRelative, personName } from "@/lib/format";
-import { SecretOnceDialog } from "../../components/secret-once-dialog";
+import { SecretOnceDialog } from "@/pages/admin/components/secret-once-dialog";
 import { ApiKeyFormDialog } from "./components/api-key-form-dialog";
+import { Routes } from "@/routes/routes";
 
 const keyState = (k: ApiKey) => (k.revoked_at ? "revoked" : k.expires_at && new Date(k.expires_at) < new Date() ? "expired" : "active");
 
@@ -81,7 +82,7 @@ export default function ApiKeysPage() {
                 actions={
                     <div className="flex shrink-0 items-center gap-2">
                         <Button variant="outline" asChild>
-                            <a href="/api-reference" target="_blank" rel="noopener"><BookOpen /> API reference</a>
+                            <a href={Routes.apiReference.root} target="_blank" rel="noopener"><BookOpen /> API reference</a>
                         </Button>
                         <Button onClick={() => setFormOpen(true)}><Plus /> New key</Button>
                     </div>

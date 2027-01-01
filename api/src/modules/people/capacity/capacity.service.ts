@@ -1,21 +1,13 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { EmployeeCapacityStatus, Prisma } from 'generated/prisma';
-import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { PeopleAccessService } from '../common/people-access.service';
-import { DAY_MS, P, addDays, inTeam, isoDay, num, personName, round2, toDay, today, userSelect, weekStart } from '../common/people.utils';
+import { P, inTeam, num, personName, toDay, userSelect, weekStart } from '../common/people.utils';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
-
-export const CapacityQuerySchema = z.object({
-    from: z.string().date().optional().meta({ description: 'Any day of the first week (`YYYY-MM-DD`); the period starts on that week\'s Monday. Defaults to the current week.', example: '2026-03-02' }),
-    weeks: z.coerce.number().int().min(1).max(12).optional().default(4).meta({ description: 'Number of weeks to return (1–12). Defaults to 4.', example: 4 }),
-    team_id: z.string().uuid().optional().describe('Only employees in this department or team.'),
-    branch_id: z.string().uuid().optional().describe('Only employees whose primary branch is this branch.'),
-    status: z.nativeEnum(EmployeeCapacityStatus).optional().describe('Only employees with at least one week in this capacity status.'),
-    employee_id: z.string().uuid().optional().describe('Only this employee.'),
-});
-export type CapacityQuery = z.infer<typeof CapacityQuerySchema>;
+import { CapacityQuery } from './dto/capacity-query.schema';
+import { addDays, todayUtc, isoDate, DAY_MS } from '@/shared/utils/dates/date.utils';
+import { roundTo2 } from '@/shared/utils/numbers/round.utils';
 
 /**
  * 10 "Capacity & Workload" — available hours (schedule − holidays − approved leave) are owned here; planned hours come
@@ -27,7 +19,7 @@ export class CapacityService {
     constructor(private readonly prisma: PrismaService, private readonly access: PeopleAccessService) { }
 
     async weeks(ctx: OrgContext, query: CapacityQuery) {
-        const first = weekStart(query.from ? toDay(query.from) : today());
+        const first = weekStart(query.from ? toDay(query.from) : todayUtc());
         const last = addDays(first, query.weeks * 7 - 1);
         const scope = this.access.scopeWhere(ctx, P.capacity);
         if (!scope) throw new ForbiddenException({ message: 'You cannot see capacity', code: 'forbidden' });
@@ -72,7 +64,7 @@ export class CapacityService {
                 const holiday = days.reduce((s, d) => s + (d.holiday ? (d.holiday.half ? d.hours / 2 : d.hours) : 0), 0);
                 const leave = leaveDays
                     .filter((l) => l.leave_request.employee_id === e.id && l.date >= ws && l.date <= we)
-                    .reduce((s, l) => s + (l.hours !== null ? num(l.hours) : (days.find((d) => isoDay(d.date) === isoDay(l.date))?.hours ?? 0) * (l.day_part === 'FULL_DAY' ? 1 : 0.5)), 0);
+                    .reduce((s, l) => s + (l.hours !== null ? num(l.hours) : (days.find((d) => isoDate(d.date) === isoDate(l.date))?.hours ?? 0) * (l.day_part === 'FULL_DAY' ? 1 : 0.5)), 0);
                 const available = Math.max(0, scheduled - holiday - leave);
                 const projects: { project_id: string; name: string; hours: number }[] = [];
                 for (const a of allocations.filter((x) => x.membership_id === e.membership_id && !x.project.archived_at)) {
@@ -85,7 +77,7 @@ export class CapacityService {
                         const total = (a.end_date.getTime() - a.start_date.getTime()) / DAY_MS + 1;
                         hours = num(a.planned_hours) * (overlap / total);
                     } else if (a.allocation_percent) hours = (scheduled - holiday) * (a.allocation_percent / 100) * (overlap / 7);
-                    if (hours > 0) projects.push({ project_id: a.project.id, name: a.project.name, hours: round2(hours) });
+                    if (hours > 0) projects.push({ project_id: a.project.id, name: a.project.name, hours: roundTo2(hours) });
                 }
                 const planned = projects.reduce((s, p) => s + p.hours, 0);
                 const loggedMinutes = logged.filter((l) => l.membership_id === e.membership_id && l.date >= ws && l.date <= we).reduce((s, l) => s + (l._sum.duration_minutes ?? 0), 0);
@@ -94,9 +86,9 @@ export class CapacityService {
                 const status: EmployeeCapacityStatus =
                     allocation > num(settings.overload_threshold_percent) ? 'OVERLOADED' : allocation < num(settings.underutilized_threshold_percent) ? 'UNDERUTILIZED' : 'BALANCED';
                 const period = {
-                    period_start: isoDay(ws), period_end: isoDay(we), scheduled_hours: round2(scheduled), holiday_hours: round2(holiday), leave_hours: round2(leave),
-                    available_hours: round2(available), planned_hours: round2(planned), logged_hours: round2(loggedMinutes / 60),
-                    allocation_percent: round2(Math.min(allocation, 999)), utilization_percent: round2(Math.min(utilization, 999)), status, target_utilization_percent: target,
+                    period_start: isoDate(ws), period_end: isoDate(we), scheduled_hours: roundTo2(scheduled), holiday_hours: roundTo2(holiday), leave_hours: roundTo2(leave),
+                    available_hours: roundTo2(available), planned_hours: roundTo2(planned), logged_hours: roundTo2(loggedMinutes / 60),
+                    allocation_percent: roundTo2(Math.min(allocation, 999)), utilization_percent: roundTo2(Math.min(utilization, 999)), status, target_utilization_percent: target,
                     breakdown: { projects },
                 };
                 periods.push(period);
@@ -109,9 +101,9 @@ export class CapacityService {
         setImmediate(async () => {
             for (const run of snapshots) await run().catch(() => undefined);
         });
-        const totals = (key: 'available_hours' | 'planned_hours' | 'logged_hours') => round2(rows.reduce((s, r) => s + r.periods.reduce((x, p) => x + p[key], 0), 0));
+        const totals = (key: 'available_hours' | 'planned_hours' | 'logged_hours') => roundTo2(rows.reduce((s, r) => s + r.periods.reduce((x, p) => x + p[key], 0), 0));
         return {
-            from: isoDay(first), to: isoDay(last), weeks: query.weeks,
+            from: isoDate(first), to: isoDate(last), weeks: query.weeks,
             thresholds: { overload: num(settings.overload_threshold_percent), underutilized: num(settings.underutilized_threshold_percent), target: num(settings.target_utilization_percent) },
             totals: { available_hours: totals('available_hours'), planned_hours: totals('planned_hours'), logged_hours: totals('logged_hours') },
             rows,

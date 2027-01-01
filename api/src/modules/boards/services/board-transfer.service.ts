@@ -3,14 +3,17 @@ import { Board, BoardKind, BoardTransferDirection, BoardTransferFormat, BoardTra
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { AuditService } from '@/shared/audit/audit.service';
-import { DocumentsService, IncomingFile } from '@/modules/files/services/documents.service';
+import { DocumentsService } from '@/modules/files/services/documents.service';
 import { BOARD_PERMS, BoardsAccessService } from './boards-access.service';
 import { BoardDocumentService } from './board-document.service';
 import { BoardsService } from './boards.service';
-import { EngineExportFormat, EngineTargetError, HeadlessBoardEngine } from '../engine/headless-board-engine';
+import { HeadlessBoardEngine } from '../engine/headless-board-engine';
 import { addSticky } from '../engine/board-templates';
 import { drawExcalidraw, parseExcalidraw } from '../engine/excalidraw-import';
 import { BOARD_IMPORT_INTO_FORMATS, ExportDto, ImportDto } from '../dto/boards.dto';
+import { EngineExportFormat } from '../engine/interfaces/headless-board-engine.interface';
+import { IncomingFile } from '@/modules/files/interfaces/documents.interface';
+import { EngineTargetError } from '../engine/board-engine.errors';
 
 const MAX_IMPORT_BYTES = 50 * 1024 * 1024;
 

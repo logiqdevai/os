@@ -7,9 +7,9 @@ import { ProposalFlowService } from './proposal-flow.service';
 import { ContentSchema, CreateProposalSchema, CreateTaskFromCommentSchema, SendProposalSchema } from './dto/proposal.dto';
 import { ProposalAnalyticsQuerySchema, ProposalQuerySchema, ProposalTrackingQuerySchema } from './dto/proposal-query.schema';
 import { ProposalTrackingService } from './proposal-tracking.service';
-import { AiApplyProposalSchema, AiGenerateProposalSchema, ProposalAiService } from './proposal-ai.service';
-
-const id = z.object({ id: z.string().uuid() });
+import { ProposalAiService } from './proposal-ai.service';
+import { AiApplyProposalSchema, AiGenerateProposalSchema } from './dto/proposal-ai.dto';
+import { idInput } from '@/core/mcp/mcp.schemas';
 
 /** MCP adapter — same service methods and validation as the REST endpoints. Sends, approvals and conversions are sensitive. */
 @Injectable()
@@ -39,7 +39,7 @@ export class ProposalsMcp implements OnModuleInit {
                 description: 'Draft proposal sections and line items from the CRM deal, its notes and the given notes using the organization OpenAI key (BYOK). Returns a draft only; nothing is saved or sent.',
                 permission: 'proposals.ai.generate',
                 input: AiGenerateProposalSchema.extend({ id: z.string().uuid() }),
-                handler: (ctx, { id: pid, ...dto }) => this.ai.generate(ctx, pid, dto),
+                handler: (ctx, { idInput: pid, ...dto }) => this.ai.generate(ctx, pid, dto),
             },
             {
                 ...base,
@@ -48,7 +48,7 @@ export class ProposalsMcp implements OnModuleInit {
                 permission: 'proposals.proposals.update',
                 sensitive: true,
                 input: AiApplyProposalSchema.extend({ id: z.string().uuid() }),
-                handler: (ctx, { id: pid, ...dto }) => this.ai.apply(ctx, pid, dto),
+                handler: (ctx, { idInput: pid, ...dto }) => this.ai.apply(ctx, pid, dto),
             },
             {
                 ...base,
@@ -63,7 +63,7 @@ export class ProposalsMcp implements OnModuleInit {
                 name: 'proposals_proposals_get',
                 description: 'Get one proposal with its versions and the content (sections, line items, payment schedule, approvals) of a version (default current).',
                 permission: 'proposals.proposals.read',
-                input: id.extend({ version_id: z.string().uuid().optional() }),
+                input: idInput.extend({ version_id: z.string().uuid().optional() }),
                 handler: (ctx, args) => this.proposals.findOne(ctx, args.id, args.version_id),
             },
             {
@@ -80,23 +80,23 @@ export class ProposalsMcp implements OnModuleInit {
                 description: 'Replace sections, line items and/or the payment schedule of a DRAFT version (sent versions are locked; create a version first).',
                 permission: 'proposals.proposals.update',
                 input: ContentSchema.extend({ id: z.string().uuid(), version_id: z.string().uuid() }),
-                handler: (ctx, { id: pid, version_id, ...content }) => this.proposals.saveContent(ctx, pid, version_id, content),
+                handler: (ctx, { idInput: pid, version_id, ...content }) => this.proposals.saveContent(ctx, pid, version_id, content),
             },
             {
                 ...base,
                 name: 'proposals_versions_create',
                 description: 'Create a new draft version from the current version (or restore from from_version_id).',
                 permission: 'proposals.proposals.update',
-                input: id.extend({ from_version_id: z.string().uuid().optional(), change_summary: z.string().max(500).optional() }),
-                handler: (ctx, { id: pid, ...dto }) => this.proposals.createVersion(ctx, pid, dto),
+                input: idInput.extend({ from_version_id: z.string().uuid().optional(), change_summary: z.string().max(500).optional() }),
+                handler: (ctx, { idInput: pid, ...dto }) => this.proposals.createVersion(ctx, pid, dto),
             },
             {
                 ...base,
                 name: 'proposals_proposals_submit_for_review',
                 description: 'Submit the current draft version for internal approval (approval rules decide the steps).',
                 permission: 'proposals.proposals.update',
-                input: id.extend({ version_id: z.string().uuid(), approver_membership_ids: z.array(z.string().uuid()).max(10).optional(), note: z.string().max(2000).optional() }),
-                handler: (ctx, { id: pid, version_id, ...dto }) => this.flow.submitForReview(ctx, pid, version_id, dto),
+                input: idInput.extend({ version_id: z.string().uuid(), approver_membership_ids: z.array(z.string().uuid()).max(10).optional(), note: z.string().max(2000).optional() }),
+                handler: (ctx, { idInput: pid, version_id, ...dto }) => this.flow.submitForReview(ctx, pid, version_id, dto),
             },
             {
                 ...base,
@@ -104,23 +104,23 @@ export class ProposalsMcp implements OnModuleInit {
                 description: 'Decide an approval step assigned to the caller: APPROVED, REJECTED or CHANGES_REQUESTED (comment required unless approving).',
                 permission: 'proposals.proposals.approve',
                 sensitive: true,
-                input: id.extend({ approval_id: z.string().uuid(), decision: z.enum([ProposalApprovalDecision.APPROVED, ProposalApprovalDecision.REJECTED, ProposalApprovalDecision.CHANGES_REQUESTED]), comment: z.string().max(4000).optional() }),
-                handler: (ctx, { id: pid, approval_id, ...dto }) => this.flow.decide(ctx, pid, approval_id, dto),
+                input: idInput.extend({ approval_id: z.string().uuid(), decision: z.enum([ProposalApprovalDecision.APPROVED, ProposalApprovalDecision.REJECTED, ProposalApprovalDecision.CHANGES_REQUESTED]), comment: z.string().max(4000).optional() }),
+                handler: (ctx, { idInput: pid, approval_id, ...dto }) => this.flow.decide(ctx, pid, approval_id, dto),
             },
             {
                 ...base,
                 name: 'proposals_comments_create_task',
                 description: 'Create a task from a proposal review comment; the task is linked to the proposal and the comment. Title defaults to the comment text, project to the proposal project. Needs tasks.tasks.create too.',
                 permission: 'proposals.proposals.read',
-                input: id.extend({ comment_id: z.string().uuid() }).merge(CreateTaskFromCommentSchema),
-                handler: (ctx, { id: pid, comment_id, ...dto }) => this.flow.createTaskFromComment(ctx, pid, comment_id, dto),
+                input: idInput.extend({ comment_id: z.string().uuid() }).merge(CreateTaskFromCommentSchema),
+                handler: (ctx, { idInput: pid, comment_id, ...dto }) => this.flow.createTaskFromComment(ctx, pid, comment_id, dto),
             },
             {
                 ...base,
                 name: 'proposals_proposals_send_preview',
                 description: 'Pre-send checklist for a proposal (what blocks sending).',
                 permission: 'proposals.proposals.send',
-                input: id.extend({ version_id: z.string().uuid().optional() }),
+                input: idInput.extend({ version_id: z.string().uuid().optional() }),
                 handler: (ctx, args) => this.flow.sendPreview(ctx, args.id, args.version_id),
             },
             {
@@ -130,7 +130,7 @@ export class ProposalsMcp implements OnModuleInit {
                 permission: 'proposals.proposals.send',
                 sensitive: true,
                 input: SendProposalSchema.extend({ id: z.string().uuid() }),
-                handler: (ctx, { id: pid, ...dto }) => this.flow.send(ctx, pid, dto),
+                handler: (ctx, { idInput: pid, ...dto }) => this.flow.send(ctx, pid, dto),
             },
             {
                 ...base,
@@ -138,7 +138,7 @@ export class ProposalsMcp implements OnModuleInit {
                 description: 'Cancel a proposal (the customer link stops working).',
                 permission: 'proposals.proposals.cancel',
                 sensitive: true,
-                input: id,
+                input: idInput,
                 handler: (ctx, args) => this.proposals.cancel(ctx, args.id),
             },
             {
@@ -147,7 +147,7 @@ export class ProposalsMcp implements OnModuleInit {
                 description: 'Move a proposal that was never sent to the Proposals trash (restorable with proposals_trash_restore until the trash period ends). A sent proposal cannot be deleted: cancel or archive it.',
                 permission: 'proposals.proposals.delete',
                 sensitive: true,
-                input: id,
+                input: idInput,
                 handler: (ctx, args) => this.proposals.remove(ctx, args.id),
             },
             {
@@ -155,8 +155,8 @@ export class ProposalsMcp implements OnModuleInit {
                 name: 'proposals_proposals_mark_lost',
                 description: 'Record that a proposal was lost, with a reason.',
                 permission: 'proposals.proposals.update',
-                input: id.extend({ lost_reason: z.nativeEnum(ProposalLostReason), note: z.string().max(2000).optional() }),
-                handler: (ctx, { id: pid, ...dto }) => this.proposals.markLost(ctx, pid, dto),
+                input: idInput.extend({ lost_reason: z.nativeEnum(ProposalLostReason), note: z.string().max(2000).optional() }),
+                handler: (ctx, { idInput: pid, ...dto }) => this.proposals.markLost(ctx, pid, dto),
             },
             {
                 ...base,
@@ -164,15 +164,15 @@ export class ProposalsMcp implements OnModuleInit {
                 description: 'Convert an accepted proposal into a draft contract (needs contracts.contracts.create too).',
                 permission: 'proposals.proposals.convert',
                 sensitive: true,
-                input: id.extend({ contract_template_id: z.string().uuid().optional(), contract_type_id: z.string().uuid().optional(), contract_title: z.string().max(300).optional() }),
-                handler: (ctx, { id: pid, ...dto }) => this.flow.convert(ctx, pid, dto),
+                input: idInput.extend({ contract_template_id: z.string().uuid().optional(), contract_type_id: z.string().uuid().optional(), contract_title: z.string().max(300).optional() }),
+                handler: (ctx, { idInput: pid, ...dto }) => this.flow.convert(ctx, pid, dto),
             },
             {
                 ...base,
                 name: 'proposals_proposals_activity',
                 description: 'Customer tracking for a proposal: views, comments, decisions and deliveries.',
                 permission: 'proposals.proposals.read',
-                input: id,
+                input: idInput,
                 handler: (ctx, args) => this.proposals.activity(ctx, args.id),
             },
             {

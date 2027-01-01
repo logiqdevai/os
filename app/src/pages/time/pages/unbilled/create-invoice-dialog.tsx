@@ -15,7 +15,8 @@ import type { UnbilledEntry } from "@/features/time/reports/interfaces/reports.i
 import { usePermissions } from "@/hooks/use-permission";
 import { formatMinutes, formatMoney } from "@/lib/format";
 import { summarizeEntries } from "@/features/time/reports/utils/unbilled-entries.utils";
-import { UnbilledEntryPicker } from "../../components/unbilled-entry-picker";
+import { UnbilledEntryPicker } from "@/components/time/unbilled-entry-picker";
+import { Routes } from "@/routes/routes";
 
 const NEW = "__new";
 
@@ -61,7 +62,7 @@ export function CreateInvoiceFromTimeDialog({ open, onOpenChange, customer, proj
     const valid = new Set([...selected].filter((sid) => { const e = list.find((x) => x.id === sid); return !!e && !disabledReason(e); }));
     const sum = summarizeEntries(list, valid);
 
-    const done = (inv: InvoiceDetail) => { onOpenChange(false); navigate(`/billing/invoices/${inv.id}`); };
+    const done = (inv: InvoiceDetail) => { onOpenChange(false); navigate(Routes.billing.invoice(inv.id)); };
     const submit = () => {
         if (!profile.data || !sum.count) return;
         const entry_ids = sum.picked.map((e) => e.id);
@@ -82,7 +83,7 @@ export function CreateInvoiceFromTimeDialog({ open, onOpenChange, customer, proj
                 {profile.isLoading ? <Skeleton className="h-24 w-full" /> : !profile.data ? (
                     <div className="rounded-md border border-border bg-warning-soft p-3 text-[13px] text-foreground">
                         {customer.name} has no billing profile yet.{" "}
-                        {can("finance.billing_profiles.manage") ? <Link to="/billing/customers" className="font-medium text-primary underline-offset-2 hover:underline">Add one under Customer billing</Link> : "Ask someone in finance to add one."}
+                        {can("finance.billing_profiles.manage") ? <Link to={Routes.billing.customers} className="font-medium text-primary underline-offset-2 hover:underline">Add one under Customer billing</Link> : "Ask someone in finance to add one."}
                     </div>
                 ) : (
                     <div className="space-y-4">

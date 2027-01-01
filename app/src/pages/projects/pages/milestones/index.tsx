@@ -12,7 +12,8 @@ import type { Milestone } from "@/features/projects/interfaces/projects.interfac
 import { ProjectItemStatusFilterOptions } from "@/config/constants/dropdowns/projects/project-form.options";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { ItemStatusBadge, ProjectDot } from "../../components/project-badges";
+import { ItemStatusBadge, ProjectDot } from "@/components/projects/project-badges";
+import { Routes } from "@/routes/routes";
 
 /**
  * /projects/milestones — milestones across projects in scope.
@@ -34,7 +35,7 @@ export default function MilestonesPage() {
             cell: (m) => (
                 <div className="min-w-0">
                     <div className="truncate font-medium text-foreground">{m.name}</div>
-                    <Link to={`/projects/${m.project?.id}?tab=milestones`} className="flex items-center gap-1.5 truncate text-xs text-muted-foreground hover:text-foreground">
+                    <Link to={`${Routes.projects.project(m.project?.id as string)}?tab=milestones`} className="flex items-center gap-1.5 truncate text-xs text-muted-foreground hover:text-foreground">
                         <ProjectDot color={m.project?.color} />{m.project?.name}
                     </Link>
                 </div>
@@ -70,7 +71,7 @@ export default function MilestonesPage() {
                 onRetry={() => milestones.refetch()}
                 pagination={milestones.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(m) => `/projects/${m.project_id}?tab=milestones`}
+                rowHref={(m) => `${Routes.projects.project(m.project_id)}?tab=milestones`}
                 empty={{ icon: Flag, title: filtered ? "No milestones match" : "No open milestones", description: "Milestones are planned inside each project." }}
             />
         </Page>

@@ -1,14 +1,7 @@
 import { AutomationTriggerKind, ModuleKey } from 'generated/prisma';
-import { GraphEdge, GraphNode, RuleDefinition, TRIGGER_NODE_ID, WorkflowGraph } from '../engine/rule-definition.types';
-
-export interface SystemTemplate {
-    key: string;
-    module: ModuleKey;
-    name: string;
-    description: string;
-    category: string;
-    definition: RuleDefinition;
-}
+import { TRIGGER_NODE_ID } from '../engine/rule-definition.types';
+import { SystemTemplate } from './interfaces/template-catalog.interface';
+import { GraphEdge, GraphNode, WorkflowGraph } from '../engine/interfaces/rule-definition.interface';
 
 type N = Omit<GraphNode, 'position'> & { at: [number, number] };
 

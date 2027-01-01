@@ -4,14 +4,13 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { ContractAiService, DecideFindingDto, DecideFindingSchema, FindingQuery, FindingQuerySchema, ReviewExtractionDto, ReviewExtractionSchema } from './contract-ai.service';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
+import { ContractAiService } from './contract-ai.service';
+import { DecideFindingDto, DecideFindingSchema, FindingQuery, FindingQuerySchema, ReviewExtractionDto, ReviewExtractionSchema } from './dto/contract-ai.dto';
+import { CONTRACT_PARAM, VERSION_PARAM } from '../shared/contracts.params';
 
 const READ = 'contracts.contracts.read';
 const REVIEW = 'contracts.contracts.review';
-
-const CONTRACT_PARAM = { name: 'id', description: 'ID of the contract (UUID).' };
-const VERSION_PARAM = { name: 'vid', description: 'ID of the contract version (UUID). It must belong to the contract.' };
 
 /** AI review findings and obligation extraction (organization OpenAI key; humans decide). */
 @ApiTags('Contracts · AI')

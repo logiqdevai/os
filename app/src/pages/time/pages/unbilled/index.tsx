@@ -12,7 +12,7 @@ import { usePermissions } from "@/hooks/use-permission";
 import { useUnbilled } from "@/features/time/reports/hooks/use-reports";
 import type { UnbilledProject, UnbilledReport } from "@/features/time/reports/interfaces/reports.interfaces";
 import { formatDate, formatMinutes, formatMoney } from "@/lib/format";
-import { Panel } from "@/pages/people/components/person";
+import { Panel } from "@/components/people/person";
 import { CreateInvoiceFromTimeDialog } from "./create-invoice-dialog";
 
 type Group = UnbilledReport["groups"][number];

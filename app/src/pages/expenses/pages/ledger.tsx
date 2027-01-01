@@ -18,6 +18,7 @@ import { LedgerPaymentStatusFilterOptions, RecordStatusFilterOptions, RecordType
 import { formatDate, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { LedgerPaymentBadge, RecordStatusBadge, TypeBadge } from "../components/ledger-ui";
+import { Routes } from "@/routes/routes";
 
 /**
  * /expenses/ledger — all income and expense records with filters, totals and CSV export.
@@ -73,8 +74,8 @@ export default function LedgerPage() {
                 actions={
                     <>
                         {p.canAny("finance.income.export", "finance.expenses.export") && <Button variant="outline" loading={exporting} onClick={download}><Download /> Export</Button>}
-                        <Can permission="finance.invoice_imports.review"><Button variant="outline" asChild><Link to="/expenses/imports"><FileScan /> Read invoice with AI</Link></Button></Can>
-                        <Can permission="finance.expenses.create"><Button asChild><Link to="/expenses/new"><Plus /> New record</Link></Button></Can>
+                        <Can permission="finance.invoice_imports.review"><Button variant="outline" asChild><Link to={Routes.expenses.imports}><FileScan /> Read invoice with AI</Link></Button></Can>
+                        <Can permission="finance.expenses.create"><Button asChild><Link to={Routes.expenses.newRecord}><Plus /> New record</Link></Button></Can>
                     </>
                 }
             />
@@ -94,7 +95,7 @@ export default function LedgerPage() {
                 <Input type="date" className="h-8 w-36" aria-label="From" value={filters.from ?? ""} onChange={(e) => setFilter("from", e.target.value)} />
                 <Input type="date" className="h-8 w-36" aria-label="To" value={filters.to ?? ""} onChange={(e) => setFilter("to", e.target.value)} />
             </TableToolbar>
-            <DataTable columns={columns} data={records.data?.data} rowKey={(r) => r.id} loading={records.isFetching} error={records.error} onRetry={() => records.refetch()} pagination={records.data?.pagination} onPageChange={setPage} rowHref={(r) => `/expenses/records/${r.id}`}
+            <DataTable columns={columns} data={records.data?.data} rowKey={(r) => r.id} loading={records.isFetching} error={records.error} onRetry={() => records.refetch()} pagination={records.data?.pagination} onPageChange={setPage} rowHref={(r) => Routes.expenses.record(r.id)}
                 empty={{ icon: List, title: search || Object.keys(filters).length ? "No records match" : "No records yet", description: "Invoices from Billing appear here automatically. Add expenses by hand or set up recurring ones." }} />
         </Page>
     );

@@ -24,7 +24,7 @@ import type { Consent, Suppression } from "@/features/communications/interfaces/
 import { suppressionFormSchema, type SuppressionFormValues } from "@/features/communications/validation-schemas/communications.schema";
 import { CommConsentStatusFilterOptions, CommConsentStatusFormOptions, CommSuppressionReasonFilterOptions, CommSuppressionReasonFormOptions } from "@/config/constants/dropdowns/communications/comm-compliance.options";
 import { CommChannelFilterOptions, CommChannelFormOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
-import { ChannelBadge } from "../../components/comm-badges";
+import { ChannelBadge } from "@/pages/campaigns/components/comm-badges";
 import { TopicsTab } from "./components/topics-tab";
 import { ContactTopicsSheet } from "./components/contact-topics-sheet";
 

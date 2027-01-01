@@ -9,7 +9,7 @@ import { formatNumber } from "@/lib/format";
 import { useLists, useSegments } from "@/features/communications/hooks/use-communications";
 import type { CampaignFormValues } from "@/features/communications/validation-schemas/communications.schema";
 import { usePermission } from "@/hooks/use-permission";
-import { CampaignPaths } from "../../../campaign-paths";
+import { Routes } from "@/routes/routes";
 
 type Source = { key: string; kind: "list" | "segment"; id: string; name: string; count: number | null; hint?: string };
 
@@ -45,7 +45,7 @@ export function AudienceStep({ form }: { form: UseFormReturn<CampaignFormValues>
             <EmptyState
                 icon={Users}
                 title="No lists or segments yet"
-                description={<>Create a <Link className="text-primary hover:underline" to={CampaignPaths.lists}>recipient list</Link> or a <Link className="text-primary hover:underline" to={CampaignPaths.segment_new}>segment</Link> first, then come back.</>}
+                description={<>Create a <Link className="text-primary hover:underline" to={Routes.campaigns.lists}>recipient list</Link> or a <Link className="text-primary hover:underline" to={Routes.campaigns.segment_new}>segment</Link> first, then come back.</>}
             />
         );
     }

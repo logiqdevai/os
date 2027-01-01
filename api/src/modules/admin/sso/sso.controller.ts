@@ -4,7 +4,6 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { AdminBody } from '../shared/zod-body.pipe';
 import { SsoService } from './sso.service';
 import {
     CreateScimTokenInput,
@@ -18,6 +17,7 @@ import {
     UpdateSsoConfigurationInput,
     UpdateSsoConfigurationSchema,
 } from './dto/sso.dto';
+import { AdminBody } from '@/shared/pipes/zod-body.pipe';
 
 const KEY = 'organizations.sso.manage';
 

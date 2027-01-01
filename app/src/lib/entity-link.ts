@@ -1,31 +1,33 @@
+import { Routes } from "@/routes/routes";
+
 /** In-app route of a record referenced by an activity row (null when the module has no detail page yet). */
 export function entityLink(entityType: string | null | undefined, entityId: string | null | undefined): string | null {
     if (!entityType || !entityId) return null;
     switch (entityType) {
         case "PROJECT":
-            return `/projects/${entityId}`;
+            return Routes.projects.project(entityId);
         case "TASK":
-            return `/tasks/${entityId}`;
+            return Routes.tasks.task(entityId);
         case "CALENDAR_EVENT":
-            return `/calendar/events/${entityId}`;
+            return Routes.calendar.event(entityId);
         case "CALENDAR_BOOKING":
-            return `/calendar/bookings/${entityId}`;
+            return Routes.calendar.booking(entityId);
         case "CRM_COMPANY":
-            return `/crm/companies/${entityId}`;
+            return Routes.crm.company(entityId);
         case "CRM_CONTACT":
-            return `/crm/contacts/${entityId}`;
+            return Routes.crm.contact(entityId);
         case "CRM_DEAL":
-            return `/crm/deals/${entityId}`;
+            return Routes.crm.deal(entityId);
         case "CRM_LEAD":
-            return `/crm/leads/${entityId}`;
+            return Routes.crm.lead(entityId);
         case "PROPOSAL":
-            return `/proposals/${entityId}`;
+            return Routes.proposals.proposal(entityId);
         case "CONTRACT":
-            return `/contracts/${entityId}`;
+            return Routes.contracts.contract(entityId);
         case "TICKET":
-            return `/support/tickets/${entityId}`;
+            return Routes.support.ticket(entityId);
         case "WIKI_PAGE":
-            return `/docs/pages/${entityId}`;
+            return Routes.docs.page(entityId);
         default:
             return null;
     }

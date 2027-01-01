@@ -1,5 +1,6 @@
 import type { ChannelInfo } from "@/interfaces/access-channel/access-channel.interface";
-import type { MemberRef, Paginated } from "@/features/projects/interfaces/projects.interfaces";
+import type { MemberRef } from "@/interfaces/person/person.interface";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 
 export type { MemberRef, Paginated };
 

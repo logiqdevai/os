@@ -15,14 +15,15 @@ import { cn } from "@/lib/utils";
 import { useCalendarEvents, useCalendarItems, useCalendarPreferences, useCalendarSources } from "@/features/calendar/hooks/use-calendar";
 import type { CalendarEventItem, CalendarView } from "@/features/calendar/interfaces/calendar.interfaces";
 import { CalendarViewOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
-import { TimeGrid } from "../../components/time-grid";
-import { MonthGrid } from "../../components/month-grid";
-import { AgendaList } from "../../components/agenda-list";
-import { EventPreviewDialog } from "../../components/event-preview-dialog";
-import { EventFormDialog } from "../../components/event-form-dialog";
-import { dotClass, dotStyle, parseDateParam, shiftDate, toDateParam, viewRange, viewTitle } from "../../utils/calendar.utils";
-import { isStandaloneReminder, sourceItemsToEvents } from "../../utils/source-items.utils";
-import { CalendarSettingsDialog } from "../../components/calendar-settings-dialog";
+import { TimeGrid } from "@/pages/calendar/components/time-grid";
+import { MonthGrid } from "@/pages/calendar/components/month-grid";
+import { AgendaList } from "@/pages/calendar/components/agenda-list";
+import { EventPreviewDialog } from "@/pages/calendar/components/event-preview-dialog";
+import { EventFormDialog } from "@/pages/calendar/components/event-form-dialog";
+import { dotClass, dotStyle, parseDateParam, shiftDate, toDateParam, viewRange, viewTitle } from "@/pages/calendar/utils/calendar.utils";
+import { isStandaloneReminder, sourceItemsToEvents } from "@/pages/calendar/utils/source-items.utils";
+import { CalendarSettingsDialog } from "@/pages/calendar/components/calendar-settings-dialog";
+import { Routes } from "@/routes/routes";
 
 const VIEWS: CalendarView[] = ["day", "week", "month", "agenda"];
 
@@ -188,7 +189,7 @@ export default function CalendarViewPage({ startCreate }: { startCreate?: boolea
             )}
             <CalendarSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
             <EventPreviewDialog eventId={preview?.id ?? null} occurrence={preview?.occurrence} onClose={() => setPreview(null)} />
-            <EventFormDialog open={create.open} onOpenChange={(o) => { setCreate((c) => ({ ...c, open: o })); if (!o && startCreate) navigate("/calendar", { replace: true }); }} initialStart={create.start} />
+            <EventFormDialog open={create.open} onOpenChange={(o) => { setCreate((c) => ({ ...c, open: o })); if (!o && startCreate) navigate(Routes.calendar.root, { replace: true }); }} initialStart={create.start} />
         </div>
     );
 }

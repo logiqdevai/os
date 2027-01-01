@@ -16,6 +16,7 @@ import {
     Severity,
 } from 'generated/prisma';
 import { z } from 'zod';
+import { dateString } from '@/shared/utils/zod/zod-fields.utils';
 
 // --- Milestones ----------------------------------------------------------------------------
 
@@ -680,15 +681,13 @@ export class UpdateAllocationDto extends PartialType(CreateAllocationDto) { }
 
 // --- Zod twins for MCP tools ---------------------------------------------------------------------------
 
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'YYYY-MM-DD');
-
 export const CreateMilestoneSchema = z.object({
     project_id: z.string().uuid(),
     name: z.string().min(1).max(200),
     description: z.string().max(5000).optional(),
     owner_membership_id: z.string().uuid().optional(),
     status: z.nativeEnum(ProjectItemStatus).optional(),
-    planned_date: date.optional(),
+    planned_date: dateString.optional(),
     customer_visible: z.boolean().optional(),
     is_billing_milestone: z.boolean().optional(),
 });
@@ -704,7 +703,7 @@ export const CreateRiskSchema = z.object({
     severity: z.nativeEnum(Severity).optional(),
     owner_membership_id: z.string().uuid().optional(),
     mitigation: z.string().max(5000).optional(),
-    due_date: date.optional(),
+    due_date: dateString.optional(),
 });
 
 export const CreateIssueSchema = z.object({
@@ -715,7 +714,7 @@ export const CreateIssueSchema = z.object({
     severity: z.nativeEnum(Severity).optional(),
     priority: z.nativeEnum(ProjectPriority).optional(),
     owner_membership_id: z.string().uuid().optional(),
-    target_resolution: date.optional(),
+    target_resolution: dateString.optional(),
 });
 
 export const CreateStatusUpdateSchema = z.object({

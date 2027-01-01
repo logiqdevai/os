@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { isLoggedIn, useAuthStore } from "@/stores/auth";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { Routes } from "@/routes/routes";
 
 /** Public auth pages. Signed-in users are sent into the app, or back to the invitation they signed in / up from (the invitation page itself works both ways). */
 export default function AuthLayout() {
@@ -12,7 +13,7 @@ export default function AuthLayout() {
     const invitation = search.get("invitation");
     if (isLoggedIn(auth) && !location.pathname.startsWith("/auth/invite")) {
         // Signing in / up from an invitation returns to it, where the invitation is accepted.
-        const to = invitation ? `/auth/invite/${encodeURIComponent(invitation)}` : next && next.startsWith("/") ? next : "/home";
+        const to = invitation ? Routes.auth.invite(encodeURIComponent(invitation)) : next && next.startsWith("/") ? next : Routes.home.root;
         return <Navigate to={to} replace />;
     }
     return (

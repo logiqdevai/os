@@ -12,8 +12,9 @@ import { formatDateTime } from "@/lib/format";
 import { useEmailChannelSetup, useSetEmailInboundSecret } from "@/features/support/hooks/use-support";
 import type { EmailChannelSetup, SupportChannel } from "@/features/support/interfaces/support.interfaces";
 import { CopyButton } from "@/components/ui/copy-button";
-
-const PROVIDER_LABEL = { RESEND: "Resend", SENDGRID: "SendGrid", SMTP: "SMTP" } as const;
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { EmailProviderOptions } from "@/config/constants/dropdowns/support/support.options";
+import { Routes } from "@/routes/routes";
 
 function CodeLine({ value, label }: { value: string; label: string }) {
     return (
@@ -52,7 +53,7 @@ export function EmailSetup({ channel, canManage }: { channel: SupportChannel; ca
                     <div className="min-w-0 flex-1">
                         <div className="font-medium text-foreground">Sending replies</div>
                         {s.outbound.connected ? (
-                            <p className="flex items-center gap-1 text-muted-foreground"><CheckCircle2 className="size-3.5 text-success" /> Through {s.outbound.connection_name}{s.outbound.connection_name.toLowerCase().includes((PROVIDER_LABEL[s.outbound.provider] ?? s.outbound.provider).toLowerCase()) ? "" : ` (${PROVIDER_LABEL[s.outbound.provider] ?? s.outbound.provider})`}, from {s.email_address}</p>
+                            <p className="flex items-center gap-1 text-muted-foreground"><CheckCircle2 className="size-3.5 text-success" /> Through {s.outbound.connection_name}{s.outbound.connection_name.toLowerCase().includes(getDropdownOptionLabel(EmailProviderOptions, s.outbound.provider).toLowerCase()) ? "" : ` (${getDropdownOptionLabel(EmailProviderOptions, s.outbound.provider)})`}, from {s.email_address}</p>
                         ) : (
                             <p className="flex items-center gap-1 text-warning"><TriangleAlert className="size-3.5" /> {s.outbound.reason}</p>
                         )}
@@ -150,7 +151,7 @@ function SendingGuide({ setup: s, domain }: { setup: EmailChannelSetup; domain: 
         <div className="space-y-2">
             <h3 className="text-sm font-semibold text-foreground">3. Send replies from your address</h3>
             <Steps>
-                <li>Connect <strong>Resend</strong>, <strong>SendGrid</strong> or <strong>SMTP</strong> in <Link to="/admin/integrations" className="text-info hover:underline">Admin → Integrations</Link>{s.outbound.connected ? ` (connected: ${s.outbound.connection_name})` : ""}.</li>
+                <li>Connect <strong>Resend</strong>, <strong>SendGrid</strong> or <strong>SMTP</strong> in <Link to={Routes.admin.integrations} className="text-info hover:underline">Admin → Integrations</Link>{s.outbound.connected ? ` (connected: ${s.outbound.connection_name})` : ""}.</li>
                 <li>Verify <strong>{domain}</strong> with that provider so replies are not marked as spam: in Resend add it under <strong>Domains</strong>; in SendGrid use <strong>Settings → Sender Authentication → Authenticate a domain</strong>. Add the DNS records they show.</li>
                 <li>Replies go out from the channel address with the agent&apos;s name. When the customer answers, the reply comes back through step 2 and joins the same conversation.</li>
             </Steps>

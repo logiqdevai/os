@@ -13,8 +13,8 @@ import { environments } from "@/config/environments";
 import { useForm as useDocsForm } from "@/features/docs/hooks/use-docs";
 import { useChannels } from "@/features/support/hooks/use-support";
 import type { SupportChannel } from "@/features/support/interfaces/support.interfaces";
-import { LogCallDialog } from "../../../components/log-call-dialog";
-import { SUPPORT_PATHS } from "../../../support-paths";
+import { LogCallDialog } from "@/pages/support/components/log-call-dialog";
+import { Routes } from "@/routes/routes";
 
 function Notice({ children }: { children: React.ReactNode }) {
     return (
@@ -55,7 +55,7 @@ export function FormChannelSetup({ channel }: { channel: SupportChannel }) {
         <div className="space-y-4">
             <KeyValueList
                 items={[
-                    { label: "Form", value: <Link className="font-medium text-primary hover:underline" to={`/docs/forms/${f.id}`}>{f.name}</Link> },
+                    { label: "Form", value: <Link className="font-medium text-primary hover:underline" to={Routes.docs.form(f.id)}>{f.name}</Link> },
                     { label: "Status", value: <Badge variant={f.status === "PUBLISHED" ? "success" : "neutral"}>{f.status === "PUBLISHED" ? "Accepting responses" : f.status.toLowerCase()}</Badge> },
                     {
                         label: "Public link",
@@ -104,7 +104,7 @@ export function ApiChannelSetup({ channel }: { channel: SupportChannel }) {
             </p>
             <CodeBlock code={curl} language="bash" />
             <div className="flex flex-wrap items-center gap-2">
-                {canKeys && <Button asChild variant="outline" size="sm"><Link to="/admin/api-keys"><KeyRound /> Manage API keys</Link></Button>}
+                {canKeys && <Button asChild variant="outline" size="sm"><Link to={Routes.admin.apiKeys}><KeyRound /> Manage API keys</Link></Button>}
                 <span className="text-xs text-muted-foreground">Your replies go to the customer by email when the conversation has their address.</span>
             </div>
             <ReplyByEmailNote channel={channel} />
@@ -126,7 +126,7 @@ export function PhoneChannelSetup({ channel }: { channel: SupportChannel }) {
                 Calls aren&apos;t recorded automatically. After a call, log it here or with <span className="font-medium text-foreground">Log a call</span> in the inbox: who called, how long, and what was said. Each call opens a conversation in <span className="font-medium text-foreground">{channel.inbox.name}</span>, and later calls with the same customer can be added to it. When the customer has an email, your replies go to them by email.
             </p>
             {canLog && <Button onClick={() => setOpen(true)} disabled={!channel.is_active}><PhoneCall /> Log a call</Button>}
-            <LogCallDialog open={open} onOpenChange={setOpen} channelId={channel.id} onLogged={(cid) => navigate(SUPPORT_PATHS.conversation(cid))} />
+            <LogCallDialog open={open} onOpenChange={setOpen} channelId={channel.id} onLogged={(cid) => navigate(Routes.support.conversation(cid))} />
         </div>
     );
 }

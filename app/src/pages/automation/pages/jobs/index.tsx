@@ -22,8 +22,9 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { JobKindFormOptions, JobStatusFilterOptions, ModuleKeyOptions } from "@/config/constants/dropdowns/automation/automation.options";
 import { useCreateJob, useDeleteJob, useJobAction, useJobHandlers, useJobs, usePreviewSchedule } from "@/features/automation/hooks/use-automation";
 import type { JobKind, ScheduledJob } from "@/features/automation/interfaces/automation.interfaces";
-import { StatusBadge, describeSchedule } from "../../components/automation-ui";
+import { StatusBadge, describeSchedule } from "@/components/automation/automation-ui";
 import { browserTimezoneOrUtc } from "@/lib/timezone";
+import { Routes } from "@/routes/routes";
 
 
 /**
@@ -98,7 +99,7 @@ export default function JobsPage() {
                 onRetry={() => jobs.refetch()}
                 pagination={jobs.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(j) => `/automation/jobs/${j.id}`}
+                rowHref={(j) => Routes.automation.job(j.id)}
                 empty={{ icon: Clock, title: "No scheduled jobs", description: "Jobs appear when modules register them, when you publish a scheduled workflow, or when you create one." }}
             />
             <JobFormDialog open={formOpen} onOpenChange={setFormOpen} />

@@ -13,11 +13,12 @@ import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { KnowledgeStatusFilterOptions, SupportArchivedFilterOptions, KnowledgeStatusOptions, KnowledgeStatusTone, KnowledgeVisibilityFilterOptions, KnowledgeVisibilityOptions } from "@/config/constants/dropdowns/support/support.options";
+import { KnowledgeStatusFilterOptions, KnowledgeStatusOptions, KnowledgeStatusTone, KnowledgeVisibilityFilterOptions, KnowledgeVisibilityOptions } from "@/config/constants/dropdowns/support/support.options";
 import { useArticles, useCreateKnowledgeCategory, useKnowledgeCategories } from "@/features/support/hooks/use-support";
 import type { ArticleListItem } from "@/features/support/interfaces/support.interfaces";
-import { SUPPORT_PATHS } from "../../support-paths";
 import { CategoriesSheet } from "./components/categories-sheet";
+import { ArchivedStateOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * Help center articles — /support/knowledge (mockup 13-support `knowledge`).
@@ -39,7 +40,7 @@ export default function KnowledgePage() {
             header: "Article",
             cell: (a) => (
                 <div className="min-w-0">
-                    <Link to={SUPPORT_PATHS.article(a.id)} className="block truncate font-medium text-foreground hover:underline">{a.title}</Link>
+                    <Link to={Routes.support.article(a.id)} className="block truncate font-medium text-foreground hover:underline">{a.title}</Link>
                     <div className="truncate text-xs text-muted-foreground">{a.category?.name ?? "Uncategorized"}{a.project ? ` · ${a.project.name}` : ""}{a.is_faq ? " · FAQ" : ""}</div>
                 </div>
             ),
@@ -63,7 +64,7 @@ export default function KnowledgePage() {
                             <Button variant="outline" onClick={() => setCatOpen(true)}><FolderPlus /> Category</Button>
                         </Can>
                         <Can permission="support.knowledge.create">
-                            <Button asChild><Link to={SUPPORT_PATHS.newArticle}><Plus /> New article</Link></Button>
+                            <Button asChild><Link to={Routes.support.newArticle}><Plus /> New article</Link></Button>
                         </Can>
                     </>
                 }
@@ -86,7 +87,7 @@ export default function KnowledgePage() {
                 </Select>
                 <Select value={filters.archived ?? "all"} onValueChange={(v) => setFilter("archived", v)}>
                     <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
-                    <SelectContent>{SupportArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>{ArchivedStateOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
             <DataTable
@@ -98,8 +99,8 @@ export default function KnowledgePage() {
                 onRetry={() => articles.refetch()}
                 pagination={articles.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(a) => SUPPORT_PATHS.article(a.id)}
-                empty={{ icon: BookOpen, title: search ? "No articles match" : "Write your first article", description: "Answers your clients can find themselves, in the help center and the portal.", action: canCreate && !search ? <Button size="sm" asChild><Link to={SUPPORT_PATHS.newArticle}><Plus /> New article</Link></Button> : undefined }}
+                rowHref={(a) => Routes.support.article(a.id)}
+                empty={{ icon: BookOpen, title: search ? "No articles match" : "Write your first article", description: "Answers your clients can find themselves, in the help center and the portal.", action: canCreate && !search ? <Button size="sm" asChild><Link to={Routes.support.newArticle}><Plus /> New article</Link></Button> : undefined }}
             />
             <CategoryDialog open={catOpen} onOpenChange={setCatOpen} />
             <CategoriesSheet open={orderOpen} onOpenChange={setOrderOpen} canEdit={canEditCategories} />

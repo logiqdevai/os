@@ -7,7 +7,10 @@ import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { cn } from "@/lib/utils";
 import type { DirectoryMember, MessageSearchHas, MyChannel } from "@/features/messaging/interfaces/messaging.interfaces";
 import { PersonAvatar } from "../person-avatar";
-import { SEARCH_HAS_LABELS, type MessageSearchFilters } from "../../utils/message-search";
+import { MessageSearchHasOptions } from "@/config/constants/dropdowns/messaging/messaging.options";
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import type { MessageSearchFilters } from "@/pages/messages/utils/message-search";
+import { todayIso } from "@/lib/datetime-input";
 
 const DM_KINDS = ["DIRECT", "GROUP_DIRECT"];
 
@@ -122,7 +125,7 @@ export function SearchFilterBar({ filters, onChange, people, channels, myMembers
                 value={{ from: filters.after ?? null, to: filters.before ?? null }}
                 onChange={(r) => set({ after: r.from ?? undefined, before: r.to ?? undefined })}
                 placeholder="Any time"
-                max={new Date().toISOString().slice(0, 10)}
+                max={todayIso()}
                 ariaLabel="Date"
             />
             <DropdownMenu>
@@ -133,7 +136,7 @@ export function SearchFilterBar({ filters, onChange, people, channels, myMembers
                     <DropdownMenuLabel>Message has</DropdownMenuLabel>
                     {moreHas.map(({ key, icon: Icon }) => (
                         <DropdownMenuCheckboxItem key={key} checked={filters.has.includes(key)} onCheckedChange={() => toggleHas(key)} onSelect={(e) => e.preventDefault()}>
-                            <Icon className="size-4" /> {SEARCH_HAS_LABELS[key]}
+                            <Icon className="size-4" /> {getDropdownOptionLabel(MessageSearchHasOptions, key)}
                         </DropdownMenuCheckboxItem>
                     ))}
                     <DropdownMenuCheckboxItem checked={filters.saved} onCheckedChange={() => set({ saved: !filters.saved })} onSelect={(e) => e.preventDefault()}>

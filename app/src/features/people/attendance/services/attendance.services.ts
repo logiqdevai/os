@@ -1,6 +1,6 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import type { Paginated } from "@/features/people/employees/interfaces/employees.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 import type { AttendanceBoard, AttendanceRecord, MyAttendance } from "../interfaces/attendance.interfaces";
 
 const R = ApiRoutes.people.attendance;

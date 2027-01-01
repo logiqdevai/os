@@ -17,8 +17,8 @@ import { useDeleteSegment, useSegmentAction, useSegments } from "@/features/comm
 import type { Segment } from "@/features/communications/interfaces/communications.interfaces";
 import { SegmentEntityTypeFormOptions } from "@/config/constants/dropdowns/communications/comm-compliance.options";
 import { CommChannelFormOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
-import { CommArchivedFilterOptions } from "@/config/constants/dropdowns/communications/comm-archived-filter.options";
-import { CampaignPaths } from "../../campaign-paths";
+import { ArchivedStateOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * /campaigns/segments
@@ -77,12 +77,12 @@ export default function SegmentsPage() {
             <PageHeader
                 title="Segments"
                 description="Saved filters over your CRM contacts. Evaluated again every time a campaign sends."
-                actions={<Can permission="communications.segments.create"><Button onClick={() => navigate(CampaignPaths.segment_new)}><Plus /> New segment</Button></Can>}
+                actions={<Can permission="communications.segments.create"><Button onClick={() => navigate(Routes.campaigns.segment_new)}><Plus /> New segment</Button></Can>}
             />
             <TableToolbar search={search} onSearch={setSearch} placeholder="Search segments…">
                 <Select value={archived ? "true" : "all"} onValueChange={(v) => setFilter("archived", v)}>
                     <SelectTrigger className="h-8 w-full sm:w-32" aria-label="Active or archived"><SelectValue /></SelectTrigger>
-                    <SelectContent>{CommArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>{ArchivedStateOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
             <DataTable
@@ -94,12 +94,12 @@ export default function SegmentsPage() {
                 onRetry={() => segments.refetch()}
                 pagination={segments.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(s) => CampaignPaths.segment(s.id)}
+                rowHref={(s) => Routes.campaigns.segment(s.id)}
                 empty={{
                     icon: Filter,
                     title: search ? "No segments match your search" : archived ? "No archived segments" : "No segments yet",
                     description: "Example: customers in Greece who opted in to email and were active in the last 90 days.",
-                    action: can("communications.segments.create") && !search && !archived ? <Button size="sm" onClick={() => navigate(CampaignPaths.segment_new)}><Plus /> New segment</Button> : undefined,
+                    action: can("communications.segments.create") && !search && !archived ? <Button size="sm" onClick={() => navigate(Routes.campaigns.segment_new)}><Plus /> New segment</Button> : undefined,
                 }}
             />
             <ConfirmationDialog

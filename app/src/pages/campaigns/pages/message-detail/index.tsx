@@ -9,8 +9,8 @@ import { formatDateTime, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { useCommMessage, useMessageAction } from "@/features/communications/hooks/use-communications";
 import { CommDeliveryEventTypeOptions, CommMessageKindFormOptions } from "@/config/constants/dropdowns/communications/comm-message-status-filter.options";
-import { ChannelBadge, MessageStatusBadge } from "../../components/comm-badges";
-import { CampaignPaths } from "../../campaign-paths";
+import { ChannelBadge, MessageStatusBadge } from "@/pages/campaigns/components/comm-badges";
+import { Routes } from "@/routes/routes";
 
 const EVENT_TONE: Record<string, string> = { DELIVERED: "text-success", OPENED: "text-info", CLICKED: "text-info", BOUNCED: "text-danger", FAILED: "text-danger", COMPLAINED: "text-danger", UNSUBSCRIBED: "text-warning" };
 
@@ -33,7 +33,7 @@ export default function MessageDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={m.campaign ? { to: `${CampaignPaths.detail(m.campaign.id)}?tab=recipients`, label: m.campaign.name } : { to: CampaignPaths.messages, label: "Message log" }}
+                back={m.campaign ? { to: `${Routes.campaigns.detail(m.campaign.id)}?tab=recipients`, label: m.campaign.name } : { to: Routes.campaigns.messages, label: "Message log" }}
                 title={m.subject ?? `SMS to ${m.to_name ?? m.to_address}`}
                 meta={<><MessageStatusBadge status={m.status} /><ChannelBadge channel={m.channel} />{m.archived_at && <Badge variant="warning">Archived</Badge>}</>}
                 actions={

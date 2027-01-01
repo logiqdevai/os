@@ -4,18 +4,21 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { MEMBER_SELECT, TIME_RATES_READ, TimeAccessService } from '../common/time-access.service';
-import { addDays, isoDate, round2, toDateOnly, todayUtc, workingDays } from '../common/time-dates';
+import { TIME_RATES_READ, TimeAccessService } from '../common/time-access.service';
+import { toDateOnly, workingDays } from '../common/time-dates';
 import { TimeReportQuery, UnbilledQuery } from './dto/time-report.dto';
 import { toCsv } from '@/shared/utils/csv/csv.utils';
+import { addDays, todayUtc, isoDate } from '@/shared/utils/dates/date.utils';
+import { roundTo2 } from '@/shared/utils/numbers/round.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
-type Member = Prisma.MembershipGetPayload<{ select: typeof MEMBER_SELECT }>;
+type Member = Prisma.MembershipGetPayload<{ select: typeof MEMBER_SUMMARY_SELECT }>;
 const memberName = (m: Member | null | undefined) => (m ? m.user.display_name || [m.user.first_name, m.user.last_name].filter(Boolean).join(' ') || m.user.email : 'Removed member');
 
 const REPORT_SELECT = {
     id: true, date: true, membership_id: true, duration_minutes: true, billable_minutes: true, is_billable: true, non_billable_category: true, status: true,
     billable_amount: true, billing_currency: true, cost_amount: true, description: true, invoice_id: true, billing_rate_amount: true, start_at: true, end_at: true,
-    membership: { select: MEMBER_SELECT },
+    membership: { select: MEMBER_SUMMARY_SELECT },
     project: { select: { id: true, name: true, code: true, company: { select: { id: true, name: true } } } },
     task: { select: { id: true, number: true, title: true, team: { select: { task_key: true } } } },
     ticket: { select: { id: true, reference: true, subject: true, company: { select: { id: true, name: true } } } },
@@ -97,12 +100,12 @@ export class TimeReportsService {
             }
             currency ??= e.billing_currency;
         }
-        const strip = <T extends { billable_amount: number; cost_amount: number }>(g: T) => (money ? { ...g, billable_amount: round2(g.billable_amount), cost_amount: round2(g.cost_amount) } : { ...g, billable_amount: undefined, cost_amount: undefined });
+        const strip = <T extends { billable_amount: number; cost_amount: number }>(g: T) => (money ? { ...g, billable_amount: roundTo2(g.billable_amount), cost_amount: roundTo2(g.cost_amount) } : { ...g, billable_amount: undefined, cost_amount: undefined });
         const total = rows.reduce((s, e) => s + e.duration_minutes, 0);
         const billable = rows.reduce((s, e) => s + e.billable_minutes, 0);
         const totals = strip({
             total_minutes: total, billable_minutes: billable, non_billable_minutes: total - billable, entries: rows.length,
-            billable_ratio: total ? round2((billable / total) * 100) : null,
+            billable_ratio: total ? roundTo2((billable / total) * 100) : null,
             billable_amount: rows.reduce((s, e) => s + Number(e.billable_amount ?? 0), 0), cost_amount: rows.reduce((s, e) => s + Number(e.cost_amount ?? 0), 0),
         });
         const nonBillable = new Map<string, number>();
@@ -124,7 +127,7 @@ export class TimeReportsService {
         const settings = await this.access.settings(ctx.organization_id);
         const members = await this.prisma.membership.findMany({
             where: { organization_id: ctx.organization_id, status: 'ACTIVE', type: 'INTERNAL', ...(ids && { id: { in: ids } }), ...(q.membership_id && { AND: [{ id: q.membership_id }] }) },
-            select: MEMBER_SELECT,
+            select: MEMBER_SUMMARY_SELECT,
         });
         const memberIds = members.map((m) => m.id);
         const [sums, leave, expected] = await Promise.all([
@@ -149,8 +152,8 @@ export class TimeReportsService {
                 logged_minutes: logged,
                 billable_minutes: billable,
                 leave_minutes: leaveMin,
-                utilization_percent: expectedMin ? round2((basis / expectedMin) * 100) : null,
-                billable_ratio: logged ? round2((billable / logged) * 100) : null,
+                utilization_percent: expectedMin ? roundTo2((basis / expectedMin) * 100) : null,
+                billable_ratio: logged ? roundTo2((billable / logged) * 100) : null,
             };
         }).sort((a, b) => (b.utilization_percent ?? -1) - (a.utilization_percent ?? -1));
         const totalExpected = rows.reduce((s, r) => s + r.expected_minutes, 0);
@@ -158,7 +161,7 @@ export class TimeReportsService {
         return {
             from: isoDate(from), to: isoDate(to), scope, working_days: days, target_percent: target, billable_only: settings.utilization_billable_only,
             rows,
-            totals: { expected_minutes: totalExpected, logged_minutes: totalLogged, utilization_percent: totalExpected ? round2((totalLogged / totalExpected) * 100) : null },
+            totals: { expected_minutes: totalExpected, logged_minutes: totalLogged, utilization_percent: totalExpected ? roundTo2((totalLogged / totalExpected) * 100) : null },
         };
     }
 
@@ -170,7 +173,7 @@ export class TimeReportsService {
         const lines = rows.map((e) => [
             isoDate(e.date), memberName(e.membership), e.membership?.user.email ?? '', e.project?.company?.name ?? '', e.project?.name ?? '',
             e.task ? `${e.task.team?.task_key ? `${e.task.team.task_key}-` : '#'}${e.task.number} ${e.task.title}` : '', e.activity_type?.name ?? '', e.description ?? '',
-            e.start_at?.toISOString() ?? '', e.end_at?.toISOString() ?? '', round2(e.duration_minutes / 60), e.is_billable ? 'yes' : 'no', round2(e.billable_minutes / 60), e.non_billable_category ?? '', e.status,
+            e.start_at?.toISOString() ?? '', e.end_at?.toISOString() ?? '', roundTo2(e.duration_minutes / 60), e.is_billable ? 'yes' : 'no', roundTo2(e.billable_minutes / 60), e.non_billable_category ?? '', e.status,
             ...(money ? [e.billing_rate_amount?.toString() ?? '', e.billable_amount?.toString() ?? '', e.billing_currency ?? '', e.cost_amount?.toString() ?? ''] : []),
         ]);
         const csv = toCsv(header, lines);
@@ -188,7 +191,7 @@ export class TimeReportsService {
             where: { organization_id: ctx.organization_id, ...(!ctx.can('time.entries.read_all') && { created_by_membership_id: ctx.membership_id ?? '__none__' }) },
             orderBy: { created_at: 'desc' },
             take: 50,
-            include: { created_by: { select: MEMBER_SELECT } },
+            include: { created_by: { select: MEMBER_SUMMARY_SELECT } },
         });
     }
 
@@ -227,8 +230,8 @@ export class TimeReportsService {
             .map((c) => ({
                 customer: c.customer,
                 billable_minutes: c.billable_minutes,
-                amount: money ? round2(c.amount) : undefined,
-                projects: [...c.projects.values()].map((p) => ({ ...p, amount: money ? round2(p.amount) : undefined })).sort((a, b) => b.billable_minutes - a.billable_minutes),
+                amount: money ? roundTo2(c.amount) : undefined,
+                projects: [...c.projects.values()].map((p) => ({ ...p, amount: money ? roundTo2(p.amount) : undefined })).sort((a, b) => b.billable_minutes - a.billable_minutes),
             }))
             .sort((a, b) => b.billable_minutes - a.billable_minutes);
         return {
@@ -236,7 +239,7 @@ export class TimeReportsService {
             totals: {
                 entries: rows.length,
                 billable_minutes: rows.reduce((s, e) => s + e.billable_minutes, 0),
-                amount: money ? round2(rows.reduce((s, e) => s + Number(e.billable_amount ?? 0), 0)) : undefined,
+                amount: money ? roundTo2(rows.reduce((s, e) => s + Number(e.billable_amount ?? 0), 0)) : undefined,
                 currency: money ? rows.find((e) => e.billing_currency)?.billing_currency ?? null : null,
                 missing_rate: rows.filter((e) => e.billing_rate_amount === null).length,
                 no_project: rows.filter((e) => !e.project).length,
@@ -266,7 +269,7 @@ export class TimeReportsService {
             ticket: e.ticket ? { id: e.ticket.id, reference: e.ticket.reference, subject: e.ticket.subject } : null,
             missing_rate: e.billing_rate_amount === null,
             currency: e.billing_currency,
-            ...(money && { billing_rate_amount: e.billing_rate_amount === null ? null : Number(e.billing_rate_amount), amount: round2(Number(e.billable_amount ?? 0)) }),
+            ...(money && { billing_rate_amount: e.billing_rate_amount === null ? null : Number(e.billing_rate_amount), amount: roundTo2(Number(e.billable_amount ?? 0)) }),
         }));
     }
 

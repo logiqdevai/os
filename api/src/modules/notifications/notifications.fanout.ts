@@ -1,10 +1,12 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ModuleKey, NotificationCategory, NotificationPriority } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { EventsService, PublishedEvent } from '@/shared/events/events.service';
+import { EventsService } from '@/shared/events/events.service';
 import { NotificationsService } from './notifications.service';
 import { NotifyRecipient } from './interfaces/notify.interface';
-import { displayName, memberUserSelect } from './utils/system-context';
+import { displayName } from '../../shared/utils/people/display-name.utils';
+import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
+import { USER_SUMMARY_SELECT } from '../../shared/constants/person-select';
 
 /**
  * Event-bus fan-out (14 §2): turns module events into in-app notifications. PAYLOAD CONTRACT (documented in PROGRESS.md):
@@ -82,7 +84,7 @@ export class NotificationsFanout implements OnModuleInit, OnModuleDestroy {
 
         const label = str(event.activity?.entity_label) ?? str(p.entity_label) ?? str(p.name) ?? str(p.title);
         const actor = event.actor_membership_id
-            ? await this.prisma.membership.findUnique({ where: { id: event.actor_membership_id }, select: { user: { select: memberUserSelect } } })
+            ? await this.prisma.membership.findUnique({ where: { id: event.actor_membership_id }, select: { user: { select: USER_SUMMARY_SELECT } } })
             : null;
         const who = actor ? displayName(actor.user) : 'Someone';
         const override = str(p.notification_title);

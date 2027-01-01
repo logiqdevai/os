@@ -5,9 +5,9 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { memberUserSelect } from '../utils/system-context';
 import { NotificationDeliveryService } from '../delivery/notification-delivery.service';
 import { DeliveryQuery, DigestQuery, EventLogQuery } from '../dto/notification-admin.dto';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const day = (v: string | undefined, end = false) => (v ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T${end ? '23:59:59.999' : '00:00:00.000'}Z` : v) : undefined);
 const range = (q: { from?: string; to?: string }) => (q.from || q.to ? { ...(q.from && { gte: day(q.from) }), ...(q.to && { lte: day(q.to, true) }) } : undefined);
@@ -51,7 +51,7 @@ export class NotificationLogService {
                 select: {
                     id: true, channel: true, status: true, skip_reason: true, attempt_count: true, max_attempts: true, next_attempt_at: true, sent_at: true, delivered_at: true, failed_at: true,
                     failure_reason: true, destination: true, provider: true, opened_at: true, digest_id: true, comm_message_id: true, created_at: true,
-                    notification: { select: { id: true, title: true, event_key: true, module: true, recipient_membership: { select: { id: true, user: { select: memberUserSelect } } } } },
+                    notification: { select: { id: true, title: true, event_key: true, module: true, recipient_membership: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } } },
                 },
             }),
             this.prisma.notificationDelivery.count({ where }),
@@ -74,7 +74,7 @@ export class NotificationLogService {
         const d = await this.prisma.notificationDelivery.findFirst({
             where: { id, organization_id: ctx.organization_id },
             include: {
-                notification: { select: { id: true, title: true, body: true, event_key: true, module: true, action_url: true, created_at: true, event_id: true, recipient_membership: { select: { id: true, user: { select: memberUserSelect } } } } },
+                notification: { select: { id: true, title: true, body: true, event_key: true, module: true, action_url: true, created_at: true, event_id: true, recipient_membership: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } } },
                 template: { select: { id: true, channel: true, locale: true, version: true, organization_id: true } },
                 digest: { select: { id: true, frequency: true, status: true, scheduled_for: true, sent_at: true } },
             },
@@ -112,7 +112,7 @@ export class NotificationLogService {
         const [rows, total] = await Promise.all([
             this.prisma.notificationEvent.findMany({
                 where, ...skipTake(q), orderBy: { received_at: q.order_direction ?? 'desc' },
-                select: { id: true, event_key: true, idempotency_key: true, entity_type: true, entity_id: true, entity_label: true, status: true, notification_count: true, error: true, received_at: true, processed_at: true, actor: { select: { id: true, user: { select: memberUserSelect } } } },
+                select: { id: true, event_key: true, idempotency_key: true, entity_type: true, entity_id: true, entity_label: true, status: true, notification_count: true, error: true, received_at: true, processed_at: true, actor: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } },
             }),
             this.prisma.notificationEvent.count({ where }),
         ]);
@@ -130,7 +130,7 @@ export class NotificationLogService {
         const [rows, total] = await Promise.all([
             this.prisma.notificationDigest.findMany({
                 where, ...skipTake(q), orderBy: { scheduled_for: q.order_direction ?? 'desc' },
-                select: { id: true, frequency: true, channel: true, status: true, item_count: true, period_start: true, scheduled_for: true, sent_at: true, failure_reason: true, comm_message_id: true, membership: { select: { id: true, user: { select: memberUserSelect } } } },
+                select: { id: true, frequency: true, channel: true, status: true, item_count: true, period_start: true, scheduled_for: true, sent_at: true, failure_reason: true, comm_message_id: true, membership: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } },
             }),
             this.prisma.notificationDigest.count({ where }),
         ]);

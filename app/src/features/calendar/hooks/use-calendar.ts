@@ -5,29 +5,28 @@ import { memberOptionsKey } from "@/features/admin/members/hooks/use-members";
 import { teamOptionsKey } from "@/features/admin/teams/hooks/use-teams";
 import * as service from "../services/calendar.services";
 import type { AttendeeResponse, CalendarPreferences } from "../interfaces/calendar.interfaces";
+import type { UnknownRecord } from "@/interfaces/api/unknown-record.interface";
 
 export const CALENDAR_KEY = ["calendar"] as const;
 /** Calendar configuration (event types, my preferences): a separate root, not refetched by every event write. */
 const CONFIG = ["calendar-config"] as const;
-type Params = Record<string, unknown>;
-
-export const useCalendarEvents = (params: Params, enabled = true) =>
+export const useCalendarEvents = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: [...CALENDAR_KEY, "events", params], queryFn: () => service.getEvents(params), placeholderData: keepPreviousData, enabled });
 /** Items of calendar sources (reminders group, other apps' dates) for the visible range. */
-export const useCalendarItems = (params: Params, enabled = true) =>
+export const useCalendarItems = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: [...CALENDAR_KEY, "items", params], queryFn: () => service.getItems(params), placeholderData: keepPreviousData, enabled });
 export const useCalendarSources = () => useQuery({ queryKey: [...CONFIG, "sources"], queryFn: service.getSources, staleTime: STALE.config });
 
 // 19 §7 connected calendars
 const CONNECTIONS = [...CALENDAR_KEY, "connections"] as const;
-const syncing = (c: { status: string; last_synced_at: string | null; last_run: { status: string } | null }) => c.last_run?.status === "RUNNING" || (c.status === "ACTIVE" && !c.last_synced_at);
+export const isSyncing = (c: { status: string; last_synced_at: string | null; last_run: { status: string } | null }) => c.last_run?.status === "RUNNING" || (c.status === "ACTIVE" && !c.last_synced_at);
 /** Polls every 3 s while a sync runs (the first sync after connecting can take a minute). */
 export const useCalendarConnections = (enabled = true) =>
     useQuery({
         queryKey: CONNECTIONS,
         queryFn: service.getConnections,
         enabled,
-        refetchInterval: (q) => (q.state.data?.data.some(syncing) ? 3000 : false),
+        refetchInterval: (q) => (q.state.data?.data.some(isSyncing) ? 3000 : false),
     });
 /** One connection with its calendars and recent runs; polls while it syncs. */
 export const useCalendarConnection = (id: string | undefined) =>
@@ -36,7 +35,7 @@ export const useCalendarConnection = (id: string | undefined) =>
         queryFn: () => service.getConnection(id as string),
         enabled: !!id,
         retry: false,
-        refetchInterval: (q) => (q.state.data && syncing(q.state.data) ? 3000 : false),
+        refetchInterval: (q) => (q.state.data && isSyncing(q.state.data) ? 3000 : false),
     });
 export const useConferencingOptions = (enabled = true) => useQuery({ queryKey: [...CALENDAR_KEY, "conferencing"], queryFn: service.getConferencing, enabled, staleTime: STALE.config, retry: false });
 export const useConnectCalendar = () => useMutation({ mutationFn: service.connectCalendar, meta: { errorTitle: "Could not start connecting" } });
@@ -48,7 +47,7 @@ export const useUpdateConnectionCalendar = () =>
 export const useSyncConnection = () => useCalendarMutation(service.syncConnection, "Could not sync");
 export const useDisconnectConnection = () => useCalendarMutation(service.disconnectConnection, "Could not disconnect");
 export const useCalendarEvent = (id: string | undefined) => useQuery({ queryKey: [...CALENDAR_KEY, "event", id], queryFn: () => service.getEvent(id as string), enabled: !!id, retry: false });
-export const useCalendars = (params: Params = {}, enabled = true) => useQuery({ queryKey: [...CALENDAR_KEY, "calendars", params], queryFn: () => service.getCalendars(params), enabled });
+export const useCalendars = (params: UnknownRecord = {}, enabled = true) => useQuery({ queryKey: [...CALENDAR_KEY, "calendars", params], queryFn: () => service.getCalendars(params), enabled });
 export const useCalendarDetail = (id: string | undefined) => useQuery({ queryKey: [...CALENDAR_KEY, "calendar", id], queryFn: () => service.getCalendar(id as string), enabled: !!id });
 export const useEventTypes = (enabled = true) => useQuery({ queryKey: [...CONFIG, "event-types"], queryFn: service.getEventTypes, staleTime: STALE.config, enabled });
 export const useCalendarPreferences = (enabled = true) => useQuery({ queryKey: [...CONFIG, "preferences"], queryFn: service.getPreferences, staleTime: STALE.config, enabled });
@@ -58,15 +57,15 @@ export const useCalendarTeamMembers = (teamId: string | undefined) =>
     useQuery({ queryKey: memberOptionsKey("calendar", "team", teamId), queryFn: () => service.getPeople({ team_id: teamId, limit: 30 }), enabled: !!teamId, staleTime: STALE.options });
 export const useCalendarTeams = (enabled = true) => useQuery({ queryKey: teamOptionsKey("calendar"), queryFn: service.getTeams, staleTime: STALE.options, enabled });
 export const useSchedules = (enabled = true) => useQuery({ queryKey: [...CALENDAR_KEY, "schedules"], queryFn: service.getSchedules, enabled });
-export const useFreeBusy = (params: Params, enabled = true) =>
+export const useFreeBusy = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: [...CALENDAR_KEY, "free-busy", params], queryFn: () => service.getFreeBusy(params), placeholderData: keepPreviousData, enabled });
-export const useSuggestions = (params: Params, enabled = true) => useQuery({ queryKey: [...CALENDAR_KEY, "suggest", params], queryFn: () => service.getSuggestions(params), enabled });
-export const useResources = (params: Params = {}, enabled = true) => useQuery({ queryKey: [...CALENDAR_KEY, "resources", params], queryFn: () => service.getResources(params), enabled });
+export const useSuggestions = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...CALENDAR_KEY, "suggest", params], queryFn: () => service.getSuggestions(params), enabled });
+export const useResources = (params: UnknownRecord = {}, enabled = true) => useQuery({ queryKey: [...CALENDAR_KEY, "resources", params], queryFn: () => service.getResources(params), enabled });
 export const useResourceRequests = (enabled = true) => useQuery({ queryKey: [...CALENDAR_KEY, "resource-requests"], queryFn: service.getResourceRequests, enabled });
-export const useBookingLinks = (params: Params, enabled = true) =>
+export const useBookingLinks = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: [...CALENDAR_KEY, "booking-links", params], queryFn: () => service.getBookingLinks(params), placeholderData: keepPreviousData, enabled });
 export const useBookingLink = (id: string | undefined) => useQuery({ queryKey: [...CALENDAR_KEY, "booking-link", id], queryFn: () => service.getBookingLink(id as string), enabled: !!id });
-export const useBookings = (params: Params, enabled = true) =>
+export const useBookings = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: [...CALENDAR_KEY, "bookings", params], queryFn: () => service.getBookings(params), placeholderData: keepPreviousData, enabled });
 export const useBooking = (id: string | undefined) => useQuery({ queryKey: [...CALENDAR_KEY, "booking", id], queryFn: () => service.getBooking(id as string), enabled: !!id, retry: false });
 
@@ -165,7 +164,7 @@ export const useBookingAction = () =>
 // Public booking page (no session)
 export const usePublicBookingPage = (orgSlug: string | undefined, slug: string | undefined) =>
     useQuery({ queryKey: ["public-booking", orgSlug, slug], queryFn: () => service.getPublicBookingPage(orgSlug as string, slug as string), enabled: !!orgSlug && !!slug, retry: false });
-export const usePublicSlots = (id: string | undefined, params: Params) =>
+export const usePublicSlots = (id: string | undefined, params: UnknownRecord) =>
     useQuery({ queryKey: ["public-booking", "slots", id, params], queryFn: () => service.getPublicSlots(id as string, params), enabled: !!id, placeholderData: keepPreviousData, retry: false });
 /** The public page shows booking errors inline (slot taken, validation), so no toast. */
 export const useCreatePublicBooking = () => {

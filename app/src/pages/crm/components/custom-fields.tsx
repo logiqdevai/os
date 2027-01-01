@@ -14,9 +14,10 @@ import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import { useCustomFields } from "@/features/crm/custom-fields/hooks/use-custom-fields";
 import { useCrmMembers } from "@/features/crm/settings/hooks/use-crm-settings";
 import type { CustomFieldDefinition, CustomFieldEntity, CustomFieldValues } from "@/features/crm/custom-fields/interfaces/custom-fields.interfaces";
-import { CrmPaths } from "../crm-paths";
-import { memberLabel, Panel } from "./crm-ui";
+import { memberLabel, Panel } from "@/components/crm/crm-ui";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { toDateTimeInput } from "@/lib/datetime-input";
+import { Routes } from "@/routes/routes";
 
 const NONE = "__none";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -151,7 +152,7 @@ function FieldInput({ def, value, onChange, disabled }: { def: CustomFieldDefini
         case "DATE":
             return <Input id={id} type="date" value={str.slice(0, 10)} onChange={(e) => onChange(e.target.value || null)} disabled={disabled} />;
         case "DATETIME":
-            return <Input id={id} type="datetime-local" value={str ? toLocalInput(str) : ""} onChange={(e) => onChange(e.target.value ? new Date(e.target.value).toISOString() : null)} disabled={disabled} />;
+            return <Input id={id} type="datetime-local" value={str ? toDateTimeInput(str) : ""} onChange={(e) => onChange(e.target.value ? new Date(e.target.value).toISOString() : null)} disabled={disabled} />;
         case "EMAIL":
             return <Input id={id} type="email" value={str} onChange={(e) => onChange(e.target.value)} disabled={disabled} />;
         case "URL":
@@ -199,13 +200,6 @@ function MemberField({ id, value, onChange, disabled, label }: { id: string; val
     );
 }
 
-const toLocalInput = (iso: string) => {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return "";
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
-
 /** Read-only display of one value. */
 export function CustomFieldValue({ def, value }: { def: CustomFieldDefinition; value: unknown }) {
     const members = useCrmMembers(def.type === "USER");
@@ -237,7 +231,7 @@ export function CustomFieldsPanel({ entityType, values }: { entityType: CustomFi
                 <Panel
                     key={g.name ?? "_"}
                     title={g.name ?? "Custom fields"}
-                    actions={g.name === null ? <Can permission="platform.custom_fields.manage"><Link to={CrmPaths.custom_fields} className="text-xs text-muted-foreground hover:text-foreground hover:underline">Manage</Link></Can> : undefined}
+                    actions={g.name === null ? <Can permission="platform.custom_fields.manage"><Link to={Routes.crm.custom_fields} className="text-xs text-muted-foreground hover:text-foreground hover:underline">Manage</Link></Can> : undefined}
                 >
                     <KeyValueList columns={1} items={g.fields.map((d) => ({ label: d.label, value: isEmpty(values?.[d.key]) ? null : <CustomFieldValue def={d} value={values?.[d.key]} /> }))} />
                 </Panel>

@@ -15,7 +15,7 @@ import type { CalibrationView } from "@/features/people/performance/interfaces/p
 import { ReviewStatusFormOptions, ReviewStatusTone } from "@/config/constants/dropdowns/people/performance-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatNumber, personName } from "@/lib/format";
-import { Panel, PersonCell } from "../../../components/person";
+import { Panel, PersonCell } from "@/components/people/person";
 
 type Row = CalibrationView["reviews"][number];
 

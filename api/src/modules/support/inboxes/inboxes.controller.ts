@@ -4,7 +4,7 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
+import { ZBody } from '@/shared/pipes/zod-body.pipe';
 import { InboxesService } from './inboxes.service';
 import { ChannelAiConfig, ChannelAiConfigSchema, OfficeHoursConfig, OfficeHoursSchema, PageRules, PageRulesSchema, WorkDetectionConfig, WorkDetectionSchema } from '../common/channel-config.utils';
 import { CreateChannelDto, CreateInboxDto, UpdateAgentProfileDto, UpdateChannelDto, UpdateInboxDto } from './dto/inbox.dto';

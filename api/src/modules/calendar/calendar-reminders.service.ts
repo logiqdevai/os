@@ -3,8 +3,8 @@ import { Interval } from '@nestjs/schedule';
 import { CalendarEventStatus, ModuleKey, NotificationCategory } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { NotificationsService } from '@/modules/notifications/notifications.service';
-import { systemContext } from '@/modules/notifications/utils/system-context';
 import { CalendarEventsService } from './calendar-events.service';
+import { backgroundContext } from '@/shared/authorization/utils/system-context.utils';
 
 /**
  * 19 §9 — emits due reminders to 14 every minute: event-default reminders (membership_id null) go to the organizer and
@@ -43,7 +43,7 @@ export class CalendarRemindersService {
                     ? [r.membership_id]
                     : [...new Set([e.organizer_membership_id, ...e.attendees.filter((a) => a.response !== 'DECLINED').map((a) => a.membership_id)].filter(Boolean) as string[])];
                 const when = r.minutes_before === 0 ? 'now' : r.minutes_before < 60 ? `in ${r.minutes_before} min` : r.minutes_before < 1440 ? `in ${Math.round(r.minutes_before / 60)} h` : `in ${Math.round(r.minutes_before / 1440)} days`;
-                await this.notifications.notify(systemContext(e.organization_id), {
+                await this.notifications.notify(backgroundContext(e.organization_id), {
                     recipient_membership_ids: recipients,
                     event_key: 'calendar.event_reminder',
                     module: ModuleKey.CALENDAR,

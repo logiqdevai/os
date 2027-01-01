@@ -18,10 +18,11 @@ import { SaveStatus } from "@/components/ui/save-status";
 import { useFormAutosave } from "@/hooks/use-autosave";
 import { useListParams } from "@/hooks/use-list-params";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { DocumentScopeOptions, FilesArchivedFilterOptions, RetentionActionOptions, RetentionAnchorOptions } from "@/config/constants/dropdowns/files/files.options";
+import { DocumentScopeOptions, RetentionActionOptions, RetentionAnchorOptions } from "@/config/constants/dropdowns/files/files.options";
 import { useArchiveRetentionPolicy, useCreateRetentionPolicy, useFileCategories, useRestoreRetentionPolicy, useRetentionPolicies, useUpdateRetentionPolicy } from "@/features/files/hooks/use-files";
 import type { DocumentScopeKind, RetentionAction, RetentionAnchor, RetentionPolicy } from "@/features/files/interfaces/files.interfaces";
 import { retentionPolicySchema, type RetentionPolicyFormValues } from "@/features/files/validation-schemas/retention.schema";
+import { ArchivedFilterOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
 
 const ANY = "__any";
 
@@ -90,7 +91,7 @@ export default function RetentionPage() {
             <TableToolbar>
                 <Select value={archived ? "archived" : "active"} onValueChange={(v) => setFilter("archived", v === "archived" ? "true" : null)}>
                     <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
-                    <SelectContent>{FilesArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>{ArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
             <DataTable

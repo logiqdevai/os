@@ -69,12 +69,6 @@ export const TicketStateFilterOptions: DropdownOption<"open" | "closed" | "every
     { id: "everything", label: "All tickets" },
 ];
 
-/** Archived toggle on support lists (`archived` query param; "all" = not filtered = active rows only). */
-export const SupportArchivedFilterOptions: DropdownOption<"all" | "true">[] = [
-    { id: "all", label: "Active" },
-    { id: "true", label: "Archived" },
-];
-
 export const TicketSlaFilterOptions: DropdownOption<"breached" | "at_risk" | "ok" | "all">[] = [
     { id: "all", label: "Any SLA" },
     { id: "breached", label: "Breached" },
@@ -171,12 +165,6 @@ export const SnoozeOptions: DropdownOption<string>[] = [
     { id: "4h", label: "4 hours" },
     { id: "tomorrow", label: "Tomorrow 9:00" },
     { id: "next_week", label: "Next Monday 9:00" },
-];
-
-export const AnalyticsRangeOptions: DropdownOption<string>[] = [
-    { id: "7", label: "Last 7 days" },
-    { id: "30", label: "Last 30 days" },
-    { id: "90", label: "Last 90 days" },
 ];
 
 /** Badge tones (visual only). */
@@ -306,3 +294,10 @@ export function formatCallDuration(seconds: number | null | undefined) {
     const m = Math.round(seconds / 60);
     return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} min` : ""}`.trim();
 }
+
+/** Email services an inbox can send through. */
+export const EmailProviderOptions: DropdownOption<"RESEND" | "SENDGRID" | "SMTP">[] = [
+    { id: "RESEND", label: "Resend" },
+    { id: "SENDGRID", label: "SendGrid" },
+    { id: "SMTP", label: "SMTP" },
+];

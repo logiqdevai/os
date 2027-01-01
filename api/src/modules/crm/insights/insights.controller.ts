@@ -4,8 +4,9 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { CrmInsightsService, DashboardQuery, DashboardQuerySchema, ForecastQuery, ForecastQuerySchema } from './insights.service';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
+import { CrmInsightsService } from './insights.service';
+import { DashboardQuery, DashboardQuerySchema, ForecastQuery, ForecastQuerySchema } from './dto/insights-query.schema';
 
 @ApiTags('CRM · Dashboard & forecast')
 @ApiBearerAuth()

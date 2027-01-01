@@ -3,12 +3,13 @@ import { DocumentSource, MessageAttachmentKind, ModuleKey, RecordEntityType } fr
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { DocumentsService, IncomingFile } from '@/modules/files/services/documents.service';
+import { DocumentsService } from '@/modules/files/services/documents.service';
 import { MessagingAccessService, personName } from './messaging-access.service';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 import { UNSENT_STATUSES } from '../utils/message-status.utils';
 import { MessagesService } from './messages.service';
 import { attachmentKind } from '../utils/attachment-kind.utils';
+import { IncomingFile } from '@/modules/files/interfaces/documents.interface';
 
 export { attachmentKind };
 

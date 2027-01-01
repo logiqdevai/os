@@ -2,14 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { DAY_MS, P, PERSONAL_FIELDS, addDays, eachDay, isoDay, num, round2, toDay } from './people.utils';
-
-export interface DayInfo {
-    date: Date;
-    /** Expected working hours that day from the schedule (0 on weekends / days off). */
-    hours: number;
-    holiday: { name: string; half: boolean } | null;
-}
+import { P, PERSONAL_FIELDS, eachDay, num, toDay } from './people.utils';
+import { DayInfo } from './interfaces/people-access.interface';
+import { addDays, isoDate, DAY_MS } from '@/shared/utils/dates/date.utils';
+import { roundTo2 } from '@/shared/utils/numbers/round.utils';
 
 /**
  * Shared rules of module 10: who the caller is as an employee, which employees a permission reaches (scope),
@@ -154,7 +150,7 @@ export class PeopleAccessService {
             }
         }
         const weekly = schedule ? num(schedule.weekly_hours) : fallbackWeekly ?? 40;
-        for (let i = 0; i < 5; i++) hours[i] = round2(weekly / 5);
+        for (let i = 0; i < 5; i++) hours[i] = roundTo2(weekly / 5);
         return hours;
     }
 
@@ -169,7 +165,7 @@ export class PeopleAccessService {
         for (let y = from.getUTCFullYear(); y <= to.getUTCFullYear(); y++) years.add(y);
         const put = (date: Date, recurring: boolean, value: { name: string; half: boolean }) => {
             const dates = recurring ? [...years].map((y) => new Date(Date.UTC(y, date.getUTCMonth(), date.getUTCDate()))) : [date];
-            for (const d of dates) if (d >= from && d <= to) map.set(isoDay(d), value);
+            for (const d of dates) if (d >= from && d <= to) map.set(isoDate(d), value);
         };
         for (const h of company) {
             if (h.applies_to_branch_ids.length && (!branchId || !h.applies_to_branch_ids.includes(branchId))) continue;
@@ -217,8 +213,8 @@ export class PeopleAccessService {
                     const first = d.getTime() === r.start_date.getTime();
                     const last = d.getTime() === r.end_date.getTime();
                     const part: Part = first && r.start_day_part !== 'FULL_DAY' ? r.start_day_part : last && r.end_day_part !== 'FULL_DAY' ? r.end_day_part : 'FULL_DAY';
-                    const prev = days.get(isoDay(d));
-                    days.set(isoDay(d), prev && prev !== part ? 'FULL_DAY' : part);
+                    const prev = days.get(isoDate(d));
+                    days.set(isoDate(d), prev && prev !== part ? 'FULL_DAY' : part);
                 }
             }
             out.set(m, { holidays: await holidaysFor(employee?.primary_branch_id ?? null), leave: days });
@@ -236,7 +232,7 @@ export class PeopleAccessService {
         const out: DayInfo[] = [];
         for (const d of eachDay(from, to)) {
             const base = hours[(d.getUTCDay() + 6) % 7];
-            const holiday = holidays.get(isoDay(d)) ?? null;
+            const holiday = holidays.get(isoDate(d)) ?? null;
             out.push({ date: d, hours: base, holiday });
         }
         return out;

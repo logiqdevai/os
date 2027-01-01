@@ -14,9 +14,9 @@ import { ProjectHealthOptions, ProjectHealthTone } from "@/config/constants/drop
 import { usePortalProject, usePortalProjects } from "@/features/portal/hooks/use-portal";
 import { DeliverableStatusBadge, PortalCard, PortalHeader, ProgressBar } from "../components/portal-ui";
 import { ReviewDialog } from "../components/review-dialog";
-import { PORTAL_PATHS } from "../portal-paths";
 import type { PortalDeliverable } from "@/features/portal/interfaces/portal.interfaces";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { Routes } from "@/routes/routes";
 
 /** Customer projects — /portal/projects (mockup 07-portal `cp-projects`). @perm portal.projects.read */
 export function PortalProjectsPage() {
@@ -34,7 +34,7 @@ export function PortalProjectsPage() {
                 <>
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {projects.data.data.map((p) => (
-                            <Link key={p.id} to={PORTAL_PATHS.project(p.id)} className="rounded-xl border border-border bg-card p-4 transition-colors hover:bg-secondary/50">
+                            <Link key={p.id} to={Routes.portal.project(p.id)} className="rounded-xl border border-border bg-card p-4 transition-colors hover:bg-secondary/50">
                                 <div className="flex items-start gap-2"><span className="min-w-0 flex-1 font-medium text-foreground">{p.name}</span><Badge variant={ProjectHealthTone[p.health] ?? "neutral"}>{getDropdownOptionLabel(ProjectHealthOptions, p.health)}</Badge></div>
                                 {p.description && <p className="mt-1 line-clamp-2 text-[13px] text-muted-foreground">{p.description}</p>}
                                 <div className="mt-4 flex justify-between text-xs text-muted-foreground"><span>{p.status?.name ?? "In progress"}</span><span className="tabular">{p.progress_percent}%</span></div>
@@ -64,7 +64,7 @@ export function PortalProjectPage() {
     const awaiting = (d: PortalDeliverable) => d.status === "READY_FOR_REVIEW" || d.status === "SUBMITTED";
     return (
         <>
-            <Link to={PORTAL_PATHS.projects} className="mb-2 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"><ChevronLeft className="size-3.5" /> Projects</Link>
+            <Link to={Routes.portal.projects} className="mb-2 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"><ChevronLeft className="size-3.5" /> Projects</Link>
             <PortalHeader title={p.name} description={p.description ?? undefined} />
             <div className="mb-5 grid gap-3 sm:grid-cols-3">
                 <PortalCard><div className="text-xs text-muted-foreground">Progress</div><div className="mt-1 text-2xl font-medium tabular">{p.progress_percent}%</div><div className="mt-2"><ProgressBar value={p.progress_percent} /></div></PortalCard>

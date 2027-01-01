@@ -10,7 +10,7 @@ import type { OrganizationDomain } from "@/features/admin/domains/interfaces/dom
 import { DomainCheckErrorOptions } from "@/config/constants/dropdowns/admin/domain-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatRelative } from "@/lib/format";
-import { CopyField } from "../../../components/copy-field";
+import { CopyField } from "@/components/ui/copy-field";
 
 interface DomainDialogProps {
     open: boolean;

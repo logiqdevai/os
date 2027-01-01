@@ -11,17 +11,18 @@ import { usePermission } from "@/hooks/use-permission";
 import { formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { CompanyTypeFilterOptions, CompanyTypeFormOptions } from "@/config/constants/dropdowns/crm/company-type-form.options";
-import { ArchivedFilterOptions, OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
+import { OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
 import { useCompanies, useExportCompanies } from "@/features/crm/companies/hooks/use-companies";
 import { useCrmSettings } from "@/features/crm/settings/hooks/use-crm-settings";
 import type { Company } from "@/features/crm/companies/interfaces/companies.interfaces";
-import { CrmPaths } from "../../crm-paths";
-import { MemberChip, Money, TagList } from "../../components/crm-ui";
-import { ExportButton } from "../../components/crm-actions";
-import { CompanyFormDialog } from "../../components/company-form-dialog";
-import { SavedViewsMenu, useHiddenColumns } from "../../components/saved-views-menu";
-import { BulkActionBar, selectionColumn, useCanBulk, useRowSelection } from "../../components/bulk-actions";
+import { MemberChip, Money, TagList } from "@/components/crm/crm-ui";
+import { ExportButton } from "@/pages/crm/components/crm-actions";
+import { CompanyFormDialog } from "@/pages/crm/components/company-form-dialog";
+import { SavedViewsMenu, useHiddenColumns } from "@/components/crm/saved-views-menu";
+import { BulkActionBar, selectionColumn, useCanBulk, useRowSelection } from "@/pages/crm/components/bulk-actions";
 import { IndustryOptions } from "@/config/constants/dropdowns/shared/industry.options";
+import { ArchivedFilterOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * Companies (mockup `companies`).
@@ -107,7 +108,7 @@ export default function CompaniesPage() {
                 onRetry={() => companies.refetch()}
                 pagination={companies.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(c) => CrmPaths.company(c.id)}
+                rowHref={(c) => Routes.crm.company(c.id)}
                 empty={{
                     icon: Building2,
                     title: search ? "No companies match your search" : "No companies yet",

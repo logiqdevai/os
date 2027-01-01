@@ -1,9 +1,3 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
-
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
-}
 
 export type PortalFeature = "projects" | "requests" | "conversations" | "documents" | "proposals" | "contracts" | "billing" | "knowledge";
 
@@ -321,3 +315,6 @@ export interface PortalTeam {
     roles: { id: string; name: string; slug: string; description: string | null; permissions: string[] }[];
     can_manage: boolean;
 }
+
+/** A message the client sent that the server has not confirmed yet (kept outside the refetched portal queries). */
+export type OutgoingPortalMessage = PortalMessage & { local_state: "sending" | "failed" };

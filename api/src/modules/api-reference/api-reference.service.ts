@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Schema, ApiReferenceNavOperation, ApiReferenceNavTag, ApiReferenceNavSection, ApiReferenceNav, ApiReferenceField, ApiReferenceOperation, Entry } from './interfaces/api-reference.interface';
+import { appBaseUrl, apiBaseUrl } from '@/shared/config/app-urls';
 
 /**
  * The public API reference: the committed OpenAPI document (src/assets/openapi/openapi.json, `npm run openapi:generate`)
@@ -13,30 +15,7 @@ import { ConfigService } from '@nestjs/config';
  * two handlers of one tag share it.
  */
 
-type Schema = Record<string, any>;
 type Doc = { info: { title: string; version: string; description?: string }; tags?: { name: string; description?: string }[]; 'x-sections'?: Record<string, string>; paths: Record<string, Record<string, any>>; components: { schemas?: Record<string, Schema>; parameters?: Record<string, Schema>; securitySchemes?: Record<string, Schema> } };
-
-export interface ApiReferenceNavOperation { slug: string; method: string; path: string; summary: string; deprecated: boolean }
-export interface ApiReferenceNavTag { name: string; slug: string; title: string; description?: string; operations: ApiReferenceNavOperation[] }
-export interface ApiReferenceNavSection { title: string; slug: string; description?: string; tags: ApiReferenceNavTag[] }
-export interface ApiReferenceNav { title: string; version: string; base_url: string; app_url: string; operation_count: number; sections: ApiReferenceNavSection[] }
-
-export interface ApiReferenceField { name: string; in?: string; required: boolean; description?: string; schema: Schema }
-export interface ApiReferenceResponse { status: string; description: string; content_type?: string; schema?: Schema; example?: unknown }
-export interface ApiReferenceOperation {
-    slug: string; tag: { name: string; slug: string; title: string }; section: { title: string; slug: string };
-    method: string; path: string; summary: string; description?: string; deprecated: boolean; operation_id: string;
-    auth: { required: boolean; schemes: string[] };
-    /** Permission keys the caller needs: `all` of them, `any` one, or `member` (any member of the organization). */
-    permissions?: { mode: 'all' | 'any' | 'member'; keys: string[] };
-    parameters: { path: ApiReferenceField[]; query: ApiReferenceField[]; header: ApiReferenceField[] };
-    request_body?: { required: boolean; content_type: string; schema: Schema; example?: unknown };
-    responses: ApiReferenceResponse[];
-    base_url: string; url: string; llms_url: string;
-    previous?: { slug: string; tag_slug: string; summary: string }; next?: { slug: string; tag_slug: string; summary: string };
-}
-
-interface Entry { tag: ApiReferenceNavTag; section: ApiReferenceNavSection; nav: ApiReferenceNavOperation; op: Schema; index: number }
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete'];
 const MAX_DEPTH = 8;
@@ -54,8 +33,8 @@ export class ApiReferenceService {
     private fullCache?: string;
 
     constructor(config: ConfigService) {
-        this.appUrl = (config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '');
-        this.apiUrl = (config.get<string>('API_URL') ?? 'http://localhost:3000').replace(/\/+$/, '');
+        this.appUrl = appBaseUrl(config);
+        this.apiUrl = apiBaseUrl(config);
     }
 
     /** The OpenAPI document as committed (src/assets in development, dist/src/assets or dist/assets in a build). */

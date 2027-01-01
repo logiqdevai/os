@@ -13,7 +13,8 @@ import { formatMoney, personName } from "@/lib/format";
 import { ProposalLostReasonFormOptions } from "@/config/constants/dropdowns/proposals/proposal-content.options";
 import { useConvertProposal, useMarkProposalLost, useUpdateProposal } from "@/features/proposals/hooks/use-proposals";
 import type { ProposalDetail, ProposalLostReason } from "@/features/proposals/interfaces/proposals.interfaces";
-import { LookupPicker } from "../../../components/lookup-picker";
+import { LookupPicker } from "@/pages/proposals/components/lookup-picker";
+import { Routes } from "@/routes/routes";
 
 interface DialogProps {
     proposal: ProposalDetail;
@@ -122,7 +123,7 @@ export function ConvertDialog({ proposal, open, onOpenChange }: DialogProps) {
                         onClick={() =>
                             convert.mutate(
                                 { id: proposal.id, contract_title: title.trim() },
-                                { onSuccess: (r) => { onOpenChange(false); navigate(`/contracts/${r.contract_id}`); } }
+                                { onSuccess: (r) => { onOpenChange(false); navigate(Routes.contracts.contract(r.contract_id)); } }
                             )
                         }
                     >

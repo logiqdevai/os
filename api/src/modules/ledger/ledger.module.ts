@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { FinanceSharedModule } from '@/modules/finance-shared/finance-shared.module';
+import { FinanceApprovalsModule } from '@/modules/finance-approvals/finance-approvals.module';
 import { FilesModule } from '@/modules/files/files.module';
-import { LedgerRecordsController, LedgerRecurringController, LedgerReportsController, LedgerSetupController } from './ledger.controller';
-import { LedgerImportsController } from './ledger-imports.controller';
+import { LedgerReportsController } from './controllers/ledger-reports.controller';
+import { LedgerImportsController } from './controllers/ledger-imports.controller';
 import { LedgerImportsService } from './services/ledger-imports.service';
 import { LedgerConfigService } from './services/ledger-config.service';
 import { LedgerRecordsService } from './services/ledger-records.service';
@@ -17,13 +17,16 @@ import { LedgerMcp } from './ledger.mcp';
 import { LedgerStarterData } from './ledger.starter-data';
 import { LedgerTrash } from './ledger.trash';
 import { LedgerSearch } from './ledger.search';
+import { LedgerRecordsController } from './controllers/ledger-records.controller';
+import { LedgerSetupController } from './controllers/ledger-setup.controller';
+import { LedgerRecurringController } from './controllers/ledger-recurring.controller';
 
 /**
  * 09 Income & Expense Management (docs/features/09-income-expense-management.md). Owns the ledger; 08 Billing calls
  * LedgerSyncService so every invoice and payment has exactly one income record here.
  */
 @Module({
-    imports: [FinanceSharedModule, FilesModule],
+    imports: [FinanceApprovalsModule, FilesModule],
     controllers: [LedgerRecordsController, LedgerSetupController, LedgerRecurringController, LedgerReportsController, LedgerImportsController],
     providers: [LedgerConfigService, LedgerRecordsService, LedgerSyncService, LedgerSuppliersService, RecurringExpensesService, ExpenseClaimsService, LedgerReportsService, LedgerPlanningService, LedgerAutomationService, LedgerImportsService, LedgerMcp, LedgerStarterData, LedgerTrash, LedgerSearch],
     exports: [LedgerConfigService, LedgerRecordsService, LedgerSyncService, LedgerReportsService],

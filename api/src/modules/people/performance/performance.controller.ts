@@ -4,21 +4,20 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { BaseListQuery, BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
 import { P } from '../common/people.utils';
 import { PerformanceService } from './performance.service';
 import {
     CycleDto, FeedbackDto, FeedbackQuery, FeedbackQuerySchema, GoalDto, GoalQuery, GoalQuerySchema, GoalUpdateDto, LaunchCycleDto, ReviewDto, ReviewQuery, ReviewQuerySchema,
     UpdateCycleDto, UpdateGoalDto, UpdateReviewDto,
-} from './performance.dto';
+} from './dto/performance.dto';
+import { READ_PERFORMANCE } from './performance.constants';
 
 const uuid = new ParseUUIDPipe();
 const CYCLE_ID = { name: 'id', description: 'ID of the review cycle (UUID).' };
 const REVIEW_ID = { name: 'id', description: 'ID of the performance review (UUID).' };
 const GOAL_ID = { name: 'id', description: 'ID of the goal (UUID).' };
-const READ = [P.perfReadOwn, P.perfReadAll, P.perfManage];
-
 @ApiTags('People · Performance')
 @ApiBearerAuth()
 @Controller('people/performance')
@@ -85,7 +84,7 @@ export class PerformanceController {
         ].join('\n'),
     })
     @Get('reviews')
-    @RequireAnyPermission(...READ)
+    @RequireAnyPermission(...READ_PERFORMANCE)
     reviews(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(ReviewQuerySchema)) query: ReviewQuery) {
         return this.performance.reviews(ctx, query);
     }
@@ -96,7 +95,7 @@ export class PerformanceController {
     })
     @ApiParam(REVIEW_ID)
     @Get('reviews/:id')
-    @RequireAnyPermission(...READ)
+    @RequireAnyPermission(...READ_PERFORMANCE)
     review(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: string) {
         return this.performance.review(ctx, id);
     }
@@ -126,7 +125,7 @@ export class PerformanceController {
     })
     @ApiParam(REVIEW_ID)
     @Patch('reviews/:id')
-    @RequireAnyPermission(...READ)
+    @RequireAnyPermission(...READ_PERFORMANCE)
     updateReview(@CurrentOrg() ctx: OrgContext, @Param('id', uuid) id: string, @Body() dto: UpdateReviewDto) {
         return this.performance.updateReview(ctx, id, dto);
     }
@@ -186,7 +185,7 @@ export class PerformanceController {
         ].join('\n'),
     })
     @Get('goals')
-    @RequireAnyPermission(...READ)
+    @RequireAnyPermission(...READ_PERFORMANCE)
     goals(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(GoalQuerySchema)) query: GoalQuery) {
         return this.performance.goals(ctx, query);
     }
@@ -250,7 +249,7 @@ export class PerformanceController {
         ].join('\n'),
     })
     @Get('feedback')
-    @RequireAnyPermission(...READ)
+    @RequireAnyPermission(...READ_PERFORMANCE)
     feedback(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(FeedbackQuerySchema)) query: FeedbackQuery) {
         return this.performance.feedback(ctx, query);
     }
@@ -266,7 +265,7 @@ export class PerformanceController {
         ].join('\n'),
     })
     @Post('feedback')
-    @RequireAnyPermission(...READ)
+    @RequireAnyPermission(...READ_PERFORMANCE)
     addFeedback(@CurrentOrg() ctx: OrgContext, @Body() dto: FeedbackDto) {
         return this.performance.addFeedback(ctx, dto);
     }

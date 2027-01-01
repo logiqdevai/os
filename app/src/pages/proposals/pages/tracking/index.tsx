@@ -16,7 +16,9 @@ import { ProposalEventTypeOptions } from "@/config/constants/dropdowns/proposals
 import { ProposalTrackingPeriodOptions, ProposalTrackingTypeFilterOptions } from "@/config/constants/dropdowns/proposals/proposal-tracking.options";
 import { useProposalTracking } from "@/features/proposals/hooks/use-proposals";
 import type { ProposalTrackingEvent, ProposalTrackingProposal } from "@/features/proposals/interfaces/proposals.interfaces";
-import { ProposalStatusBadge } from "../../components/proposal-badges";
+import { ProposalStatusBadge } from "@/components/proposals/proposal-badges";
+import { Routes } from "@/routes/routes";
+import { isoDate } from "@/lib/datetime-input";
 
 const duration = (s: number | null | undefined) => {
     if (!s) return "—";
@@ -42,7 +44,7 @@ export default function ProposalTrackingPage() {
     const to = new Date();
     const from = new Date(to.getTime() - (days - 1) * 86_400_000);
     const { period: _p, ...rest } = params as Record<string, string | number>;
-    const q = useProposalTracking({ ...rest, from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) });
+    const q = useProposalTracking({ ...rest, from: isoDate(from), to: isoDate(to) });
     const t = q.data;
 
     const columns: DataTableColumn<ProposalTrackingEvent>[] = [
@@ -59,7 +61,7 @@ export default function ProposalTrackingPage() {
             key: "proposal", header: "Proposal",
             cell: (e) => (
                 <div className="min-w-0">
-                    <Link to={`/proposals/${e.proposal.id}?tab=activity`} className="font-mono text-[12.5px] text-foreground hover:underline">{e.proposal.number}</Link>
+                    <Link to={`${Routes.proposals.proposal(e.proposal.id)}?tab=activity`} className="font-mono text-[12.5px] text-foreground hover:underline">{e.proposal.number}</Link>
                     <div className="truncate text-xs text-muted-foreground">{e.proposal.title}{e.proposal.company ? ` · ${e.proposal.company}` : ""}</div>
                 </div>
             ),
@@ -134,7 +136,7 @@ export default function ProposalTrackingPage() {
 function EngagementCard({ p }: { p: ProposalTrackingProposal }) {
     const max = Math.max(1, ...p.sections.map((s) => s.seconds));
     return (
-        <Link to={`/proposals/${p.id}?tab=activity`} className="block min-w-0 rounded-lg border border-border bg-card p-3 transition-colors hover:bg-accent/40">
+        <Link to={`${Routes.proposals.proposal(p.id)}?tab=activity`} className="block min-w-0 rounded-lg border border-border bg-card p-3 transition-colors hover:bg-accent/40">
             <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">

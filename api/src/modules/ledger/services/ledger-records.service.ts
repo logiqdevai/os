@@ -10,18 +10,19 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { NumberingService } from '@/modules/numbering/numbering.service';
-import { FinanceApprovalsService } from '@/modules/finance-shared/finance-approvals.service';
-import { computeVat, dec, isZero, max0, round2, todayUtc, toDateOnly } from '@/modules/finance-shared/money.utils';
-import { scopeFilter } from '@/modules/finance-shared/finance-scope.utils';
-import { DocumentsService, type IncomingFile } from '@/modules/files/services/documents.service';
+import { FinanceApprovalsService } from '@/modules/finance-approvals/finance-approvals.service';
+import { computeVat, dec, isZero, max0, round2, toDateOnly } from '@/shared/utils/money/money.utils';
+import { scopeFilter } from '@/shared/authorization/utils/scope-filter.utils';
+import { DocumentsService } from '@/modules/files/services/documents.service';
 import { LedgerConfigService } from './ledger-config.service';
 import {
     CreateAttachmentDto, UploadAttachmentDto, CreateLedgerRecordDto, CreateSettlementDto, LedgerRecordQuery, UpdateLedgerRecordDto,
 } from '../dto/ledger.schemas';
-import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
+import { withServiceAccountNames } from '@/shared/audit/audit-actors.utils';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
-
-export type RecordAction = 'read' | 'create' | 'update' | 'delete' | 'export';
+import { IncomingFile } from '@/modules/files/interfaces/documents.interface';
+import { RecordAction } from '../interfaces/ledger-records.interface';
+import { todayUtc, isoDate } from '@/shared/utils/dates/date.utils';
 
 /** Permission key of an action on a record type: INCOME → finance.income.*, EXPENSE → finance.expenses.* (09 permissions). */
 export const recordKey = (type: LedgerRecordType, action: RecordAction) => `finance.${type === LedgerRecordType.INCOME ? 'income' : 'expenses'}.${action}`;
@@ -241,7 +242,7 @@ export class LedgerRecordsService {
         const merged: CreateLedgerRecordDto = {
             type: before.type,
             description: dto.description ?? before.description,
-            transaction_date: dto.transaction_date ?? before.transaction_date.toISOString().slice(0, 10),
+            transaction_date: dto.transaction_date ?? isoDate(before.transaction_date),
             category_id: dto.category_id !== undefined ? dto.category_id : before.category_id,
             subcategory_id: dto.subcategory_id !== undefined ? dto.subcategory_id : before.subcategory_id,
             reference_number: dto.reference_number !== undefined ? dto.reference_number : before.reference_number,

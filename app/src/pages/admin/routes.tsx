@@ -1,6 +1,6 @@
-import { lazy, type ReactNode } from "react";
+import { lazy } from "react";
 import { Route, Routes } from "react-router-dom";
-import { RequirePermission } from "@/components/access/can";
+import { gate } from "@/components/access/gate";
 
 const OverviewPage = lazy(() => import("./pages/overview"));
 const MembersPage = lazy(() => import("./pages/members"));
@@ -39,8 +39,6 @@ const WebhooksPage = lazy(() => import("./pages/webhooks"));
 const WebhookDetailPage = lazy(() => import("./pages/webhook-detail"));
 /** Customer portal users reuse the Client portal screen and the portal admin API (07 / 01 §79): no second implementation. */
 const PortalUsersPage = lazy(() => import("../client-portal/pages/users"));
-
-const gate = (anyOf: string[], element: ReactNode) => <RequirePermission anyOf={anyOf}>{element}</RequirePermission>;
 
 /** /admin/* — each route is gated by its VIEW permission (app/mockups/modules/01-admin). The API re-checks everything. */
 export default function AdminRoutes() {

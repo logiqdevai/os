@@ -1,22 +1,14 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { z } from 'zod';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
+import { ZBody } from '@/shared/pipes/zod-body.pipe';
 import { MessagesService } from '../messages/messages.service';
-import { CommThreadsService, ThreadQuery, ThreadQuerySchema } from './comm-threads.service';
-
-export const ThreadReplySchema = z.object({
-    subject: z.string().max(300).optional().describe('Email subject of the follow-up. Defaults to "Re: " plus the thread subject. Ignored for SMS.'),
-    body_html: z.string().max(500_000).optional().describe('HTML body of the follow-up (email only), with optional `{{variables}}`.'),
-    body_text: z.string().max(100_000).optional().describe('Plain-text body: the SMS text, or the text version of an email. Generated from `body_html` when omitted.'),
-    sender_identity_id: z.string().uuid().optional().describe('Sender identity to send from (UUID). Defaults to the default verified sender of the channel.'),
-});
-export type ThreadReplyInput = z.infer<typeof ThreadReplySchema>;
+import { CommThreadsService } from './comm-threads.service';
+import { ThreadReplySchema, ThreadReplyInput, ThreadQuery, ThreadQuerySchema } from './dto/comm-threads.dto';
 
 const THREAD_ID = { name: 'id', description: 'ID of the conversation thread (UUID).' };
 

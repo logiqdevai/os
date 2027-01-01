@@ -7,8 +7,8 @@ import { Can } from "@/components/access/can";
 import { formatRelative } from "@/lib/format";
 import { useMergeConversation } from "@/features/support/hooks/use-support";
 import type { ConversationDetail } from "@/features/support/interfaces/support.interfaces";
-import { ConversationStatusBadge } from "../../../components/support-badges";
-import { SUPPORT_PATHS } from "../../../support-paths";
+import { ConversationStatusBadge } from "@/components/support/support-badges";
+import { Routes } from "@/routes/routes";
 
 type Other = ConversationDetail["other_open_conversations"][number];
 
@@ -32,7 +32,7 @@ export function OtherConversationsBanner({ conversation: c }: { conversation: Co
             <ul className="mt-1.5 space-y-1">
                 {others.map((o) => (
                     <li key={o.id} className="flex flex-wrap items-center gap-2">
-                        <Link to={SUPPORT_PATHS.conversation(o.id)} className="min-w-0 flex-1 truncate text-info hover:underline">{o.subject || "No subject"}</Link>
+                        <Link to={Routes.support.conversation(o.id)} className="min-w-0 flex-1 truncate text-info hover:underline">{o.subject || "No subject"}</Link>
                         <ConversationStatusBadge status={o.status} />
                         <span className="text-xs text-muted-foreground">{formatRelative(o.last_message_at ?? o.created_at)}</span>
                         <Can permission="support.conversations.update">

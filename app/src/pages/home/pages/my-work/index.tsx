@@ -17,6 +17,7 @@ import { ModuleLabelOptions } from "@/config/constants/dropdowns/notifications/n
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Routes } from "@/routes/routes";
 
 /**
  * /home/my-work?tab=tasks|waiting — everything waiting on me, across modules.
@@ -89,7 +90,7 @@ export default function MyWorkPage() {
                         onRetry={() => tasks.refetch()}
                         pagination={tasks.data?.pagination}
                         onPageChange={setPage}
-                        rowHref={(t) => `/tasks/${t.identifier}`}
+                        rowHref={(t) => Routes.tasks.task(t.identifier)}
                         empty={{ icon: CheckSquare, title: "Nothing waiting for you", description: "Open tasks assigned to you appear here." }}
                     />
                 ) : <NoAccessState />
@@ -103,7 +104,7 @@ export default function MyWorkPage() {
                     onRetry={() => waiting.refetch()}
                     pagination={waiting.data?.pagination}
                     onPageChange={setPage}
-                    onRowClick={(n) => open.mutate(n.id, { onSuccess: (r) => navigate(r.action_url?.startsWith("/") ? r.action_url : `/notifications/${n.id}`) })}
+                    onRowClick={(n) => open.mutate(n.id, { onSuccess: (r) => navigate(r.action_url?.startsWith("/") ? r.action_url : Routes.notifications.notification(n.id)) })}
                     empty={{ icon: Hourglass, title: "Nothing is waiting on you", description: "Approvals and acknowledgements show up here." }}
                 />
             )}

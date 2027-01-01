@@ -13,7 +13,8 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { CustomFormKindFormOptions, CustomFormStatusFilterOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useAssignedForms, useForms } from "@/features/docs/hooks/use-docs";
 import type { CustomForm } from "@/features/docs/interfaces/docs.interfaces";
-import { DocsStatusBadge } from "../../components/docs-ui";
+import { DocsStatusBadge } from "@/components/docs/docs-ui";
+import { Routes } from "@/routes/routes";
 
 /**
  * /docs/forms — custom forms (15 §8) + forms assigned to me
@@ -36,7 +37,7 @@ export default function FormsPage() {
 
     return (
         <Page>
-            <PageHeader title="Forms" description="Surveys, check-ins, requests and incident reports — with versions, assignments and reviewed responses." actions={<Can permission="docs.forms.create"><Button asChild><Link to="/docs/forms/new"><Plus /> New form</Link></Button></Can>} />
+            <PageHeader title="Forms" description="Surveys, check-ins, requests and incident reports — with versions, assignments and reviewed responses." actions={<Can permission="docs.forms.create"><Button asChild><Link to={Routes.docs.newForm}><Plus /> New form</Link></Button></Can>} />
             {!!assigned.data?.length && (
                 <Section title="Waiting for you" className="mb-6">
                     <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
@@ -44,7 +45,7 @@ export default function FormsPage() {
                             <li key={a.id} className="flex items-center gap-3 px-3 py-2.5">
                                 <div className="min-w-0 flex-1"><div className="truncate text-[13px] font-medium text-foreground">{a.assignment.form.name}</div><div className="text-xs text-muted-foreground">{a.assignment.due_at ? `Due ${formatDate(a.assignment.due_at)}` : "No due date"}</div></div>
                                 {a.status === "OVERDUE" && <Badge variant="danger">Overdue</Badge>}
-                                <Button size="sm" asChild><Link to={`/docs/forms/${a.assignment.form.id}/fill`}>Fill in</Link></Button>
+                                <Button size="sm" asChild><Link to={Routes.docs.fillForm(a.assignment.form.id)}>Fill in</Link></Button>
                             </li>
                         ))}
                     </ul>
@@ -58,7 +59,7 @@ export default function FormsPage() {
                             <SelectContent>{CustomFormStatusFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                         </Select>
                     </TableToolbar>
-                    <DataTable columns={columns} data={forms.data?.data} rowKey={(f) => f.id} loading={forms.isFetching} error={forms.error} onRetry={() => forms.refetch()} pagination={forms.data?.pagination} onPageChange={setPage} rowHref={(f) => `/docs/forms/${f.id}`} empty={{ icon: ClipboardList, title: "No forms yet", description: "Build a form, publish it, then assign it or share its public link." }} />
+                    <DataTable columns={columns} data={forms.data?.data} rowKey={(f) => f.id} loading={forms.isFetching} error={forms.error} onRetry={() => forms.refetch()} pagination={forms.data?.pagination} onPageChange={setPage} rowHref={(f) => Routes.docs.form(f.id)} empty={{ icon: ClipboardList, title: "No forms yet", description: "Build a form, publish it, then assign it or share its public link." }} />
                 </>
             )}
         </Page>

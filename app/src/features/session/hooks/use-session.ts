@@ -9,6 +9,7 @@ import { STALE } from "@/lib/query/stale";
 import { toast } from "@/hooks/use-toast";
 import { getBrowserTimezone, getReportedTimezone, setOrganizationTimezone } from "@/lib/timezone";
 import { isMfaChallenge, type AuthResponse, type Session, type SignInResult } from "../interfaces/session.interfaces";
+import { Routes } from "@/routes/routes";
 
 export const SESSION_QUERY_KEY = ["session"] as const;
 
@@ -89,7 +90,7 @@ export function useResetPassword() {
  * A session signed in with SSO comes back with `sso_logout_url`: the browser goes to the identity provider so it ends
  * its session too (single logout), and the provider returns to the sign-in page.
  */
-export function useLogout(redirectTo = "/auth/sign-in") {
+export function useLogout(redirectTo: string = Routes.auth.signIn) {
     const clear = useAuthStore((s) => s.clear);
     const navigate = useNavigate();
     return useMutation({
@@ -269,7 +270,7 @@ export function useDeleteAccount() {
             void clearAllUnlockedKeys();
             clear();
             toast({ title: "Your account is deleted", description: "Thank you for using Logiqdev OS." });
-            navigate("/auth/sign-in", { replace: true });
+            navigate(Routes.auth.signIn, { replace: true });
         },
     });
 }

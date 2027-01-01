@@ -8,13 +8,9 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { AdminAccessService, OWNER_PERMISSION, USER_SELECT } from '../shared/admin-access.service';
 import { CreateGrantDto, GrantQuery, PermissionQuery, SimulateDto } from './dto/permission.dto';
+import { activeWindow } from '@/shared/authorization/utils/active-window.utils';
 
 const MODULE = ModuleKey.ADMINISTRATION;
-
-const activeWindow = () => {
-    const now = new Date();
-    return { revoked_at: null, valid_from: { lte: now }, OR: [{ valid_until: null }, { valid_until: { gt: now } }] };
-};
 
 /**
  * Permission catalog (read-only, seeded from code), explicit per-member grants and denies (01 §49, §53),

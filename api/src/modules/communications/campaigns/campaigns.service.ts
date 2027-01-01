@@ -22,16 +22,12 @@ const isValidZone = (zone: string) => DateTime.now().setZone(zone).isValid;
 import {
     CampaignAudienceInputDto, CampaignQuery, CampaignRecipientQuery, CreateCampaignDto, ScheduleCampaignDto, SubmitCampaignDto, UpdateCampaignDto,
 } from './dto/campaign.dto';
+import { PreflightIssue } from './interfaces/campaigns.interface';
+import { EDITABLE_CAMPAIGN_STATUSES } from './campaigns.constants';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 const READ = 'communications.campaigns.read';
-const EDITABLE: CampaignStatus[] = [CampaignStatus.DRAFT, CampaignStatus.PENDING_APPROVAL, CampaignStatus.APPROVED];
 const LIVE: CampaignStatus[] = [CampaignStatus.SCHEDULED, CampaignStatus.SENDING, CampaignStatus.PAUSED];
-
-export interface PreflightIssue {
-    kind: string;
-    severity: 'error' | 'warning' | 'info';
-    message: string;
-}
 
 const PERSON = { select: { id: true, user: { select: { display_name: true, first_name: true, last_name: true, email: true, profile_photo_key: true } } } } as const;
 
@@ -113,7 +109,7 @@ export class CampaignsService {
     }
 
     private assertEditable(campaign: { status: CampaignStatus }) {
-        if (!EDITABLE.includes(campaign.status)) throw new ConflictException({ message: `A ${campaign.status.toLowerCase().replace('_', ' ')} campaign cannot be edited`, code: 'campaign_not_editable' });
+        if (!EDITABLE_CAMPAIGN_STATUSES.includes(campaign.status)) throw new ConflictException({ message: `A ${campaign.status.toLowerCase().replace('_', ' ')} campaign cannot be edited`, code: 'campaign_not_editable' });
     }
 
     /** Copy the published template version into the campaign (snapshot: later template edits do not change a reviewed campaign). */
@@ -235,7 +231,7 @@ export class CampaignsService {
     async resolveAudience(ctx: OrgContext, id: string) {
         const campaign = await this.findOne(ctx, id);
         const resolved = await this.audience.resolveCampaign(ctx.organization_id, campaign);
-        if (EDITABLE.includes(campaign.status)) {
+        if (EDITABLE_CAMPAIGN_STATUSES.includes(campaign.status)) {
             await this.prisma.campaign.update({ where: { id }, data: { audience_count: resolved.counts.included, excluded_count: resolved.counts.excluded } });
         }
         return {
@@ -299,7 +295,7 @@ export class CampaignsService {
             data: {
                 preflight: { checked_at: now.toISOString(), issues } as unknown as Prisma.InputJsonValue,
                 preflight_checked_at: now,
-                ...(resolved && EDITABLE.includes(campaign.status) && { audience_count: resolved.counts.included, excluded_count: resolved.counts.excluded }),
+                ...(resolved && EDITABLE_CAMPAIGN_STATUSES.includes(campaign.status) && { audience_count: resolved.counts.included, excluded_count: resolved.counts.excluded }),
             },
         });
         return { checked_at: now, issues, approval_required: approvalRequired, counts: resolved?.counts ?? null, ok: !issues.some((i) => i.severity === 'error') };
@@ -537,7 +533,7 @@ export class CampaignsService {
         const first = events[0]?.occurred_at ?? c.started_at;
         const last = events[events.length - 1]?.occurred_at ?? new Date();
         const hourly = first && last.getTime() - first.getTime() < 3 * 24 * 3600 * 1000;
-        const bucket = (d: Date) => (hourly ? `${d.toISOString().slice(0, 13)}:00:00.000Z` : `${d.toISOString().slice(0, 10)}T00:00:00.000Z`);
+        const bucket = (d: Date) => (hourly ? `${d.toISOString().slice(0, 13)}:00:00.000Z` : `${isoDate(d)}T00:00:00.000Z`);
         const series = new Map<string, Record<string, number>>();
         for (const e of events) {
             const k = bucket(e.occurred_at);

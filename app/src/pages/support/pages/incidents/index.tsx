@@ -24,7 +24,7 @@ import {
 import { useCreateIncident, useIncidents } from "@/features/support/hooks/use-support";
 import { incidentFormSchema, type IncidentFormValues } from "@/features/support/validation-schemas/support.schema";
 import type { IncidentListItem } from "@/features/support/interfaces/support.interfaces";
-import { SUPPORT_PATHS } from "../../support-paths";
+import { Routes } from "@/routes/routes";
 
 /**
  * Incidents — /support/incidents (13 §3, §5; mockup 13-support `incidents`).
@@ -45,7 +45,7 @@ export default function IncidentsPage() {
             header: "Incident",
             cell: (i) => (
                 <div className="min-w-0">
-                    <Link to={SUPPORT_PATHS.incident(i.id)} className="block truncate font-medium text-foreground hover:underline">{i.title}</Link>
+                    <Link to={Routes.support.incident(i.id)} className="block truncate font-medium text-foreground hover:underline">{i.title}</Link>
                     <div className="truncate text-xs text-muted-foreground">{i.updates[0] ? i.updates[0].body : i.affected_services.join(", ") || "No updates yet"}</div>
                 </div>
             ),
@@ -82,7 +82,7 @@ export default function IncidentsPage() {
                 onRetry={() => incidents.refetch()}
                 pagination={incidents.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(i) => SUPPORT_PATHS.incident(i.id)}
+                rowHref={(i) => Routes.support.incident(i.id)}
                 empty={{ icon: Siren, title: search ? "No incidents match" : "No incidents", description: "When several customers report the same problem, declare an incident and link their tickets.", action: canCreate && !search ? <Button size="sm" onClick={() => setOpen(true)}><Plus /> Declare incident</Button> : undefined }}
             />
             <IncidentDialog open={open} onOpenChange={setOpen} />
@@ -98,7 +98,7 @@ function IncidentDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
         create.mutate(
             { title: v.title, description: v.description || undefined, severity: v.severity, affected_services: (v.affected_services ?? "").split(",").map((x) => x.trim()).filter(Boolean) },
             {
-                onSuccess: (inc) => { onOpenChange(false); form.reset(); navigate(SUPPORT_PATHS.incident(inc.id)); },
+                onSuccess: (inc) => { onOpenChange(false); form.reset(); navigate(Routes.support.incident(inc.id)); },
             },
         ),
     );

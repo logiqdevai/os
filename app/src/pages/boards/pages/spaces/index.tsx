@@ -15,6 +15,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { usePermission } from "@/hooks/use-permission";
 import { formatCount } from "@/lib/format";
 import { useBoardSpaces, useCreateBoardSpace } from "@/features/boards/hooks/use-boards";
+import { Routes } from "@/routes/routes";
 
 const schema = z.object({ name: z.string().trim().min(1, "Name the space").max(120), description: z.string().max(2000).optional() });
 type Values = z.infer<typeof schema>;
@@ -43,7 +44,7 @@ export default function BoardSpacesPage() {
             ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {spaces.data!.map((s) => (
-                        <Link key={s.id} to={`/boards/spaces/${s.id}`} className="rounded-xl border bg-card p-4 text-card-foreground transition hover:border-primary/40 hover:shadow-sm">
+                        <Link key={s.id} to={Routes.boards.space(s.id)} className="rounded-xl border bg-card p-4 text-card-foreground transition hover:border-primary/40 hover:shadow-sm">
                             <div className="flex items-center gap-3">
                                 <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Folders className="size-4" /></span>
                                 <div className="min-w-0">

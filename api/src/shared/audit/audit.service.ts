@@ -3,14 +3,7 @@ import { randomUUID } from 'crypto';
 import { AuditOutcome, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { channelColumn, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-
-export interface AuditRecordInput {
-    resource_type?: string | null;
-    resource_id?: string | null;
-    branch_id?: string | null;
-    metadata?: Record<string, unknown> | null;
-    outcome?: AuditOutcome;
-}
+import { AuditRecordInput } from './interfaces/audit.interface';
 
 const SECRET_KEYS = /(password|secret|token|key_hash|api_key|credential|authorization)/i;
 

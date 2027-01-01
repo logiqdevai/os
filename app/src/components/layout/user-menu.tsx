@@ -16,6 +16,7 @@ import { initials, personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AccountSpacesMenuGroup } from "./account-spaces-menu";
 import { CreateOrganizationDialog } from "./create-organization-dialog";
+import { Routes } from "@/routes/routes";
 
 /**
  * Avatar menu: profile, theme, workspaces and client portals the account can open, sign out.
@@ -69,7 +70,7 @@ export function UserMenu({ rail, expanded = false, onOpenChange }: { rail?: bool
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
-                        <Link to="/settings/profile">
+                        <Link to={Routes.settings.profile}>
                             <User /> Profile & security
                         </Link>
                     </DropdownMenuItem>
@@ -77,12 +78,12 @@ export function UserMenu({ rail, expanded = false, onOpenChange }: { rail?: bool
                         {resolved === "dark" ? <Sun /> : <Moon />} {resolved === "dark" ? "Light mode" : "Dark mode"}
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                        <Link to="/settings/appearance">
+                        <Link to={Routes.settings.appearance}>
                             <Palette /> Themes
                         </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                        <Link to="/guide" target="_blank">
+                        <Link to={Routes.guide.root} target="_blank">
                             <BookOpen /> Guide & help
                         </Link>
                     </DropdownMenuItem>

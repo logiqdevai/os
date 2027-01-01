@@ -156,13 +156,6 @@ export const KeywordPauseOptions: { id: number; label: string }[] = [
     { id: 168, label: "For 1 week" },
 ];
 
-/** Notification analytics (14 §16): reporting period, in days. */
-export const AnalyticsPeriodOptions: { id: string; label: string }[] = [
-    { id: "7", label: "Last 7 days" },
-    { id: "30", label: "Last 30 days" },
-    { id: "90", label: "Last 90 days" },
-];
-
 export const SkipReasonFilterOptions: { id: SkipReason | "all"; label: string }[] = [{ id: "all", label: "Any reason" }, ...SkipReasonOptions];
 
 export const EventStatusOptions: { id: EventStatus; label: string }[] = [

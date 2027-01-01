@@ -2,16 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, Download, Pencil, FileArchive, FileCode, FileImage, FileSpreadsheet, FileText, FileVideo, File as FileIcon, Mic, Music } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { environments } from "@/config/environments";
 import { useAttachmentUrl, useOpenAttachment } from "@/features/messaging/hooks/use-messaging-admin";
 import type { MessageAttachment } from "@/features/messaging/interfaces/messaging.interfaces";
 import { cn } from "@/lib/utils";
 import { formatBytes } from "./pending-attachments";
 import { isSnippetFile, snippetTypeLabel } from "../utils/snippets";
 import { highlightCode, snippetTypeFromName, useHighlighter } from "../utils/highlight";
-
-/** Signed API paths (`/files/public/download/…`) → absolute URL on the API host. */
-export const apiFileUrl = (path: string) => `${environments.API_URL.replace(/\/+$/, "")}${path}`;
+import { apiUrl } from "@/lib/api-url";
 
 const ICONS: Record<string, typeof FileIcon> = { IMAGE: FileImage, PDF: FileText, DOCUMENT: FileText, SPREADSHEET: FileSpreadsheet, VIDEO: FileVideo, AUDIO: Music, VOICE_MESSAGE: Mic, ARCHIVE: FileArchive };
 
@@ -22,8 +19,8 @@ function ImagePreview({ a }: { a: MessageAttachment }) {
     if (url.isPending) return <Skeleton className="h-40 w-56 rounded-md" />;
     if (url.error || !url.data) return null;
     return (
-        <a href={apiFileUrl(url.data.path)} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border border-border bg-secondary">
-            <img src={apiFileUrl(url.data.path)} alt={a.file_name} loading="lazy" className="max-h-64 max-w-full object-contain sm:max-w-sm" />
+        <a href={apiUrl(url.data.path)} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border border-border bg-secondary">
+            <img src={apiUrl(url.data.path)} alt={a.file_name} loading="lazy" className="max-h-64 max-w-full object-contain sm:max-w-sm" />
         </a>
     );
 }
@@ -58,7 +55,7 @@ function AttachmentMedia({ a, onDownload }: { a: MessageAttachment; onDownload: 
     const url = useAttachmentUrl(a.id, "inline");
     if (url.isPending) return <Skeleton className={cn("w-full max-w-md rounded-lg", a.kind === "VIDEO" ? "aspect-video" : "h-20")} />;
     if (url.error || !url.data) return null;
-    return <MediaPlayer kind={a.kind} src={apiFileUrl(url.data.path)} name={a.file_name} size={a.size_bytes} onDownload={onDownload} />;
+    return <MediaPlayer kind={a.kind} src={apiUrl(url.data.path)} name={a.file_name} size={a.size_bytes} onDownload={onDownload} />;
 }
 
 /** Snippets longer than this start collapsed (as in Slack), with a fade and "Show N more lines". */
@@ -151,7 +148,7 @@ function AttachmentSnippet({ a, onDownload, onEdit }: { a: MessageAttachment; on
             onDownload={onDownload}
             onEdit={onEdit && ((text) => onEdit({ attachmentId: a.id, name: a.file_name, text }))}
             load={async () => {
-                const res = await fetch(apiFileUrl(path));
+                const res = await fetch(apiUrl(path));
                 if (!res.ok) throw new Error("preview_failed");
                 return res.text();
             }}
@@ -167,7 +164,7 @@ function AttachmentSnippet({ a, onDownload, onEdit }: { a: MessageAttachment; on
 export function MessageAttachments({ attachments, pending, onEditSnippet }: { attachments: MessageAttachment[]; pending?: boolean; onEditSnippet?: (target: SnippetEditTarget) => void }) {
     const open = useOpenAttachment();
     const download = (a: MessageAttachment) =>
-        open.mutate({ id: a.id, disposition: "attachment" }, { onSuccess: (r) => window.open(apiFileUrl(r.path), "_blank", "noopener") });
+        open.mutate({ id: a.id, disposition: "attachment" }, { onSuccess: (r) => window.open(apiUrl(r.path), "_blank", "noopener") });
     const live = pending ? [] : attachments;
     const images = live.filter((a) => a.kind === "IMAGE");
     const media = live.filter((a) => a.kind === "VIDEO" || isAudioKind(a.kind));

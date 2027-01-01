@@ -2,14 +2,16 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
-import { BoardSession, HeadlessBoardEngine, describeGraph, serializeGraph } from '../engine/headless-board-engine';
+import { HeadlessBoardEngine, describeGraph, serializeGraph } from '../engine/headless-board-engine';
 import { addSticky, STICKY_COLORS } from '../engine/board-templates';
 import { BoardsAccessService } from './boards-access.service';
 import { BoardDocumentService } from './board-document.service';
 import { BatchDto, CodeQuery, ConnectorDto, CreateNodeDto, DiagramDto, DocumentQuery, RenderDto, StickiesBulkDto, ToolCall, UpdateNodeDto } from '../dto/boards.dto';
-import { memberName, membersById } from '../utils/boards.utils';
-import { BoardNodeJson, BoardNodeSummary, CreatePageResult, FindNodesResult, ImportMermaidResult, QueryNodesResult, SerializedGraph, ToolError } from '../engine/board-tool-results';
-import { BoardCodeFile, htmlCodeToSvelte, svelteComponentName } from '../utils/board-svelte.utils';
+import { callerName } from '../utils/boards.utils';
+import { BoardNodeJson, BoardNodeSummary, CreatePageResult, FindNodesResult, ImportMermaidResult, QueryNodesResult, SerializedGraph, ToolError } from '../engine/interfaces/board-tool-results.interface';
+import { htmlCodeToSvelte, svelteComponentName } from '../utils/board-svelte.utils';
+import { BoardSession } from '../engine/interfaces/headless-board-engine.interface';
+import { BoardCodeFile } from '../interfaces/board-svelte.interface';
 
 /** Text nodes inside a sticky / shape-with-text: the body (not the author line). */
 function bodyText(s: BoardSession, id: string): string | null {
@@ -42,11 +44,6 @@ export class BoardContentService {
             await this.audit.record(ctx, 'board.break_glass_access', { resource_type: 'board', resource_id: id, metadata: { title: res.board.title } });
         }
         return res;
-    }
-
-    private async userName(ctx: OrgContext) {
-        if (!ctx.membership_id) return ctx.service_account_id ? 'Service account' : 'API';
-        return memberName((await membersById(this.prisma, [ctx.membership_id])).get(ctx.membership_id));
     }
 
     async document(ctx: OrgContext, id: string, q: DocumentQuery): Promise<SerializedGraph> {
@@ -86,7 +83,7 @@ export class BoardContentService {
             return { result: await this.docs.read(board.id, (s) => s.run(call.tool, call.args)) };
         }
         const { board, caps } = await this.access.get(ctx, id);
-        const userName = await this.userName(ctx);
+        const userName = await callerName(this.prisma, ctx);
         return { result: await this.docs.edit(ctx, board, caps, (s) => s.run(call.tool, call.args), { userName }) };
     }
 
@@ -96,7 +93,7 @@ export class BoardContentService {
         for (const c of dto.calls) {
             if ((await this.engine.toolMutates(c.tool)) === null) throw new NotFoundException({ message: `Unknown or unavailable tool ${c.tool}`, code: 'board_tool_unknown' });
         }
-        const userName = await this.userName(ctx);
+        const userName = await callerName(this.prisma, ctx);
         const results = await this.docs.edit(ctx, board, caps, async (s) => {
             const out: unknown[] = [];
             for (const c of dto.calls) out.push(await s.run(c.tool, c.args));
@@ -111,7 +108,7 @@ export class BoardContentService {
 
     async createNode(ctx: OrgContext, id: string, dto: CreateNodeDto): Promise<BoardNodeSummary | { id: string; type: 'STICKY' }> {
         const { board, caps } = await this.access.get(ctx, id);
-        const userName = await this.userName(ctx);
+        const userName = await callerName(this.prisma, ctx);
         return this.docs.edit(ctx, board, caps, async (s) => {
             const pageId = dto.page ?? s.graph.getPages()[0]?.id;
             if (dto.type === 'STICKY') {
@@ -166,7 +163,7 @@ export class BoardContentService {
         if (!items.length) throw new BadRequestException({ message: 'Nothing to add: pass items or lines', code: 'board_stickies_empty' });
         if (items.length > 200) throw new BadRequestException({ message: 'At most 200 sticky notes at once', code: 'board_stickies_too_many' });
         const { board, caps } = await this.access.get(ctx, id);
-        const userName = await this.userName(ctx);
+        const userName = await callerName(this.prisma, ctx);
         return this.docs.edit(ctx, board, caps, async (s) => {
             const pageId = s.graph.getPages()[0]?.id;
             const parent = dto.parent_id ?? pageId;
@@ -198,7 +195,7 @@ export class BoardContentService {
     /** Diagram-as-code (21 §6): a Mermaid flowchart becomes real shapes and connectors laid out without overlaps. */
     async diagram(ctx: OrgContext, id: string, dto: DiagramDto): Promise<ImportMermaidResult> {
         const { board, caps } = await this.access.get(ctx, id);
-        const userName = await this.userName(ctx);
+        const userName = await callerName(this.prisma, ctx);
         try {
             return await this.docs.edit(ctx, board, caps, (s) => s.run('import_mermaid', {
                 mermaid: dto.source,

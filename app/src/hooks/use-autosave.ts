@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FieldValues, UseFormReturn } from "react-hook-form";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { sameJson } from "@/lib/utils";
 
 export type AutosaveStatus = "idle" | "pending" | "saving" | "saved" | "error";
 
@@ -16,7 +17,6 @@ export interface AutosaveState {
     flushNow: () => Promise<boolean>;
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 /**
  * Detached copy for the baseline: react-hook-form's `watch()` shares nested objects/arrays with its live values and
  * mutates them in place, so a stored reference would silently follow later edits and they would never be saved.
@@ -52,7 +52,7 @@ export function useAutosave<T>({ value, save, delay = 700, enabled = true, block
 
     const run = useCallback(async () => {
         if (timer.current) { clearTimeout(timer.current); timer.current = null; }
-        if (running.current || blockedRef.current || same(latest.current, saved.current)) return;
+        if (running.current || blockedRef.current || sameJson(latest.current, saved.current)) return;
         running.current = true;
         const sending = latest.current;
         const sent = snapshot(sending);
@@ -63,7 +63,7 @@ export function useAutosave<T>({ value, save, delay = 700, enabled = true, block
             setError(null);
             failed.current = false;
             running.current = false;
-            if (!same(latest.current, saved.current)) { setStatus("pending"); void run(); }
+            if (!sameJson(latest.current, saved.current)) { setStatus("pending"); void run(); }
             else setStatus("saved");
         } catch (e) {
             running.current = false;
@@ -76,7 +76,7 @@ export function useAutosave<T>({ value, save, delay = 700, enabled = true, block
     useEffect(() => {
         // While disabled (data still loading, form untouched, invalid…) the current value is the baseline, so turning
         // autosave on never re-saves what the server already has.
-        if (same(value, saved.current)) {
+        if (sameJson(value, saved.current)) {
             // Back to what the server has (e.g. the user reverted a refused change): nothing to save, clear the error.
             if (failed.current && !running.current) { failed.current = false; setError(null); setStatus("idle"); }
             if (timer.current) { clearTimeout(timer.current); timer.current = null; }
@@ -92,11 +92,11 @@ export function useAutosave<T>({ value, save, delay = 700, enabled = true, block
     }, [value, enabled, blocked, delay, run]);
 
     // Flush on unmount so closing a panel never loses the last keystrokes.
-    useEffect(() => () => { if (!same(latest.current, saved.current) && !running.current && !blockedRef.current) void saveRef.current(latest.current).catch(() => undefined); }, []);
+    useEffect(() => () => { if (!sameJson(latest.current, saved.current) && !running.current && !blockedRef.current) void saveRef.current(latest.current).catch(() => undefined); }, []);
 
     useEffect(() => {
         const warn = (e: BeforeUnloadEvent) => {
-            if (!same(latest.current, saved.current)) { e.preventDefault(); e.returnValue = ""; }
+            if (!sameJson(latest.current, saved.current)) { e.preventDefault(); e.returnValue = ""; }
         };
         window.addEventListener("beforeunload", warn);
         return () => window.removeEventListener("beforeunload", warn);
@@ -105,7 +105,7 @@ export function useAutosave<T>({ value, save, delay = 700, enabled = true, block
     const flushNow = useCallback(async () => {
         await run();
         while (running.current) await new Promise((r) => setTimeout(r, 50));
-        return !failed.current && same(latest.current, saved.current);
+        return !failed.current && sameJson(latest.current, saved.current);
     }, [run]);
 
     return { status, error, flush: () => void run(), retry: () => void run(), flushNow };

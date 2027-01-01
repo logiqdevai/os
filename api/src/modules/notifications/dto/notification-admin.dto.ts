@@ -3,15 +3,13 @@ import {
     NotificationDigestFrequency, NotificationDigestStatus, NotificationEventStatus, NotificationLevel, NotificationPriority, NotificationSkipReason,
 } from 'generated/prisma';
 import { z } from 'zod';
-import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
+import { BaseListQuerySchema, csv, boolish } from '@/shared/utils/pagination/pagination.utils';
 
 /**
  * 14 admin (event catalog, templates, organization defaults, delivery rules, delivery log, organization settings).
  * Bodies are validated with these zod schemas on REST (ZodBodyPipe) and MCP alike.
  */
 
-const csvOf = <T extends z.ZodTypeAny>(item: T) => z.preprocess((v) => (typeof v === 'string' ? v.split(',').filter(Boolean) : v), z.array(item)).optional();
-const bool = z.preprocess((v) => (v === 'true' ? true : v === 'false' ? false : v), z.boolean()).optional();
 const channels = z.array(z.nativeEnum(NotificationChannel)).max(5);
 
 // ---------------------------------------------------------------- event catalog
@@ -21,8 +19,8 @@ export const EventTypeQuerySchema = BaseListQuerySchema.extend({
     module: z.nativeEnum(ModuleKey).optional().describe('Only event types of this module.'),
     category: z.nativeEnum(NotificationCategory).optional().describe('Only event types of this category.'),
     scope: z.enum(['platform', 'organization']).optional().describe('`platform` for built-in event types, `organization` for your own.'),
-    mandatory: bool.describe('`true` for event types that are mandatory, by platform default or organization default; `false` for the rest.'),
-    active: bool.describe('`true` for active event types only, `false` for deprecated or inactive ones.'),
+    mandatory: boolish.describe('`true` for event types that are mandatory, by platform default or organization default; `false` for the rest.'),
+    active: boolish.describe('`true` for active event types only, `false` for deprecated or inactive ones.'),
 });
 export type EventTypeQuery = z.infer<typeof EventTypeQuerySchema>;
 
@@ -130,7 +128,7 @@ const range = {
     to: z.string().optional().meta({ description: 'End of the range: a date (`YYYY-MM-DD`, through 23:59 UTC) or an ISO 8601 time.', example: '2026-12-31' }),
 };
 export const DeliveryQuerySchema = BaseListQuerySchema.extend({
-    status: csvOf(z.nativeEnum(NotificationDeliveryStatus)).meta({ description: 'Only deliveries in these statuses, comma-separated.', example: 'FAILED,SKIPPED' }),
+    status: csv(z.nativeEnum(NotificationDeliveryStatus)).meta({ description: 'Only deliveries in these statuses, comma-separated.', example: 'FAILED,SKIPPED' }),
     channel: z.nativeEnum(NotificationChannel).optional().describe('Only deliveries on this channel.'),
     skip_reason: z.nativeEnum(NotificationSkipReason).optional().describe('Only skipped deliveries with this reason.'),
     event_key: z.string().max(120).optional().describe('Only deliveries of this event key (exact match).'),

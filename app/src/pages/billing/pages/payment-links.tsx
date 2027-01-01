@@ -18,7 +18,7 @@ import { useCreatePaymentLink, useDisablePaymentLink, usePaymentLinks } from "@/
 import type { PaymentLink } from "@/features/billing/interfaces/billing.interfaces";
 import { paymentLinkSchema, type PaymentLinkFormValues } from "@/features/billing/validation-schemas/billing.schema";
 import { formatDate, formatMoney } from "@/lib/format";
-import { PaymentLinkStatusBadge } from "../components/billing-badges";
+import { PaymentLinkStatusBadge } from "@/components/billing/billing-badges";
 import { CopyButton } from "@/components/ui/copy-button";
 
 /**

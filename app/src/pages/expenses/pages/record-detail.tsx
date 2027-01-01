@@ -23,9 +23,10 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { eventLabel } from "@/lib/event-label";
 import { formatDate, formatDateTime, formatMoney, personName } from "@/lib/format";
 import { LedgerPaymentBadge, RecordStatusBadge, TypeBadge } from "../components/ledger-ui";
-import { todayIso } from "../utils/ranges";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { RecordAttachments } from "../components/ledger-files";
+import { Routes } from "@/routes/routes";
+import { todayIso } from "@/lib/datetime-input";
 
 const NONE = "__none";
 
@@ -54,13 +55,13 @@ export default function RecordDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/expenses/ledger", label: "Ledger" }}
+                back={{ to: Routes.expenses.ledger, label: "Ledger" }}
                 title={r.description}
                 meta={<><TypeBadge type={r.type} /><RecordStatusBadge status={r.status} />{r.status === "POSTED" && <LedgerPaymentBadge status={r.payment_status} />}</>}
                 description={`${r.number} · ${getDropdownOptionLabel(RecordSourceOptions, r.source)}`}
                 actions={
                     <>
-                        {canUpdate && r.status !== "VOIDED" && <Button variant="outline" asChild><Link to={`/expenses/records/${r.id}/edit`}><Pencil /> Edit</Link></Button>}
+                        {canUpdate && r.status !== "VOIDED" && <Button variant="outline" asChild><Link to={Routes.expenses.editRecord(r.id)}><Pencil /> Edit</Link></Button>}
                         {canUpdate && r.status === "DRAFT" && <Button loading={act.isPending} onClick={() => act.mutate({ id: r.id, action: "post" })}><Send /> Post</Button>}
                         {r.status === "PENDING_REVIEW" && p.can("finance.expenses.approve") && (
                             <>
@@ -76,7 +77,7 @@ export default function RecordDetailPage() {
             />
             {r.status === "PENDING_REVIEW" && <div className="mb-4 rounded-lg border border-border bg-warning-soft px-4 py-3 text-[13px] text-warning">Waiting for approval by a second member before it counts in reports.</div>}
             {r.voided_at && <div className="mb-4 rounded-lg border border-border bg-secondary px-4 py-3 text-[13px] text-muted-foreground">Voided on {formatDate(r.voided_at)}: {r.void_reason}</div>}
-            {r.invoice && <div className="mb-4 rounded-lg border border-border bg-info-soft px-4 py-3 text-[13px] text-info">Synced from invoice <Link className="underline" to={`/billing/invoices/${r.invoice.id}`}>{r.invoice.number}</Link>. Amounts and payments follow Billing.</div>}
+            {r.invoice && <div className="mb-4 rounded-lg border border-border bg-info-soft px-4 py-3 text-[13px] text-info">Synced from invoice <Link className="underline" to={Routes.billing.invoice(r.invoice.id)}>{r.invoice.number}</Link>. Amounts and payments follow Billing.</div>}
 
             <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
                 {[["Net", r.net_amount], [`VAT ${Number(r.vat_percent)}%`, r.vat_amount], ["Gross", r.gross_amount], ["Paid", r.amount_paid], ["Remaining", r.amount_remaining]].map(([label, val]) => (
@@ -90,7 +91,7 @@ export default function RecordDetailPage() {
                         { label: "Due", value: formatDate(r.due_date) },
                         { label: "Paid on", value: formatDate(r.payment_date) },
                         { label: "Category", value: r.category_path_snapshot ?? r.category?.name ?? "Uncategorized" },
-                        { label: r.type === "INCOME" ? "Customer" : "Supplier", value: r.company ? (r.type === "EXPENSE" ? <Link className="hover:underline" to={`/expenses/vendors/${r.company.id}`}>{r.company.name}</Link> : r.company.name) : r.counterparty_name },
+                        { label: r.type === "INCOME" ? "Customer" : "Supplier", value: r.company ? (r.type === "EXPENSE" ? <Link className="hover:underline" to={Routes.expenses.vendor(r.company.id)}>{r.company.name}</Link> : r.company.name) : r.counterparty_name },
                         { label: "Project", value: r.project?.name },
                         { label: "Reference", value: r.reference_number },
                         { label: "VAT treatment", value: `${getDropdownOptionLabel(VatTreatmentOptions, r.vat_treatment)}${r.amounts_overridden ? " (overridden)" : ""}` },
@@ -139,7 +140,7 @@ export default function RecordDetailPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-            <ConfirmationDialog isOpen={dialog === "delete"} onClose={() => setDialog(null)} title="Move this draft to the trash?" description="You can restore it from the Income & expenses trash. After the trash period it is deleted permanently; its history stays in the audit log." confirmText="Move to trash" variant="destructive" onConfirm={() => { remove.mutate(r.id); navigate("/expenses/ledger"); }} />
+            <ConfirmationDialog isOpen={dialog === "delete"} onClose={() => setDialog(null)} title="Move this draft to the trash?" description="You can restore it from the Income & expenses trash. After the trash period it is deleted permanently; its history stays in the audit log." confirmText="Move to trash" variant="destructive" onConfirm={() => { remove.mutate(r.id); navigate(Routes.expenses.ledger); }} />
         </Page>
     );
 }

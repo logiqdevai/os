@@ -17,8 +17,9 @@ import { WorkLocationFormOptions } from "@/config/constants/dropdowns/people/emp
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatMinutes } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Panel, PersonCell } from "../../components/person";
-import { PeoplePaths } from "../../paths";
+import { Panel, PersonCell } from "@/components/people/person";
+import { Routes } from "@/routes/routes";
+import { todayIso } from "@/lib/datetime-input";
 
 const time = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—");
 
@@ -125,7 +126,7 @@ function ClockCard({ canRecord }: { canRecord: boolean }) {
 }
 
 function TeamBoard() {
-    const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+    const [date, setDate] = useState(todayIso());
     const q = useAttendanceBoard({ date });
     return (
         <section className="space-y-3">
@@ -147,7 +148,7 @@ function TeamBoard() {
                         <ul className="divide-y divide-border">
                             {q.data.rows.map((r) => (
                                 <li key={r.employee.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                                    <PersonCell name={r.employee.name} photoUrl={r.employee.photo_url} subtitle={r.employee.job_title ?? r.employee.department?.name} to={PeoplePaths.employee(r.employee.id, "attendance")} className="min-w-0 flex-1" />
+                                    <PersonCell name={r.employee.name} photoUrl={r.employee.photo_url} subtitle={r.employee.job_title ?? r.employee.department?.name} to={Routes.people.employee(r.employee.id, "attendance")} className="min-w-0 flex-1" />
                                     <div className="flex items-center gap-3 text-xs text-muted-foreground">
                                         {r.record && <span className="tabular">{time(r.record.first_clock_in_at)}{r.record.last_clock_out_at && r.state === "CLOCKED_OUT" ? ` – ${time(r.record.last_clock_out_at)}` : ""} · {formatMinutes(r.record.worked_minutes)}</span>}
                                         {r.leave && <span>{r.leave}</span>}

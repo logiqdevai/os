@@ -1,6 +1,7 @@
 import { lazy } from "react";
 import { Route, Routes } from "react-router-dom";
 import { RequirePermission } from "@/components/access/can";
+import { Routes as AppRoutes } from "@/routes/routes";
 
 const ListPage = lazy(() => import("./index"));
 const DashboardPage = lazy(() => import("./pages/dashboard"));
@@ -28,7 +29,7 @@ export default function ContractsRoutes() {
             <Route path="renewals" element={read(<RenewalsPage />)} />
             <Route path="analytics" element={read(<AnalyticsPage />)} />
             <Route path="templates" element={<RequirePermission anyOf={LIBRARY}><LibraryPage /></RequirePermission>} />
-            <Route path="trash" element={<RequirePermission anyOf={["contracts.contracts.delete", "contracts.obligations.manage", "contracts.trash.manage"]}><TrashPage module="CONTRACTS" appLabel="Contracts" appPath="/contracts" /></RequirePermission>} />
+            <Route path="trash" element={<RequirePermission anyOf={["contracts.contracts.delete", "contracts.obligations.manage", "contracts.trash.manage"]}><TrashPage module="CONTRACTS" appLabel="Contracts" appPath={AppRoutes.contracts.root} /></RequirePermission>} />
             <Route path=":id" element={read(<DetailPage />)} />
             <Route path="*" element={read(<ListPage />)} />
         </Routes>

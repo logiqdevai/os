@@ -15,8 +15,8 @@ import { usePermission } from "@/hooks/use-permission";
 import { formatNumber, formatRelative, personName } from "@/lib/format";
 import { useAddListMembers, useList, useListAction, useListMembers, useRemoveListMember } from "@/features/communications/hooks/use-communications";
 import type { ListMemberInput, RecipientListMember } from "@/features/communications/interfaces/communications.interfaces";
-import { ListFormDialog } from "../../components/list-form-dialog";
-import { CampaignPaths } from "../../campaign-paths";
+import { ListFormDialog } from "@/pages/campaigns/components/list-form-dialog";
+import { Routes } from "@/routes/routes";
 
 /** Parse pasted rows: `email`, `Name <email>`, `email,Name` or `Name,email` (CSV export). One per line. */
 function parseRows(text: string): ListMemberInput[] {
@@ -90,7 +90,7 @@ export default function ListDetailPage() {
     return (
         <Page>
             <PageHeader
-                back={{ to: CampaignPaths.lists, label: "Recipient lists" }}
+                back={{ to: Routes.campaigns.lists, label: "Recipient lists" }}
                 title={l.name}
                 meta={<><Badge>{formatNumber(l.member_count)} members</Badge>{l.archived_at && <Badge variant="warning">Archived</Badge>}</>}
                 description={l.description ?? undefined}

@@ -2,6 +2,7 @@ import { lazy } from "react";
 import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import { DocsShortcuts } from "./components/docs-shortcuts";
 import { RequirePermission } from "@/components/access/can";
+import { Routes as AppRoutes } from "@/routes/routes";
 
 const HomePage = lazy(() => import("./pages/home"));
 const SpacesPage = lazy(() => import("./pages/spaces"));
@@ -24,7 +25,7 @@ const AnalyticsPage = lazy(() => import("./pages/analytics"));
 /** /docs/* — each route gated by its VIEW permission (app/mockups/modules/15-docs). */
 function EditRedirect() {
     const { id } = useParams<{ id: string }>();
-    return <Navigate to={`/docs/pages/${id}`} replace />;
+    return <Navigate to={AppRoutes.docs.page(id as string)} replace />;
 }
 
 export default function DocsRoutes() {
@@ -52,7 +53,7 @@ export default function DocsRoutes() {
             <Route path="ask" element={<RequirePermission permission="docs.ai.query"><AskPage /></RequirePermission>} />
             <Route path="analytics" element={<RequirePermission permission="docs.analytics.read"><AnalyticsPage /></RequirePermission>} />
             <Route path="trash" element={<RequirePermission permission="docs.pages.read"><TrashPage /></RequirePermission>} />
-            <Route path="*" element={<Navigate to="/docs" replace />} />
+            <Route path="*" element={<Navigate to={AppRoutes.docs.root} replace />} />
         </Routes>
         </>
     );

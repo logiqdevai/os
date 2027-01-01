@@ -1,5 +1,7 @@
 import { addDays, format, isValid, parse, startOfDay, startOfMonth, startOfWeek, subDays } from "date-fns";
 import type { DirectoryMember, MessageSearchHas, MessageSearchParams, MyChannel } from "@/features/messaging/interfaces/messaging.interfaces";
+import { MessageSearchHasOptions } from "@/config/constants/dropdowns/messaging/messaging.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * 12 §30 — the Messages search model shared by the search page and the in-conversation search box: the filters, their
@@ -26,8 +28,7 @@ export interface MessageSearchFilters {
 
 export const EMPTY_SEARCH: MessageSearchFilters = { q: "", in: [], from: [], mentions: [], has: [], threads: false, saved: false, sort: "newest" };
 
-export const SEARCH_HAS_LABELS: Record<MessageSearchHas, string> = { link: "Has a link", file: "Has a file", reaction: "Has a reaction", pin: "Pinned", record: "Has a shared record" };
-const HAS_VALUES = Object.keys(SEARCH_HAS_LABELS) as MessageSearchHas[];
+const HAS_VALUES = MessageSearchHasOptions.map((o) => o.id);
 const HAS_ALIASES: Record<string, MessageSearchHas> = { link: "link", links: "link", url: "link", file: "file", files: "file", attachment: "file", attachments: "file", reaction: "reaction", reactions: "reaction", pin: "pin", pinned: "pin", record: "record", records: "record" };
 
 const DAY = "yyyy-MM-dd";
@@ -79,7 +80,7 @@ export function filtersToParams(f: MessageSearchFilters): URLSearchParams {
 
 export const searchUrl = (f: MessageSearchFilters) => {
     const qs = filtersToParams(f).toString();
-    return `/messages/search${qs ? `?${qs}` : ""}`;
+    return `${Routes.messages.search}${qs ? `?${qs}` : ""}`;
 };
 
 /** API parameters; days become the start of the day (and the start of the next day for `before`) in the local time zone. */

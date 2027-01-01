@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { NumberResetPolicy, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
+import { AllocateNumberOptions } from './interfaces/numbering.interface';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 /** Default prefixes per document type (organizations may add their own NumberSequence rows). */
-export const NUMBER_PREFIXES = {
+const NUMBER_PREFIXES = {
     proposal: 'PRO',
     contract: 'CTR',
     invoice: 'INV',
@@ -11,16 +13,7 @@ export const NUMBER_PREFIXES = {
     ticket: 'TCK',
 } as const;
 
-export type NumberedEntity = keyof typeof NUMBER_PREFIXES | (string & {});
-
-export interface AllocateNumberOptions {
-    /** Override the default prefix for the entity type. */
-    prefix?: string;
-    reset_policy?: NumberResetPolicy;
-    padding?: number;
-    /** Date that decides the year (defaults to now). */
-    date?: Date;
-}
+type NumberedEntity = keyof typeof NUMBER_PREFIXES | (string & {});
 
 /**
  * Platform document numbering (NumberSequence) shared by 03 Proposals, 04 Contracts and 08 Billing.
@@ -48,7 +41,7 @@ export class NumberingService {
                     data: { organization_id: organizationId, entity_type: entityType, prefix, year, reset_policy: resetPolicy, padding: options.padding ?? 4 },
                 });
             } catch (error) {
-                if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
+                if (!isUniqueViolation(error)) throw error;
                 seq = await client.numberSequence.findFirstOrThrow({ where: { organization_id: organizationId, entity_type: entityType, prefix, year } });
             }
         }

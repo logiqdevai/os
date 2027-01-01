@@ -1,11 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
-import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { SearchableType, SearchRegistry, SearchRow } from './search.registry';
+import { SearchRegistry } from './search.registry';
+import { GlobalSearchQuery } from './dto/global-search.schema';
+import { SearchableType, SearchRow, GlobalSearchItem, GlobalSearchGroup } from './interfaces/search.interface';
+import { UUID_REGEX } from '@/shared/utils/uuid/uuid.utils';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SNIPPET_CHARS = 160;
 
 /** App label per module, in the order the groups are shown when they rank the same. */
@@ -29,37 +30,6 @@ export const SEARCH_APPS: { module: ModuleKey; label: string }[] = [
     { module: ModuleKey.TIME_TRACKING, label: 'Time' },
 ];
 const APP_ORDER = new Map(SEARCH_APPS.map((a, i) => [a.module, i]));
-
-export const GlobalSearchQuerySchema = z.object({
-    q: z.string().trim().min(2).max(200).describe('Free text: a title, name, description or message text, a reference (WEB-12, TCK-104, INV-2026-001) or a record id'),
-    /** Only these apps (ModuleKey values, comma separated in the query string). */
-    modules: z.preprocess((v) => (typeof v === 'string' ? v.split(',').filter(Boolean) : v), z.array(z.nativeEnum(ModuleKey)).max(30)).optional().describe('Only search these apps: module keys, comma-separated (such as `CRM,PROJECTS`).'),
-    /** Only these record types (e.g. task, crm_deal). */
-    types: z.preprocess((v) => (typeof v === 'string' ? v.split(',').filter(Boolean) : v), z.array(z.string().max(60)).max(60)).optional().describe('Only these record types, comma-separated (such as `task,crm_deal`).'),
-    /** Results per record type (more when one app or type is chosen). */
-    limit: z.coerce.number().int().min(1).max(50).optional().describe('Results per record type (1–50). Default 5, or 20 when `modules` or `types` narrows the search.'),
-});
-export type GlobalSearchQuery = z.infer<typeof GlobalSearchQuerySchema>;
-
-export interface GlobalSearchItem {
-    type: string;
-    type_label: string;
-    id: string;
-    title: string;
-    subtitle: string | null;
-    snippet: string | null;
-    route: string;
-    /** The text matched the record id or reference exactly. */
-    exact: boolean;
-}
-
-export interface GlobalSearchGroup {
-    module: ModuleKey;
-    label: string;
-    items: GlobalSearchItem[];
-    /** At least one record type has more matches than shown. */
-    has_more: boolean;
-}
 
 /** Markdown / HTML to one line of plain text. */
 function plain(text: string) {
@@ -114,7 +84,7 @@ export class GlobalSearchService {
         const types = this.searchable(ctx, query);
         const narrowed = !!(query.modules?.length || query.types?.length);
         const take = query.limit ?? (narrowed ? 20 : 5);
-        const isId = UUID.test(q);
+        const isId = UUID_REGEX.test(q);
         const results = await Promise.all(types.map((t) => this.searchType(ctx, t, q, isId, take)));
 
         const groups = new Map<ModuleKey, GlobalSearchGroup & { rank: number }>();

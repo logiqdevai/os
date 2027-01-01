@@ -1,4 +1,3 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
 import type { TimeEntry } from "@/features/time/entries/interfaces/time-entries.interfaces";
 import type { TimeMember } from "@/features/time/settings/interfaces/time-settings.interfaces";
 
@@ -76,7 +75,3 @@ export interface ApprovalRow extends Timesheet {
     projects: { project: { id: string; name: string; code: string | null } | null; minutes: number; billable_minutes: number }[];
 }
 
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
-}

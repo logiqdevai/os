@@ -3,7 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { NotificationDigestStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
-import { systemContext } from '../utils/system-context';
+import { backgroundContext } from '@/shared/authorization/utils/system-context.utils';
 
 /** Used when an organization has no settings row yet (same as the column default). */
 export const DEFAULT_NOTIFICATION_RETENTION_DAYS = 365;
@@ -73,7 +73,7 @@ export class NotificationRetentionService {
         });
         const events = await this.prisma.notificationEvent.deleteMany({ where: { organization_id: organizationId, received_at: { lt: cutoff }, notifications: { none: {} } } });
         if (notifications || digests.count || events.count) {
-            await this.audit.record(systemContext(organizationId), 'notification.retention_purged', {
+            await this.audit.record(backgroundContext(organizationId), 'notification.retention_purged', {
                 resource_type: 'notification', metadata: { retention_days: retentionDays, cutoff: cutoff.toISOString(), notifications, digests: digests.count, events: events.count },
             });
             this.logger.log(`purged ${notifications} notifications, ${digests.count} digests, ${events.count} events for ${organizationId}`);

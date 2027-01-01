@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHash, randomBytes, randomUUID } from 'crypto';
+import { randomBytes, randomUUID } from 'crypto';
 import type { Response } from 'express';
 import type { AuthorizationParams, OAuthServerProvider } from '@modelcontextprotocol/sdk/server/auth/provider.js';
 import type { OAuthRegisteredClientsStore } from '@modelcontextprotocol/sdk/server/auth/clients.js';
@@ -12,37 +12,10 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { RedisService } from '@/core/databases/redis/redis.service';
 import { decryptSecret, encryptSecret } from '@/shared/utils/crypto/secret-box.utils';
 import { MCP_OAUTH, mcpUrls, redisKeys } from './mcp-oauth.constants';
+import { PendingAuthorization, IssuedCode, McpTokenExtra } from './interfaces/mcp-oauth.interface';
+import { sha256 } from '@/shared/utils/crypto/hash.utils';
+import { appBaseUrl } from '@/shared/config/app-urls';
 
-/** Authorization request parked while the member looks at the consent screen in the app. */
-export interface PendingAuthorization {
-    client_id: string;
-    redirect_uri: string;
-    code_challenge: string;
-    state?: string;
-    scopes: string[];
-    resource?: string;
-    created_at: string;
-}
-
-/** Authorization code issued after consent (single use, short-lived; only its hash is a key). */
-interface IssuedCode {
-    grant_id: string;
-    client_id: string;
-    redirect_uri: string;
-    code_challenge: string;
-    resource?: string;
-}
-
-/** Extra data on a verified access token: who the MCP client acts as. */
-export interface McpTokenExtra {
-    grant_id: string;
-    organization_id: string;
-    membership_id: string;
-    user_id: string;
-    client_name: string | null;
-}
-
-const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 const opaque = (prefix: string) => `${prefix}${randomBytes(32).toString('base64url')}`;
 
 /**
@@ -68,7 +41,7 @@ export class McpOAuthProvider implements OAuthServerProvider {
         config: ConfigService,
     ) {
         this.urls = mcpUrls(config.get<string>('API_URL') ?? 'http://localhost:3000');
-        this.appUrl = (config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '');
+        this.appUrl = appBaseUrl(config);
     }
 
     // ---------------------------------------------------------------- clients (dynamic registration)

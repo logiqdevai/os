@@ -10,13 +10,14 @@ import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { Can } from "@/components/access/can";
 import { usePermission } from "@/hooks/use-permission";
-import { InviteLinkNotice } from "../../components/invite-link";
+import { InviteLinkNotice } from "@/pages/client-portal/components/invite-link";
 import { formatDate, formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { InvitationStatusOptions, InvitationStatusTone, PortalClientStatusOptions, PortalClientStatusTone, PortalMembershipStatusOptions, PortalMembershipStatusTone } from "@/config/constants/dropdowns/portal/portal.options";
+import { InvitationStatusTone, PortalClientStatusOptions, PortalClientStatusTone, PortalMembershipStatusOptions, PortalMembershipStatusTone } from "@/config/constants/dropdowns/portal/portal.options";
 import { useCancelPortalInvitation, useCustomerRoles, useDisablePortalClient, useEnablePortalClient, usePortalClient, useResendPortalInvitation, useResendingPortalInvitationIds, useUpdatePortalUser } from "@/features/client-portal/hooks/use-client-portal";
-import { InviteDialog } from "../../components/invite-dialog";
-import { CLIENT_PORTAL_PATHS } from "../../client-portal-paths";
+import { InviteDialog } from "@/pages/client-portal/components/invite-dialog";
+import { InvitationStatusOptions } from "@/config/constants/dropdowns/shared/invitation-status.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * One client's portal — /client-portal/clients/:companyId (mockup 07-portal `client`, `enable`).
@@ -45,7 +46,7 @@ export default function PortalClientPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: CLIENT_PORTAL_PATHS.clients, label: "Clients" }}
+                back={{ to: Routes.clientPortal.clients, label: "Clients" }}
                 title={c.company.name}
                 meta={<Badge variant={PortalClientStatusTone[c.portal_status]}>{getDropdownOptionLabel(PortalClientStatusOptions, c.portal_status)}</Badge>}
                 description={c.company.website ?? c.company.email ?? undefined}

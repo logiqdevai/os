@@ -1,19 +1,13 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
-import { IsInt, IsOptional, Min } from 'class-validator';
+import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireOrgMember, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { RunsService } from './runs.service';
 import { ApprovalQuery, ApprovalQuerySchema, DecideApprovalDto, EventQuery, EventQuerySchema, PublishEventDto, RunQuery, RunQuerySchema } from './dto/run.dto';
-
-class RetryRunDto {
-    @ApiPropertyOptional({ minimum: 0, description: 'Step index to replay from. Steps at or after this index run again even if they succeeded. Omit to rerun only the steps that did not succeed.' })
-    @IsOptional() @IsInt() @Min(0)
-    from_step?: number;
-}
+import { RetryRunDto } from './dto/runs.dto';
 
 const RUN_ID = { name: 'id', description: 'ID of the workflow run (UUID).' };
 const EVENT_ID = { name: 'id', description: 'ID of the event on the event bus (UUID).' };

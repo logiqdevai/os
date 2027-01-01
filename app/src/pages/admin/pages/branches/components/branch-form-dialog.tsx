@@ -17,6 +17,7 @@ import type { Branch } from "@/features/admin/branches/interfaces/branches.inter
 import { branchFormSchema, type BranchFormValues } from "@/features/admin/branches/validation-schemas/branches.schema";
 import { useFormAutosave } from "@/hooks/use-autosave";
 import { SaveStatus } from "@/components/ui/save-status";
+import { Routes } from "@/routes/routes";
 
 const NONE = "__none";
 
@@ -74,7 +75,7 @@ export function BranchFormDialog({ open, onOpenChange, branch, branches }: Branc
     const autosave = useFormAutosave(form, (v) => update.mutateAsync({ id: branch!.id, ...toDto(v) }), { enabled: open && !!branch });
     const submit = form.handleSubmit((v) => {
         if (branch) return autosave.flush();
-        create.mutate(toDto(v), { onSuccess: (b) => { onOpenChange(false); navigate(`/admin/branches/${b.id}`); } });
+        create.mutate(toDto(v), { onSuccess: (b) => { onOpenChange(false); navigate(Routes.admin.branch(b.id)); } });
     });
 
     return (

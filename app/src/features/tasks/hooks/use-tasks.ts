@@ -6,23 +6,23 @@ import { projectKeys } from "@/features/projects/hooks/query-keys";
 import { memberOptionsKey } from "@/features/admin/members/hooks/use-members";
 import { TASKS_KEY, taskKeys } from "./query-keys";
 import type { BoardData, MemberRef, TaskComment, TaskDetail, TaskRef, TaskStatus } from "../interfaces/tasks.interfaces";
+import type { UnknownRecord } from "@/interfaces/api/unknown-record.interface";
+import { useRefreshMutation } from "@/lib/query/use-refresh-mutation";
 
 export { TASKS_KEY, taskKeys };
-type Params = Record<string, unknown>;
-
-export const useTasks = (params: Params, enabled = true) =>
+export const useTasks = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: [...TASKS_KEY, "list", params], queryFn: () => service.getTasks(params), placeholderData: keepPreviousData, enabled });
-export const useBoard = (params: Params) => useQuery({ queryKey: [...TASKS_KEY, "board", params], queryFn: () => service.getBoard(params) });
+export const useBoard = (params: UnknownRecord) => useQuery({ queryKey: [...TASKS_KEY, "board", params], queryFn: () => service.getBoard(params) });
 export const useTask = (id: string | undefined) => useQuery({ queryKey: [...TASKS_KEY, "detail", id], queryFn: () => service.getTask(id as string), enabled: !!id });
-export const useTaskLookup = (params: Params, enabled = true) => useQuery({ queryKey: [...TASKS_KEY, "lookup", params], queryFn: () => service.lookupTasks(params), enabled });
+export const useTaskLookup = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...TASKS_KEY, "lookup", params], queryFn: () => service.lookupTasks(params), enabled });
 export const useTaskPeople = (search: string, enabled = true) =>
     useQuery({ queryKey: memberOptionsKey("tasks", search), queryFn: () => service.getTaskPeople({ search: search || undefined }), enabled, staleTime: STALE.options });
 export const useTaskActivity = (id: string | undefined) => useQuery({ queryKey: [...TASKS_KEY, "activity", id], queryFn: () => service.getTaskActivity(id as string), enabled: !!id });
 /** Repeat rule of a task (or of its original when it is a copy). */
 export const useTaskRecurrence = (id: string | undefined) => useQuery({ queryKey: [...TASKS_KEY, "recurrence", id], queryFn: () => service.getTaskRecurrence(id as string), enabled: !!id });
 export const useTaskComments = (id: string | undefined) => useQuery({ queryKey: [...TASKS_KEY, "comments", id], queryFn: () => service.getTaskComments(id as string), enabled: !!id });
-export const useTaskWorkload = (params: Params) => useQuery({ queryKey: [...TASKS_KEY, "workload", params], queryFn: () => service.getTaskWorkload(params) });
-export const useTaskReport = (params: Params) =>
+export const useTaskWorkload = (params: UnknownRecord) => useQuery({ queryKey: [...TASKS_KEY, "workload", params], queryFn: () => service.getTaskWorkload(params) });
+export const useTaskReport = (params: UnknownRecord) =>
     useQuery({ queryKey: [...TASKS_KEY, "report", params], queryFn: () => service.getTaskReport(params), placeholderData: keepPreviousData });
 /** `includeArchived` (setup page): archived statuses / types / labels too, so they can be restored. */
 export const useTaskStatuses = (teamId: string | null | undefined, enabled = true, includeArchived = false) =>
@@ -37,9 +37,9 @@ export const useTaskTypes = (includeArchived = false) =>
     useQuery({ queryKey: [...TASKS_KEY, "types", ...(includeArchived ? ["with-archived"] : [])], queryFn: () => service.getTaskTypes(includeArchived ? { include_archived: true } : {}), staleTime: STALE.config });
 export const useTaskLabels = (includeArchived = false) =>
     useQuery({ queryKey: [...TASKS_KEY, "labels", ...(includeArchived ? ["with-archived"] : [])], queryFn: () => service.getTaskLabels(includeArchived ? { include_archived: true } : {}), staleTime: STALE.config });
-export const useCycles = (params: Params) => useQuery({ queryKey: [...TASKS_KEY, "cycles", params], queryFn: () => service.getCycles(params), placeholderData: keepPreviousData });
+export const useCycles = (params: UnknownRecord) => useQuery({ queryKey: [...TASKS_KEY, "cycles", params], queryFn: () => service.getCycles(params), placeholderData: keepPreviousData });
 export const useCycle = (id: string | undefined) => useQuery({ queryKey: [...TASKS_KEY, "cycle", id], queryFn: () => service.getCycle(id as string), enabled: !!id });
-export const useReleases = (params: Params) => useQuery({ queryKey: [...TASKS_KEY, "releases", params], queryFn: () => service.getReleases(params), placeholderData: keepPreviousData });
+export const useReleases = (params: UnknownRecord) => useQuery({ queryKey: [...TASKS_KEY, "releases", params], queryFn: () => service.getReleases(params), placeholderData: keepPreviousData });
 export const useRelease = (id: string | undefined) => useQuery({ queryKey: [...TASKS_KEY, "release", id], queryFn: () => service.getRelease(id as string), enabled: !!id });
 
 /** Task records + the project records that roll tasks up (progress, timelines): what a task write refreshes. */
@@ -55,14 +55,7 @@ const THREAD: QueryKey[] = [taskKeys.part("comments"), taskKeys.part("activity")
  * a failure is toasted once by the global MutationCache.
  */
 function useTaskMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, errorTitle: string, errorToast = true, keys: QueryKey[] = RECORDS) {
-    const qc = useQueryClient();
-    return useMutation({
-        mutationFn: fn,
-        meta: { errorTitle, errorToast },
-        onSettled: () => {
-            for (const queryKey of keys) qc.invalidateQueries({ queryKey });
-        },
-    });
+    return useRefreshMutation(fn, { errorTitle, errorToast, keys });
 }
 
 /**

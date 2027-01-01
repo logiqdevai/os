@@ -19,13 +19,14 @@ import { toast } from "@/hooks/use-toast";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { apiUrl } from "@/pages/files/components/files-ui";
+import { apiUrl } from "@/lib/api-url";
 import { useApproveImport, useImport, useImportAction, usePaymentMethods, useUpdateImport } from "@/features/expenses/hooks/use-expenses";
 import * as service from "@/features/expenses/services/expenses.services";
 import type { InvoiceImportDetail, LedgerRecordType } from "@/features/expenses/interfaces/expenses.interfaces";
 import { RecordTypeOptions } from "@/config/constants/dropdowns/expenses/expenses.options";
 import { CategoryPicker, CompanyPicker, ProjectPicker } from "../components/ledger-ui";
 import { AiNotice, Confidence, ImportStatusBadge } from "../components/import-ui";
+import { Routes } from "@/routes/routes";
 
 const NONE = "__none";
 type Line = { description: string; quantity: string; unit_price: string; net_amount: string; vat_amount: string; confidence: string | null };
@@ -129,7 +130,7 @@ export default function ImportReviewPage() {
         approve.mutate(
             { id: i.id, ...toBody(form), category_id: form.category_id, project_id: form.project_id, payment_method_id: form.payment_method_id === NONE ? null : form.payment_method_id, mark_paid: form.mark_paid, remember_supplier: form.remember_supplier, status: form.post ? "POSTED" : "DRAFT", allow_duplicate: allowDuplicate },
             {
-                onSuccess: (res) => navigate(`/expenses/records/${res.record.id}`),
+                onSuccess: (res) => navigate(Routes.expenses.record(res.record.id)),
                 onError: (e) => {
                     if (errorCode(e) === "invoice_import_duplicate") setDialog("confirm-duplicate");
                     else toast({ variant: "destructive", title: "Could not create the record", description: getApiErrorMessage(e) });
@@ -142,7 +143,7 @@ export default function ImportReviewPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/expenses/imports", label: "Invoice imports" }}
+                back={{ to: Routes.expenses.imports, label: "Invoice imports" }}
                 title={`Review · ${i.file_name ?? "File"}`}
                 meta={<ImportStatusBadge status={i.status} />}
                 description={i.extraction_provider
@@ -170,8 +171,8 @@ export default function ImportReviewPage() {
                     <div>
                         <div className="font-medium">This looks like a duplicate</div>
                         <div className="text-muted-foreground">
-                            {i.duplicate_of_record ? <>Already booked as <Link className="text-info hover:underline" to={`/expenses/records/${i.duplicate_of_record.id}`}>{i.duplicate_of_record.number}</Link>. </> : null}
-                            {i.duplicate_of_import ? <>The same {i.duplicate_of_record ? "invoice" : "file"} was uploaded before: <Link className="text-info hover:underline" to={`/expenses/imports/${i.duplicate_of_import.id}`}>{i.duplicate_of_import.file_name ?? "earlier import"}</Link>. </> : null}
+                            {i.duplicate_of_record ? <>Already booked as <Link className="text-info hover:underline" to={Routes.expenses.record(i.duplicate_of_record.id)}>{i.duplicate_of_record.number}</Link>. </> : null}
+                            {i.duplicate_of_import ? <>The same {i.duplicate_of_record ? "invoice" : "file"} was uploaded before: <Link className="text-info hover:underline" to={Routes.expenses.import(i.duplicate_of_import.id)}>{i.duplicate_of_import.file_name ?? "earlier import"}</Link>. </> : null}
                             Mark it as a duplicate, or create the record anyway if it is a different invoice.
                         </div>
                     </div>
@@ -179,7 +180,7 @@ export default function ImportReviewPage() {
             )}
             {i.status === "APPROVED" && i.ledger_record && (
                 <div className="mb-4 rounded-lg border border-border bg-success-soft px-4 py-3 text-[13px] text-foreground">
-                    Approved {formatDateTime(i.reviewed_at)} · record <Link className="text-info hover:underline" to={`/expenses/records/${i.ledger_record.id}`}>{i.ledger_record.number}</Link>
+                    Approved {formatDateTime(i.reviewed_at)} · record <Link className="text-info hover:underline" to={Routes.expenses.record(i.ledger_record.id)}>{i.ledger_record.number}</Link>
                 </div>
             )}
             {i.status === "REJECTED" && <div className="mb-4 rounded-lg border border-border bg-muted px-4 py-3 text-[13px] text-foreground">Rejected{i.review_notes ? `: ${i.review_notes}` : ""}</div>}

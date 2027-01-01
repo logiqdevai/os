@@ -8,9 +8,13 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { useCalendarConnections, useCompleteConnection, useConnectCalendar } from "@/features/calendar/hooks/use-calendar";
+import { useCalendarConnections, useCompleteConnection, useConnectCalendar, isSyncing } from "@/features/calendar/hooks/use-calendar";
 import type { CalendarConnection, CalendarProviderKey } from "@/features/calendar/interfaces/calendar.interfaces";
-import { CONNECTION_STATUS, PROVIDERS, ago, isSyncing } from "./connection.utils";
+import { CalendarConnectionStatusOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { CONNECTION_STATUS_VARIANT, ago } from "./connection.utils";
+import { CalendarProviderOptions } from "@/config/constants/dropdowns/calendar/calendar-provider.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * /calendar/connections — Google Calendar / Microsoft 365 accounts (19 §7), through Composio. Basic info per account; the
@@ -39,7 +43,7 @@ export default function CalendarConnectionsPage() {
         const clearParams = () => setSp((p) => { const n = new URLSearchParams(p); n.delete("connection"); n.delete("status"); n.delete("connectedAccountId"); n.delete("appName"); return n; }, { replace: true });
         complete.mutate(returned, {
             // Connected: open its settings page, where the first sync shows as it runs.
-            onSuccess: (c) => (c.pending ? clearParams() : navigate(`/calendar/connections/${c.id}`, { replace: true })),
+            onSuccess: (c) => (c.pending ? clearParams() : navigate(Routes.calendar.connection(c.id), { replace: true })),
             onError: (err) => { setCompleteError(getApiErrorMessage(err)); clearParams(); },
         });
     }, [returned, complete, setSp, navigate]);
@@ -107,7 +111,7 @@ function ConnectMenu({ onPick, busy, primary }: { onPick: (p: CalendarProviderKe
                 <Button size="sm" variant={primary ? "default" : "outline"} disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <Plus />} Connect calendar</Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-                {PROVIDERS.map((p) => <DropdownMenuItem key={p.id} onSelect={() => onPick(p.id)}>{p.label}</DropdownMenuItem>)}
+                {CalendarProviderOptions.map((p) => <DropdownMenuItem key={p.id} onSelect={() => onPick(p.id)}>{p.label}</DropdownMenuItem>)}
             </DropdownMenuContent>
         </DropdownMenu>
     );
@@ -115,14 +119,13 @@ function ConnectMenu({ onPick, busy, primary }: { onPick: (p: CalendarProviderKe
 
 /** One account: provider, status, email, sync state and how many calendars sync. Opens the settings page. */
 function ConnectionRow({ c }: { c: CalendarConnection }) {
-    const st = CONNECTION_STATUS[c.status];
     const synced = c.calendars.filter((x) => x.sync_enabled).length;
     return (
-        <Link to={`/calendar/connections/${c.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-accent/60">
+        <Link to={Routes.calendar.connection(c.id)} className="flex items-center gap-3 px-4 py-3 hover:bg-accent/60">
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium text-foreground">{c.provider_label}</span>
-                    <Badge variant={st.variant}>{st.label}</Badge>
+                    <Badge variant={CONNECTION_STATUS_VARIANT[c.status]}>{getDropdownOptionLabel(CalendarConnectionStatusOptions, c.status)}</Badge>
                     {!c.sync_enabled && c.status === "ACTIVE" && <Badge variant="secondary">Sync off</Badge>}
                 </div>
                 <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">

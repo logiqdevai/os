@@ -1,32 +1,13 @@
 import { Body, Controller, ForbiddenException, Get, Headers, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { IsOptional, IsString, Length, MaxLength } from 'class-validator';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { CurrentUser } from '@/shared/decorators/current-user.decorator';
 import { Public } from '@/shared/authorization/decorators/require-permission.decorator';
 import { RequestPrincipal } from '@/shared/authorization/interfaces/org-context.interface';
 import { MfaService } from '../mfa/mfa.service';
 import { EmailAuthService } from '../services/email.service';
-
-class TotpCodeDto {
-    @ApiProperty({ example: '123456', description: 'Current 6-digit code from the authenticator app.' }) @IsString() @Length(6, 8)
-    code: string;
-}
-
-class MfaFactorDto {
-    @ApiProperty({ required: false, example: '123456', description: 'Current code from the authenticator app. Send this or `recovery_code`.' }) @IsOptional() @IsString() @Length(6, 8)
-    code?: string;
-
-    @ApiProperty({ required: false, example: 'abcde-fghjk', description: 'One of your recovery codes, used instead of `code`. Each recovery code works once.' }) @IsOptional() @IsString() @MaxLength(24)
-    recovery_code?: string;
-}
-
-class MfaVerifyDto extends MfaFactorDto {
-    @ApiProperty({ description: '`mfa_token` returned by `POST /auth/email/login` or `POST /auth/sso/exchange`. Valid for 5 minutes.' }) @IsString() @MaxLength(2000)
-    mfa_token: string;
-}
-
-const meta = (req: { ip?: string; headers: Record<string, string | string[] | undefined> }) => ({ ip_address: req.ip ?? null, user_agent: (req.headers['user-agent'] as string) ?? null });
+import { sessionMeta } from '@/shared/utils/http/request-meta.utils';
+import { TotpCodeDto, MfaFactorDto, MfaVerifyDto } from '../dto/mfa.dto';
 
 /** Personal factors are managed by the person themselves, signed in with a user session (not an API key). */
 function assertUser(principal: RequestPrincipal) {
@@ -61,7 +42,7 @@ export class MfaController {
         ].join('\n'),
     })
     verify(@Body() dto: MfaVerifyDto, @Req() req: any) {
-        return this.auth.completeMfaLogin(dto, meta(req));
+        return this.auth.completeMfaLogin(dto, sessionMeta(req));
     }
 
     @Get()

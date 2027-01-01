@@ -6,6 +6,7 @@ import { useSuppliers } from "@/features/expenses/hooks/use-expenses";
 import type { Supplier } from "@/features/expenses/interfaces/expenses.interfaces";
 import { useSessionData } from "@/features/session/hooks/use-session";
 import { formatDate, formatMoney } from "@/lib/format";
+import { Routes } from "@/routes/routes";
 
 /**
  * /expenses/vendors — suppliers (CRM companies of type Vendor) with spend this year.
@@ -28,7 +29,7 @@ export default function VendorsPage() {
         <Page>
             <PageHeader title="Vendors" description="Suppliers are CRM companies of type Vendor. Set defaults so their expenses are categorized automatically." />
             <TableToolbar search={search} onSearch={setSearch} placeholder="Search suppliers…" />
-            <DataTable columns={columns} data={list.data?.data} rowKey={(s) => s.id} loading={list.isFetching} error={list.error} onRetry={() => list.refetch()} pagination={list.data?.pagination} onPageChange={setPage} rowHref={(s) => `/expenses/vendors/${s.id}`}
+            <DataTable columns={columns} data={list.data?.data} rowKey={(s) => s.id} loading={list.isFetching} error={list.error} onRetry={() => list.refetch()} pagination={list.data?.pagination} onPageChange={setPage} rowHref={(s) => Routes.expenses.vendor(s.id)}
                 empty={{ icon: Building2, title: search ? "No suppliers match" : "No suppliers yet", description: "Add companies of type Vendor in CRM, or pick a supplier on an expense." }} />
         </Page>
     );

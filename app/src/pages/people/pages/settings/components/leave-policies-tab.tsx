@@ -20,6 +20,7 @@ import { LeaveAccrualFormOptions } from "@/config/constants/dropdowns/people/lea
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatNumber } from "@/lib/format";
 import { Field, Toggle } from "./general-tab";
+import { todayIso } from "@/lib/datetime-input";
 
 const NONE = "__none__";
 
@@ -194,7 +195,7 @@ function AssignDialog({ policy, onClose }: { policy: LeavePolicy | null; onClose
     const people = useEmployees({ limit: 200, status: "ACTIVE,ONBOARDING,ON_LEAVE" }, !!policy && p.can("employees.employees.read"));
     const assign = useAssignLeavePolicy();
     const [employeeId, setEmployeeId] = useState("");
-    const [from, setFrom] = useState(() => new Date().toISOString().slice(0, 10));
+    const [from, setFrom] = useState(() => todayIso());
     return (
         <Dialog open={!!policy} onOpenChange={(o) => !o && !assign.isPending && onClose()}>
             <DialogContent className="sm:max-w-md">

@@ -8,6 +8,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { getApiErrorStatus } from "@/lib/api-error";
 import { useGuideArticle, useGuideCategory } from "@/features/guide/hooks/use-guide";
+import { Routes } from "@/routes/routes";
 
 /**
  * /guide/:category/:slug — one Guide article (public): category sidebar, body, "On this page", related, previous / next.
@@ -41,7 +42,7 @@ export default function GuideArticlePage() {
         return (
             <main className="mx-auto w-full max-w-3xl px-4 py-10">
                 {getApiErrorStatus(article.error) === 404 ? (
-                    <EmptyState icon={BookOpen} title="Article not found" description="It may have been moved or renamed." action={<Link className="text-info hover:underline" to="/guide">Search the Guide</Link>} />
+                    <EmptyState icon={BookOpen} title="Article not found" description="It may have been moved or renamed." action={<Link className="text-info hover:underline" to={Routes.guide.root}>Search the Guide</Link>} />
                 ) : (
                     <ErrorState error={article.error} onRetry={() => article.refetch()} />
                 )}
@@ -56,7 +57,7 @@ export default function GuideArticlePage() {
         <main className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-8 md:px-6 md:py-10 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_200px]">
             <aside className="hidden lg:block">
                 <nav className="sticky top-24 space-y-1 text-[13px]" aria-label={`${a.category.title} articles`}>
-                    <Link to={`/guide/${a.category.slug}`} className="mb-2 block font-semibold text-foreground">{a.category.title}</Link>
+                    <Link to={Routes.guide.article(a.category.slug)} className="mb-2 block font-semibold text-foreground">{a.category.title}</Link>
                     {category.data?.articles.map((x) => (
                         <Link key={x.slug} to={x.path} className={x.slug === a.slug ? "block rounded-md bg-secondary px-2 py-1.5 font-medium text-foreground" : "block rounded-md px-2 py-1.5 text-muted-foreground hover:text-foreground"}>
                             {x.title}
@@ -67,9 +68,9 @@ export default function GuideArticlePage() {
 
             <article className="min-w-0">
                 <nav className="mb-5 flex items-center gap-1 text-[13px] text-muted-foreground" aria-label="Breadcrumb">
-                    <Link to="/guide" className="hover:text-foreground">Guide</Link>
+                    <Link to={Routes.guide.root} className="hover:text-foreground">Guide</Link>
                     <ChevronRight className="size-3.5" />
-                    <Link to={`/guide/${a.category.slug}`} className="hover:text-foreground">{a.category.title}</Link>
+                    <Link to={Routes.guide.article(a.category.slug)} className="hover:text-foreground">{a.category.title}</Link>
                 </nav>
                 <header className="mb-6 space-y-2">
                     <h1 className="text-2xl font-semibold leading-tight md:text-3xl">{a.title}</h1>

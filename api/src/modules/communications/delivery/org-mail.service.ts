@@ -2,16 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { CommChannel } from 'generated/prisma';
 import { formatFrom, ProviderError } from '@/integrations/notifications/email/email-delivery';
 import { CommProviderService } from './comm-provider.service';
-
-export interface OrgMail {
-    to: string;
-    subject: string;
-    html?: string | null;
-    text?: string | null;
-    /** Display name used when the connection's from address has none (e.g. the organization name). */
-    from_name?: string | null;
-    reply_to?: string | null;
-}
+import { OrgMail } from './interfaces/org-mail.interface';
 
 /**
  * One-off emails an organization sends outside the Communication Center queue: member and portal invitations,

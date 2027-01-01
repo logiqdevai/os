@@ -11,13 +11,16 @@ import { TrashService } from '@/shared/trash/trash.service';
 import { PeopleAccessService } from '../common/people-access.service';
 import { EmployeeChecklistsService } from '../lifecycle/employee-checklists.service';
 import { LeaveService } from '../leave/leave.service';
-import { DIRECTORY_FIELDS, P, PERSONAL_FIELDS, SELF_SERVICE_FIELDS, dates, defined, personName, toDay, today, userSelect } from '../common/people.utils';
+import { DIRECTORY_FIELDS, P, PERSONAL_FIELDS, SELF_SERVICE_FIELDS, dates, personName, toDay, userSelect } from '../common/people.utils';
 import {
     ChangePositionDto, CreateEmployeeDto, DecideChangeRequestDto, SetAvailabilityDto, StartOffboardingDto, UpdateEmployeeDto, UpdateOwnProfileDto,
 } from './dto/employee.dto';
 import { ChangeRequestQuery, DirectoryQuery, EmployeeQuery } from './dto/employee-query.schema';
 import { toCsv } from '@/shared/utils/csv/csv.utils';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
+import { todayUtc, isoDate } from '@/shared/utils/dates/date.utils';
+import { defined } from '@/shared/utils/objects/defined.utils';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const DATE_FIELDS = ['date_of_birth', 'hire_date', 'probation_end_date', 'contract_end_date', 'termination_date'];
 const PROFICIENCY_ORDER = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT'] as const;
@@ -235,7 +238,7 @@ export class EmployeesService {
                     work_email: fields.work_email ?? new_hire?.email ?? undefined,
                     legal_first_name: fields.legal_first_name ?? new_hire?.first_name,
                     legal_last_name: fields.legal_last_name ?? new_hire?.last_name,
-                    employment_status_since: today(),
+                    employment_status_since: todayUtc(),
                     created_by_user_id: ctx.user_id,
                 },
             });
@@ -250,7 +253,7 @@ export class EmployeesService {
                     department_team_id: created.department_team_id,
                     branch_id: created.primary_branch_id,
                     manager_employee_id: created.manager_employee_id,
-                    effective_from: created.hire_date ?? today(),
+                    effective_from: created.hire_date ?? todayUtc(),
                     reason: 'HIRE',
                     created_by_user_id: ctx.user_id,
                 },
@@ -277,7 +280,7 @@ export class EmployeesService {
         await this.assertRefs(ctx, dto, id);
         if (dto.employee_number && dto.employee_number !== before.employee_number) await this.assertNumberFree(this.prisma, ctx, dto.employee_number, id);
         const data = dates(defined(dto as Record<string, unknown>), DATE_FIELDS) as Prisma.EmployeeUncheckedUpdateInput;
-        if (dto.employment_status && dto.employment_status !== before.employment_status) data.employment_status_since = today();
+        if (dto.employment_status && dto.employment_status !== before.employment_status) data.employment_status_since = todayUtc();
         const updated = await this.prisma.employee.update({ where: { id }, data }).catch((e) => this.rethrow(e));
         if (dto.job_title && dto.job_title !== before.job_title) await this.prisma.membership.update({ where: { id: before.membership_id }, data: { job_title: dto.job_title } });
         await this.audit.record(ctx, 'employee.updated', { resource_type: 'employee', resource_id: id, branch_id: updated.primary_branch_id, metadata: { before: this.pick(before, Object.keys(dto)), after: this.auditSafe(dto) } });
@@ -362,7 +365,7 @@ export class EmployeesService {
                     effective_from: from, reason: dto.reason ?? 'OTHER', note: dto.note, created_by_user_id: ctx.user_id,
                 },
             });
-            if (from <= today()) {
+            if (from <= todayUtc()) {
                 await tx.employee.update({
                     where: { id },
                     data: {
@@ -389,7 +392,7 @@ export class EmployeesService {
     async completeOnboarding(ctx: OrgContext, id: string) {
         const e = await this.access.employeeOrThrow(ctx, id, P.update);
         if (e.employment_status !== EmploymentStatus.ONBOARDING) throw new ConflictException({ message: 'Employee is not onboarding', code: 'employee_not_onboarding' });
-        const updated = await this.prisma.employee.update({ where: { id }, data: { employment_status: 'ACTIVE', employment_status_since: today(), onboarding_completed_at: new Date() } });
+        const updated = await this.prisma.employee.update({ where: { id }, data: { employment_status: 'ACTIVE', employment_status_since: todayUtc(), onboarding_completed_at: new Date() } });
         await this.audit.record(ctx, 'employee.onboarding_completed', { resource_type: 'employee', resource_id: id });
         this.events.publish(ctx, { event_key: 'employees.employee.onboarding_completed', module: ModuleKey.EMPLOYEES, entity_type: RecordEntityType.EMPLOYEE, entity_id: id, payload: { owner_membership_id: e.membership_id } });
         return updated;
@@ -399,10 +402,10 @@ export class EmployeesService {
         const e = await this.access.employeeOrThrow(ctx, id, P.offboard);
         if (e.employment_status === EmploymentStatus.TERMINATED) throw new ConflictException({ message: 'Employee is already terminated', code: 'employee_terminated' });
         const date = toDay(dto.termination_date);
-        if (date < today() && !dto.termination_reason) throw new BadRequestException({ message: 'A termination date in the past needs a reason', code: 'termination_reason_required' });
+        if (date < todayUtc() && !dto.termination_reason) throw new BadRequestException({ message: 'A termination date in the past needs a reason', code: 'termination_reason_required' });
         const updated = await this.prisma.employee.update({
             where: { id },
-            data: { employment_status: 'OFFBOARDING', employment_status_since: today(), termination_date: date, termination_kind: dto.termination_kind, termination_reason: dto.termination_reason, rehire_eligible: dto.rehire_eligible },
+            data: { employment_status: 'OFFBOARDING', employment_status_since: todayUtc(), termination_date: date, termination_kind: dto.termination_kind, termination_reason: dto.termination_reason, rehire_eligible: dto.rehire_eligible },
         });
         await this.audit.record(ctx, 'employee.offboarding_started', { resource_type: 'employee', resource_id: id, metadata: { after: dto } });
         this.events.publish(ctx, {
@@ -417,7 +420,7 @@ export class EmployeesService {
     async completeOffboarding(ctx: OrgContext, id: string) {
         const e = await this.access.employeeOrThrow(ctx, id, P.offboard);
         if (e.employment_status !== EmploymentStatus.OFFBOARDING) throw new ConflictException({ message: 'Start offboarding first', code: 'employee_not_offboarding' });
-        const end = e.termination_date ?? today();
+        const end = e.termination_date ?? todayUtc();
         const openEquipment = await this.prisma.employeeEquipment.count({ where: { employee_id: id, returned_on: null } });
         const leave = await this.leave.prepareOffboardingRelease(e, end);
         const { updated, cancelledLeave } = await this.prisma.$transaction(async (tx) => {
@@ -425,13 +428,13 @@ export class EmployeesService {
             await tx.employeeCompensation.updateMany({ where: { employee_id: id, effective_to: null }, data: { effective_to: end } });
             // Drafts and pending requests are cancelled with their reserved days released; approved leave after the last day is reversed.
             const cancelledLeave = await leave.apply(tx, ctx);
-            const updated = await tx.employee.update({ where: { id }, data: { employment_status: 'TERMINATED', employment_status_since: today(), offboarding_completed_at: new Date(), directory_visible: false, availability_status: 'AVAILABLE' } });
+            const updated = await tx.employee.update({ where: { id }, data: { employment_status: 'TERMINATED', employment_status_since: todayUtc(), offboarding_completed_at: new Date(), directory_visible: false, availability_status: 'AVAILABLE' } });
             return { updated, cancelledLeave };
         });
         await this.audit.record(ctx, 'employee.offboarding_completed', { resource_type: 'employee', resource_id: id, metadata: { open_equipment: openEquipment, cancelled_leave: cancelledLeave } });
         this.events.publish(ctx, {
             event_key: 'employees.employee.terminated', module: ModuleKey.EMPLOYEES, entity_type: RecordEntityType.EMPLOYEE, entity_id: id,
-            payload: { owner_membership_id: e.membership_id, termination_date: end.toISOString().slice(0, 10), open_equipment: openEquipment },
+            payload: { owner_membership_id: e.membership_id, termination_date: isoDate(end), open_equipment: openEquipment },
             activity: { summary: 'Offboarding completed', entity_label: personName(e as any) },
         });
         return { ...updated, open_equipment: openEquipment, cancelled_leave_requests: cancelledLeave.length };
@@ -534,7 +537,7 @@ export class EmployeesService {
         for (const e of all) {
             rows.push([
                 e.employee_number, e.name, e.work_email ?? e.membership?.user?.email ?? '', e.job_title ?? '', e.department?.name ?? '', e.primary_branch?.name ?? '',
-                e.manager ? personName(e.manager) : '', e.employment_status, e.employment_type, e.work_location, e.hire_date ? new Date(e.hire_date).toISOString().slice(0, 10) : '',
+                e.manager ? personName(e.manager) : '', e.employment_status, e.employment_type, e.work_location, e.hire_date ? isoDate(new Date(e.hire_date)) : '',
             ]);
         }
         await this.audit.record(ctx, 'employee.exported', { resource_type: 'employee', metadata: { format: 'csv', rows: rows.length - 1, filter: query } });
@@ -641,7 +644,7 @@ export class EmployeesService {
     }
 
     private rethrow(error: unknown): never {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        if (isUniqueViolation(error)) {
             throw new ConflictException({ message: 'Employee number or member is already used', code: 'employee_conflict' });
         }
         throw error;

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { TaskRecurrenceRule } from '../interfaces/task-recurrence.interface';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 /**
  * 06 §3 recurring tasks — the repeat rule of a task. The schedule itself is a 20 §7 ScheduledJob hosted by the
@@ -25,27 +27,13 @@ export const TaskRecurrenceRuleSchema = z
     .refine((r) => !r.ends_on || r.ends_on >= r.starts_on, { path: ['ends_on'], message: 'The end date is before the start date' });
 
 export type TaskRecurrenceRuleInput = z.input<typeof TaskRecurrenceRuleSchema>;
-/** Normalized rule as stored in the job payload (defaults filled in). */
-export interface TaskRecurrenceRule {
-    frequency: 'DAILY' | 'WEEKLY' | 'MONTHLY';
-    interval: number;
-    weekdays: number[];
-    month_day: number;
-    starts_on: string;
-    ends_on: string | null;
-    count: number | null;
-    time: string;
-    timezone: string;
-}
-
 export const RECURRENCE_HANDLER = 'tasks.recurrence.create_instance';
 export const recurrenceJobKey = (taskId: string) => `tasks.recurrence.${taskId}`;
 
 // --- Calendar-day arithmetic on YYYY-MM-DD strings (UTC midnight, no DST issues) ---------------------
 
 const toUtc = (d: string) => new Date(`${d}T00:00:00Z`);
-const fromUtc = (d: Date) => d.toISOString().slice(0, 10);
-export const addDaysYmd = (d: string, n: number) => fromUtc(new Date(toUtc(d).getTime() + n * 86_400_000));
+export const addDaysYmd = (d: string, n: number) => isoDate(new Date(toUtc(d).getTime() + n * 86_400_000));
 const daysBetween = (a: string, b: string) => Math.round((toUtc(b).getTime() - toUtc(a).getTime()) / 86_400_000);
 const weekday = (d: string) => toUtc(d).getUTCDay();
 const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
@@ -55,7 +43,7 @@ export function ymdInZone(at: Date, timezone: string): string {
     try {
         return new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
     } catch {
-        return fromUtc(at);
+        return isoDate(at);
     }
 }
 

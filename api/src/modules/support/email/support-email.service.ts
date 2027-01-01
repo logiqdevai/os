@@ -5,41 +5,22 @@ import { randomBytes } from 'crypto';
 import { CommChannel, CommMessageKind, CommMessageSource, CommMessageStatus, ModuleKey, Prisma, RecordEntityType, SupportMessageDeliveryStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
-import { EventsService, PublishedEvent } from '@/shared/events/events.service';
+import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { decryptSecret, encryptSecret } from '@/shared/utils/crypto/secret-box.utils';
 import { CommDispatchService } from '@/modules/communications/delivery/comm-dispatch.service';
 import { CommProviderService } from '@/modules/communications/delivery/comm-provider.service';
-import { externalContext, RateLimiter } from '@/modules/proposals/utils/system-context.utils';
+import { RateLimiter } from '@/shared/utils/rate-limiter/rate-limiter';
 import { ConversationsService } from '../conversations/conversations.service';
 import {
     domainOf, htmlToPlain, messageIds, parseAddress, parseHeaderBlock, parseReplyToken, replyToken, recipientHeaders, sameMailbox, sameToken, stripQuotedReply, threadCc, tokenCandidates, verifyGenericSignature, verifySvixSignature, withSignature,
 } from './email-threading.utils';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 import { repliesByEmail } from '../common/support.constants';
-
-/** Normalized inbound email (generic JSON format, or mapped from a Resend `email.received` webhook). */
-export interface InboundEmail {
-    from: string;
-    to: string[];
-    subject?: string | null;
-    text?: string | null;
-    html?: string | null;
-    message_id?: string | null;
-    in_reply_to?: string | null;
-    references?: string | string[] | null;
-    /** Every address the email was delivered to (To, Cc and forwarding headers), for matching the channel address. */
-    recipients?: string[];
-    /** Cc header addresses: kept on the conversation so agent replies copy them. */
-    cc?: string[];
-}
-
-export interface InboundRequest {
-    raw_body: string;
-    headers: Record<string, string | undefined>;
-    ip?: string | null;
-    user_agent?: string | null;
-}
+import { externalContext } from '@/shared/authorization/utils/system-context.utils';
+import { InboundEmail, InboundRequest } from './interfaces/support-email.interface';
+import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
+import { apiBaseUrl } from '@/shared/config/app-urls';
 
 const COMM_TO_SUPPORT: Partial<Record<CommMessageStatus, SupportMessageDeliveryStatus>> = {
     SENT: 'SENT',
@@ -87,7 +68,7 @@ export class SupportEmailService implements OnModuleInit, OnModuleDestroy {
     }
 
     private get apiBase() {
-        return (this.config.get<string>('API_URL') ?? 'http://localhost:3000').replace(/\/+$/, '');
+        return apiBaseUrl(this.config);
     }
 
     inboundUrl(channelId: string) {

@@ -3,10 +3,10 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import type { AppDefinition } from "@/config/apps/app.types";
 import { cn } from "@/lib/utils";
 import { AppFavoriteButton, ContextPanelNav } from "./context-panel";
-import { useVisibleApps } from "./use-visible-apps";
-import { useAppHref } from "./use-last-app-path";
+import { useVisibleApps } from "@/hooks/use-visible-apps";
+import { useAppHref } from "@/hooks/use-last-app-path";
 import { BrandMark } from "./brand-mark";
-import { useAppBadges } from "./use-app-badges";
+import { useAppBadges } from "@/hooks/use-app-badges";
 import { CountBadge } from "@/components/ui/count-badge";
 
 /**

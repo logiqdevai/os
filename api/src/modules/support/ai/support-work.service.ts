@@ -1,16 +1,16 @@
-import { AiCallTrack } from '@/integrations/ai/ai-usage-tracking';
+import { AiCallTrack } from '@/integrations/ai/interfaces/ai-usage-tracking.interface';
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ModuleKey, Prisma, RecordEntityType, SupportAiSuggestionKind, TicketPriority, TicketType } from 'generated/prisma';
 import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
-import { EventsService, PublishedEvent } from '@/shared/events/events.service';
+import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { generateOrgAiObject } from '@/integrations/ai/utils/org-ai-structured.utils';
 import { supportAiModel } from '../common/support-ai-model.utils';
-import { typesafeJudge, TypesafeQuestion } from '@/integrations/ai/utils/typesafe.utils';
-import { systemContext } from '@/modules/finance-shared/system-context.utils';
+import { typesafeJudge } from '@/integrations/ai/utils/typesafe.utils';
+import { systemContext } from '@/shared/authorization/utils/system-context.utils';
 import { taskIdentifier } from '@/modules/tasks/utils/task-number.utils';
 import { TasksService } from '@/modules/tasks/services/tasks.service';
 import { ConversationsService } from '../conversations/conversations.service';
@@ -18,40 +18,21 @@ import { TicketsService } from '../tickets/tickets.service';
 import { SupportRealtimeService } from '../realtime/support-realtime.service';
 import { readWorkDetection, WorkDetectionConfig } from '../common/channel-config.utils';
 import { SUPPORT_PERMS } from '../common/support.constants';
-import { draftFields, WorkKind, WorkKindSchema, workFields } from './work-item.schemas';
+import { draftFields, WorkKind, WorkItemDraftSchema } from './dto/work-item.dto';
+import { DetectWorkOutputSchema } from './dto/support-ai-output.schema';
+import { CreateWorkItemInput, DraftWorkItemSchema } from './dto/support-work.dto';
+import { TypesafeQuestion } from '@/integrations/ai/interfaces/typesafe.interface';
+import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
+import { appBaseUrl } from '@/shared/config/app-urls';
+import { CUSTOMER_MESSAGE_EVENTS } from './support-ai.constants';
 
 /** Messages read before / after the chosen one, so the AI sees what led up to it and what was said next. */
 const CONTEXT_BEFORE = 12;
 const CONTEXT_AFTER = 6;
 const BODY_CHARS = 2000;
 
-const TRIGGERS = new Set(['support.conversation.created', 'support.conversation.customer_replied']);
 const WORK_KINDS: SupportAiSuggestionKind[] = ['TICKET_CREATION', 'TASK_CREATION'];
 const PRIORITY_SCALE: TicketPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
-
-const DraftSchema = z.object({
-    title: z.string().trim().min(3).max(200),
-    description: z.string().trim().max(4000),
-    priority: z.enum(['LOW', 'NORMAL', 'HIGH', 'URGENT']),
-    ticket_type: z.nativeEnum(TicketType),
-});
-
-const DetectSchema = DraftSchema.extend({
-    kind: z.enum(['TICKET', 'TASK', 'NONE']),
-    confidence: z.number().min(0).max(1),
-    reason: z.string().trim().max(300),
-});
-
-/** Ticket or task from the manual dialog (the app's shared task and ticket forms), or from an accepted / automatic AI proposal. */
-export const CreateWorkItemSchema = z.object({
-    kind: WorkKindSchema,
-    /** The message it is created from (the AI reads it with the messages around it; kept in the audit trail). */
-    message_id: z.string().uuid().describe('Message of this conversation the item is created from (ID). Kept in the audit trail.'),
-    ...workFields,
-});
-export type CreateWorkItemInput = z.infer<typeof CreateWorkItemSchema>;
-
-export const DraftWorkItemSchema = z.object({ kind: WorkKindSchema, message_id: z.string().uuid().describe('Message of this conversation to draft from (ID). Must not be a system message.') });
 
 type ThreadMessage = { id: string; kind: string; body: string; author_name: string | null; created_at: Date; author: { user: { display_name: string | null } | null } | null };
 
@@ -182,7 +163,7 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
         const defaults = await this.defaults(ctx.organization_id, conv, input.kind);
         const projectName = conv.inbox?.project ? `"${conv.inbox.project.name}"${conv.inbox.project.company ? ` (client ${conv.inbox.project.company.name})` : ''}` : null;
         const res = await generateOrgAiObject(this.prisma, ctx.organization_id, {
-            schema: DraftSchema,
+            schema: WorkItemDraftSchema,
             model: await supportAiModel(this.prisma, ctx.organization_id),
             track: { feature: 'support.draft_work_item', ctx, record: { type: 'support_conversation', id: conversationId } },
             system: SYSTEM(input.kind, conv.organization.display_name, projectName),
@@ -238,7 +219,7 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
         }
 
         const t = dto.task!;
-        const appUrl = (this.config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '');
+        const appUrl = appBaseUrl(this.config);
         const link = `${appUrl}/support/c/${conversationId}`;
         const task = await this.tasks.create(
             ctx,
@@ -279,7 +260,7 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
     // ---------------------------------------------------------------------------------------------
 
     private onEvent(e: PublishedEvent) {
-        if (!TRIGGERS.has(e.event_key) || e.entity_type !== 'SUPPORT_CONVERSATION' || !e.entity_id) return;
+        if (!CUSTOMER_MESSAGE_EVENTS.has(e.event_key) || e.entity_type !== 'SUPPORT_CONVERSATION' || !e.entity_id) return;
         const id = e.entity_id;
         setImmediate(() => this.handle(e.organization_id, id));
     }
@@ -357,7 +338,7 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
         }
         if (ts.reason !== 'not_configured') this.logger.warn(`TypeSafe unavailable, using the text AI: ${ts.message}`);
         const res = await generateOrgAiObject(this.prisma, organizationId, {
-            schema: DetectSchema,
+            schema: DetectWorkOutputSchema,
             cheap: true,
             track,
             system: [
@@ -378,7 +359,7 @@ export class SupportWorkService implements OnModuleInit, OnModuleDestroy {
 
     /** Title and description after a TypeSafe detection, on the text AI's low-cost model (null without a text AI). */
     private async cheapDraft(organizationId: string, kind: WorkKind, thread: string, subject: string | null, org: string, project: string | null, track: AiCallTrack) {
-        const res = await generateOrgAiObject(this.prisma, organizationId, { schema: DraftSchema, cheap: true, system: SYSTEM(kind, org, project), prompt: `Conversation subject: ${subject ?? '(none)'}\n\n${thread}`, maxTokens: 1500, track });
+        const res = await generateOrgAiObject(this.prisma, organizationId, { schema: WorkItemDraftSchema, cheap: true, system: SYSTEM(kind, org, project), prompt: `Conversation subject: ${subject ?? '(none)'}\n\n${thread}`, maxTokens: 1500, track });
         return "object" in res ? { ...res.object, model: res.model } : null;
     }
 

@@ -14,6 +14,7 @@ import { isLoggedIn, useAuthStore } from "@/stores/auth";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
+import { Routes } from "@/routes/routes";
 
 /**
  * MCP OAuth consent — /oauth/authorize?request=<id> (outside the shell). An MCP client started the OAuth flow at the
@@ -45,7 +46,7 @@ export default function McpAuthorizePage() {
         setOrgId(orgs.find((o) => o.id === active)?.id ?? orgs[0]?.id ?? "");
     }, [request.data, session.data, orgId]);
 
-    if (!isLoggedIn(auth)) return <Navigate to={`/auth/sign-in?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+    if (!isLoggedIn(auth)) return <Navigate to={`${Routes.auth.signIn}?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
 
     const go = (url: string, kind: "approved" | "denied") => {
         setLeaving(kind);

@@ -1,8 +1,8 @@
 import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 import type {
-    BillingInterval, ExpenseClaimStatus, FinancialPeriodStatus, LedgerAttachmentKind, LedgerImportStatus, LedgerPaymentStatus, LedgerPlLine, LedgerRecordSource, LedgerRecordStatus, LedgerRecordType, LedgerSettlementKind,
-    LedgerVatTreatment, PaymentMethodType, RecurringExpenseStatus, ReportBasis, TaxBehavior,
+    ExpenseClaimStatus, FinancialPeriodStatus, LedgerAttachmentKind, LedgerImportStatus, LedgerPaymentStatus, LedgerPlLine, LedgerRecordSource, LedgerRecordStatus, LedgerRecordType, LedgerSettlementKind, LedgerVatTreatment, RecurringExpenseStatus, ReportBasis, TaxBehavior,
 } from "@/features/expenses/interfaces/expenses.interfaces";
+import type { PaymentMethodType } from "@/interfaces/billing/payment-method.interface";
 
 /** 09 Income & expense enum labels (canonical); filters spread the form lists. */
 export const RecordTypeOptions: DropdownOption<LedgerRecordType>[] = [{ id: "EXPENSE", label: "Expense" }, { id: "INCOME", label: "Income" }];
@@ -42,8 +42,6 @@ export const PlLineOptions: DropdownOption<LedgerPlLine>[] = [
 
 export const RecurringStatusOptions: DropdownOption<RecurringExpenseStatus>[] = [{ id: "ACTIVE", label: "Active" }, { id: "PAUSED", label: "Paused" }, { id: "ENDED", label: "Ended" }, { id: "CANCELLED", label: "Cancelled" }];
 export const RecurringStatusFilterOptions: DropdownOption<RecurringExpenseStatus | "all">[] = [{ id: "all", label: "All statuses" }, ...RecurringStatusOptions];
-export const IntervalOptions: DropdownOption<BillingInterval>[] = [{ id: "MONTH", label: "Monthly" }, { id: "QUARTER", label: "Quarterly" }, { id: "YEAR", label: "Yearly" }, { id: "WEEK", label: "Weekly" }, { id: "DAY", label: "Daily" }];
-
 export const ClaimStatusOptions: DropdownOption<ExpenseClaimStatus>[] = [{ id: "DRAFT", label: "Draft" }, { id: "SUBMITTED", label: "Submitted" }, { id: "APPROVED", label: "Approved" }, { id: "REJECTED", label: "Rejected" }, { id: "PAID", label: "Paid" }];
 export const ClaimStatusFilterOptions: DropdownOption<ExpenseClaimStatus | "all">[] = [{ id: "all", label: "All statuses" }, ...ClaimStatusOptions];
 

@@ -6,10 +6,12 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { PeopleAccessService } from '../common/people-access.service';
-import { P, addDays, dates, defined, employeeSearch, num, personName, toDay, today, userSelect } from '../common/people.utils';
+import { P, dates, employeeSearch, num, personName, toDay, userSelect } from '../common/people.utils';
 import {
     CalibrateReviewDto, ClosePipDto, DeclineFeedbackRequestDto, FeedbackRequestDto, FeedbackRequestQuery, PipDto, PipItemDto, PipQuery, SubmitFeedbackRequestDto, UpdatePipDto, UpdatePipItemDto,
-} from './performance-plans.dto';
+} from './dto/performance-plans.dto';
+import { addDays, todayUtc } from '@/shared/utils/dates/date.utils';
+import { defined } from '@/shared/utils/objects/defined.utils';
 
 const employeeSelect = { id: true, employee_number: true, preferred_name: true, legal_first_name: true, legal_last_name: true, membership_id: true, job_title: true, membership: { select: { user: { select: userSelect } } } } as const;
 const memberSelect = { id: true, user: { select: userSelect } } as const;
@@ -99,7 +101,7 @@ export class PerformancePlansService {
         if (p.status !== 'DRAFT') throw new ConflictException({ message: 'Only a draft plan can be activated', code: 'pip_not_draft' });
         const items = await this.prisma.performanceImprovementPlanItem.count({ where: { plan_id: id } });
         if (!items) throw new BadRequestException({ message: 'Add at least one measurable item first', code: 'pip_no_items' });
-        const start = p.start_date > today() ? p.start_date : today();
+        const start = p.start_date > todayUtc() ? p.start_date : todayUtc();
         await this.prisma.performanceImprovementPlan.update({ where: { id }, data: { status: 'ACTIVE', next_check_in_on: p.check_in_frequency_days ? addDays(start, p.check_in_frequency_days) : null } });
         await this.audit.record(ctx, 'performance_pip.activated', { resource_type: 'performance_improvement_plan', resource_id: id, metadata: { employee_id: p.employee_id } });
         this.events.publish(ctx, {
@@ -143,7 +145,7 @@ export class PerformancePlansService {
         await this.prisma.performanceImprovementPlanItem.update({ where: { id: itemId }, data });
         // A check-in happened: schedule the next one.
         if (dto.status && p.status === 'ACTIVE' && p.check_in_frequency_days) {
-            await this.prisma.performanceImprovementPlan.update({ where: { id }, data: { next_check_in_on: addDays(today(), p.check_in_frequency_days) } });
+            await this.prisma.performanceImprovementPlan.update({ where: { id }, data: { next_check_in_on: addDays(todayUtc(), p.check_in_frequency_days) } });
         }
         await this.audit.record(ctx, 'performance_pip.item_updated', { resource_type: 'performance_improvement_plan', resource_id: id, metadata: { item_id: itemId, before: { status: item.status }, after: dto } });
         return this.plan(ctx, id);
@@ -171,7 +173,7 @@ export class PerformancePlansService {
             }),
             this.prisma.performanceFeedbackRequest.count({ where }),
         ]);
-        const now = today();
+        const now = todayUtc();
         return paginate(items.map((r) => ({
             ...r,
             employee: { ...r.employee, name: personName(r.employee) },
@@ -224,7 +226,7 @@ export class PerformancePlansService {
             const fb = await tx.performanceFeedback.create({
                 data: {
                     organization_id: ctx.organization_id, employee_id: r.employee_id, author_membership_id: ctx.membership_id, review_id: r.review_id, kind: 'PEER_FEEDBACK',
-                    visibility: own ? 'EMPLOYEE_VISIBLE' : 'MANAGERS_ONLY', title: dto.title, body: dto.body, rating: dto.rating, is_anonymous: r.is_anonymous, occurred_on: today(),
+                    visibility: own ? 'EMPLOYEE_VISIBLE' : 'MANAGERS_ONLY', title: dto.title, body: dto.body, rating: dto.rating, is_anonymous: r.is_anonymous, occurred_on: todayUtc(),
                 },
             });
             const claimed = await tx.performanceFeedbackRequest.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'SUBMITTED', feedback_id: fb.id, responded_at: new Date() } });
@@ -353,7 +355,7 @@ export class PerformancePlansService {
             employee: { ...p.employee, name: personName(p.employee) },
             is_mine: own,
             met_count: p.items.filter((i) => i.status === 'MET').length,
-            check_in_due: p.status === 'ACTIVE' && !!p.next_check_in_on && p.next_check_in_on <= today(),
+            check_in_due: p.status === 'ACTIVE' && !!p.next_check_in_on && p.next_check_in_on <= todayUtc(),
         };
     }
 

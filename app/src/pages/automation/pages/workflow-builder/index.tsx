@@ -20,10 +20,12 @@ import { TriggerKindFormOptions } from "@/config/constants/dropdowns/automation/
 import { BlockLibraryPanel } from "./components/block-library";
 import { NodePanel } from "./components/node-panel";
 import { SettingsSheet } from "./components/settings-sheet";
-import { TriggerPanel, RecordButtonOptions } from "./components/trigger-panel";
+import { TriggerPanel } from "./components/trigger-panel";
 import { WorkflowCanvas } from "./components/workflow-canvas";
 import type { FieldContext } from "./components/block-fields";
 import { autoLayout, defaultInputs, emptyGraph, graphIssues, newEdgeId, newNodeId, portsOf, TRIGGER_ID, variablesFor } from "./graph-model";
+import { RecordButtonOptions } from "@/config/constants/dropdowns/automation/workflow-builder.options";
+import { Routes } from "@/routes/routes";
 
 const emptyDraft = (): RuleDefinitionFields => ({
     name: "",
@@ -193,9 +195,9 @@ export default function WorkflowBuilderPage() {
     const createWorkflow = () => {
         setErrors(issues);
         if (issues.length) return;
-        create.mutate(body, { onSuccess: (r) => navigate(`/automation/workflows/${r.id}/edit`, { replace: true }) });
+        create.mutate(body, { onSuccess: (r) => navigate(Routes.automation.editWorkflow(r.id), { replace: true }) });
     };
-    const done = () => { autosave.flush(); navigate(`/automation/workflows/${id}`); };
+    const done = () => { autosave.flush(); navigate(Routes.automation.workflow(id as string)); };
     const shownErrors = id ? issues : errors;
 
     const selectedNode = selected ? graph.nodes.find((n) => n.id === selected) : undefined;
@@ -251,7 +253,7 @@ export default function WorkflowBuilderPage() {
     return (
         <div className="flex h-full min-h-0 flex-col">
             <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-background px-3 py-2">
-                <Button variant="ghost" size="icon-sm" aria-label="Back" onClick={() => (id ? done() : navigate("/automation/workflows"))}><ArrowLeft /></Button>
+                <Button variant="ghost" size="icon-sm" aria-label="Back" onClick={() => (id ? done() : navigate(Routes.automation.workflows))}><ArrowLeft /></Button>
                 <Input value={draft.name} onChange={(e) => set("name", e.target.value)} placeholder="Name this workflow" aria-label="Workflow name" maxLength={160} className="h-8 w-full max-w-xs border-transparent bg-transparent text-[15px] font-medium shadow-none hover:border-border focus-visible:border-border" />
                 {rule.data && <Badge variant={isPublished ? "success" : "warning"}>{isPublished ? `Live v${rule.data.current_version}` : "Draft"}</Badge>}
                 {id && <SaveStatus state={autosave} />}

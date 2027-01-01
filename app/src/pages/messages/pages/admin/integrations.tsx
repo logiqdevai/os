@@ -13,7 +13,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { DataTable, TableToolbar, type DataTableColumn } from "@/components/ui/data-table";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { formatRelative } from "@/lib/format";
-import { environments } from "@/config/environments";
 import {
     useCreateIntegration, useDisconnectIntegration, useIntegrations, useRotateIntegrationToken, useTestIntegration, useUpdateIntegration,
 } from "@/features/messaging/hooks/use-messaging-admin";
@@ -21,13 +20,12 @@ import type { MessagingIntegration } from "@/features/messaging/interfaces/messa
 import { AdminNav } from "./admin-nav";
 import { CopyButton } from "@/components/ui/copy-button";
 import { useChannelOptions } from "./channel-options";
-
-const hookUrl = (path: string) => `${environments.API_URL.replace(/\/+$/, "")}${path}`;
+import { apiUrl } from "@/lib/api-url";
 
 type HookSecret = { name: string; path: string; signingSecret: string; requireSignature: boolean };
 
 function SecretDialog({ secret, onClose }: { secret: HookSecret | null; onClose: () => void }) {
-    const url = secret ? hookUrl(secret.path) : "";
+    const url = secret ? apiUrl(secret.path) : "";
     return (
         <Dialog open={!!secret} onOpenChange={(o) => !o && onClose()}>
             <DialogContent className="sm:max-w-lg">

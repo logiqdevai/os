@@ -6,8 +6,9 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
-import { dec, toDateOnly } from '@/modules/finance-shared/money.utils';
+import { dec, toDateOnly } from '@/shared/utils/money/money.utils';
 import { CreateCouponDto, CreateProductDto, CreateTaxRateDto, PriceDto, ProductQuery, UpdateProductDto, UpdateTaxRateDto } from '../dto/billing.schemas';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const M = ModuleKey.FINANCE;
 
@@ -171,7 +172,7 @@ export class CatalogService {
             this.events.publish(ctx, { event_key: 'finance.coupon.created', module: M, entity_kind: 'coupon', entity_id: c.id, payload: { name: c.name, code: c.code } });
             return c;
         } catch (e) {
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'A coupon with this code already exists', code: 'coupon_code_taken' });
+            if (isUniqueViolation(e)) throw new ConflictException({ message: 'A coupon with this code already exists', code: 'coupon_code_taken' });
             throw e;
         }
     }

@@ -3,12 +3,13 @@ import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { BillingCycle, Plan } from "../utils/pricing.data";
+import { Routes } from "@/routes/routes";
 
 /** One plan column: name, price for the chosen billing cycle, call to action and what it includes. */
 export function PlanCard({ plan, cycle }: { plan: Plan; cycle: BillingCycle }) {
     const price = plan.price ? plan.price[cycle] : null;
     const savings = plan.price && cycle === "yearly" ? (plan.price.monthly - plan.price.yearly) * 12 : 0;
-    const href = plan.key === "enterprise" ? "mailto:sales@logiqdev.com?subject=Logiqdev%20OS%20Enterprise" : "/auth/sign-up";
+    const href = plan.key === "enterprise" ? "mailto:sales@logiqdev.com?subject=Logiqdev%20OS%20Enterprise" : Routes.auth.signUp;
 
     return (
         <article

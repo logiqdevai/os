@@ -6,35 +6,40 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { COMPANY_REF_SELECT, CONTACT_REF_SELECT, CRM_FINANCIALS, MEMBER_SELECT } from '../common/crm.constants';
+import { COMPANY_REF_SELECT, CONTACT_REF_SELECT, CRM_FINANCIALS } from '../common/crm.constants';
 import { dealScopeWhere, ownerFilter, pick, redactDeal, toNumber } from '../common/crm-scope.utils';
 import { CrmRefsService } from '../common/crm-refs.service';
-import { CsvExport, memberLabel, toCsv } from '../common/csv.utils';
+import { memberLabel } from '../common/csv.utils';
 import { CrmPipelinesService } from '../pipelines/pipelines.service';
 import { BoardQuery, ChangeStageDto, CreateDealDto, DealQuery, LineItemInputDto, UpdateDealDto } from './dto/deal.dto';
 import { CrmCustomFieldValuesService } from '../custom-fields/custom-field-values.service';
+import { CsvExport } from '../common/interfaces/csv.interface';
+import { roundTo2 } from '@/shared/utils/numbers/round.utils';
+import { toCsv } from '@/shared/utils/csv/csv.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 const READ = 'crm.deals.read';
 
 const CARD_INCLUDE = {
     company: { select: COMPANY_REF_SELECT },
     primary_contact: { select: CONTACT_REF_SELECT },
-    owner: { select: MEMBER_SELECT },
+    owner: { select: MEMBER_SUMMARY_SELECT },
     stage: { select: { id: true, name: true, probability: true, is_won: true, is_lost: true, color: true, sort_order: true, stale_after_days: true } },
     pipeline: { select: { id: true, name: true } },
 } satisfies Prisma.CrmDealInclude;
 
 const DETAIL_INCLUDE = {
     ...CARD_INCLUDE,
-    secondary_owner: { select: MEMBER_SELECT },
-    project_manager: { select: MEMBER_SELECT },
+    secondary_owner: { select: MEMBER_SUMMARY_SELECT },
+    project_manager: { select: MEMBER_SUMMARY_SELECT },
     /** Project delivering this deal (05), created from the deal or linked when the project was created. */
     project: { select: { id: true, name: true } },
     team: { select: { id: true, name: true } },
     branch: { select: { id: true, name: true } },
     lead_source: { select: { id: true, name: true } },
     loss_reason: { select: { id: true, name: true } },
-    discount_approved_by: { select: MEMBER_SELECT },
+    discount_approved_by: { select: MEMBER_SUMMARY_SELECT },
     contacts: { include: { contact: { select: CONTACT_REF_SELECT } }, orderBy: { created_at: 'asc' } },
     line_items: { orderBy: { sort_order: 'asc' } },
     stage_history: {
@@ -45,7 +50,6 @@ const DETAIL_INCLUDE = {
     converted_from_leads: { select: { id: true, name: true } },
 } satisfies Prisma.CrmDealInclude;
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const dateOnly = (v?: string | null) => (v ? new Date(`${v.slice(0, 10)}T00:00:00.000Z`) : undefined);
 const today = () => dateOnly(new Date().toISOString())!;
 
@@ -97,7 +101,7 @@ export class CrmDealsService {
         ]);
         const withTags = await this.refs.withTags(RecordEntityType.CRM_DEAL, items);
         return {
-            ...paginate(withTags.map((d) => redactDeal(ctx, { ...d, weighted_value: round2(toNumber(d.value) * (d.probability ?? d.stage.probability) / 100) })), total, query),
+            ...paginate(withTags.map((d) => redactDeal(ctx, { ...d, weighted_value: roundTo2(toNumber(d.value) * (d.probability ?? d.stage.probability) / 100) })), total, query),
             summary: { count: total, total_value: money ? toNumber(sums?._sum.value) : null },
         };
     }
@@ -115,11 +119,11 @@ export class CrmDealsService {
                 this.prisma.crmDeal.findMany({ where, include: CARD_INCLUDE, orderBy: closed ? { updated_at: 'desc' } : [{ expected_close_date: { sort: 'asc', nulls: 'last' } }, { created_at: 'desc' }], take: query.per_stage }),
                 this.prisma.crmDeal.aggregate({ where, _count: { _all: true }, _sum: { value: true } }),
             ]);
-            const cards = deals.map((d) => redactDeal(ctx, { ...d, weighted_value: round2(toNumber(d.value) * (d.probability ?? stage.probability) / 100), is_stale: !closed && !!stage.stale_after_days && Date.now() - d.stage_entered_at.getTime() > stage.stale_after_days * 86400_000 }));
+            const cards = deals.map((d) => redactDeal(ctx, { ...d, weighted_value: roundTo2(toNumber(d.value) * (d.probability ?? stage.probability) / 100), is_stale: !closed && !!stage.stale_after_days && Date.now() - d.stage_entered_at.getTime() > stage.stale_after_days * 86400_000 }));
             const total = toNumber(agg._sum.value);
             // Weighted value of the whole column (not only the visible cards).
             const weighted = money && !closed ? await this.weightedSum(where, stage.probability) : closed && stage.is_won ? total : 0;
-            return { ...stage, deals: cards, count: agg._count._all, total_value: money ? total : null, weighted_value: money ? round2(weighted) : null };
+            return { ...stage, deals: cards, count: agg._count._all, total_value: money ? total : null, weighted_value: money ? roundTo2(weighted) : null };
         }));
         const open = stages.filter((s) => !s.is_won && !s.is_lost);
         return {
@@ -127,8 +131,8 @@ export class CrmDealsService {
             stages,
             totals: {
                 open_count: open.reduce((n, s) => n + s.count, 0),
-                open_value: money ? round2(open.reduce((n, s) => n + (s.total_value ?? 0), 0)) : null,
-                weighted_value: money ? round2(open.reduce((n, s) => n + (s.weighted_value ?? 0), 0)) : null,
+                open_value: money ? roundTo2(open.reduce((n, s) => n + (s.total_value ?? 0), 0)) : null,
+                weighted_value: money ? roundTo2(open.reduce((n, s) => n + (s.weighted_value ?? 0), 0)) : null,
             },
             financials_hidden: !money,
         };
@@ -154,7 +158,7 @@ export class CrmDealsService {
             tags: tags.get(id) ?? [],
             custom_fields: custom.get(id) ?? {},
             days_in_stage,
-            weighted_value: round2(toNumber(deal.value) * (deal.probability ?? deal.stage.probability) / 100),
+            weighted_value: roundTo2(toNumber(deal.value) * (deal.probability ?? deal.stage.probability) / 100),
         });
     }
 
@@ -397,28 +401,28 @@ export class CrmDealsService {
         const approval = await this.checkDiscount(ctx, orderDiscount, toNumber(before.discount_percent));
         const rows = items.map((it, i) => {
             const gross0 = it.quantity * it.unit_price;
-            const lineDiscount = round2(gross0 * (it.discount_percent ?? 0) / 100);
-            const net = round2(gross0 - lineDiscount);
-            const tax = round2(net * (it.tax_percent ?? 0) / 100);
+            const lineDiscount = roundTo2(gross0 * (it.discount_percent ?? 0) / 100);
+            const net = roundTo2(gross0 - lineDiscount);
+            const tax = roundTo2(net * (it.tax_percent ?? 0) / 100);
             return {
                 deal_id: id, product_id: it.product_id ?? null, name: it.name, description: it.description ?? null,
                 quantity: it.quantity, unit_price: it.unit_price, discount_percent: it.discount_percent ?? null, discount_amount: lineDiscount,
-                tax_percent: it.tax_percent ?? null, net_amount: net, tax_amount: tax, gross_amount: round2(net + tax),
+                tax_percent: it.tax_percent ?? null, net_amount: net, tax_amount: tax, gross_amount: roundTo2(net + tax),
                 is_recurring: !!it.is_recurring, billing_frequency: it.is_recurring ? it.billing_frequency ?? 'monthly' : null, sort_order: i,
             };
         });
         const factor = 1 - orderDiscount / 100;
         const netSum = rows.reduce((n, r) => n + r.net_amount, 0);
-        const recurring = round2(rows.filter((r) => r.is_recurring).reduce((n, r) => n + r.net_amount, 0) * factor);
-        const oneTime = round2(rows.filter((r) => !r.is_recurring).reduce((n, r) => n + r.net_amount, 0) * factor);
+        const recurring = roundTo2(rows.filter((r) => r.is_recurring).reduce((n, r) => n + r.net_amount, 0) * factor);
+        const oneTime = roundTo2(rows.filter((r) => !r.is_recurring).reduce((n, r) => n + r.net_amount, 0) * factor);
         const lineDiscounts = rows.reduce((n, r) => n + r.discount_amount, 0);
         const totals = {
-            value: rows.length ? round2(netSum * factor) : toNumber(before.value),
+            value: rows.length ? roundTo2(netSum * factor) : toNumber(before.value),
             recurring_value: recurring,
             one_time_value: rows.length ? oneTime : toNumber(before.value),
-            discount_amount: round2(lineDiscounts + netSum * orderDiscount / 100),
+            discount_amount: roundTo2(lineDiscounts + netSum * orderDiscount / 100),
             discount_percent: orderDiscount,
-            tax_amount: round2(rows.reduce((n, r) => n + r.tax_amount, 0) * factor),
+            tax_amount: roundTo2(rows.reduce((n, r) => n + r.tax_amount, 0) * factor),
             ...approval,
         };
         await this.prisma.$transaction(async (tx) => {
@@ -492,7 +496,7 @@ export class CrmDealsService {
         ]));
         await this.audit.record(ctx, 'crm.records.exported', { resource_type: 'crm_deal', metadata: { entity: 'deals', count: rows.length, filters: query, financials: money } });
         this.events.publish(ctx, { event_key: 'crm.records.exported', module: ModuleKey.CRM, payload: { entity: 'deals', count: rows.length } });
-        return { filename: `deals-${new Date().toISOString().slice(0, 10)}.csv`, content, count: rows.length };
+        return { filename: `deals-${isoDate(new Date())}.csv`, content, count: rows.length };
     }
 
     async getForWrite(ctx: OrgContext, id: string, key: string) {

@@ -18,9 +18,10 @@ import type { MemberListItem } from "@/features/admin/members/interfaces/members
 import { MembershipStatusFilterOptions, MembershipTypeFilterOptions, MembershipTypeFormOptions } from "@/config/constants/dropdowns/admin/membership-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatRelative, personName } from "@/lib/format";
-import { PersonCell } from "../../components/person-cell";
-import { MemberStatusBadge } from "../../components/status-badges";
-import { RemoveMemberDialog } from "../../components/remove-member-dialog";
+import { PersonCell } from "@/pages/admin/components/person-cell";
+import { MemberStatusBadge } from "@/pages/admin/components/status-badges";
+import { RemoveMemberDialog } from "@/pages/admin/components/remove-member-dialog";
+import { Routes } from "@/routes/routes";
 
 type PendingAction = { kind: "suspend" | "reactivate" | "offboard"; member: MemberListItem } | null;
 
@@ -109,7 +110,7 @@ export default function MembersPage() {
                 description="People in your organization, their roles and where they work."
                 actions={
                     <Can permission="users.members.invite">
-                        <Button asChild><Link to="/admin/invitations/new"><Plus /> Invite member</Link></Button>
+                        <Button asChild><Link to={Routes.admin.newInvitation}><Plus /> Invite member</Link></Button>
                     </Can>
                 }
             />
@@ -150,8 +151,8 @@ export default function MembersPage() {
                 onRetry={() => members.refetch()}
                 pagination={members.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(m) => `/admin/members/${m.id}`}
-                empty={{ icon: Users, title: search || Object.keys(filters).length ? "No members match" : "No members yet", description: "Invite people to give them access to this organization.", action: !search && !Object.keys(filters).length && <Can permission="users.members.invite"><Button size="sm" asChild><Link to="/admin/invitations/new"><Plus /> Invite member</Link></Button></Can> }}
+                rowHref={(m) => Routes.admin.member(m.id)}
+                empty={{ icon: Users, title: search || Object.keys(filters).length ? "No members match" : "No members yet", description: "Invite people to give them access to this organization.", action: !search && !Object.keys(filters).length && <Can permission="users.members.invite"><Button size="sm" asChild><Link to={Routes.admin.newInvitation}><Plus /> Invite member</Link></Button></Can> }}
             />
             <ConfirmationDialog
                 isOpen={!!pending}

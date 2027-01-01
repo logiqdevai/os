@@ -4,8 +4,7 @@ import { EmptyState } from "@/components/ui/states";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { cn } from "@/lib/utils";
 import { formatDateTime, personName } from "@/lib/format";
-import type { SupportMessage } from "@/features/support/interfaces/support.interfaces";
-import type { OutgoingMessage } from "@/features/support/hooks/use-support";
+import type { SupportMessage, OutgoingMessage } from "@/features/support/interfaces/support.interfaces";
 import { formatCallDuration } from "@/config/constants/dropdowns/support/support.options";
 
 /**

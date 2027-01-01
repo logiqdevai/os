@@ -3,10 +3,13 @@ import { ConfigService } from '@nestjs/config';
 import { CommChannel, CommDeliveryEventType, CommMessageKind, CommMessageStatus, CommRecipientStatus, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { normalizeAddress, randomToken, smsSegments } from '../common/comm.utils';
-import { CommProviderService, ProviderError } from './comm-provider.service';
+import { CommProviderService } from './comm-provider.service';
+import { ProviderError } from '@/integrations/notifications/email/email-delivery';
 import { CommStatsService } from './comm-stats.service';
 import { CommQueueService } from './comm-queue.service';
 import { quietHoursEnd } from './send-policy.utils';
+import { BlockReason } from './interfaces/comm-dispatch.interface';
+import { apiBaseUrl } from '@/shared/config/app-urls';
 
 const MAX_ATTEMPTS = 3;
 
@@ -23,8 +26,6 @@ function threadingMeta(meta: Prisma.JsonValue | null): { headers?: Record<string
     return Object.keys(out).length ? { headers: out } : {};
 }
 const threadingHeaders = (meta: Prisma.JsonValue | null) => threadingMeta(meta).headers ?? {};
-
-export type BlockReason = 'suppressed' | 'no_consent' | 'invalid_address' | 'topic_unsubscribed' | 'frequency_capped';
 
 const WEEK_MS = 7 * 86_400_000;
 
@@ -47,7 +48,7 @@ export class CommDispatchService {
     ) { }
 
     get apiBase() {
-        return (this.config.get<string>('API_URL') ?? 'http://localhost:3000').replace(/\/+$/, '');
+        return apiBaseUrl(this.config);
     }
 
     unsubscribeUrl(token: string) {

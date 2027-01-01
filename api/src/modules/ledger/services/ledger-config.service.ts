@@ -1,22 +1,15 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { LedgerCategoryKind, LedgerPlLine, ModuleKey, PaymentMethodType, Prisma } from 'generated/prisma';
+import { LedgerCategoryKind, ModuleKey, PaymentMethodType, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
-import { dec, toDateOnly } from '@/modules/finance-shared/money.utils';
+import { dec, toDateOnly } from '@/shared/utils/money/money.utils';
 import {
     CreateLedgerCategoryDto, CreateLedgerPaymentMethodDto, LedgerCategoryQuery, UpdateLedgerCategoryDto, UpdateLedgerPaymentMethodDto, UpdateLedgerSettingsDto,
 } from '../dto/ledger.schemas';
-
-interface SeedCategory {
-    key: string;
-    name: string;
-    pl: LedgerPlLine;
-    operating?: boolean;
-    children?: { key: string; name: string }[];
-}
+import { SeedCategory } from '../interfaces/ledger-config.interface';
 
 /** 09 "Financial Categories" — the default tree from the spec; created lazily the first time an organization opens the ledger. */
 const DEFAULT_INCOME: SeedCategory[] = [

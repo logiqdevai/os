@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { CalendarEventStatus, CalendarKind, CalendarResourceBookingStatus, ModuleKey, Prisma } from 'generated/prisma';
+import { CalendarEventStatus, CalendarKind, CalendarResourceBookingStatus, ModuleKey } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -7,6 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { CalendarAccessService } from './calendar-access.service';
 import { CreateResourceDto, ResourceQuery, UpdateResourceDto } from './dto/availability.dto';
 import { expandOccurrences } from './utils/recurrence.utils';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 /** 19 §6 — bookable rooms and equipment. Each resource owns a RESOURCE calendar used for conflict detection. */
 @Injectable()
@@ -131,7 +132,7 @@ export class ResourcesService {
     }
 
     private rethrowUnique(error: unknown): never {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException({ message: 'A resource with this code already exists', code: 'resource_code_taken' });
+        if (isUniqueViolation(error)) throw new ConflictException({ message: 'A resource with this code already exists', code: 'resource_code_taken' });
         throw error;
     }
 }

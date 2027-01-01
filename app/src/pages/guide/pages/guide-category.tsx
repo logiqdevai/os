@@ -6,6 +6,7 @@ import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { getApiErrorStatus } from "@/lib/api-error";
 import { useGuideCategory } from "@/features/guide/hooks/use-guide";
 import { guideIcon } from "../components/guide-icons";
+import { Routes } from "@/routes/routes";
 
 /**
  * /guide/:category — the articles of one Guide category (public).
@@ -24,7 +25,7 @@ export default function GuideCategoryPage() {
         return (
             <main className="mx-auto w-full max-w-3xl px-4 py-10">
                 {getApiErrorStatus(category.error) === 404 ? (
-                    <EmptyState icon={BookOpen} title="Category not found" description="It may have been renamed." action={<Link className="text-info hover:underline" to="/guide">Back to the Guide</Link>} />
+                    <EmptyState icon={BookOpen} title="Category not found" description="It may have been renamed." action={<Link className="text-info hover:underline" to={Routes.guide.root}>Back to the Guide</Link>} />
                 ) : (
                     <ErrorState error={category.error} onRetry={() => category.refetch()} />
                 )}
@@ -36,7 +37,7 @@ export default function GuideCategoryPage() {
     return (
         <main className="mx-auto w-full max-w-3xl px-4 py-8 md:py-12">
             <nav className="mb-6 flex items-center gap-1 text-[13px] text-muted-foreground" aria-label="Breadcrumb">
-                <Link to="/guide" className="hover:text-foreground">Guide</Link>
+                <Link to={Routes.guide.root} className="hover:text-foreground">Guide</Link>
                 <ChevronRight className="size-3.5" />
                 <span className="text-foreground">{c.title}</span>
             </nav>
@@ -45,7 +46,7 @@ export default function GuideCategoryPage() {
                 <div>
                     <h1 className="text-2xl font-semibold md:text-3xl">{c.title}</h1>
                     <p className="mt-1 text-[15px] text-muted-foreground">{c.description}</p>
-                    <a href={`/guide/${c.slug}/llms.txt`} target="_blank" rel="noreferrer" className="mt-2 inline-block text-[12.5px] text-muted-foreground hover:text-foreground hover:underline">llms.txt</a>
+                    <a href={Routes.guide.articleLlms(c.slug)} target="_blank" rel="noreferrer" className="mt-2 inline-block text-[12.5px] text-muted-foreground hover:text-foreground hover:underline">llms.txt</a>
                 </div>
             </header>
             <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">

@@ -1,20 +1,5 @@
 import { ModuleKey } from 'generated/prisma';
-
-/** One app that has a trash: its label, the key that manages its trash, and the keys that may move records into it. */
-export interface TrashApp {
-    module: ModuleKey;
-    /** Shown in the Trash page and Admin → Data retention. */
-    label: string;
-    /** Prefix of the app's MCP trash tools (`<prefix>_trash_list` …). */
-    mcp_prefix: string;
-    /** Delete permanently, empty the trash, and set this app's trash period. Also sees every type in the app's trash. */
-    manage_permission: string;
-    /**
-     * `*.delete` keys of the record types that go to this app's trash. Holding one lets a member see and restore
-     * that type's trashed records. Every registered type's permission must be listed here.
-     */
-    delete_permissions: string[];
-}
+import { TrashApp } from './interfaces/trash.interface';
 
 /** Every app with a trash (order = order in Admin → Data retention). Messages keep their own retention policies (12 §54). */
 export const TRASH_APPS: TrashApp[] = [

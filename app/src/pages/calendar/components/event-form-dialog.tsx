@@ -22,6 +22,7 @@ import { PeoplePicker } from "./people-picker";
 import { CalendarTargetPicker, calendarTarget } from "./calendar-target-picker";
 import { EventContactPicker, EventLeadPicker, EventProjectPicker } from "./event-related-pickers";
 import { browserTimezoneOrUtc } from "@/lib/timezone";
+import { Routes } from "@/routes/routes";
 
 interface EventFormDialogProps {
     open: boolean;
@@ -154,9 +155,9 @@ export function EventFormDialog({ open, onOpenChange, eventId, initialStart, occ
         };
         if (onlyOccurrence && eventId && occurrenceStart) {
             const { recurrence: _r, calendar_id: _c, ...rest } = dto;
-            editOccurrence.mutate({ id: eventId, occurrence_start: occurrenceStart, ...rest }, { onSuccess: (e) => { onOpenChange(false); navigate(`/calendar/events/${e.id}`, { replace: true }); }, onError });
+            editOccurrence.mutate({ id: eventId, occurrence_start: occurrenceStart, ...rest }, { onSuccess: (e) => { onOpenChange(false); navigate(Routes.calendar.event(e.id), { replace: true }); }, onError });
         } else if (eventId) update.mutate({ id: eventId, ...dto }, { onSuccess: () => onOpenChange(false), onError });
-        else create.mutate(dto, { onSuccess: (e) => { onOpenChange(false); navigate(`/calendar/events/${e.id}`); }, onError });
+        else create.mutate(dto, { onSuccess: (e) => { onOpenChange(false); navigate(Routes.calendar.event(e.id)); }, onError });
     });
 
     return (

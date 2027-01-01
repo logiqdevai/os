@@ -2,25 +2,25 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { useEntityRemove, useEntityUpdate } from "@/lib/query/optimistic";
 import * as service from "../services/notification-admin.services";
 import { EVENT_PREFS_KEY } from "./use-notifications";
+import type { UnknownRecord } from "@/interfaces/api/unknown-record.interface";
 
 export const NOTIFICATION_ADMIN_KEY = ["notification-admin"] as const;
-type Params = Record<string, unknown>;
 const K = (...parts: unknown[]) => [...NOTIFICATION_ADMIN_KEY, ...parts];
 
-export const useAdminEventTypes = (params: Params, enabled = true) =>
+export const useAdminEventTypes = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: K("event-types", params), queryFn: () => service.getEventTypes(params), placeholderData: keepPreviousData, enabled });
 export const useAdminEventType = (id: string | undefined) => useQuery({ queryKey: K("event-type", id), queryFn: () => service.getEventType(id as string), enabled: !!id, retry: false });
-export const useAdminTemplates = (params: Params, enabled = true) =>
+export const useAdminTemplates = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: K("templates", params), queryFn: () => service.getTemplates(params), placeholderData: keepPreviousData, enabled });
 export const useAdminTemplate = (id: string | undefined) => useQuery({ queryKey: K("template", id), queryFn: () => service.getTemplate(id as string), enabled: !!id });
 export const useAdminDefaults = (enabled = true) => useQuery({ queryKey: K("defaults"), queryFn: service.getDefaults, enabled });
 export const useDeliveryRules = () => useQuery({ queryKey: K("rules"), queryFn: service.getRules });
-export const useDeliveries = (params: Params, enabled = true) =>
+export const useDeliveries = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: K("deliveries", params), queryFn: () => service.getDeliveries(params), placeholderData: keepPreviousData, enabled });
 export const useDelivery = (id: string | undefined) => useQuery({ queryKey: K("delivery", id), queryFn: () => service.getDelivery(id as string), enabled: !!id, retry: false });
-export const useEventLog = (params: Params, enabled = true) =>
+export const useEventLog = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: K("events", params), queryFn: () => service.getEventLog(params), placeholderData: keepPreviousData, enabled });
-export const useDigests = (params: Params, enabled = true) =>
+export const useDigests = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: K("digests", params), queryFn: () => service.getDigests(params), placeholderData: keepPreviousData, enabled });
 export const useOrgNotificationSettings = () => useQuery({ queryKey: K("settings"), queryFn: service.getOrgSettings });
 

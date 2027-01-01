@@ -1,3 +1,5 @@
+import { ParsedBody } from '../interfaces/message-format.interface';
+
 /**
  * Message body format (Markdown). Mentions are written as `@[Display name](<membership uuid>)` so the body stays readable and
  * renders without a lookup; `@channel`, `@here` and `@everyone` notify every member of the channel.
@@ -5,13 +7,6 @@
 export const MENTION_TOKEN = /@\[([^\]\n]{1,100})\]\(([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\)/gi;
 export const BROADCAST_TOKEN = /(^|[\s(])@(channel|here|everyone)\b/i;
 const URL_TOKEN = /https?:\/\/[^\s<>()]+/i;
-
-export interface ParsedBody {
-    plain: string;
-    mentioned_membership_ids: string[];
-    broadcast: boolean;
-    has_links: boolean;
-}
 
 export function parseBody(body: string): ParsedBody {
     const ids = new Set<string>();

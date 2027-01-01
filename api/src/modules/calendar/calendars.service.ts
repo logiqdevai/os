@@ -4,7 +4,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { displayName, memberUserSelect } from '@/modules/notifications/utils/system-context';
+import { displayName } from '@/shared/utils/people/display-name.utils';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { CalendarAccessService, atLeast } from './calendar-access.service';
 import { CalendarSourcesService } from './sources/calendar-sources.service';
@@ -13,6 +13,8 @@ import {
 } from './dto/calendar.dto';
 import { isValidZone } from './utils/availability.utils';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** 19 §2, §4, §5, §7, §10 — calendars and sharing, event types, the member's calendar preferences and a member directory for pickers. */
 @Injectable()
@@ -38,7 +40,7 @@ export class CalendarsService {
             .filter((a) => a.calendar.kind !== CalendarKind.PERSONAL || a.subscribed || atLeast(a.role, 'READ'));
         const ids = rows.map((r) => r.calendar.id);
         const [owners, counts] = await Promise.all([
-            this.prisma.calendar.findMany({ where: { id: { in: ids } }, select: { id: true, owner: { select: { id: true, user: { select: memberUserSelect } } }, team: { select: { id: true, name: true } }, project: { select: { id: true, name: true } }, company: { select: { id: true, name: true } }, branch: { select: { id: true, name: true } }, _count: { select: { shares: true } } } }),
+            this.prisma.calendar.findMany({ where: { id: { in: ids } }, select: { id: true, owner: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } }, team: { select: { id: true, name: true } }, project: { select: { id: true, name: true } }, company: { select: { id: true, name: true } }, branch: { select: { id: true, name: true } }, _count: { select: { shares: true } } } }),
             this.prisma.calendarEvent.groupBy({ by: ['calendar_id'], where: { calendar_id: { in: ids }, status: { not: 'CANCELLED' }, OR: [{ ends_at: { gte: new Date() } }, { recurrence_rule: { not: null } }] }, _count: { _all: true } }),
         ]);
         return rows.map((a) => {
@@ -63,13 +65,13 @@ export class CalendarsService {
         const row = await this.prisma.calendar.findUnique({
             where: { id },
             include: {
-                owner: { select: { id: true, user: { select: memberUserSelect } } },
+                owner: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } },
                 team: { select: { id: true, name: true } },
                 project: { select: { id: true, name: true } },
                 company: { select: { id: true, name: true } },
                 branch: { select: { id: true, name: true } },
                 shares: atLeast(a.role, 'MANAGE')
-                    ? { include: { membership: { select: { id: true, user: { select: memberUserSelect } } }, team: { select: { id: true, name: true } } }, orderBy: { created_at: 'asc' } }
+                    ? { include: { membership: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } }, team: { select: { id: true, name: true } } }, orderBy: { created_at: 'asc' } }
                     : false,
             },
         });
@@ -208,7 +210,7 @@ export class CalendarsService {
             this.events.publish(ctx, { event_key: 'calendar.event_type_created', module: ModuleKey.CALENDAR, entity_kind: 'calendar_event_type', entity_id: row.id, payload: { name: row.name } });
             return row;
         } catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException({ message: 'An event type with this slug already exists', code: 'event_type_slug_taken' });
+            if (isUniqueViolation(error)) throw new ConflictException({ message: 'An event type with this slug already exists', code: 'event_type_slug_taken' });
             throw error;
         }
     }
@@ -292,7 +294,7 @@ export class CalendarsService {
             },
             take: query.limit,
             orderBy: { user: { first_name: 'asc' } },
-            select: { id: true, job_title: true, user: { select: memberUserSelect } },
+            select: { id: true, job_title: true, user: { select: USER_SUMMARY_SELECT } },
         });
         return rows.map((m) => ({ id: m.id, name: displayName(m.user), email: m.user.email, job_title: m.job_title, photo_url: profilePhotoUrl(m.user.profile_photo_key), is_me: m.id === ctx.membership_id }));
     }

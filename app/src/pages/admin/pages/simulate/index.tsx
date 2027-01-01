@@ -13,9 +13,10 @@ import { AccessReasonOptions } from "@/config/constants/dropdowns/admin/access-f
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { MemberPicker } from "../../components/member-picker";
-import { PermissionPicker } from "../../components/permission-picker";
-import { useScopeLabel } from "../../components/use-scope-label";
+import { MemberPicker } from "@/pages/admin/components/member-picker";
+import { PermissionPicker } from "@/pages/admin/components/permission-picker";
+import { useScopeLabel } from "@/pages/admin/components/use-scope-label";
+import { Routes } from "@/routes/routes";
 
 const ANY = "__any";
 
@@ -101,7 +102,7 @@ export default function SimulatePage() {
                                     ))}
                                 </div>
                             </Section>
-                            {memberId && <Link to={`/admin/members/${memberId}?tab=access`} className="text-[13px] text-muted-foreground hover:text-foreground">Open {memberName}&apos;s access →</Link>}
+                            {memberId && <Link to={`${Routes.admin.member(memberId)}?tab=access`} className="text-[13px] text-muted-foreground hover:text-foreground">Open {memberName}&apos;s access →</Link>}
                         </div>
                     )}
                 </div>

@@ -4,39 +4,11 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { McpRegistry, McpTool, isReadOnlyTool } from './mcp.registry';
+import { McpToolModes, EffectiveToolMode, McpToolDescription } from './interfaces/mcp-tool-permissions.interface';
 
 /** Strictness order: the effective mode is the strictest of the organization policy and the member's choice. */
 const RANK: Record<McpToolMode, number> = { ALLOW: 0, ASK: 1, BLOCK: 2 };
 const strictest = (a: McpToolMode, b: McpToolMode) => (RANK[a] >= RANK[b] ? a : b);
-
-/** The organization policy and (for a member's own agents) the member's modes, loaded once per request or call. */
-export interface McpToolModes {
-    policy: Map<string, McpToolMode>;
-    mine: Map<string, McpToolMode>;
-    /** Whether the member's own modes apply (a member's AI agent), or only the organization policy (service account, API key, automation). */
-    member: boolean;
-}
-
-export interface EffectiveToolMode {
-    /** What happens when the caller runs the tool now. Read-only tools are always ALLOW. */
-    mode: McpToolMode;
-    /** The loosest mode the member may choose (BLOCK: the organization blocked it; ASK: org policy or sensitive). */
-    max: McpToolMode;
-    /** Why the member cannot choose a looser mode (null when every mode is open). */
-    locked_by: 'organization_block' | 'organization_ask' | 'sensitive' | null;
-    org_mode: McpToolMode | null;
-    member_mode: McpToolMode | null;
-}
-
-/** One write tool as the permission lists show it. */
-export interface McpToolDescription {
-    name: string;
-    title: string;
-    description: string;
-    module: string;
-    permission: string;
-    sensitive: boolean;
-}
 
 /** First sentence of a tool description (card title / list label). */
 export function mcpToolTitle(tool: McpTool) {

@@ -16,9 +16,10 @@ import type { DeploymentStatus } from "@/features/tasks/interfaces/tasks.interfa
 import { DeploymentEnvironmentOptions, DeploymentStatusFormOptions, ReleaseStatusFormOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { TaskList } from "../../components/task-list";
-import { deploymentVariant, releaseVariant } from "../../components/task-badges";
-import { ReleaseNotesEditor } from "../../components/release-notes-editor";
+import { TaskList } from "@/pages/tasks/components/task-list";
+import { deploymentVariant, releaseVariant } from "@/components/tasks/task-badges";
+import { ReleaseNotesEditor } from "@/pages/tasks/components/release-notes-editor";
+import { Routes } from "@/routes/routes";
 
 /**
  * /tasks/releases/:releaseId — release tasks, notes and deployments.
@@ -38,7 +39,7 @@ export default function ReleaseDetailPage() {
     const [url, setUrl] = useState("");
 
     if (release.isPending) return <PageSkeleton />;
-    if (release.error) return <Page><PageHeader title="Release" back={{ to: "/tasks/releases", label: "Releases" }} /><ErrorState error={release.error} onRetry={() => release.refetch()} /></Page>;
+    if (release.error) return <Page><PageHeader title="Release" back={{ to: Routes.tasks.releases, label: "Releases" }} /><ErrorState error={release.error} onRetry={() => release.refetch()} /></Page>;
     const r = release.data;
     const tasks = r.tasks ?? [];
     const open = tasks.filter((t) => !["DONE", "CANCELLED"].includes(t.status?.category ?? "")).length;
@@ -46,7 +47,7 @@ export default function ReleaseDetailPage() {
     return (
         <Page>
             <PageHeader
-                back={{ to: "/tasks/releases", label: "Releases" }}
+                back={{ to: Routes.tasks.releases, label: "Releases" }}
                 title={`${r.name}${r.version ? ` ${r.version}` : ""}`}
                 description={[r.project?.name, r.released_at ? `Released ${formatDate(r.released_at)}` : r.target_date ? `Target ${formatDate(r.target_date)}` : null].filter(Boolean).join(" · ")}
                 meta={<Badge variant={releaseVariant[r.status]}>{getDropdownOptionLabel(ReleaseStatusFormOptions, r.status)}</Badge>}

@@ -4,9 +4,9 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { AdminBody } from '../shared/zod-body.pipe';
 import { SecurityPolicyService } from './security-policy.service';
 import { UpdateSecurityPolicyInput, UpdateSecurityPolicySchema } from './dto/security-policy.dto';
+import { AdminBody } from '@/shared/pipes/zod-body.pipe';
 
 /** Organization security policy. Manage-only screen: there is no read-only variant. */
 @ApiTags('Admin · Security policy')

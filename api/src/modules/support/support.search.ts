@@ -3,8 +3,8 @@ import { ModuleKey } from 'generated/prisma';
 import { SearchRegistry } from '@/shared/search/search.registry';
 import { SUPPORT_PERMS } from './common/support.constants';
 import { conversationScopeWhere, ticketScopeWhere } from './common/support-scope.utils';
+import { containsText } from '@/shared/search/utils/contains-text.utils';
 
-const contains = (q: string) => ({ contains: q, mode: 'insensitive' as const });
 const humanize = (v: unknown) => (v ? String(v).charAt(0) + String(v).slice(1).toLowerCase().replace(/_/g, ' ') : null);
 /** Messages a conversation is found by (system lines are not content). */
 const TEXT_KINDS = ['CUSTOMER', 'AGENT', 'AI_AGENT', 'INTERNAL_NOTE'];
@@ -37,10 +37,10 @@ export class SupportSearch implements OnModuleInit {
                 delegate: (db) => db.supportConversation,
                 where: { merged_into_conversation_id: null },
                 fields: ['subject', 'customer_name', 'customer_email'],
-                match: (q) => [{ messages: { some: { deleted_at: null, kind: { in: TEXT_KINDS }, body: contains(q) } } }],
+                match: (q) => [{ messages: { some: { deleted_at: null, kind: { in: TEXT_KINDS }, body: containsText(q) } } }],
                 select: (q) => ({
                     subject: true, customer_name: true, customer_email: true, status: true, channel_type: true,
-                    messages: { where: { deleted_at: null, kind: { in: TEXT_KINDS }, body: contains(q) }, orderBy: { created_at: 'desc' }, take: 1, select: { body: true } },
+                    messages: { where: { deleted_at: null, kind: { in: TEXT_KINDS }, body: containsText(q) }, orderBy: { created_at: 'desc' }, take: 1, select: { body: true } },
                 }),
                 display: (r) => ({ title: r.subject || r.customer_name || r.customer_email || 'Conversation', subtitle: [r.customer_name ?? r.customer_email, humanize(r.channel_type), humanize(r.status)].filter(Boolean).join(' · ') || null }),
                 snippet: (r) => r.messages?.[0]?.body,

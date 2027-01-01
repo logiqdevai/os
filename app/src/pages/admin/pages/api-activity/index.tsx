@@ -17,7 +17,8 @@ import { ApiCallActorFilterOptions, ApiCallChannelFilterOptions, ApiCallChannelF
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDateTime, formatRelative, personName } from "@/lib/format";
 import { toast } from "@/hooks/use-toast";
-import { ApiCallStatusBadge } from "../../components/status-badges";
+import { ApiCallStatusBadge } from "@/pages/admin/components/status-badges";
+import { Routes } from "@/routes/routes";
 
 const caller = (c: ApiCall) => c.service_account?.name ?? (c.actor_member ? personName(c.actor_member) : c.scim_token ? `SCIM · ${c.scim_token.name}` : "Unknown");
 
@@ -121,7 +122,7 @@ export default function ApiActivityPage() {
             <PageHeader
                 title="Agent & API activity"
                 description="Every call made outside the app's own screens: MCP tool calls from AI agents and the in-app AI assistant, and REST requests from API keys, service accounts and scripts. Sensitive agent calls wait here for a person to confirm them."
-                actions={canSeeMcp && <Button variant="outline" asChild><Link to="/admin/mcp"><Sparkles /> MCP connections</Link></Button>}
+                actions={canSeeMcp && <Button variant="outline" asChild><Link to={Routes.admin.mcp}><Sparkles /> MCP connections</Link></Button>}
             />
             {!!calls.data?.awaiting_confirmation && filters.status !== "AWAITING_CONFIRMATION" && (
                 <Alert className="mb-4">

@@ -22,10 +22,11 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { useAddPrice, useArchiveProduct, useCouponAction, useCoupons, useCreateCoupon, useCreateProduct, useProducts, useRestoreProduct, useTaxRates, useUpdateProduct } from "@/features/billing/hooks/use-billing";
 import type { Coupon, Product, TaxRate } from "@/features/billing/interfaces/billing.interfaces";
 import { couponFormSchema, productFormSchema, type CouponFormValues, type ProductFormValues } from "@/features/billing/validation-schemas/billing.schema";
-import { BillingIntervalOptions, DiscountTypeOptions, ProductTypeFilterOptions, ProductTypeOptions } from "@/config/constants/dropdowns/billing/billing.options";
-import { ArchivedFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
+import { DiscountTypeOptions, ProductTypeFilterOptions, ProductTypeOptions } from "@/config/constants/dropdowns/billing/billing.options";
+import { ArchivedFilterOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatMoney } from "@/lib/format";
+import { BillingIntervalOptions } from "@/config/constants/dropdowns/shared/billing-interval.options";
 
 const NONE = "__none";
 const ONE_TIME = "__once";

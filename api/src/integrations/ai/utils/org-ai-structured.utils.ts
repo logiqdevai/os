@@ -3,26 +3,17 @@ import { generateObject } from 'ai';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { AI_NOT_CONFIGURED_MESSAGE, AI_SPEND_LIMIT_MESSAGE, describeAiError, openAiModel, withCheapModel, OrgAiConnection, OrgAiProvider, OrgAiService, lookupOrgAiConnection, AI_KEY_UNREADABLE_MESSAGE } from '../services/org-ai.service';
+import { AI_NOT_CONFIGURED_MESSAGE, AI_SPEND_LIMIT_MESSAGE, describeAiError, openAiModel, withCheapModel, OrgAiService, lookupOrgAiConnection, AI_KEY_UNREADABLE_MESSAGE } from '../services/org-ai.service';
 import { anthropicClient } from './anthropic.utils';
-import { AiTokenUsage } from '../pricing/model-pricing.service';
+import { AiTokenUsage } from '../pricing/interfaces/model-pricing.interface';
 import { AiOperation, AiUsageStatus } from 'generated/prisma';
-import { AiCallTrack } from '../ai-usage-tracking';
+import { AiCallTrack } from '../interfaces/ai-usage-tracking.interface';
+import { OrgAiConnection } from '../interfaces/org-ai.interface';
+import { OrgAiObjectResult, OrgAiFile } from '../interfaces/org-ai-structured.interface';
 
 const logger = new Logger('OrgAiStructured');
 
 export const ORG_AI_NOT_CONFIGURED = AI_NOT_CONFIGURED_MESSAGE;
-
-export type OrgAiObjectResult<T> =
-    | { available: true; object: T; model: string; provider: OrgAiProvider; connection_id: string; input_tokens: number | null; output_tokens: number | null; cost: number | null; latency_ms: number }
-    | { available: false; reason: 'ai_not_configured' | 'ai_provider_error' | 'ai_spend_limit_reached'; message: string };
-
-/** A file the model reads next to the prompt: a PDF (document) or an image (PNG, JPEG, GIF, WebP). */
-export interface OrgAiFile {
-    data: Buffer;
-    mediaType: string;
-    filename?: string;
-}
 
 /** Media types both providers read as input files (Anthropic document / image blocks, OpenAI file parts). */
 export const ORG_AI_FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;

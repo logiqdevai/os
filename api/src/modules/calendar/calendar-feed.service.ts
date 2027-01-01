@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHash, randomBytes } from 'crypto';
+import { randomBytes } from 'crypto';
 import { DateTime } from 'luxon';
 import { CalendarEventStatus, CalendarEventVisibility, CalendarKind, ModuleKey } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
@@ -9,12 +9,12 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { CalendarAccessService } from './calendar-access.service';
 import { isValidZone } from './utils/availability.utils';
+import { sha256 } from '@/shared/utils/crypto/hash.utils';
+import { apiBaseUrl } from '@/shared/config/app-urls';
 
 const PAST_DAYS = 90;
 const FUTURE_DAYS = 400;
 const MAX_EVENTS = 3000;
-
-const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 /** RFC 5545 text escaping. */
 const esc = (v: string) => v.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
@@ -53,7 +53,7 @@ export class CalendarFeedService {
     ) { }
 
     private feedUrl(token: string) {
-        const base = (this.config.get<string>('API_URL') ?? 'http://localhost:3000').replace(/\/+$/, '');
+        const base = apiBaseUrl(this.config);
         return `${base}/calendar/feed/${token}.ics`;
     }
 
@@ -72,7 +72,7 @@ export class CalendarFeedService {
         const c = await this.manageable(ctx, id);
         const token = randomBytes(24).toString('base64url');
         const rotated_at = new Date();
-        await this.prisma.calendar.update({ where: { id }, data: { feed_token: hashToken(token), feed_token_rotated_at: rotated_at } });
+        await this.prisma.calendar.update({ where: { id }, data: { feed_token: sha256(token), feed_token_rotated_at: rotated_at } });
         const action = c.feed_token ? 'calendar.feed_rotated' : 'calendar.feed_enabled';
         await this.audit.record(ctx, action, { resource_type: 'calendar', resource_id: id, branch_id: c.branch_id, metadata: { name: c.name, sensitive: true } });
         this.events.publish(ctx, { event_key: action, module: ModuleKey.CALENDAR, entity_kind: 'calendar', entity_id: id, payload: { name: c.name } });
@@ -93,7 +93,7 @@ export class CalendarFeedService {
         const token = file.replace(/\.ics$/i, '');
         if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) throw new NotFoundException({ message: 'Feed not found', code: 'feed_not_found' });
         const calendar = await this.prisma.calendar.findFirst({
-            where: { feed_token: hashToken(token), archived_at: null },
+            where: { feed_token: sha256(token), archived_at: null },
             include: { organization: { select: { default_timezone: true, display_name: true } } },
         });
         if (!calendar) throw new NotFoundException({ message: 'Feed not found', code: 'feed_not_found' });

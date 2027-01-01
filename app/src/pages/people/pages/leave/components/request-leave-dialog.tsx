@@ -12,6 +12,7 @@ import type { LeaveDayPart, LeaveRequestDto } from "@/features/people/leave/inte
 import { LeaveDayPartFormOptions } from "@/config/constants/dropdowns/people/leave-form.options";
 import { formatNumber } from "@/lib/format";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { todayIso } from "@/lib/datetime-input";
 
 interface Props {
     open: boolean;
@@ -19,8 +20,6 @@ interface Props {
     /** On behalf of another employee (employees.leave.manage_balances). */
     employeeId?: string;
 }
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 /**
  * Request leave — previews working days (schedule − holidays), balance after and team conflicts before submitting.
@@ -31,8 +30,8 @@ export function RequestLeaveDialog({ open, onOpenChange, employeeId }: Props) {
     const types = useLeaveTypes(open);
     const create = useCreateLeave();
     const [typeId, setTypeId] = useState("");
-    const [start, setStart] = useState(today());
-    const [end, setEnd] = useState(today());
+    const [start, setStart] = useState(todayIso());
+    const [end, setEnd] = useState(todayIso());
     const [startPart, setStartPart] = useState<LeaveDayPart>("FULL_DAY");
     const [endPart, setEndPart] = useState<LeaveDayPart>("FULL_DAY");
     const [reason, setReason] = useState("");
@@ -40,7 +39,7 @@ export function RequestLeaveDialog({ open, onOpenChange, employeeId }: Props) {
 
     useEffect(() => {
         if (!open) return;
-        setStart(today()); setEnd(today()); setStartPart("FULL_DAY"); setEndPart("FULL_DAY"); setReason(""); setTypeId("");
+        setStart(todayIso()); setEnd(todayIso()); setStartPart("FULL_DAY"); setEndPart("FULL_DAY"); setReason(""); setTypeId("");
     }, [open]);
     useEffect(() => { if (open && !typeId && types.data?.length) setTypeId(types.data[0].id); }, [open, typeId, types.data]);
 

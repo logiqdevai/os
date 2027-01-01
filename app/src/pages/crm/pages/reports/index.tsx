@@ -18,7 +18,7 @@ import { OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.
 import { useCrmReport, useExportReport } from "@/features/crm/reports/hooks/use-reports";
 import { usePipelines } from "@/features/crm/pipelines/hooks/use-pipelines";
 import type { ReportKey, ReportParams } from "@/features/crm/reports/interfaces/reports.interfaces";
-import { MemberChip, Money, Panel } from "../../components/crm-ui";
+import { MemberChip, Money, Panel } from "@/components/crm/crm-ui";
 
 const TABS: { id: ReportKey; label: string }[] = [
     { id: "pipeline", label: "Pipeline" },

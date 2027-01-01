@@ -6,19 +6,23 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { COMPANY_REF_SELECT, MEMBER_SELECT } from '../common/crm.constants';
+import { COMPANY_REF_SELECT } from '../common/crm.constants';
 import { activityScopeWhere, contactScopeWhere, dealScopeWhere, ownerFilter, pick } from '../common/crm-scope.utils';
 import { CrmRefsService } from '../common/crm-refs.service';
-import { CsvExport, memberLabel, toCsv } from '../common/csv.utils';
+import { memberLabel } from '../common/csv.utils';
 import { LookupQuery } from '../companies/dto/company-query.schema';
 import { CrmCustomFieldValuesService } from '../custom-fields/custom-field-values.service';
 import { ContactQuery, CreateContactDto, UpdateContactDto } from './dto/contact.dto';
+import { CsvExport } from '../common/interfaces/csv.interface';
+import { toCsv } from '@/shared/utils/csv/csv.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 const READ = 'crm.contacts.read';
 
 const LIST_INCLUDE = {
     company: { select: COMPANY_REF_SELECT },
-    owner: { select: MEMBER_SELECT },
+    owner: { select: MEMBER_SUMMARY_SELECT },
     lifecycle_stage: { select: { id: true, name: true } },
 } satisfies Prisma.CrmContactInclude;
 
@@ -101,7 +105,7 @@ export class CrmContactsService {
     async findOne(ctx: OrgContext, id: string) {
         const contact = await this.prisma.crmContact.findFirst({
             where: { id, organization_id: ctx.organization_id, ...contactScopeWhere(ctx, READ) },
-            include: { ...LIST_INCLUDE, lead_source: { select: { id: true, name: true } }, secondary_owner: { select: MEMBER_SELECT }, merged_into: { select: { id: true, first_name: true, last_name: true } } },
+            include: { ...LIST_INCLUDE, lead_source: { select: { id: true, name: true } }, secondary_owner: { select: MEMBER_SUMMARY_SELECT }, merged_into: { select: { id: true, first_name: true, last_name: true } } },
         });
         if (!contact) throw new NotFoundException({ message: 'Contact not found', code: 'contact_not_found' });
         const [tags, deals, openActivities] = await Promise.all([
@@ -230,7 +234,7 @@ export class CrmContactsService {
         );
         await this.audit.record(ctx, 'crm.records.exported', { resource_type: 'crm_contact', metadata: { entity: 'contacts', count: rows.length, filters: query } });
         this.events.publish(ctx, { event_key: 'crm.records.exported', module: ModuleKey.CRM, payload: { entity: 'contacts', count: rows.length } });
-        return { filename: `contacts-${new Date().toISOString().slice(0, 10)}.csv`, content, count: rows.length };
+        return { filename: `contacts-${isoDate(new Date())}.csv`, content, count: rows.length };
     }
 
     async getForWrite(ctx: OrgContext, id: string, key: string) {

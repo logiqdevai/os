@@ -3,6 +3,8 @@ import { patchEntity, removeEntity, useEntityRemove, useEntityUpdate, useOptimis
 import { STALE } from "@/lib/query/stale";
 import * as s from "../services/expenses.services";
 import type { FinancialPeriodStatus, LedgerApprovals, LedgerCategory, LedgerSettings, RecurringExpenseStatus } from "../interfaces/expenses.interfaces";
+import type { UnknownRecord } from "@/interfaces/api/unknown-record.interface";
+import { useRefreshMutation } from "@/lib/query/use-refresh-mutation";
 
 /**
  * 09 Income & expense hooks. Mutations refresh the whole ledger cache when they settle. No success toasts (the UI shows
@@ -14,56 +16,41 @@ const KEY = ["expenses"] as const;
  * not refetch it; configuration writes refresh both roots (records show category and method names).
  */
 const CONFIG = ["expenses-config"] as const;
-type P = Record<string, unknown>;
-
 function useLedgerMutation<TVars, TData = unknown>(fn: (v: TVars) => Promise<TData>, errorTitle = "Something went wrong", errorToast = true) {
-    const qc = useQueryClient();
-    return useMutation({
-        mutationFn: fn,
-        meta: { errorTitle, errorToast },
-        onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
-    });
+    return useRefreshMutation(fn, { errorTitle, errorToast, keys: [KEY], awaitRefresh: true });
 }
 function useLedgerConfigMutation<TVars, TData = unknown>(fn: (v: TVars) => Promise<TData>, errorTitle: string) {
-    const qc = useQueryClient();
-    return useMutation({
-        mutationFn: fn,
-        meta: { errorTitle },
-        onSettled: () => {
-            qc.invalidateQueries({ queryKey: CONFIG });
-            qc.invalidateQueries({ queryKey: KEY });
-        },
-    });
+    return useRefreshMutation(fn, { errorTitle, keys: [CONFIG, KEY] });
 }
 
-export const useLedgerDashboard = (params: P) => useQuery({ queryKey: [...KEY, "dashboard", params], queryFn: () => s.getLedgerDashboard(params), placeholderData: keepPreviousData });
-export const useRecords = (params: P) => useQuery({ queryKey: [...KEY, "records", params], queryFn: () => s.getRecords(params), placeholderData: keepPreviousData });
+export const useLedgerDashboard = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "dashboard", params], queryFn: () => s.getLedgerDashboard(params), placeholderData: keepPreviousData });
+export const useRecords = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "records", params], queryFn: () => s.getRecords(params), placeholderData: keepPreviousData });
 export const useRecord = (id: string | undefined) => useQuery({ queryKey: [...KEY, "record", id], queryFn: () => s.getRecord(id as string), enabled: !!id });
 export const useLedgerApprovals = (enabled = true) => useQuery({ queryKey: [...KEY, "approvals"], queryFn: s.getLedgerApprovals, enabled });
 export const useLedgerSettings = (enabled = true) => useQuery({ queryKey: [...CONFIG, "settings"], queryFn: s.getLedgerSettings, enabled, staleTime: STALE.config });
-export const useCategories = (params?: P, enabled = true) => useQuery({ queryKey: [...CONFIG, "categories", params], queryFn: () => s.getCategories(params), enabled, staleTime: STALE.config });
+export const useCategories = (params?: UnknownRecord, enabled = true) => useQuery({ queryKey: [...CONFIG, "categories", params], queryFn: () => s.getCategories(params), enabled, staleTime: STALE.config });
 export const usePaymentMethods = (enabled = true, includeArchived = false) =>
     useQuery({ queryKey: [...CONFIG, "payment-methods", ...(includeArchived ? ["with-archived"] : [])], queryFn: () => s.getPaymentMethods(includeArchived), enabled, staleTime: STALE.config });
-export const useSuppliers = (params: P) => useQuery({ queryKey: [...KEY, "suppliers", params], queryFn: () => s.getSuppliers(params), placeholderData: keepPreviousData });
+export const useSuppliers = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "suppliers", params], queryFn: () => s.getSuppliers(params), placeholderData: keepPreviousData });
 export const useSupplier = (id: string | undefined) => useQuery({ queryKey: [...KEY, "supplier", id], queryFn: () => s.getSupplier(id as string), enabled: !!id });
-export const useRecurring = (params: P) => useQuery({ queryKey: [...KEY, "recurring", params], queryFn: () => s.getRecurring(params), placeholderData: keepPreviousData });
+export const useRecurring = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "recurring", params], queryFn: () => s.getRecurring(params), placeholderData: keepPreviousData });
 export const useRecurringOne = (id: string | undefined) => useQuery({ queryKey: [...KEY, "recurring-one", id], queryFn: () => s.getRecurringOne(id as string), enabled: !!id });
 export const useUpcoming = (days = 30, enabled = true) => useQuery({ queryKey: [...KEY, "upcoming", days], queryFn: () => s.getUpcoming(days), enabled });
-export const useClaims = (params: P) => useQuery({ queryKey: [...KEY, "claims", params], queryFn: () => s.getClaims(params), placeholderData: keepPreviousData });
+export const useClaims = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "claims", params], queryFn: () => s.getClaims(params), placeholderData: keepPreviousData });
 export const useClaim = (id: string | undefined) => useQuery({ queryKey: [...KEY, "claim", id], queryFn: () => s.getClaim(id as string), enabled: !!id });
-export const useBudgets = (params: P) => useQuery({ queryKey: [...KEY, "budgets", params], queryFn: () => s.getBudgets(params) });
+export const useBudgets = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "budgets", params], queryFn: () => s.getBudgets(params) });
 export const useBudget = (id: string | undefined) => useQuery({ queryKey: [...KEY, "budget", id], queryFn: () => s.getBudget(id as string), enabled: !!id });
-export const usePeriods = (params: P) => useQuery({ queryKey: [...KEY, "periods", params], queryFn: () => s.getPeriods(params) });
-export const useProfitLoss = (params: P) => useQuery({ queryKey: [...KEY, "pnl", params], queryFn: () => s.getProfitLoss(params), placeholderData: keepPreviousData });
-export const useVatReport = (params: P) => useQuery({ queryKey: [...KEY, "vat", params], queryFn: () => s.getVatReport(params), placeholderData: keepPreviousData });
-export const useProfitability = (params: P) => useQuery({ queryKey: [...KEY, "profitability", params], queryFn: () => s.getProfitability(params), placeholderData: keepPreviousData });
+export const usePeriods = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "periods", params], queryFn: () => s.getPeriods(params) });
+export const useProfitLoss = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "pnl", params], queryFn: () => s.getProfitLoss(params), placeholderData: keepPreviousData });
+export const useVatReport = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "vat", params], queryFn: () => s.getVatReport(params), placeholderData: keepPreviousData });
+export const useProfitability = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "profitability", params], queryFn: () => s.getProfitability(params), placeholderData: keepPreviousData });
 /** Polls while files are being read (UPLOADED / PROCESSING). */
 const reading = (s: string) => s === "UPLOADED" || s === "PROCESSING";
-export const useImports = (params: P, enabled = true) =>
+export const useImports = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: [...KEY, "imports", params], queryFn: () => s.getImports(params), enabled, placeholderData: keepPreviousData, refetchInterval: (q) => (q.state.data?.data.some((i) => reading(i.status)) ? 3000 : false) });
 export const useImport = (id: string | undefined) =>
     useQuery({ queryKey: [...KEY, "import", id], queryFn: () => s.getImport(id as string), enabled: !!id, refetchInterval: (q) => (q.state.data && reading(q.state.data.status) ? 2500 : false) });
-export const useInsights = (params: P, enabled = true) => useQuery({ queryKey: [...KEY, "insights", params], queryFn: () => s.getInsights(params), enabled });
+export const useInsights = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "insights", params], queryFn: () => s.getInsights(params), enabled });
 
 export const useCreateRecord = () => useLedgerMutation(s.createRecord, "Could not save the record");
 /** Explicit save of a posted record (an audited amendment). */

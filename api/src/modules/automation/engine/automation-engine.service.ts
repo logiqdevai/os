@@ -18,63 +18,26 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { EventsService, PublishedEvent } from '@/shared/events/events.service';
+import { EventsService } from '@/shared/events/events.service';
 import { NotificationsService } from '@/modules/notifications/notifications.service';
 import { BlockRegistryService } from '../catalog/block-registry.service';
 import { portsOf } from '../catalog/block-catalog';
-import { JobHandlerContext, JobHandlerRegistry } from '../jobs/job-handler.registry';
+import { JobHandlerRegistry } from '../jobs/job-handler.registry';
 import { AutomationSettingsService } from '../settings/automation-settings.service';
 import { ApprovalPoliciesService } from '../approval-policies/approval-policies.service';
-import { ActionError, BlockExecutorService, BlockOutcome, EngineHooks, ExistingStep, summarize, toActionError, toList } from './block-executor.service';
-import { automationRunStorage, backoffSeconds, evaluateConditions, resolveConditionValues, resolveTemplates } from './engine.utils';
-import { LOOP_TYPE, indexGraph, GraphIndex, portOf, scopeNodeIds, topoOrder } from './graph.utils';
-import { ConditionGroup, GraphEdge, GraphNode, RuleDefinition, RunScope, TRIGGER_NODE_ID, WorkflowGraph } from './rule-definition.types';
-
-type Settings = Awaited<ReturnType<AutomationSettingsService['forOrganization']>>;
-
-/** Event snapshot stored on the run (`AutomationRun.input.event`) and exposed to templates as `event`. */
-export type EventSnapshot = RunScope['event'];
-
-interface StartRunOptions {
-    mode: AutomationRunMode;
-    event: EventSnapshot;
-    depth?: number;
-    parent_run_id?: string | null;
-    idempotency_key?: string;
-    actor_membership_id?: string | null;
-    scheduled_job_run_id?: string | null;
-    /** "Run workflow" step of the parent run that waits for this run. */
-    parent_run_step_id?: string | null;
-    /** TEST / DRY_RUN of an unpublished draft. */
-    definition?: RuleDefinition;
-}
-
-type LoadedRun = Prisma.AutomationRunGetPayload<{ include: { rule: true; steps: { include: { approval: true; waiter: true } } } }>;
-type ExistingStepRow = LoadedRun['steps'][number];
-
-interface WalkState {
-    run: LoadedRun;
-    ctx: OrgContext;
-    settings: Settings;
-    idx: GraphIndex;
-    /** `${node id}|${iteration}` → step row. */
-    existing: Map<string, ExistingStepRow>;
-    nextIndex: number;
-    executions: number;
-}
-
-/** A block paused the run (wait, approval, event). */
-class Suspend {
-    constructor(readonly status: AutomationRunStatus, readonly until: Date | null) { }
-}
-/** A Stop block ended the run. */
-class StopRun {
-    constructor(readonly status: 'succeeded' | 'failed', readonly message: string | null, readonly nodeId: string) { }
-}
-/** A block failed with on_error "stop". */
-class NodeFailure {
-    constructor(readonly nodeId: string, readonly error: ActionError) { }
-}
+import { BlockExecutorService, summarize, toActionError, toList } from './block-executor.service';
+import { backoffSeconds, evaluateConditions, resolveConditionValues, resolveTemplates } from './engine.utils';
+import { LOOP_TYPE, indexGraph, portOf, scopeNodeIds, topoOrder } from './graph.utils';
+import { TRIGGER_NODE_ID } from './rule-definition.types';
+import { Settings, EventSnapshot, StartRunOptions, LoadedRun, ExistingStepRow, WalkState } from './interfaces/automation-engine.interface';
+import { BlockOutcome, EngineHooks, ExistingStep } from './interfaces/block-executor.interface';
+import { ConditionGroup, GraphEdge, GraphNode, RuleDefinition, RunScope, WorkflowGraph } from './interfaces/rule-definition.interface';
+import { JobHandlerContext } from '../jobs/interfaces/job-handler.interface';
+import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
+import { ActionError } from './engine.errors';
+import { Suspend, StopRun, NodeFailure } from './engine.signals';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
+import { automationRunStorage } from '@/shared/context/automation-run.context';
 
 const MAX_EXECUTIONS = 2000;
 const MAX_LOOP_ITEMS = 1000;
@@ -252,7 +215,7 @@ export class AutomationEngineService implements OnModuleInit, OnModuleDestroy {
             if (!skip) setImmediate(() => void this.execute(run.id));
             return run;
         } catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return null; // same idempotency key: already handled
+            if (isUniqueViolation(error)) return null; // same idempotency key: already handled
             throw error;
         }
     }

@@ -6,8 +6,8 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import type { IncomingFile } from '@/modules/files/services/documents.service';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
+import type { IncomingFile } from '@/modules/files/interfaces/documents.interface';
 import { MAX_UPLOAD_BYTES } from '@/modules/files/utils/file-policy.utils';
 import { TasksService } from '../services/tasks.service';
 import { TaskDetailsService } from '../services/task-details.service';
@@ -27,6 +27,7 @@ import {
     WatcherDto,
 } from '../dto/create-task.dto';
 import { BoardQuery, BoardQuerySchema, TaskLookupQuery, TaskLookupSchema, TaskQuery, TaskQuerySchema, TaskWorkloadQuery, TaskWorkloadSchema } from '../dto/task-query.schema';
+import { withUtf8Name } from '@/shared/utils/files/upload-filename.utils';
 
 /**
  * 06 Tasks. `:id` accepts the task uuid or its identifier (e.g. WEB-142). Static paths are declared before `:id`.
@@ -457,8 +458,7 @@ export class TasksController {
         description: 'Uploads a file to the task as `multipart/form-data` with the file in the `file` field. The file is stored as a document linked to the task (and its project), so it also appears in Documents; you do not need document permissions. Returns the attachment with its document metadata. Records `task.attachment_added` and publishes `tasks.attachment.added`.',
     })
     addAttachment(@CurrentOrg() ctx: OrgContext, @Param('id') id: string, @UploadedFile() file: IncomingFile) {
-        // Multer decodes header values as latin1; restore UTF-8 file names.
-        if (file?.originalname) file.originalname = Buffer.from(file.originalname, 'latin1').toString('utf8');
+        withUtf8Name(file);
         return this.details.addAttachment(ctx, id, file);
     }
 

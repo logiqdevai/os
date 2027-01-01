@@ -1,23 +1,14 @@
 import { BadRequestException, GoneException, Injectable, NotFoundException } from '@nestjs/common';
 import { ModuleKey, Prisma } from 'generated/prisma';
-import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
+import { SUPPORT_PERMS } from '../common/support.constants';
 import { isOrgWide } from '../common/support-scope.utils';
-
-export const CsatQuerySchema = BaseListQuerySchema.extend({
-    from: z.coerce.date().optional().meta({ description: 'Only ratings submitted at or after this time (ISO 8601).', example: '2026-12-01T00:00:00Z' }),
-    to: z.coerce.date().optional().meta({ description: 'Only ratings submitted at or before this time (ISO 8601).', example: '2026-12-31T23:59:59Z' }),
-    agent_membership_id: z.string().uuid().optional().describe('Only ratings about this agent (membership ID). Another agent than yourself needs `support.analytics.read`; otherwise the filter is ignored.'),
-    company_id: z.string().uuid().optional().describe('Only ratings of tickets or conversations of this customer (CRM company ID).'),
-    rating: z.coerce.number().int().min(1).max(5).optional().describe('Only ratings with this value (1 to 5).'),
-});
-export type CsatQuery = z.infer<typeof CsatQuerySchema>;
+import { CsatQuery } from './dto/csat-query.schema';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const EXPIRY_DAYS = 14;
 
@@ -157,7 +148,7 @@ export class CsatService {
                 include: {
                     ticket: { select: { id: true, reference: true, subject: true, company: { select: { id: true, name: true } } } },
                     conversation: { select: { id: true, subject: true, customer_name: true } },
-                    agent: { select: MEMBER_SELECT },
+                    agent: { select: MEMBER_SUMMARY_SELECT },
                     contact: { select: { id: true, first_name: true, last_name: true } },
                 },
             }),
@@ -180,7 +171,7 @@ export class CsatService {
         const responses = agg._count._all;
         const satisfied = dist.filter((d) => (d.rating ?? 0) >= 4).reduce((s, d) => s + d._count._all, 0);
         const agentIds = byAgent.map((a) => a.agent_membership_id).filter(Boolean) as string[];
-        const agents = agentIds.length ? await this.prisma.membership.findMany({ where: { id: { in: agentIds } }, select: MEMBER_SELECT }) : [];
+        const agents = agentIds.length ? await this.prisma.membership.findMany({ where: { id: { in: agentIds } }, select: MEMBER_SUMMARY_SELECT }) : [];
         return {
             enabled: settings?.csat_enabled ?? true,
             scale: settings?.csat_scale ?? 'STARS_5',

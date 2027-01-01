@@ -1,5 +1,6 @@
 import type { ModuleKey } from "@/config/apps/app.types";
-import type { PermissionScopeValue, ScopeType, UserSummary } from "@/features/admin/members/interfaces/members.interfaces";
+import type { PermissionScopeValue, ScopeType } from "@/features/admin/members/interfaces/members.interfaces";
+import type { UserSummary } from "@/interfaces/person/person.interface";
 
 export interface CatalogPermission {
     id: string;

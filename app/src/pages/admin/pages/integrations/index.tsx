@@ -14,8 +14,9 @@ import type { IntegrationProviderSpec } from "@/features/admin/integrations/inte
 import { IntegrationCategoryFilterOptions, IntegrationCategoryFormOptions } from "@/config/constants/dropdowns/admin/developer-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatRelative } from "@/lib/format";
-import { IntegrationStatusBadge } from "../../components/status-badges";
+import { IntegrationStatusBadge } from "@/pages/admin/components/status-badges";
 import { ConnectIntegrationDialog } from "./components/connect-integration-dialog";
+import { Routes } from "@/routes/routes";
 
 /**
  * Integrations — /admin/integrations?category=AI|EMAIL|SMS|PAYMENTS|DESIGN (URL-synced; other modules link here pre-filtered,
@@ -48,7 +49,7 @@ export default function IntegrationsPage() {
                         {connections.error && <ErrorState error={connections.error} onRetry={() => connections.refetch()} />}
                         {connections.data && rows.length === 0 && <EmptyState compact icon={Plug} title={category === "all" ? "Nothing connected yet" : `No ${getDropdownOptionLabel(IntegrationCategoryFormOptions, category)} provider connected`} description="Connect a provider below." />}
                         {rows.map((c) => (
-                            <Link key={c.id} to={`/admin/integrations/${c.id}`} className="flex flex-col gap-2 px-4 py-3 hover:bg-border-soft sm:flex-row sm:items-center sm:justify-between">
+                            <Link key={c.id} to={Routes.admin.integration(c.id)} className="flex flex-col gap-2 px-4 py-3 hover:bg-border-soft sm:flex-row sm:items-center sm:justify-between">
                                 <div className="flex min-w-0 items-center gap-3">
                                 <ProviderLogo provider={c.provider} />
                                 <div className="min-w-0">

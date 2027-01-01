@@ -1,7 +1,8 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import { usePendingIds } from "@/lib/query/pending";
 import * as service from "../services/invitations.services";
+import { useInvalidateKeys } from "@/lib/query/use-invalidate-keys";
 
 const KEY = ["admin", "invitations"] as const;
 const RESEND_KEY = [...KEY, "resend"];
@@ -9,13 +10,7 @@ const RESEND_KEY = [...KEY, "resend"];
 export const useInvitations = (params: Record<string, unknown>) =>
     useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getInvitations(params), placeholderData: keepPreviousData });
 
-function useInvalidate() {
-    const qc = useQueryClient();
-    return () => {
-        qc.invalidateQueries({ queryKey: KEY });
-        qc.invalidateQueries({ queryKey: ["admin", "overview"] });
-    };
-}
+const useInvalidate = () => useInvalidateKeys(KEY, ["admin", "overview"]);
 
 export const useCreateInvitations = () => {
     const invalidate = useInvalidate();

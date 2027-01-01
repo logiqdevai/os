@@ -1,6 +1,7 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import * as service from "../services/api-keys.services";
+import { useInvalidateKeys } from "@/lib/query/use-invalidate-keys";
 
 const KEY = ["admin", "api-keys"] as const;
 const SERVICE_ACCOUNTS = ["admin", "service-accounts"] as const;
@@ -8,13 +9,7 @@ const SERVICE_ACCOUNTS = ["admin", "service-accounts"] as const;
 export const useApiKeys = (params: Record<string, unknown>) =>
     useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getApiKeys(params), placeholderData: keepPreviousData });
 
-function useInvalidate() {
-    const qc = useQueryClient();
-    return () => {
-        qc.invalidateQueries({ queryKey: KEY });
-        qc.invalidateQueries({ queryKey: ["admin", "service-accounts"] });
-    };
-}
+const useInvalidate = () => useInvalidateKeys(KEY, ["admin", "service-accounts"]);
 
 export const useCreateApiKey = () => {
     const invalidate = useInvalidate();

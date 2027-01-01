@@ -12,6 +12,7 @@ import { useDeleteImport, useImportAction, useImports } from "@/features/expense
 import type { InvoiceImport, LedgerImportStatus } from "@/features/expenses/interfaces/expenses.interfaces";
 import { formatDate, formatMoney } from "@/lib/format";
 import { AiNotice, Confidence, ImportDropzone, ImportStatusBadge } from "../components/import-ui";
+import { Routes } from "@/routes/routes";
 
 const TABS: { id: string; label: string; status?: LedgerImportStatus }[] = [
     { id: "all", label: "All" }, { id: "PENDING_REVIEW", label: "To review", status: "PENDING_REVIEW" }, { id: "FAILED", label: "Manual entry", status: "FAILED" }, { id: "DUPLICATE", label: "Duplicates", status: "DUPLICATE" },
@@ -41,7 +42,7 @@ export default function ImportsPage() {
         { key: "confidence", header: "Confidence", cell: (i) => <Confidence value={i.confidence} />, hideBelow: "lg" },
         {
             key: "result", header: "Result", hideBelow: "md",
-            cell: (i) => i.ledger_record ? <Link to={`/expenses/records/${i.ledger_record.id}`} className="text-info hover:underline" onClick={(e) => e.stopPropagation()}>{i.ledger_record.number}</Link>
+            cell: (i) => i.ledger_record ? <Link to={Routes.expenses.record(i.ledger_record.id)} className="text-info hover:underline" onClick={(e) => e.stopPropagation()}>{i.ledger_record.number}</Link>
                 : i.status === "FAILED" ? <span className="line-clamp-2 text-xs text-danger">{i.error}</span>
                     : i.duplicate_of_record ? <span className="text-xs text-muted-foreground">same as {i.duplicate_of_record.number}</span> : "—",
         },
@@ -69,7 +70,7 @@ export default function ImportsPage() {
                 </TabsList>
             </Tabs>
             <TableToolbar search={search} onSearch={setSearch} placeholder="Search file, supplier, invoice number…" />
-            <DataTable columns={columns} data={q.data?.data} rowKey={(i) => i.id} loading={q.isFetching && !q.data} error={q.error} onRetry={() => q.refetch()} pagination={q.data?.pagination} onPageChange={setPage} rowHref={(i) => `/expenses/imports/${i.id}`}
+            <DataTable columns={columns} data={q.data?.data} rowKey={(i) => i.id} loading={q.isFetching && !q.data} error={q.error} onRetry={() => q.refetch()} pagination={q.data?.pagination} onPageChange={setPage} rowHref={(i) => Routes.expenses.import(i.id)}
                 empty={{ icon: FileScan, title: "No invoice imports", description: "Upload a supplier invoice or receipt to start." }} />
             <ConfirmationDialog
                 isOpen={!!discarding}

@@ -3,10 +3,12 @@ import { streamable } from '@/modules/files/utils/streamable.utils';
 import { ApiHeader, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { Public } from '@/shared/authorization/decorators/require-permission.decorator';
-import { ProposalPublicService, PublicRequestMeta } from './proposal-public.service';
+import { ProposalPublicService } from './proposal-public.service';
 import { PublicCommentDto, PublicDecisionDto, PublicEngagementDto, PublicSelectionDto, PublicSendCodeDto, PublicVerifyDto } from './dto/proposal.dto';
+import { requestMeta } from '@/shared/utils/http/request-meta.utils';
+import { PublicRequestMeta } from './interfaces/proposal-public.interface';
 
-const meta = (req: Request, access?: string): PublicRequestMeta => ({ ip: req.ip ?? null, user_agent: (req.headers['user-agent'] as string | undefined) ?? null, access: access ?? null });
+const meta = (req: Request, access?: string): PublicRequestMeta => ({ ...requestMeta(req), access: access ?? null });
 
 const TOKEN_PARAM = { name: 'token', description: 'The token from the customer proposal link (`/p/<token>`). It is the credential: no login is needed.' };
 const ACCESS_HEADER = { name: 'X-Proposal-Access', required: false, description: 'Access ID returned by the verify endpoint. Required for links that need email verification; valid for 24 hours.' };

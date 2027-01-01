@@ -1,29 +1,6 @@
-import { AccessChannel, AiOperation, AiUsageStatus, AuditActorType } from 'generated/prisma';
+import { AccessChannel, AuditActorType } from 'generated/prisma';
 import { channelColumn, OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { automationRunStorage } from '@/modules/automation/engine/engine.utils';
-import { AiFeatureKey } from './ai-features';
-
-/**
- * What an AI call is for and who it is made for. Every caller of the shared AI layer passes one, so each call leaves an
- * AiUsageEvent that Admin → AI usage can group by feature, person, channel and record.
- */
-export interface AiCallTrack {
-    feature: AiFeatureKey;
-    /** The request's context (person, API key, service account, MCP tool). Omit for background work without a person. */
-    ctx?: OrgContext | null;
-    /** Record the call is about, for the link in the activity list (e.g. `{ type: 'proposal', id }`). */
-    record?: { type: string; id: string } | null;
-}
-
-/** Details of one call for OrgAiService.recordUsage. */
-export interface AiCallOutcome {
-    track: AiCallTrack;
-    operation: AiOperation;
-    /** Default SUCCEEDED. BLOCKED calls never reached the provider and are not added to the daily rollup. */
-    status?: AiUsageStatus;
-    latency_ms?: number | null;
-    error_message?: string | null;
-}
+import { automationRunStorage } from '@/shared/context/automation-run.context';
 
 /** Who made the call, from the request context, or the automation run it runs inside, or SYSTEM. */
 export function aiCallActor(ctx: OrgContext | null | undefined) {

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { crmKeys, useCrmMutation, useCrmPatchById, useCrmRemove, useCrmUpdate } from "../../common/hooks/use-crm-invalidate";
+import { crmKeys, useCrmMutation, useCrmPatchById, useCrmRemove, useCrmUpdate } from "@/features/crm/common/hooks/use-crm-invalidate";
 import { STALE } from "@/lib/query/stale";
-import { reorderById } from "../../common/hooks/reorder";
+import { reorderById } from "@/features/crm/common/hooks/reorder";
 import { useOptimisticMutation } from "@/lib/query/optimistic";
 import type { CustomFieldDefinition, CustomFieldEntity } from "../interfaces/custom-fields.interfaces";
 import * as service from "../services/custom-fields.services";

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import {
     BoardEffectTypeOptions, BoardExportFormatOptions, BoardExportScaleOptions, BoardFillTypeOptions, BoardFontWeightOptions, BoardStrokeAlignOptions, BoardTextAutoResizeOptions, BoardTextCaseOptions,
 } from "@/config/constants/dropdowns/boards/boards-design.options";
-import type { BoardLive } from "../../engine/board-live";
+import type { BoardLive } from "@/pages/boards/engine/board-live";
 import { common, cssRgba, recordEdit, updateNodes, type Node, type Rgba } from "./design-utils";
 import { ColorField, IconAction, IconGroup, NumberField, Section } from "./fields";
 import { applyStyle, createStyleFrom, detachStyle, listStyles, styleNode, styleRef, type StyleKind } from "./styles";

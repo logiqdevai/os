@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { INDUSTRIES } from '@/shared/constants/industries';
+import { FieldType } from './interfaces/segment-definition.interface';
 
 /**
  * Segment definition (Segment.definition) — a filter tree over CRM contacts (02), evaluated at send time:
@@ -27,8 +28,6 @@ const RuleSchema = z.object({ field: z.string().min(1).max(80), op: z.enum(SEGME
 export const SegmentNodeSchema: z.ZodType<SegmentNode> = z.lazy(() =>
     z.union([RuleSchema, z.object({ and: z.array(SegmentNodeSchema).max(50).optional(), or: z.array(SegmentNodeSchema).max(50).optional() })]),
 ) as z.ZodType<SegmentNode>;
-
-export type FieldType = 'string' | 'enum' | 'id' | 'date' | 'array' | 'tag' | 'consent';
 
 export interface SegmentField {
     key: string;

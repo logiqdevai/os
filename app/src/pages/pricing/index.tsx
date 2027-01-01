@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -11,17 +11,8 @@ import { ComparisonTable } from "./components/comparison-table";
 import { PlanCard } from "./components/plan-card";
 import { TeamCalculator } from "./components/team-calculator";
 import { ADD_ONS, ALWAYS_INCLUDED, FAQS, PLANS, type BillingCycle } from "./utils/pricing.data";
-
-/** Keeps the page out of search engines: it is reachable only by its link. */
-function useNoIndex() {
-    useEffect(() => {
-        const meta = document.createElement("meta");
-        meta.name = "robots";
-        meta.content = "noindex, nofollow";
-        document.head.appendChild(meta);
-        return () => meta.remove();
-    }, []);
-}
+import { useNoIndex } from "@/hooks/use-no-index";
+import { Routes } from "@/routes/routes";
 
 function SectionHeading({ eyebrow, title, blurb }: { eyebrow: string; title: string; blurb?: string }) {
     return (
@@ -56,7 +47,7 @@ export default function PricingPage() {
                     <span className="flex-1" />
                     <ThemeToggle />
                     <Button asChild size="sm" variant={signedIn ? "default" : "outline"} className="rounded-full">
-                        <Link to={signedIn ? "/" : "/auth/sign-in"}>{signedIn ? "Open app" : "Sign in"}</Link>
+                        <Link to={signedIn ? "/" : Routes.auth.signIn}>{signedIn ? "Open app" : "Sign in"}</Link>
                     </Button>
                 </div>
             </header>
@@ -195,7 +186,7 @@ export default function PricingPage() {
                             <p className="mx-auto mt-3 max-w-xl text-[15px] text-muted-foreground">Start free with two people, or try every Pro feature for 14 days. No card needed.</p>
                             <div className="mt-8 flex flex-wrap justify-center gap-3">
                                 <Button asChild size="lg" className="group px-6">
-                                    <Link to="/auth/sign-up">
+                                    <Link to={Routes.auth.signUp}>
                                         Start for free <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
                                     </Link>
                                 </Button>

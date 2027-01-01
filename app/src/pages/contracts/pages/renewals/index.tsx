@@ -9,7 +9,8 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ContractRenewalTypeFilterOptions, ContractRenewalTypeFormOptions, RenewalDecisionOptions, RenewalWindowOptions } from "@/config/constants/dropdowns/contracts/contract-terms.options";
 import { useRenewals } from "@/features/contracts/hooks/use-contracts";
 import type { RenewalItem } from "@/features/contracts/interfaces/contracts.interfaces";
-import { ContractStatusBadge, contractValue } from "../../components/contract-badges";
+import { ContractStatusBadge, contractValue } from "@/components/contracts/contract-badges";
+import { Routes } from "@/routes/routes";
 
 /**
  * /contracts/renewals?within_days= — live contracts ending, renewing or hitting a notice deadline inside the window.
@@ -59,7 +60,7 @@ export default function RenewalsPage() {
                 onRetry={() => list.refetch()}
                 pagination={list.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(c) => `/contracts/${c.id}`}
+                rowHref={(c) => Routes.contracts.contract(c.id)}
                 empty={{ icon: CalendarClock, title: "Nothing to renew in this window", description: "Try a longer window." }}
             />
         </Page>

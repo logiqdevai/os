@@ -1,4 +1,5 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
+import type { UserSummary } from "@/interfaces/person/person.interface";
+
 
 export type EmploymentStatus = "ONBOARDING" | "ACTIVE" | "ON_LEAVE" | "SUSPENDED" | "OFFBOARDING" | "TERMINATED";
 export type EmploymentType = "FULL_TIME" | "PART_TIME" | "CONTRACTOR" | "INTERN";
@@ -14,15 +15,6 @@ export type DocumentStatus = "REQUESTED" | "UPLOADED" | "VERIFIED" | "REJECTED" 
 export type HrNoteCategory = "PERFORMANCE_OBSERVATION" | "MEETING" | "HR_COMMENT" | "WARNING" | "OTHER" | "EXIT_INTERVIEW";
 export type HrNoteVisibility = "HR_ONLY" | "HR_AND_MANAGERS" | "EMPLOYEE_VISIBLE";
 export type LanguageProficiency = "BASIC" | "CONVERSATIONAL" | "PROFESSIONAL" | "FLUENT" | "NATIVE";
-
-export interface PersonUser {
-    id: string;
-    email: string;
-    display_name: string | null;
-    first_name: string | null;
-    last_name: string | null;
-    profile_photo_url: string | null;
-}
 
 export interface Ref {
     id: string;
@@ -71,7 +63,7 @@ export interface Employee {
     department: Ref | null;
     primary_branch: Ref | null;
     manager: { id: string; name: string } | null;
-    membership: { id: string; status: string; user: PersonUser };
+    membership: { id: string; status: string; user: UserSummary };
     /** Personal data (only with employees.personal_data.read or own record). */
     legal_first_name?: string | null;
     legal_last_name?: string | null;
@@ -170,7 +162,7 @@ export interface HrNote {
     requires_acknowledgement: boolean;
     acknowledged_at: string | null;
     created_at: string;
-    author: { id: string; user: PersonUser } | null;
+    author: { id: string; user: UserSummary } | null;
 }
 
 export interface WorkScheduleDay {
@@ -238,7 +230,7 @@ export interface MemberCandidate {
     status: string;
     job_title: string | null;
     /** The user's own phone (prefills the work phone on "Add employee"). */
-    user: PersonUser & { phone: string | null };
+    user: UserSummary & { phone: string | null };
 }
 
 export interface ChangeRequest {
@@ -251,11 +243,6 @@ export interface ChangeRequest {
     decided_at: string | null;
     is_mine: boolean;
     employee: { id: string; employee_number: string; name: string };
-}
-
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
 }
 
 export interface CreateEmployeeDto {

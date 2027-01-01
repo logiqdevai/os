@@ -14,8 +14,8 @@ import { useAdjustBalance, useLeaveBalances, useLeaveTransactions } from "@/feat
 import type { EmployeeBalances, LeaveBalance } from "@/features/people/leave/interfaces/leave.interfaces";
 import { formatDate, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { PersonCell } from "../../components/person";
-import { PeoplePaths } from "../../paths";
+import { PersonCell } from "@/components/people/person";
+import { Routes } from "@/routes/routes";
 
 const YEAR = new Date().getFullYear();
 const YEARS = [YEAR + 1, YEAR, YEAR - 1, YEAR - 2].map(String);
@@ -33,7 +33,7 @@ export default function LeaveBalancesPage() {
     const types = q.data?.data[0]?.balances.map((b) => b.leave_type) ?? [];
 
     const columns: DataTableColumn<EmployeeBalances>[] = [
-        { key: "employee", header: "Employee", cell: (r) => <PersonCell name={r.employee.name} photoUrl={r.employee.photo_url} subtitle={r.employee.department?.name} to={PeoplePaths.employee(r.employee.id, "leave")} /> },
+        { key: "employee", header: "Employee", cell: (r) => <PersonCell name={r.employee.name} photoUrl={r.employee.photo_url} subtitle={r.employee.department?.name} to={Routes.people.employee(r.employee.id, "leave")} /> },
         ...types.map((t, i) => ({
             key: t.id,
             header: t.name,
@@ -55,7 +55,7 @@ export default function LeaveBalancesPage() {
 
     return (
         <Page>
-            <PageHeader title="Leave balances" description="Days available this period. Click a balance for its ledger." back={{ to: PeoplePaths.leave, label: "Leave" }} />
+            <PageHeader title="Leave balances" description="Days available this period. Click a balance for its ledger." back={{ to: Routes.people.leave, label: "Leave" }} />
             <TableToolbar search={p.can("employees.leave.read_all") ? search : undefined} onSearch={p.can("employees.leave.read_all") ? setSearch : undefined} placeholder="Search employee…">
                 <Select value={year} onValueChange={(v) => setFilter("year", v === String(YEAR) ? null : v)}>
                     <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Year"><SelectValue /></SelectTrigger>

@@ -22,8 +22,8 @@ import {
 } from "@/features/projects/hooks/use-projects";
 import { ProjectTabOptions } from "@/config/constants/dropdowns/projects/project-form.options";
 import { cn } from "@/lib/utils";
-import { HealthBadge, ProjectDot } from "../../components/project-badges";
-import { TagEditor } from "@/pages/crm/components/tag-editor";
+import { HealthBadge, ProjectDot } from "@/components/projects/project-badges";
+import { TagEditor } from "@/components/crm/tag-editor";
 import { PROJECTS_KEY } from "@/features/projects/hooks/query-keys";
 import { SaveAsTemplateDialog } from "./components/save-as-template-dialog";
 import { DeleteProjectDialog } from "./components/delete-project-dialog";
@@ -39,7 +39,8 @@ import { TimelineTab } from "./components/timeline-tab";
 import { GovernanceTab } from "./components/governance-tab";
 import { CloseoutTab } from "./components/closeout-tab";
 import { useSectionFocus } from "./use-section-focus";
-import { RunWorkflowButton } from "@/features/automation/components/run-workflow-button";
+import { RunWorkflowButton } from "@/components/automation/run-workflow-button";
+import { Routes } from "@/routes/routes";
 
 type Confirm = "complete" | "archive" | "delete" | "template" | null;
 
@@ -68,7 +69,7 @@ export default function ProjectDetailPage() {
     const [confirm, setConfirm] = useState<Confirm>(null);
 
     if (project.isPending) return <PageSkeleton />;
-    if (project.error) return <Page><PageHeader title="Project" back={{ to: "/projects", label: "Projects" }} /><ErrorState error={project.error} onRetry={() => project.refetch()} /></Page>;
+    if (project.error) return <Page><PageHeader title="Project" back={{ to: Routes.projects.root, label: "Projects" }} /><ErrorState error={project.error} onRetry={() => project.refetch()} /></Page>;
     const d = project.data;
     const closed = !!d.completed_at || d.status?.category === "CANCELLED";
     const canEdit = p.can("projects.projects.update") && !d.archived_at;
@@ -78,7 +79,7 @@ export default function ProjectDetailPage() {
     return (
         <Page>
             <PageHeader
-                back={{ to: "/projects", label: "Projects" }}
+                back={{ to: Routes.projects.root, label: "Projects" }}
                 documentTitle={d.name}
                 title={<span className="flex items-center gap-2"><ProjectDot color={d.color} className="size-2.5" />{d.name}</span>}
                 description={[d.code, d.company?.name ?? "Internal project", d.type?.name].filter(Boolean).join(" · ")}
@@ -88,7 +89,7 @@ export default function ProjectDetailPage() {
                         {d.archived_at && <Badge variant="warning">Archived</Badge>}
                         {d.deals?.map((deal) => (
                             p.can("crm.deals.read")
-                                ? <Link key={deal.id} to={`/crm/deals/${deal.id}`} className="text-xs text-muted-foreground hover:text-foreground hover:underline">Deal: {deal.name}</Link>
+                                ? <Link key={deal.id} to={Routes.crm.deal(deal.id)} className="text-xs text-muted-foreground hover:text-foreground hover:underline">Deal: {deal.name}</Link>
                                 : <span key={deal.id} className="text-xs text-muted-foreground">Deal: {deal.name}</span>
                         ))}
                         {/* @api PUT /taggings (entity_type PROJECT) · @perm projects.projects.update to change, tags offered = project tags + tags for any record */}
@@ -177,7 +178,7 @@ export default function ProjectDetailPage() {
                 onClose={() => setConfirm(null)}
                 projectName={d.name}
                 taskCount={d.summary.tasks.all}
-                onConfirm={(tasks) => { remove.mutate({ id: d.id, tasks }); navigate("/projects"); }}
+                onConfirm={(tasks) => { remove.mutate({ id: d.id, tasks }); navigate(Routes.projects.root); }}
             />
         </Page>
     );

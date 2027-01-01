@@ -14,11 +14,11 @@ import type { CreateLeadDto, Lead } from "@/features/crm/leads/interfaces/leads.
 import { useCrmSettings } from "@/features/crm/settings/hooks/use-crm-settings";
 import { usePermission } from "@/hooks/use-permission";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { CrmPaths } from "../crm-paths";
 import { CustomFieldInputs, useCustomFieldValues } from "./custom-fields";
-import { MemberSelect } from "./crm-pickers";
+import { MemberSelect } from "@/components/crm/crm-pickers";
 import { DuplicateNotice, getDuplicates, type DuplicateMatch } from "./crm-actions";
 import { IndustrySelect } from "@/components/ui/industry-select";
+import { Routes } from "@/routes/routes";
 
 const NONE = "__none";
 const toLocalInput = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : "");
@@ -94,7 +94,7 @@ export function LeadFormDialog({ open, onOpenChange, lead }: { open: boolean; on
                 else setFormError(getApiErrorMessage(e));
             };
             if (lead) update.mutate({ id: lead.id, ...dto }, { onSuccess: () => onOpenChange(false), onError });
-            else create.mutate({ ...dto, allow_duplicate }, { onSuccess: (l) => { onOpenChange(false); navigate(CrmPaths.lead(l.id)); }, onError });
+            else create.mutate({ ...dto, allow_duplicate }, { onSuccess: (l) => { onOpenChange(false); navigate(Routes.crm.lead(l.id)); }, onError });
         })();
 
     return (
@@ -176,7 +176,7 @@ export function LeadFormDialog({ open, onOpenChange, lead }: { open: boolean; on
                             <CustomFieldInputs state={cf} disabled={pending} />
                         </div>
                         {formError && <p role="alert" className="text-[13px] text-danger">{formError}</p>}
-                        {duplicates && <DuplicateNotice matches={duplicates} hrefOf={CrmPaths.lead} />}
+                        {duplicates && <DuplicateNotice matches={duplicates} hrefOf={Routes.crm.lead} />}
                         <DialogFooter>
                             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>Cancel</Button>
                             {duplicates && !lead && <Button type="button" variant="outline" loading={pending} onClick={() => save(true)}>Create anyway</Button>}

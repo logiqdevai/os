@@ -11,7 +11,7 @@ import { personName } from "@/lib/format";
 import { ApprovalConditionFieldOptions, ApprovalConditionOperatorOptions } from "@/config/constants/dropdowns/proposals/proposal-content.options";
 import { useCreateApprovalRule, useUpdateApprovalRule } from "@/features/proposals/hooks/use-proposals";
 import type { ApprovalCondition, ApprovalRule } from "@/features/proposals/interfaces/proposals.interfaces";
-import { LookupPicker } from "../../../components/lookup-picker";
+import { LookupPicker } from "@/pages/proposals/components/lookup-picker";
 
 interface StepDraft { step: number; name: string; approver_membership_id: string | null }
 interface CondDraft { field: ApprovalCondition["field"]; operator: ApprovalCondition["operator"]; value: string }

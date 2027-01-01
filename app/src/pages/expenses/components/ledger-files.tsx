@@ -12,12 +12,13 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { fileTypeGroup } from "@/lib/file-type";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
-import { apiUrl, FileIcon, formatBytes } from "@/pages/files/components/files-ui";
+import { FileIcon, formatBytes } from "@/components/files/files-ui";
 import * as service from "@/features/expenses/services/expenses.services";
 import { useRemoveClaimReceipt, useRemoveRecordAttachment, useUploadClaimReceipt, useUploadRecordAttachment } from "@/features/expenses/hooks/use-expenses";
 import type { ExpenseClaimDetail, ExpenseClaimLine, LedgerAttachment, LedgerAttachmentKind, LedgerRecordDetail } from "@/features/expenses/interfaces/expenses.interfaces";
 import { AttachmentKindOptions } from "@/config/constants/dropdowns/expenses/expenses.options";
 import { claimReceiptFiles } from "../utils/receipts";
+import { apiUrl } from "@/lib/api-url";
 
 /** Receipts are photos or scans: images and PDFs first, any file the organization allows still works. */
 const ACCEPT = "image/*,application/pdf,.heic,.heif";

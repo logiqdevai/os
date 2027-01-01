@@ -6,13 +6,15 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { NumberingService } from '@/modules/numbering/numbering.service';
-import { FinanceApprovalsService } from '@/modules/finance-shared/finance-approvals.service';
-import { dec, round2, sum, todayUtc, toDateOnly } from '@/modules/finance-shared/money.utils';
-import { DocumentsService, type IncomingFile } from '@/modules/files/services/documents.service';
+import { FinanceApprovalsService } from '@/modules/finance-approvals/finance-approvals.service';
+import { dec, round2, sum, toDateOnly } from '@/shared/utils/money/money.utils';
+import { DocumentsService } from '@/modules/files/services/documents.service';
 import { LedgerConfigService } from './ledger-config.service';
 import { LedgerRecordsService } from './ledger-records.service';
 import { ClaimQuery, CreateExpenseClaimDto, UpdateExpenseClaimDto } from '../dto/ledger.schemas';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { IncomingFile } from '@/modules/files/interfaces/documents.interface';
+import { todayUtc, isoDate } from '@/shared/utils/dates/date.utils';
 
 const READ_ALL = 'finance.expense_claims.read';
 const APPROVE = 'finance.expense_claims.approve';
@@ -261,7 +263,7 @@ export class ExpenseClaimsService {
     async pay(ctx: OrgContext, id: string, input: { payment_method_id?: string | null; paid_on?: string; reference?: string | null }) {
         const claim = await this.findOne(ctx, id);
         if (claim.status !== ExpenseClaimStatus.APPROVED || (claim.employee_id && !claim.payroll_entry_id)) throw new ConflictException({ message: 'Only approved claims can be paid', code: 'expense_claim_not_approved' });
-        const paidOn = input.paid_on ?? todayUtc().toISOString().slice(0, 10);
+        const paidOn = input.paid_on ?? isoDate(todayUtc());
         const categories = new Set(claim.lines.map((l) => l.category_id).filter(Boolean));
         const projects = new Set(claim.lines.map((l) => l.project_id).filter(Boolean));
         const fallback = await this.config.categoryByKey(ctx.organization_id, 'expense.employees.reimbursements');
@@ -276,7 +278,7 @@ export class ExpenseClaimsService {
                 employee_id: claim.employee_id, reference_number: input.reference ?? claim.number, transaction_date: paidOn, payment_date: paidOn, currency: claim.currency,
                 net_amount: gross.minus(vat).toString(), vat_amount: vat.toString(), amounts_overridden: true, vat_percent: gross.minus(vat).greaterThan(0) ? vat.dividedBy(gross.minus(vat)).times(100).toDecimalPlaces(2).toString() : '0',
                 payment_method_id: input.payment_method_id ?? null, status: 'POSTED', mark_paid: true,
-                line_items: claim.lines.map((l) => ({ description: `${l.expense_date.toISOString().slice(0, 10)} ${l.merchant ? `${l.merchant} — ` : ''}${l.description}`, gross: l.gross_amount.toString(), vat: l.vat_amount.toString() })),
+                line_items: claim.lines.map((l) => ({ description: `${isoDate(l.expense_date)} ${l.merchant ? `${l.merchant} — ` : ''}${l.description}`, gross: l.gross_amount.toString(), vat: l.vat_amount.toString() })),
             },
             { source: LedgerRecordSource.PAYROLL, is_manual: false, skipApproval: true },
         );

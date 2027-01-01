@@ -1,6 +1,7 @@
 import { useParams } from "react-router-dom";
 import { Page, PageHeader } from "@/components/ui/page";
-import { TaskDetailView } from "../../components/task-detail-view";
+import { TaskDetailView } from "@/pages/tasks/components/task-detail-view";
+import { Routes } from "@/routes/routes";
 
 /**
  * /tasks/:identifier (e.g. /tasks/WEB-142) — full task page.
@@ -11,7 +12,7 @@ export default function TaskDetailPage() {
     const { identifier } = useParams();
     return (
         <Page width="wide">
-            <PageHeader title="" documentTitle={identifier} back={{ to: "/tasks", label: "Tasks" }} className="mb-2" />
+            <PageHeader title="" documentTitle={identifier} back={{ to: Routes.tasks.root, label: "Tasks" }} className="mb-2" />
             {identifier && <TaskDetailView taskKey={identifier} />}
         </Page>
     );

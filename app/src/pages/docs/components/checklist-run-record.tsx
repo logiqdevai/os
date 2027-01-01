@@ -8,7 +8,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePermissions } from "@/hooks/use-permission";
 import { Building2, FolderKanban, Handshake, ScrollText, UserRound, type LucideIcon } from "lucide-react";
-import { CrmPaths } from "@/pages/crm/crm-paths";
 import { getProjects } from "@/features/projects/services/projects.services";
 import { getCompanies } from "@/features/crm/companies/services/companies.services";
 import { getContacts } from "@/features/crm/contacts/services/contacts.services";
@@ -16,6 +15,8 @@ import { getDeals } from "@/features/crm/deals/services/deals.services";
 import { getContracts } from "@/features/contracts/services/contracts.services";
 import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
 import type { ChecklistRunRecord, ChecklistRunRecordType, WikiChecklistKind } from "@/features/docs/interfaces/docs.interfaces";
+import { Routes } from "@/routes/routes";
+import { compactStrings } from "@/lib/utils";
 
 /**
  * 15 §3 — the business record a checklist run is about (customer, contact, deal, project, contract).
@@ -27,27 +28,25 @@ export const RUN_RECORD_TYPES: ChecklistRunRecordType[] = ["CRM_COMPANY", "CRM_C
 interface RecordSearchRow { id: string; title: string; subtitle?: string }
 const LIMIT = 20;
 const params = (q: string) => ({ search: q || undefined, limit: LIMIT });
-const clean = (xs: (string | null | undefined | false)[]) => xs.filter(Boolean) as string[];
-
 const RECORD_TYPES: Record<ChecklistRunRecordType, { label: string; plural: string; icon: LucideIcon; permission: string; href: (id: string) => string; search: (q: string) => Promise<RecordSearchRow[]> }> = {
     CRM_COMPANY: {
-        label: "Customer", plural: "Customers", icon: Building2, permission: "crm.companies.read", href: CrmPaths.company,
+        label: "Customer", plural: "Customers", icon: Building2, permission: "crm.companies.read", href: Routes.crm.company,
         search: async (q) => (await getCompanies(params(q))).data.map((c) => ({ id: c.id, title: c.name, subtitle: c.industry ? getDropdownOptionLabel(IndustryOptions, c.industry) : undefined })),
     },
     CRM_CONTACT: {
-        label: "Contact", plural: "Contacts", icon: UserRound, permission: "crm.contacts.read", href: CrmPaths.contact,
-        search: async (q) => (await getContacts(params(q))).data.map((c) => ({ id: c.id, title: contactName(c) || "Contact", subtitle: clean([c.email, c.company?.name]).join(" · ") })),
+        label: "Contact", plural: "Contacts", icon: UserRound, permission: "crm.contacts.read", href: Routes.crm.contact,
+        search: async (q) => (await getContacts(params(q))).data.map((c) => ({ id: c.id, title: contactName(c) || "Contact", subtitle: compactStrings([c.email, c.company?.name]).join(" · ") })),
     },
     CRM_DEAL: {
-        label: "Deal", plural: "Deals", icon: Handshake, permission: "crm.deals.read", href: CrmPaths.deal,
-        search: async (q) => (await getDeals(params(q))).data.map((d) => ({ id: d.id, title: d.name, subtitle: clean([d.stage?.name, d.company?.name]).join(" · ") })),
+        label: "Deal", plural: "Deals", icon: Handshake, permission: "crm.deals.read", href: Routes.crm.deal,
+        search: async (q) => (await getDeals(params(q))).data.map((d) => ({ id: d.id, title: d.name, subtitle: compactStrings([d.stage?.name, d.company?.name]).join(" · ") })),
     },
     PROJECT: {
-        label: "Project", plural: "Projects", icon: FolderKanban, permission: "projects.projects.read", href: (id) => `/projects/${id}`,
-        search: async (q) => (await getProjects({ ...params(q), include_closed: true })).data.map((p) => ({ id: p.id, title: p.name, subtitle: clean([p.code, p.company?.name]).join(" · ") })),
+        label: "Project", plural: "Projects", icon: FolderKanban, permission: "projects.projects.read", href: (id) => Routes.projects.project(id),
+        search: async (q) => (await getProjects({ ...params(q), include_closed: true })).data.map((p) => ({ id: p.id, title: p.name, subtitle: compactStrings([p.code, p.company?.name]).join(" · ") })),
     },
     CONTRACT: {
-        label: "Contract", plural: "Contracts", icon: ScrollText, permission: "contracts.contracts.read", href: (id) => `/contracts/${id}`,
+        label: "Contract", plural: "Contracts", icon: ScrollText, permission: "contracts.contracts.read", href: (id) => Routes.contracts.contract(id),
         search: async (q) => (await getContracts(params(q))).data.map((c) => ({ id: c.id, title: c.title, subtitle: c.number ?? undefined })),
     },
 };

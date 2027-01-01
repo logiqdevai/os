@@ -1,22 +1,22 @@
-## API rules (`api/**`)
+## Which rules apply
+
+These rules override skills and habits. When a rule and the code disagree, say so and fix whichever is wrong; don't add a third way. When you change a convention, update its rule in the same change.
+
+**API (`api/**`)**
 
 @.cursor/rules/api-code-structure-and-best-practices.mdc
 
-## App rules — HeroUI starter (`app/**`)
+**App (`app/**`)**
 
 @.cursor/rules/app-code-structure-and-best-practices.mdc
 
-## App rules — shadcn/ui starters (`react-starter/**`, `nextjs-app/**`)
-
-@.cursor/rules/app-shadcn-code-structure-and-best-practices.mdc
-
-## Roles, permissions and access channels — every feature (`api/**`, `app/**`, `react-starter/**`, `nextjs-app/**`)
+## Roles, permissions and access channels — every feature (`api/**`, `app/**`)
 
 @.cursor/rules/roles-and-permissions-in-every-feature.mdc
 
-Build every feature with roles, permissions, scope and tenant isolation from the first commit, and for every access channel at once: UI, REST API, MCP tools, API keys, service accounts, webhooks and automation. Permission keys go in the catalog, role templates are updated, and everything goes through the central authorization service (`docs/features/01-users-organizations-permissions.md` §136, built first). Never add any of this later. Each feature spec has a generated "Access channels & permissions" block.
+Build every feature with roles, permissions, scope and tenant isolation from the first commit, and for every access channel at once: UI, REST API, MCP tools, API keys, service accounts, webhooks and automation. Permission keys go in the catalog, role templates are updated, and everything goes through the central authorization service (`docs/features/01-users-organizations-permissions.md` §136). Never add any of this later. Each feature spec has a generated "Access channels & permissions" block.
 
-## Light/dark theme — every UI section (`app/**`, `react-starter/**`, `nextjs-app/**`, `app/mockups/**`)
+## Light/dark theme — every UI section (`app/**`)
 
 Always build every UI section with light and dark theme support by default. Use theme tokens / semantic colors (never hard-coded colors), and check both themes before considering a section done. Never add dark mode later.
 

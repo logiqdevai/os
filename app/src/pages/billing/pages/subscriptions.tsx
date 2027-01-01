@@ -16,11 +16,14 @@ import { usePermission } from "@/hooks/use-permission";
 import { useCreateSubscription, useProducts, useSubscriptions } from "@/features/billing/hooks/use-billing";
 import type { Subscription } from "@/features/billing/interfaces/billing.interfaces";
 import { subscriptionFormSchema, type SubscriptionFormValues } from "@/features/billing/validation-schemas/billing.schema";
-import { BillingIntervalOptions, SubscriptionStatusFilterOptions } from "@/config/constants/dropdowns/billing/billing.options";
+import { SubscriptionStatusFilterOptions } from "@/config/constants/dropdowns/billing/billing.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatMoney } from "@/lib/format";
-import { SubscriptionStatusBadge } from "../components/billing-badges";
-import { BillingProfilePicker } from "../components/billing-pickers";
+import { SubscriptionStatusBadge } from "@/components/billing/billing-badges";
+import { BillingProfilePicker } from "@/components/billing/billing-pickers";
+import { BillingIntervalOptions } from "@/config/constants/dropdowns/shared/billing-interval.options";
+import { Routes } from "@/routes/routes";
+import { todayIso } from "@/lib/datetime-input";
 
 const CUSTOM = "__custom";
 
@@ -57,7 +60,7 @@ export default function SubscriptionsPage() {
                     <SelectContent>{SubscriptionStatusFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
-            <DataTable columns={columns} data={subs.data?.data} rowKey={(s) => s.id} loading={subs.isFetching} error={subs.error} onRetry={() => subs.refetch()} pagination={subs.data?.pagination} onPageChange={setPage} rowHref={(s) => `/billing/subscriptions/${s.id}`}
+            <DataTable columns={columns} data={subs.data?.data} rowKey={(s) => s.id} loading={subs.isFetching} error={subs.error} onRetry={() => subs.refetch()} pagination={subs.data?.pagination} onPageChange={setPage} rowHref={(s) => Routes.billing.subscription(s.id)}
                 empty={{ icon: Repeat, title: "No subscriptions", description: "Maintenance plans, retainers and hosting billed every period.", action: <Can permission="finance.subscriptions.manage"><Button size="sm" onClick={() => setCreating(true)}><Plus /> New subscription</Button></Can> }} />
             <CreateSubscriptionDialog open={creating} onOpenChange={setCreating} />
         </Page>
@@ -67,7 +70,7 @@ export default function SubscriptionsPage() {
 function CreateSubscriptionDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
     const create = useCreateSubscription();
     const products = useProducts({ limit: 200, active: true }, usePermission("finance.catalog.read") && open);
-    const form = useForm<SubscriptionFormValues>({ resolver: zodResolver(subscriptionFormSchema), defaultValues: { billing_profile_id: "", price_id: CUSTOM, description: "", unit_amount: "", quantity: "1", interval: "MONTH", start_date: new Date().toISOString().slice(0, 10), trial_days: "" } });
+    const form = useForm<SubscriptionFormValues>({ resolver: zodResolver(subscriptionFormSchema), defaultValues: { billing_profile_id: "", price_id: CUSTOM, description: "", unit_amount: "", quantity: "1", interval: "MONTH", start_date: todayIso(), trial_days: "" } });
     useEffect(() => { if (open) form.reset(); }, [open, form]);
     const priceId = useWatch({ control: form.control, name: "price_id" });
     const recurring = (products.data?.data ?? []).flatMap((p) => p.prices.filter((x) => x.type === "RECURRING").map((x) => ({ ...x, product: p.name })));

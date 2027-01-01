@@ -6,8 +6,7 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { boolish } from '@/shared/utils/pagination/pagination.utils';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { ProposalsService } from './proposals.service';
 import { ProposalFlowService } from './proposal-flow.service';
 import { ProposalPdfService } from './proposal-pdf.service';
@@ -16,15 +15,9 @@ import {
 } from './dto/proposal.dto';
 import { LookupQuery, LookupQuerySchema, ProposalAnalyticsQuery, ProposalAnalyticsQuerySchema, ProposalQuery, ProposalQuerySchema, ProposalTrackingQuery, ProposalTrackingQuerySchema } from './dto/proposal-query.schema';
 import { ProposalTrackingService } from './proposal-tracking.service';
-import { AiApplyProposalDto, AiApplyProposalSchema, AiGenerateProposalDto, AiGenerateProposalSchema, ProposalAiService } from './proposal-ai.service';
-
-const VersionQuery = z.object({ version_id: z.string().uuid().optional().describe('Version to use. Defaults to the current (working) version.') });
-const CompareQuery = z.object({ from: z.string().uuid().describe('ID of the older version (the base of the diff).'), to: z.string().uuid().describe('ID of the newer version.') });
-const CommentQuery = z.object({
-    version_id: z.string().uuid().optional().describe('Only comments on this version.'),
-    section_id: z.string().uuid().optional().describe('Only comments on this section.'),
-    resolved: boolish.describe('`true` returns only resolved comments, `false` only open ones; omit for both.'),
-});
+import { ProposalAiService } from './proposal-ai.service';
+import { AiApplyProposalDto, AiApplyProposalSchema, AiGenerateProposalDto, AiGenerateProposalSchema } from './dto/proposal-ai.dto';
+import { VersionQuery, CompareQuery, CommentQuery } from './dto/proposals.dto';
 
 const ID_PARAM = { name: 'id', description: 'ID of the proposal (UUID).' };
 const VERSION_PARAM = { name: 'versionId', description: 'ID of the proposal version (UUID). It must belong to the proposal.' };

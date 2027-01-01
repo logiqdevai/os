@@ -4,7 +4,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { WikiTemplateCategoryFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import type { WikiTemplate } from "@/features/docs/interfaces/docs.interfaces";
 import { cn } from "@/lib/utils";
-import { DocIcon } from "../../components/docs-ui";
+import { DocIcon } from "@/components/docs/docs-ui";
 import { CATEGORY_ICONS, previewLines } from "./template-utils";
 
 /** Notion gallery card: a miniature of the page on top, icon + name + description below. The whole card opens the preview. */

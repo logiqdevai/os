@@ -4,8 +4,9 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
-import { BulkActionInput, BulkActionSchema, CrmBulkService } from './bulk.service';
+import { ZBody } from '@/shared/pipes/zod-body.pipe';
+import { CrmBulkService } from './bulk.service';
+import { BulkActionInput, BulkActionSchema } from './dto/bulk.dto';
 
 const ANY = ['companies', 'contacts', 'leads', 'deals'].flatMap((r) => [`crm.${r}.update`, `crm.${r}.assign`, `crm.${r}.archive`]).concat('crm.deals.change_stage');
 

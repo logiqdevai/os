@@ -14,12 +14,7 @@ import type { PermissionEffect } from "@/features/admin/roles/interfaces/roles.i
 import { ModuleKeyOptions } from "@/config/constants/dropdowns/admin/module-key.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { cn } from "@/lib/utils";
-
-/** "expense_claims" → "Expense claims". */
-const humanize = (s: string) => {
-    const t = s.replace(/[_.]/g, " ");
-    return t.charAt(0).toUpperCase() + t.slice(1);
-};
+import { permissionLabel } from "@/pages/admin/utils/permission-label.utils";
 
 interface PermissionMatrixProps {
     value: Map<string, PermissionEffect>;
@@ -108,7 +103,7 @@ export function PermissionMatrix({ value, onChange, readOnly, original }: Permis
                                     return (
                                         <Fragment key={p.key}>
                                         {newResource && (
-                                            <div className="bg-muted/50 px-3 py-1 text-xs font-medium text-foreground">{humanize(p.resource)}</div>
+                                            <div className="bg-muted/50 px-3 py-1 text-xs font-medium text-foreground">{permissionLabel(p.resource)}</div>
                                         )}
                                         <div className={cn("flex items-center gap-2 px-3 py-1.5", effect === "DENY" && "bg-danger-soft/40")}>
                                             <Checkbox checked={effect === "ALLOW"} disabled={isLocked || effect === "DENY"} onCheckedChange={(c) => set(p.key, c === true ? "ALLOW" : null)} aria-label={`Allow ${p.key}`} />

@@ -10,8 +10,8 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { TicketStateFilterOptions, TicketTypeFormOptions } from "@/config/constants/dropdowns/support/support.options";
 import { useTickets } from "@/features/support/hooks/use-support";
 import type { TicketListItem } from "@/features/support/interfaces/support.interfaces";
-import { PriorityBadge, SlaChip, TicketStatusBadge } from "@/pages/support/components/support-badges";
-import { SUPPORT_PATHS } from "@/pages/support/support-paths";
+import { PriorityBadge, SlaChip, TicketStatusBadge } from "@/components/support/support-badges";
+import { Routes } from "@/routes/routes";
 
 /**
  * Portal requests — /client-portal/requests (mockup 07-portal `requests`). Every portal request is a 13 ticket
@@ -28,7 +28,7 @@ export default function PortalRequestsPage() {
             header: "Request",
             cell: (t) => (
                 <div className="min-w-0">
-                    <Link to={SUPPORT_PATHS.ticket(t.reference)} className="block truncate font-medium text-foreground hover:underline">{t.subject}</Link>
+                    <Link to={Routes.support.ticket(t.reference)} className="block truncate font-medium text-foreground hover:underline">{t.subject}</Link>
                     <div className="truncate text-xs text-muted-foreground">{t.reference} · {getDropdownOptionLabel(TicketTypeFormOptions, t.type)}</div>
                 </div>
             ),
@@ -49,7 +49,7 @@ export default function PortalRequestsPage() {
                     <SelectContent>{TicketStateFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
-            <DataTable columns={columns} data={tickets.data?.data} rowKey={(t) => t.id} loading={tickets.isFetching} error={tickets.error} onRetry={() => tickets.refetch()} pagination={tickets.data?.pagination} onPageChange={setPage} rowHref={(t) => SUPPORT_PATHS.ticket(t.reference)} empty={{ icon: LifeBuoy, title: "No portal requests", description: "When clients open requests in the portal they show up here." }} />
+            <DataTable columns={columns} data={tickets.data?.data} rowKey={(t) => t.id} loading={tickets.isFetching} error={tickets.error} onRetry={() => tickets.refetch()} pagination={tickets.data?.pagination} onPageChange={setPage} rowHref={(t) => Routes.support.ticket(t.reference)} empty={{ icon: LifeBuoy, title: "No portal requests", description: "When clients open requests in the portal they show up here." }} />
         </Page>
     );
 }

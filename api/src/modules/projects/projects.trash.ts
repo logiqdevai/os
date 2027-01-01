@@ -1,9 +1,10 @@
 import { ConflictException, Injectable, OnModuleInit } from '@nestjs/common';
 import { ModuleKey, ProjectChangeRequestStatus, RecordEntityType } from 'generated/prisma';
-import { TrashableType, TrashDb, TrashRegistry, TrashRow } from '@/shared/trash/trash.registry';
+import { TrashRegistry } from '@/shared/trash/trash.registry';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ProjectsService } from './services/projects.service';
 import { projectScopeWhere } from './utils/projects.utils';
+import { TrashableType, TrashDb, TrashRow } from '@/shared/trash/interfaces/trash.interface';
 
 /** Change requests in these states are the approved scope / budget record of the project and stay. */
 const DECIDED_CHANGE_REQUEST: ProjectChangeRequestStatus[] = [ProjectChangeRequestStatus.APPROVED, ProjectChangeRequestStatus.SCHEDULED, ProjectChangeRequestStatus.IMPLEMENTED];

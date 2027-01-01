@@ -4,30 +4,9 @@
  */
 import { existsSync, readFileSync } from 'fs';
 import { dirname, join } from 'path';
+import { SchemaField, SchemaModel } from './interfaces/schema-model.interface';
 
 const SCALARS = new Set(['String', 'Int', 'BigInt', 'Float', 'Decimal', 'Boolean', 'DateTime', 'Json', 'Bytes']);
-
-export interface SchemaField {
-  name: string;
-  dbName?: string;
-  kind: 'scalar' | 'enum' | 'object' | 'unsupported';
-  type: string;
-  isList: boolean;
-  isRequired: boolean;
-  isId: boolean;
-  isUnique: boolean;
-  hasDefaultValue: boolean;
-  isUpdatedAt: boolean;
-  relationFromFields: string[];
-  relationToFields: string[];
-  nativeType?: [string, string[]];
-}
-export interface SchemaModel {
-  name: string;
-  dbName?: string;
-  fields: SchemaField[];
-  uniqueFields: string[][];
-}
 
 const list = (s: string | undefined) => (s ? s.split(',').map((x) => x.trim()).filter(Boolean) : []);
 

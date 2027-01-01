@@ -13,6 +13,7 @@ import { LookupQuery, ProposalQuery } from './dto/proposal-query.schema';
 import { computeLine, computeTotals, num, revokeAccessTokens } from './utils/proposal.utils';
 import { documentLabels } from '@/shared/i18n/document-labels';
 import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 export const PROPOSAL_READ = 'proposals.proposals.read';
 export const INTERNAL_COMMENTS = 'proposals.comments.internal.read';
@@ -24,13 +25,11 @@ export const LIVE_STATUSES: ProposalStatus[] = [ProposalStatus.SENT, ProposalSta
 /** Statuses that end the proposal lifecycle. */
 export const CLOSED_STATUSES: ProposalStatus[] = [ProposalStatus.ACCEPTED, ProposalStatus.REJECTED, ProposalStatus.EXPIRED, ProposalStatus.CANCELLED];
 
-export const MEMBER_SELECT = MEMBER_SUMMARY_SELECT;
-
 const LIST_INCLUDE = {
     company: { select: { id: true, name: true } },
     contact: { select: { id: true, first_name: true, last_name: true, email: true } },
     deal: { select: { id: true, name: true } },
-    owner: { select: MEMBER_SELECT },
+    owner: { select: MEMBER_SUMMARY_SELECT },
     current_version: { select: { id: true, version_number: true, status: true } },
     sent_version: { select: { id: true, version_number: true } },
 } satisfies Prisma.ProposalInclude;
@@ -189,7 +188,7 @@ export class ProposalsService {
                     sections: { where: canInternal ? {} : { is_internal: false }, orderBy: { sort_order: 'asc' } },
                     line_items: { orderBy: { sort_order: 'asc' } },
                     payment_schedule: { orderBy: { sort_order: 'asc' } },
-                    approvals: { orderBy: [{ step: 'asc' }, { requested_at: 'asc' }], include: { approver: { select: MEMBER_SELECT } } },
+                    approvals: { orderBy: [{ step: 'asc' }, { requested_at: 'asc' }], include: { approver: { select: MEMBER_SUMMARY_SELECT } } },
                 },
             })
             : null;
@@ -489,7 +488,7 @@ export class ProposalsService {
                 })),
                 payment_schedule: source.payment_schedule.map((p) => ({
                     name: p.name, trigger: p.trigger, percentage: p.percentage === null ? null : num(p.percentage), amount: p.amount === null ? null : num(p.amount),
-                    due_date: p.due_date ? p.due_date.toISOString().slice(0, 10) : null, milestone_name: p.milestone_name, frequency: p.frequency,
+                    due_date: p.due_date ? isoDate(p.due_date) : null, milestone_name: p.milestone_name, frequency: p.frequency,
                 })),
             }, true);
             const live = LIVE_STATUSES.includes(proposal.status);
@@ -607,7 +606,7 @@ export class ProposalsService {
             case 'members':
                 return this.prisma.membership.findMany({
                     where: { organization_id: org, status: 'ACTIVE', ...(contains && { user: { OR: [{ display_name: contains }, { first_name: contains }, { last_name: contains }, { email: contains }] } }) },
-                    select: MEMBER_SELECT, take: q.limit,
+                    select: MEMBER_SUMMARY_SELECT, take: q.limit,
                 });
         }
     }
@@ -616,7 +615,7 @@ export class ProposalsService {
 
     /** SENT/VIEWED/CHANGES_REQUESTED proposals whose valid_until passed become EXPIRED (also run hourly by ProposalsJobs). */
     async expireOverdue(organizationId?: string) {
-        const today = new Date(new Date().toISOString().slice(0, 10));
+        const today = new Date(isoDate(new Date()));
         const due = await this.prisma.proposal.findMany({
             where: { ...(organizationId && { organization_id: organizationId }), status: { in: LIVE_STATUSES }, valid_until: { lt: today } },
             select: { id: true },

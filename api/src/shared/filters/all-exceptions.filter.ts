@@ -1,6 +1,7 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, InternalServerErrorException, Logger } from '@nestjs/common';
 import { BaseWsExceptionFilter } from '@nestjs/websockets';
 import { Prisma } from 'generated/prisma';
+import { ErrorBody } from './interfaces/all-exceptions.interface';
 
 /** Stable `code` per HTTP status when the thrower did not set one. */
 const STATUS_CODES: Record<number, string> = {
@@ -38,13 +39,6 @@ const GENERIC_MESSAGES: Record<number, string> = {
 /** Text that must never reach a client: stack frames, file paths, SQL, ORM internals. */
 const INTERNAL_TEXT = /(\bprisma\b|invocation in|node_modules|\.[jt]s:\d+|[a-z]:\\|\/(src|dist|home|usr|var)\/|\n\s+at\s|duplicate key value|violates .*constraint|ECONNREFUSED|getaddrinfo)/i;
 const SQL_TEXT = /\bSELECT\b[\s\S]+\bFROM\b|\bINSERT INTO\b|\bUPDATE\s+"?\w+"?\s+SET\b|\bDELETE FROM\b/;
-
-interface ErrorBody {
-    statusCode: number;
-    code: string;
-    message: string | string[];
-    [key: string]: unknown;
-}
 
 /** Postgres SQLSTATE codes surfaced through the driver adapter (Prisma 7 with @prisma/adapter-pg). */
 function sqlState(error: Prisma.PrismaClientKnownRequestError): string | null {

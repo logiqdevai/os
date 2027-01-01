@@ -12,9 +12,9 @@ import { useApprovals, useApproveTimesheet, useBulkDecideTimesheets, useRejectTi
 import type { ApprovalRow } from "@/features/time/timesheets/interfaces/timesheets.interfaces";
 import { formatDate, formatMinutes, personName } from "@/lib/format";
 import { toast } from "@/hooks/use-toast";
-import { TimePaths } from "../../paths";
-import { DecideDialog } from "../../components/decide-dialog";
+import { DecideDialog } from "@/pages/time/components/decide-dialog";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { Routes } from "@/routes/routes";
 
 /**
  * /time/approvals — submitted timesheets waiting for me. Self-approval is blocked by the API unless allowed.
@@ -58,7 +58,7 @@ export default function ApprovalsPage() {
                                 <div className="flex min-w-0 items-start gap-3">
                                     <Checkbox className="mt-1" checked={selected.includes(r.id)} onCheckedChange={(c) => setSelected((prev) => (c ? [...prev, r.id] : prev.filter((x) => x !== r.id)))} aria-label={`Select ${personName(r.membership?.user)}`} />
                                     <div className="min-w-0">
-                                        <Link to={TimePaths.timesheet(r.id)} className="inline-flex font-medium text-foreground hover:underline"><MemberAvatar person={r.membership?.user} size="sm" showName /></Link>
+                                        <Link to={Routes.time.timesheet(r.id)} className="inline-flex font-medium text-foreground hover:underline"><MemberAvatar person={r.membership?.user} size="sm" showName /></Link>
                                         <div className="text-xs text-muted-foreground tabular">{formatDate(r.period_start, "d MMM")} – {formatDate(r.period_end, "d MMM yyyy")} · submitted {formatDate(r.submitted_at)}</div>
                                         {r.submission_comment && <p className="mt-1 text-[13px] text-muted-foreground">“{r.submission_comment}”</p>}
                                     </div>

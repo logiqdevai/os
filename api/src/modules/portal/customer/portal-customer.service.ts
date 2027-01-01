@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { DeliverableStatus, ModuleKey, PortalProfileChangeTarget, Prisma, SupportMessageKind } from 'generated/prisma';
+import { DeliverableStatus, ModuleKey, PortalProfileChangeTarget, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -24,12 +24,12 @@ import {
     UpdatePortalRequestDto,
 } from './dto/portal-customer.dto';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { assertPortalFeature } from './utils/portal-feature.utils';
+import { AWAITING_CUSTOMER_STATUSES } from '../common/portal.constants';
+import { PUBLIC_MESSAGE_KINDS } from '@/modules/support/common/public-message-kinds.constants';
 
 const M = ModuleKey.CUSTOMER_PORTAL;
-/** Message kinds a customer may ever see. INTERNAL_NOTE and SYSTEM are never returned. */
-const PUBLIC_KINDS: SupportMessageKind[] = ['CUSTOMER', 'AGENT', 'AI_AGENT'];
 const OPEN_CATS = ['NEW', 'OPEN', 'PENDING_CUSTOMER', 'ON_HOLD'] as const;
-const AWAITING: DeliverableStatus[] = ['READY_FOR_REVIEW', 'SUBMITTED'];
 export const VISIBLE_PROPOSAL_STATUSES = ['SENT', 'VIEWED', 'CHANGES_REQUESTED', 'ACCEPTED', 'REJECTED', 'EXPIRED'] as const;
 const HIDDEN_CONTRACT_STATUSES = ['DRAFT', 'INTERNAL_REVIEW', 'APPROVAL_REQUIRED', 'CANCELLED'] as const;
 const AWAITING_SIGNATURE: string[] = ['READY_FOR_SIGNATURE', 'PARTIALLY_SIGNED', 'CUSTOMER_REVIEW'];
@@ -118,10 +118,6 @@ export class PortalCustomerService {
         private readonly invitations: PortalInvitationsService,
     ) { }
 
-    private feature(p: PortalContext, f: PortalFeature) {
-        if (!p.features[f]) throw new ForbiddenException({ message: 'This part of the portal is switched off', code: 'portal_feature_disabled', feature: f });
-    }
-
     // ---------------------------------------------------------------------------------------------
     // Session
     // ---------------------------------------------------------------------------------------------
@@ -196,7 +192,7 @@ export class PortalCustomerService {
     }
 
     async projects(p: PortalContext, q: PortalListQuery) {
-        this.feature(p, 'projects');
+        assertPortalFeature(p, 'projects');
         const where: Prisma.ProjectWhereInput = { ...(await this.projectWhere(p)), ...(q.search && { name: { contains: q.search, mode: 'insensitive' } }) };
         const [rows, total] = await Promise.all([
             this.prisma.project.findMany({
@@ -207,7 +203,7 @@ export class PortalCustomerService {
                     id: true, name: true, code: true, description: true, health: true, progress_percent: true, planned_start: true, actual_start: true,
                     target_completion: true, customer_deadline: true, completed_at: true, color: true,
                     status: { select: { name: true, category: true, color: true } },
-                    _count: { select: { deliverables: { where: { customer_visible: true, status: { in: AWAITING } } } } },
+                    _count: { select: { deliverables: { where: { customer_visible: true, status: { in: AWAITING_CUSTOMER_STATUSES } } } } },
                 },
             }),
             this.prisma.project.count({ where }),
@@ -216,7 +212,7 @@ export class PortalCustomerService {
     }
 
     async project(p: PortalContext, id: string) {
-        this.feature(p, 'projects');
+        assertPortalFeature(p, 'projects');
         const project = await this.prisma.project.findFirst({
             where: { ...(await this.projectWhere(p)), id },
             select: {
@@ -243,9 +239,9 @@ export class PortalCustomerService {
     // ---------------------------------------------------------------------------------------------
 
     async approvals(p: PortalContext, q: PortalListQuery) {
-        this.feature(p, 'projects');
+        assertPortalFeature(p, 'projects');
         const projectIds = await this.visibleProjectIds(p);
-        const statuses: DeliverableStatus[] = q.status === 'decided' ? ['ACCEPTED', 'REJECTED', 'CHANGES_REQUESTED'] : AWAITING;
+        const statuses: DeliverableStatus[] = q.status === 'decided' ? ['ACCEPTED', 'REJECTED', 'CHANGES_REQUESTED'] : AWAITING_CUSTOMER_STATUSES;
         const where: Prisma.ProjectDeliverableWhereInput = { project_id: { in: projectIds }, customer_visible: true, status: { in: statuses } };
         const [rows, total] = await Promise.all([
             this.prisma.projectDeliverable.findMany({
@@ -262,7 +258,7 @@ export class PortalCustomerService {
             this.prisma.projectDeliverable.count({ where }),
         ]);
         return paginate(
-            rows.map(({ approvers, ...d }) => ({ ...d, you_can_decide: this.mayDecide(p, approvers) && AWAITING.includes(d.status), approver_count: approvers.length })),
+            rows.map(({ approvers, ...d }) => ({ ...d, you_can_decide: this.mayDecide(p, approvers) && AWAITING_CUSTOMER_STATUSES.includes(d.status), approver_count: approvers.length })),
             total,
             q,
         );
@@ -274,11 +270,11 @@ export class PortalCustomerService {
     }
 
     async reviewDeliverable(p: PortalContext, id: string, dto: DeliverableReviewDto) {
-        this.feature(p, 'projects');
+        assertPortalFeature(p, 'projects');
         const projectIds = await this.visibleProjectIds(p);
         const d = await this.prisma.projectDeliverable.findFirst({ where: { id, project_id: { in: projectIds }, customer_visible: true }, include: { approvers: true, project: { select: { id: true, name: true, organization_id: true } } } });
         if (!d) throw new NotFoundException({ message: 'Deliverable not found', code: 'deliverable_not_found' });
-        if (!AWAITING.includes(d.status)) throw new ConflictException({ message: 'This deliverable is not waiting for your review', code: 'deliverable_not_awaiting' });
+        if (!AWAITING_CUSTOMER_STATUSES.includes(d.status)) throw new ConflictException({ message: 'This deliverable is not waiting for your review', code: 'deliverable_not_awaiting' });
         if (!this.mayDecide(p, d.approvers)) throw new ForbiddenException({ message: 'You are not an approver of this deliverable', code: 'deliverable_not_approver' });
         if (dto.decision !== 'ACCEPTED' && !dto.comment?.trim()) throw new BadRequestException({ message: 'Tell the team what to change', code: 'deliverable_comment_required' });
 
@@ -324,7 +320,7 @@ export class PortalCustomerService {
     }
 
     async requests(p: PortalContext, q: PortalListQuery) {
-        this.feature(p, 'requests');
+        assertPortalFeature(p, 'requests');
         const where: Prisma.TicketWhereInput = {
             ...this.requestWhere(p),
             ...(q.status === 'open' && { status: { category: { in: [...OPEN_CATS] } } }),
@@ -340,7 +336,7 @@ export class PortalCustomerService {
     }
 
     async request(p: PortalContext, idOrRef: string) {
-        this.feature(p, 'requests');
+        assertPortalFeature(p, 'requests');
         const isUuid = /^[0-9a-f-]{36}$/i.test(idOrRef);
         const t = await this.prisma.ticket.findFirst({
             where: { ...this.requestWhere(p), ...(isUuid ? { id: idOrRef } : { reference: { equals: idOrRef, mode: 'insensitive' } }) },
@@ -358,7 +354,7 @@ export class PortalCustomerService {
         const convIds = [t.conversation_id, ...t.conversations.map((c) => c.conversation_id)].filter(Boolean) as string[];
         const messages = convIds.length
             ? await this.prisma.supportMessage.findMany({
-                where: { conversation_id: { in: convIds }, kind: { in: PUBLIC_KINDS }, deleted_at: null },
+                where: { conversation_id: { in: convIds }, kind: { in: PUBLIC_MESSAGE_KINDS }, deleted_at: null },
                 orderBy: { created_at: 'asc' },
                 select: { id: true, kind: true, body: true, created_at: true, author: AGENT_PUBLIC, author_user: USER_PUBLIC, author_name: true, attachments: { select: { id: true, file_name: true, mime_type: true, size_bytes: true, document_id: true } } },
             })
@@ -380,7 +376,7 @@ export class PortalCustomerService {
     }
 
     async createRequest(p: PortalContext, dto: CreatePortalRequestDto) {
-        this.feature(p, 'requests');
+        assertPortalFeature(p, 'requests');
         if (dto.project_id) {
             const ids = await this.visibleProjectIds(p);
             if (!ids.includes(dto.project_id)) throw new NotFoundException({ message: 'Project not found', code: 'project_not_found' });
@@ -446,7 +442,7 @@ export class PortalCustomerService {
     }
 
     async conversationsList(p: PortalContext, q: PortalListQuery) {
-        this.feature(p, 'conversations');
+        assertPortalFeature(p, 'conversations');
         const where = this.conversationWhere(p);
         const [rows, total] = await Promise.all([
             this.prisma.supportConversation.findMany({
@@ -456,7 +452,7 @@ export class PortalCustomerService {
                 select: {
                     id: true, subject: true, status: true, channel_type: true, last_message_at: true, created_at: true, customer_last_read_at: true, last_agent_message_at: true,
                     primary_tickets: { where: { customer_visible: true }, select: { id: true, reference: true }, take: 1 },
-                    messages: { where: { kind: { in: PUBLIC_KINDS }, deleted_at: null }, orderBy: { created_at: 'desc' }, take: 1, select: { body: true, kind: true, created_at: true } },
+                    messages: { where: { kind: { in: PUBLIC_MESSAGE_KINDS }, deleted_at: null }, orderBy: { created_at: 'desc' }, take: 1, select: { body: true, kind: true, created_at: true } },
                 },
             }),
             this.prisma.supportConversation.count({ where }),
@@ -475,14 +471,14 @@ export class PortalCustomerService {
     }
 
     async conversation(p: PortalContext, id: string) {
-        this.feature(p, 'conversations');
+        assertPortalFeature(p, 'conversations');
         const c = await this.prisma.supportConversation.findFirst({
             where: { ...this.conversationWhere(p), id },
             select: {
                 id: true, subject: true, status: true, channel_type: true, created_at: true,
                 primary_tickets: { where: { customer_visible: true }, select: { id: true, reference: true }, take: 1 },
                 messages: {
-                    where: { kind: { in: PUBLIC_KINDS }, deleted_at: null },
+                    where: { kind: { in: PUBLIC_MESSAGE_KINDS }, deleted_at: null },
                     orderBy: { created_at: 'asc' },
                     select: { id: true, kind: true, body: true, created_at: true, author: AGENT_PUBLIC, author_user: USER_PUBLIC, author_name: true },
                 },
@@ -495,7 +491,7 @@ export class PortalCustomerService {
     }
 
     async startConversation(p: PortalContext, dto: StartPortalConversationDto) {
-        this.feature(p, 'conversations');
+        assertPortalFeature(p, 'conversations');
         const settings = await this.supportSetup.settings(p.organization_id);
         const user = await this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: USER_SUMMARY_SELECT });
         const name = user.display_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || null;
@@ -524,7 +520,7 @@ export class PortalCustomerService {
     // ---------------------------------------------------------------------------------------------
 
     async documents(p: PortalContext, q: PortalListQuery) {
-        this.feature(p, 'documents');
+        assertPortalFeature(p, 'documents');
         const projectIds = await this.visibleProjectIds(p);
         const where: Prisma.DocumentWhereInput = {
             organization_id: p.organization_id,
@@ -543,7 +539,7 @@ export class PortalCustomerService {
     }
 
     async proposals(p: PortalContext, q: PortalListQuery) {
-        this.feature(p, 'proposals');
+        assertPortalFeature(p, 'proposals');
         const where: Prisma.ProposalWhereInput = { organization_id: p.organization_id, company_id: p.customer_id, archived_at: null, status: { in: [...VISIBLE_PROPOSAL_STATUSES] } };
         const [rows, total] = await Promise.all([
             this.prisma.proposal.findMany({ where, ...skipTake(q), orderBy: { sent_at: { sort: 'desc', nulls: 'last' } }, select: { id: true, number: true, title: true, status: true, currency: true, gross_total: true, recurring_monthly: true, valid_until: true, sent_at: true, accepted_at: true, rejected_at: true } }),
@@ -553,7 +549,7 @@ export class PortalCustomerService {
     }
 
     async contracts(p: PortalContext, q: PortalListQuery) {
-        this.feature(p, 'contracts');
+        assertPortalFeature(p, 'contracts');
         const where = this.contractWhere(p);
         const [rows, total] = await Promise.all([
             this.prisma.contract.findMany({ where, ...skipTake(q), orderBy: { updated_at: 'desc' }, select: { id: true, number: true, title: true, status: true, currency: true, total_value: true, start_date: true, end_date: true, renewal_date: true, signature_date: true } }),
@@ -571,7 +567,7 @@ export class PortalCustomerService {
      * Drafts and internal revisions are never returned. Shared with the PDF download.
      */
     async customerContractVersion(p: PortalContext, contractId: string) {
-        this.feature(p, 'contracts');
+        assertPortalFeature(p, 'contracts');
         const contract = await this.prisma.contract.findFirst({ where: { ...this.contractWhere(p), id: contractId }, select: { id: true, number: true } });
         if (!contract) throw new NotFoundException({ message: 'Contract not found', code: 'contract_not_found' });
         const version = await this.prisma.contractVersion.findFirst({
@@ -608,7 +604,7 @@ export class PortalCustomerService {
     }
 
     async invoices(p: PortalContext, q: PortalListQuery) {
-        this.feature(p, 'billing');
+        assertPortalFeature(p, 'billing');
         const where: Prisma.InvoiceWhereInput = {
             organization_id: p.organization_id,
             company_id: p.customer_id,
@@ -649,23 +645,23 @@ export class PortalCustomerService {
     // ---------------------------------------------------------------------------------------------
 
     async knowledgeHome(p: PortalContext) {
-        this.feature(p, 'knowledge');
+        assertPortalFeature(p, 'knowledge');
         const org = await this.prisma.organization.findUniqueOrThrow({ where: { id: p.organization_id }, select: { id: true, display_name: true, slug: true, logo_key: true } });
         return this.knowledge.helpCenterFor(org, true);
     }
 
     async knowledgeArticles(p: PortalContext, q: PortalListQuery & { category?: string }) {
-        this.feature(p, 'knowledge');
+        assertPortalFeature(p, 'knowledge');
         return this.knowledge.publicArticles('', { page: q.page, limit: q.limit, order_direction: 'desc', search: q.search, category: q.category }, true, p.organization_id);
     }
 
     async knowledgeArticle(p: PortalContext, slug: string) {
-        this.feature(p, 'knowledge');
+        assertPortalFeature(p, 'knowledge');
         return this.knowledge.publicArticle('', slug, true, p.organization_id);
     }
 
     async knowledgeFeedback(p: PortalContext, slug: string, isHelpful: boolean, comment?: string) {
-        this.feature(p, 'knowledge');
+        assertPortalFeature(p, 'knowledge');
         return this.knowledge.feedback('', slug, { is_helpful: isHelpful, comment }, p.user_id, true, p.organization_id);
     }
 

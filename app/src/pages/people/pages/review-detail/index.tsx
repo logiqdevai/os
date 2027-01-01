@@ -15,8 +15,8 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatNumber, personName } from "@/lib/format";
 import { useAutosave } from "@/hooks/use-autosave";
 import { SaveStatus } from "@/components/ui/save-status";
-import { Panel } from "../../components/person";
-import { PeoplePaths } from "../../paths";
+import { Panel } from "@/components/people/person";
+import { Routes } from "@/routes/routes";
 
 const DEFAULT_CRITERIA = [
     { key: "delivery", label: "Delivery & quality" },
@@ -33,7 +33,7 @@ export default function ReviewDetailPage() {
     const { reviewId } = useParams();
     const q = useReview(reviewId);
     if (q.isLoading) return <PageSkeleton />;
-    if (q.error || !q.data) return <Page><PageHeader title="Review" back={{ to: PeoplePaths.performance, label: "Performance" }} /><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
+    if (q.error || !q.data) return <Page><PageHeader title="Review" back={{ to: Routes.people.performance, label: "Performance" }} /><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
     return <ReviewView review={q.data} />;
 }
 
@@ -67,7 +67,7 @@ function ReviewView({ review: r }: { review: Review }) {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: PeoplePaths.performance, label: "Performance" }}
+                back={{ to: Routes.people.performance, label: "Performance" }}
                 title={`${r.employee.name} · ${r.title ?? r.cycle?.name ?? "Review"}`}
                 meta={<Badge variant={ReviewStatusTone[r.status]}>{getDropdownOptionLabel(ReviewStatusFormOptions, r.status)}</Badge>}
                 description={`${formatDate(r.period_start)} – ${formatDate(r.period_end)}${r.due_date ? ` · due ${formatDate(r.due_date)}` : ""}`}

@@ -19,7 +19,7 @@ import {
     useArchiveProposal, useCancelProposal, useCreateProposalVersion, useDownloadProposalPdf, useDuplicateProposal, useProposal, useRotateShareLink, useUpdateProposal,
 } from "@/features/proposals/hooks/use-proposals";
 import type { ProposalDetail } from "@/features/proposals/interfaces/proposals.interfaces";
-import { ProposalStatusBadge, VersionStatusBadge } from "../../components/proposal-badges";
+import { ProposalStatusBadge, VersionStatusBadge } from "@/components/proposals/proposal-badges";
 import { ContentEditor } from "./components/content-editor";
 import { PricingEditor } from "./components/pricing-editor";
 import { ScheduleEditor } from "./components/schedule-editor";
@@ -31,6 +31,7 @@ import { SendDialog } from "./components/send-dialog";
 import { ConvertDialog, DetailsDialog, MarkLostDialog } from "./components/record-dialogs";
 import { TotalsCard } from "./components/totals-card";
 import { AiDraftDialog } from "./components/ai-draft-dialog";
+import { Routes } from "@/routes/routes";
 
 const TABS = ["content", "pricing", "payments", "review", "versions", "activity"] as const;
 const LIVE = ["SENT", "VIEWED", "CHANGES_REQUESTED"];
@@ -101,7 +102,7 @@ export default function ProposalDetailPage() {
         if (!isCurrent || closed) {
             if (proposal.status === "ACCEPTED" && p.can("proposals.proposals.convert")) {
                 return proposal.contract_id
-                    ? <Button variant="outline" onClick={() => navigate(`/contracts/${proposal.contract_id}`)}><FileSignature /> Open contract</Button>
+                    ? <Button variant="outline" onClick={() => navigate(Routes.contracts.contract(proposal.contract_id as string))}><FileSignature /> Open contract</Button>
                     : <Button onClick={() => setDialog("convert")}><FileSignature /> Create contract</Button>;
             }
             return null;
@@ -121,7 +122,7 @@ export default function ProposalDetailPage() {
     return (
         <Page>
             <div className="mb-4 space-y-2">
-                <Link to="/proposals" className="text-[13px] text-muted-foreground hover:text-foreground">← Proposals</Link>
+                <Link to={Routes.proposals.root} className="text-[13px] text-muted-foreground hover:text-foreground">← Proposals</Link>
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                     <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -168,7 +169,7 @@ export default function ProposalDetailPage() {
                                 )}
                                 {p.can("proposals.proposals.update") && !closed && <DropdownMenuItem onSelect={() => setDialog("details")}><Pencil /> Edit details</DropdownMenuItem>}
                                 {p.can("proposals.proposals.create") && (
-                                    <DropdownMenuItem onSelect={() => duplicate.mutate(proposal.id, { onSuccess: (n) => navigate(`/proposals/${n.id}`) })}>
+                                    <DropdownMenuItem onSelect={() => duplicate.mutate(proposal.id, { onSuccess: (n) => navigate(Routes.proposals.proposal(n.id)) })}>
                                         <Copy /> Duplicate
                                     </DropdownMenuItem>
                                 )}
@@ -202,8 +203,8 @@ export default function ProposalDetailPage() {
                 // 02 ↔ 03: say up front what acceptance does to the deal (set per pipeline in CRM → Pipelines).
                 <Banner tone="info">
                     {proposal.deal.pipeline.win_on_proposal_accept
-                        ? <>When the customer accepts, the deal <Link to={`/crm/deals/${proposal.deal.id}`} className="font-medium underline">{proposal.deal.name}</Link> is marked won{proposal.deal.pipeline.customer_on_proposal_accept && proposal.company ? <> and {proposal.company.name} becomes a customer</> : null}.</>
-                        : <>Accepting does not close the deal <Link to={`/crm/deals/${proposal.deal.id}`} className="font-medium underline">{proposal.deal.name}</Link>; mark it won yourself.</>}
+                        ? <>When the customer accepts, the deal <Link to={Routes.crm.deal(proposal.deal.id)} className="font-medium underline">{proposal.deal.name}</Link> is marked won{proposal.deal.pipeline.customer_on_proposal_accept && proposal.company ? <> and {proposal.company.name} becomes a customer</> : null}.</>
+                        : <>Accepting does not close the deal <Link to={Routes.crm.deal(proposal.deal.id)} className="font-medium underline">{proposal.deal.name}</Link>; mark it won yourself.</>}
                 </Banner>
             )}
             {proposal.status === "CHANGES_REQUESTED" && <Banner tone="warning">The customer asked for changes. See the comments on the Review tab, then create a revision.</Banner>}

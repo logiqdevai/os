@@ -5,8 +5,9 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { scopeFilter } from '@/modules/finance-shared/finance-scope.utils';
+import { scopeFilter } from '@/shared/authorization/utils/scope-filter.utils';
 import { BillingProfileQuery, CreateBillingProfileDto, UpdateBillingProfileDto } from '../dto/billing.schemas';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const READ = 'finance.invoices.read';
 const OPEN: InvoiceStatus[] = ['OPEN', 'PENDING', 'PARTIALLY_PAID', 'OVERDUE'];
@@ -134,7 +135,7 @@ export class BillingProfilesService {
             this.events.publish(ctx, { event_key: 'finance.billing_profile.created', module: ModuleKey.FINANCE, entity_kind: 'billing_profile', entity_id: p.id, payload: { company_id: p.company_id, legal_name: p.legal_name }, activity: { summary: `Billing profile created for ${company.name}`, company_id: company.id } });
             return p;
         } catch (e) {
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'This company already has a billing profile', code: 'billing_profile_exists' });
+            if (isUniqueViolation(e)) throw new ConflictException({ message: 'This company already has a billing profile', code: 'billing_profile_exists' });
             throw e;
         }
     }

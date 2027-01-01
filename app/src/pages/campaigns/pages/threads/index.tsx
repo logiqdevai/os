@@ -7,8 +7,8 @@ import { formatRelative } from "@/lib/format";
 import { useThreads } from "@/features/communications/hooks/use-ai-threads";
 import type { CommThreadListItem } from "@/features/communications/interfaces/ai-threads.interfaces";
 import { CommChannelFilterOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
-import { MessageStatusBadge } from "../../components/comm-badges";
-import { CampaignPaths } from "../../campaign-paths";
+import { MessageStatusBadge } from "@/pages/campaigns/components/comm-badges";
+import { Routes } from "@/routes/routes";
 
 const who = (t: CommThreadListItem) =>
     t.contact ? [t.contact.first_name, t.contact.last_name].filter(Boolean).join(" ") : t.last_message?.to_name ?? t.last_message?.to_address ?? "Unknown recipient";
@@ -67,7 +67,7 @@ export default function ThreadsPage() {
                 onRetry={() => threads.refetch()}
                 pagination={threads.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(t) => CampaignPaths.thread(t.id)}
+                rowHref={(t) => Routes.campaigns.thread(t.id)}
                 empty={{ icon: MessagesSquare, title: archived ? "No archived threads" : "No conversations yet", description: "Messages you send to contacts from the message log, CRM or other modules are grouped here." }}
             />
         </Page>

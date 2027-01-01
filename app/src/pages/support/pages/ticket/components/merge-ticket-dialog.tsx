@@ -9,7 +9,7 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useMergeTicket, useTickets } from "@/features/support/hooks/use-support";
 import type { TicketDetail } from "@/features/support/interfaces/support.interfaces";
-import { SUPPORT_PATHS } from "../../../support-paths";
+import { Routes } from "@/routes/routes";
 
 type Direction = "into" | "from";
 
@@ -63,7 +63,7 @@ export function MergeTicketDialog({ open, onOpenChange, ticket }: Props) {
         merge.mutate(vars, {
             onSuccess: (survivor) => {
                 onOpenChange(false);
-                if (survivor.reference !== ticket.reference) navigate(SUPPORT_PATHS.ticket(survivor.reference));
+                if (survivor.reference !== ticket.reference) navigate(Routes.support.ticket(survivor.reference));
             },
         });
     };

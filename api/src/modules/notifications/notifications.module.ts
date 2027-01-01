@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ActivityController, AnnouncementsController, NotificationPreferencesController, NotificationsController } from './notifications.controller';
+import { AnnouncementsController } from './controllers/announcements.controller';
 import { NotificationsService } from './notifications.service';
 import { NotificationPreferencesService } from './notification-preferences.service';
 import { ActivityService } from './activity.service';
@@ -14,19 +14,28 @@ import { NotificationAdminService } from './admin/notification-admin.service';
 import { NotificationLogService } from './admin/notification-log.service';
 import { NotificationAdminMcp } from './admin/notification-admin.mcp';
 import {
-    NotificationDefaultsController, NotificationDeliveryRulesController, NotificationEventTypesController, NotificationLogController, NotificationSettingsController, NotificationTemplatesController,
-} from './admin/notification-admin.controller';
+    NotificationSettingsController,
+} from './admin/controllers/notification-settings.controller';
 import { NotificationWebhookEvents } from './delivery/notification-webhook-events.service';
 import { WebPushKeysService } from './push/web-push-keys.service';
 import { WebPushSender } from './push/web-push.sender';
 import { PushDevicesService } from './push/push-devices.service';
-import { MyNotificationDigestsController, NotificationDevicesController } from './push/push-devices.controller';
+import { MyNotificationDigestsController } from './push/my-notification-digests.controller';
 import { NotificationRetentionService } from './retention/notification-retention.service';
 import { NotificationsRealtime } from './realtime/notifications-realtime.service';
 import { NotificationsStarterData } from './notifications.starter-data';
 import { NotificationKeywordsService } from './keywords/notification-keywords.service';
 import { NotificationKeywordMatcher } from './keywords/notification-keyword-matcher';
 import { NotificationAnalyticsService } from './admin/notification-analytics.service';
+import { NotificationPreferencesController } from './controllers/notification-preferences.controller';
+import { NotificationsController } from './controllers/notifications.controller';
+import { ActivityController } from './controllers/activity.controller';
+import { NotificationEventTypesController } from './admin/controllers/notification-event-types.controller';
+import { NotificationTemplatesController } from './admin/controllers/notification-templates.controller';
+import { NotificationDefaultsController } from './admin/controllers/notification-defaults.controller';
+import { NotificationDeliveryRulesController } from './admin/controllers/notification-delivery-rules.controller';
+import { NotificationLogController } from './admin/controllers/notification-log.controller';
+import { NotificationDevicesController } from './push/notification-devices.controller';
 
 /**
  * 14 Notifications & Activity Center. Other modules import this module and call `NotificationsService.notify()`,

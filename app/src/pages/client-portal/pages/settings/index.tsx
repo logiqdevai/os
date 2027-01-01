@@ -15,6 +15,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { PortalFeatureOptions, PortalPermissionOptions } from "@/config/constants/dropdowns/portal/portal.options";
 import { useCustomerRoles, usePortalSettings, useUpdatePortalSettings } from "@/features/client-portal/hooks/use-client-portal";
 import type { PortalFeature, PortalSettings } from "@/features/client-portal/interfaces/client-portal.interfaces";
+import { Routes } from "@/routes/routes";
 
 /**
  * Portal settings & branding — /client-portal/settings (mockup 07-portal `settings`, `branding`, `access`).
@@ -101,7 +102,7 @@ function SettingsForm({ s }: { s: PortalSettings }) {
                                 <Label>Logo</Label>
                                 <div className="flex items-center gap-3">
                                     {org.logo_url ? <img src={org.logo_url} alt="" className="size-9 rounded-md border border-border bg-background object-contain" /> : <span className="grid size-9 place-items-center rounded-md bg-secondary text-sm font-medium text-foreground">{org.display_name.slice(0, 1)}</span>}
-                                    <p className="text-xs text-muted-foreground">Your organization logo. <Link to="/admin/branding" className="text-info hover:underline">Change it in Branding</Link></p>
+                                    <p className="text-xs text-muted-foreground">Your organization logo. <Link to={Routes.admin.branding} className="text-info hover:underline">Change it in Branding</Link></p>
                                 </div>
                             </div>
                         </div>

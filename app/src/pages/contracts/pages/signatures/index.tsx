@@ -8,7 +8,8 @@ import { formatDateTime } from "@/lib/format";
 import { SignatureRequestStatusFilterOptions } from "@/config/constants/dropdowns/contracts/signature.options";
 import { useSignatureRequests } from "@/features/contracts/hooks/use-contracts";
 import type { SignatureRequest } from "@/features/contracts/interfaces/contracts.interfaces";
-import { SignatureStatusBadge } from "../../components/contract-badges";
+import { SignatureStatusBadge } from "@/components/contracts/contract-badges";
+import { Routes } from "@/routes/routes";
 
 /**
  * /contracts/signatures — every signature request with progress. Actions (remind, new link, cancel) live on the contract's Signatures tab.
@@ -52,8 +53,8 @@ export default function SignatureRequestsPage() {
                 onRetry={() => list.refetch()}
                 pagination={list.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(r) => `/contracts/${r.contract.id}?tab=signatures`}
-                empty={{ icon: Send, title: "No signature requests", description: <>Send an approved contract version for signature from its <Link className="underline" to="/contracts">contract page</Link>.</> }}
+                rowHref={(r) => `${Routes.contracts.contract(r.contract.id)}?tab=signatures`}
+                empty={{ icon: Send, title: "No signature requests", description: <>Send an approved contract version for signature from its <Link className="underline" to={Routes.contracts.root}>contract page</Link>.</> }}
             />
         </Page>
     );

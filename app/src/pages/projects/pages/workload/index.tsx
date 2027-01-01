@@ -9,9 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useProjectWorkload } from "@/features/projects/hooks/use-projects";
 import { formatNumber } from "@/lib/format";
-import { ProgressBar, ProjectDot } from "../../components/project-badges";
-
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+import { ProgressBar, ProjectDot } from "@/components/projects/project-badges";
+import { Routes } from "@/routes/routes";
+import { isoDate } from "@/lib/datetime-input";
 
 /**
  * /projects/workload — planned allocation per person (05 §51). Capacity and actuals belong to People (10) and Time (18).
@@ -19,8 +19,8 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
  */
 export default function ProjectWorkloadPage() {
     const today = new Date();
-    const [from, setFrom] = useState(iso(today));
-    const [to, setTo] = useState(iso(new Date(today.getTime() + 27 * 86_400_000)));
+    const [from, setFrom] = useState(isoDate(today));
+    const [to, setTo] = useState(isoDate(new Date(today.getTime() + 27 * 86_400_000)));
     const workload = useProjectWorkload({ from, to });
 
     return (
@@ -45,7 +45,7 @@ export default function ProjectWorkloadPage() {
                                     </div>
                                     <div className="flex flex-wrap gap-1.5">
                                         {row.projects.map((p) => (
-                                            <Link key={`${p.project.id}-${p.source}`} to={`/projects/${p.project.id}?tab=members`} className="inline-flex items-center gap-1.5 rounded-xs border border-border bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground">
+                                            <Link key={`${p.project.id}-${p.source}`} to={`${Routes.projects.project(p.project.id)}?tab=members`} className="inline-flex items-center gap-1.5 rounded-xs border border-border bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground">
                                                 <ProjectDot color={p.project.color} />
                                                 {p.project.name}
                                                 {p.allocation_percent !== null && <span className="tabular">· {p.allocation_percent}%</span>}

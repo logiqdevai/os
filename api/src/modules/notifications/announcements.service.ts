@@ -8,13 +8,10 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { AnnouncementQuery, CreateAnnouncementDto, UpdateAnnouncementDto } from './dto/announcement.dto';
 import { NotificationsService } from './notifications.service';
-import { displayName, memberUserSelect, systemContext } from './utils/system-context';
-
-interface Audience {
-    membership_ids?: string[];
-    team_ids?: string[];
-    branch_ids?: string[];
-}
+import { displayName } from '../../shared/utils/people/display-name.utils';
+import { backgroundContext } from '../../shared/authorization/utils/system-context.utils';
+import { Audience } from './interfaces/announcements.interface';
+import { USER_SUMMARY_SELECT } from '../../shared/constants/person-select';
 
 const EVENT_KEY = 'announcement.published';
 
@@ -44,7 +41,7 @@ export class AnnouncementsService {
                 where,
                 ...skipTake(query),
                 orderBy: orderBy(query, ['created_at', 'published_at', 'title'], 'created_at'),
-                include: { created_by: { select: { id: true, user: { select: memberUserSelect } } }, _count: { select: { acknowledgements: true } } },
+                include: { created_by: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } }, _count: { select: { acknowledgements: true } } },
             }),
             this.prisma.announcement.count({ where }),
         ]);
@@ -55,8 +52,8 @@ export class AnnouncementsService {
         const row = await this.prisma.announcement.findFirst({
             where: { id, organization_id: ctx.organization_id },
             include: {
-                created_by: { select: { id: true, user: { select: memberUserSelect } } },
-                acknowledgements: { where: { membership_id: { not: null } }, orderBy: { acknowledged_at: 'desc' }, take: 100, include: { membership: { select: { id: true, user: { select: memberUserSelect } } } } },
+                created_by: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } },
+                acknowledgements: { where: { membership_id: { not: null } }, orderBy: { acknowledged_at: 'desc' }, take: 100, include: { membership: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } } },
                 _count: { select: { acknowledgements: true } },
             },
         });
@@ -69,7 +66,7 @@ export class AnnouncementsService {
     async audienceOptions(ctx: OrgContext) {
         const org = ctx.organization_id;
         const [members, teams, branches] = await Promise.all([
-            this.prisma.membership.findMany({ where: { organization_id: org, status: 'ACTIVE' }, select: { id: true, user: { select: memberUserSelect } }, orderBy: { user: { first_name: 'asc' } }, take: 1000 }),
+            this.prisma.membership.findMany({ where: { organization_id: org, status: 'ACTIVE' }, select: { id: true, user: { select: USER_SUMMARY_SELECT } }, orderBy: { user: { first_name: 'asc' } }, take: 1000 }),
             this.prisma.team.findMany({ where: { organization_id: org, archived_at: null }, select: { id: true, name: true, _count: { select: { members: { where: { ended_at: null } } } } }, orderBy: { name: 'asc' } }),
             this.prisma.branch.findMany({ where: { organization_id: org, archived_at: null }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
         ]);
@@ -222,7 +219,7 @@ export class AnnouncementsService {
             const now = new Date();
             const due = await this.prisma.announcement.findMany({ where: { status: AnnouncementStatus.SCHEDULED, publish_at: { lte: now } }, take: 20 });
             for (const a of due) {
-                await this.publish(systemContext(a.organization_id, a.created_by_membership_id), a.id).catch((e) => this.logger.warn(`scheduled announcement ${a.id}: ${(e as Error).message}`));
+                await this.publish(backgroundContext(a.organization_id, a.created_by_membership_id), a.id).catch((e) => this.logger.warn(`scheduled announcement ${a.id}: ${(e as Error).message}`));
             }
             await this.prisma.announcement.updateMany({ where: { status: AnnouncementStatus.LIVE, expires_at: { lte: now } }, data: { status: AnnouncementStatus.EXPIRED } });
         } catch (error) {

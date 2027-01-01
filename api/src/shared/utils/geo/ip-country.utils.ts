@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { BlockList, isIP } from 'node:net';
+import { V4Table, V6Table } from './interfaces/ip-country.interface';
 
 /**
  * Offline IP → country lookup (ISO 3166-1 alpha-2) for the organization security policy's country allow-list.
@@ -20,9 +21,6 @@ for (const [net, bits] of [
     ['192.0.2.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4],
 ] as const) RESERVED.addSubnet(net, bits, 'ipv4');
 for (const [net, bits] of [['::', 128], ['::1', 128], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8], ['2001:db8::', 32]] as const) RESERVED.addSubnet(net, bits, 'ipv6');
-
-interface V4Table { starts: Uint32Array; ends: Uint32Array; countries: string[] }
-interface V6Table { starts: bigint[]; ends: bigint[]; countries: string[] }
 
 let v4: V4Table | null = null;
 let v6: V6Table | null = null;

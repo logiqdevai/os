@@ -13,10 +13,10 @@ import { cn } from "@/lib/utils";
 import { OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
 import { useCrmDashboard } from "@/features/crm/insights/hooks/use-insights";
 import { usePipelines } from "@/features/crm/pipelines/hooks/use-pipelines";
-import { CrmPaths } from "../../crm-paths";
-import { MemberAvatar, Money, Panel, ToneBadge } from "../../components/crm-ui";
-import { ACTIVITY_ICON } from "../../components/activity-items";
-import { TargetsPanel } from "../../components/target-progress";
+import { MemberAvatar, Money, Panel, ToneBadge } from "@/components/crm/crm-ui";
+import { ACTIVITY_ICON } from "@/pages/crm/components/activity-items";
+import { TargetsPanel } from "@/pages/crm/components/target-progress";
+import { Routes } from "@/routes/routes";
 
 const monthLabel = (m: string) => formatDate(`${m}-01`, "MMM");
 
@@ -73,7 +73,7 @@ export default function CrmDashboardPage() {
 
             <div className="mt-5 grid gap-4 lg:grid-cols-2">
                 <Can permission="crm.targets.read"><TargetsPanel owner={filters.owner} /></Can>
-                <Panel title={`Open pipeline by stage${d.financials_hidden ? " (deals)" : ""}`} actions={<Button variant="ghost" size="sm" asChild><Link to={CrmPaths.deals}>Board</Link></Button>}>
+                <Panel title={`Open pipeline by stage${d.financials_hidden ? " (deals)" : ""}`} actions={<Button variant="ghost" size="sm" asChild><Link to={Routes.crm.deals}>Board</Link></Button>}>
                     {!d.pipeline.stages.some((s) => s.count) ? (
                         <EmptyState compact icon={Handshake} title="No open deals" description="Open deals appear here by stage." />
                     ) : (
@@ -119,14 +119,14 @@ export default function CrmDashboardPage() {
                     </div>
                 </Panel>
 
-                <Panel title="Closing soon" actions={<Can permission="crm.forecast.read"><Button variant="ghost" size="sm" asChild><Link to={CrmPaths.forecast}>Forecast</Link></Button></Can>}>
+                <Panel title="Closing soon" actions={<Can permission="crm.forecast.read"><Button variant="ghost" size="sm" asChild><Link to={Routes.crm.forecast}>Forecast</Link></Button></Can>}>
                     {!d.closing_soon.length ? <EmptyState compact icon={CalendarClock} title="No close dates set" description="Add expected close dates to deals to see them here." /> : (
                         <ul className="divide-y divide-border-soft">
                             {d.closing_soon.map((x) => (
                                 <li key={x.id} className="flex items-center gap-3 py-2 text-[13px]">
                                     <MemberAvatar member={x.owner} />
                                     <div className="min-w-0 flex-1">
-                                        <Link to={CrmPaths.deal(x.id)} className="block truncate font-medium text-foreground hover:underline">{x.name}</Link>
+                                        <Link to={Routes.crm.deal(x.id)} className="block truncate font-medium text-foreground hover:underline">{x.name}</Link>
                                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                             <span className={cn(x.is_overdue && "text-danger")}>{x.is_overdue && <AlertTriangle className="mr-1 inline size-3" />}{formatDate(x.expected_close_date)}</span>
                                             {x.company && <span className="truncate">· {x.company.name}</span>}
@@ -143,7 +143,7 @@ export default function CrmDashboardPage() {
                 </Panel>
 
                 {d.my_activities && (
-                    <Panel title="My next activities" actions={<Button variant="ghost" size="sm" asChild><Link to={CrmPaths.activities}>All</Link></Button>}>
+                    <Panel title="My next activities" actions={<Button variant="ghost" size="sm" asChild><Link to={Routes.crm.activities}>All</Link></Button>}>
                         {!d.my_activities.length ? <EmptyState compact title="You're all caught up" description="No open activities assigned to you." /> : (
                             <ul className="divide-y divide-border-soft">
                                 {d.my_activities.map((a) => {

@@ -13,8 +13,10 @@ import { StartTimerSchema } from './timers/dto/timer.dto';
 import { DecideTimesheetSchema, RejectTimesheetSchema, SubmitTimesheetSchema, TimesheetQuerySchema } from './timesheets/dto/timesheet.dto';
 import { BillingRateQuerySchema, ResolveRateQuerySchema } from './rates/dto/billing-rate.dto';
 import { TimeReportQuerySchema, UnbilledQuerySchema } from './reports/dto/time-report.dto';
-import { AcceptSuggestionSchema, GenerateSuggestionsSchema, SuggestionQuerySchema, TimeSuggestionsService } from './suggestions/time-suggestions.service';
-import { ScheduleSchema, TimeReportSchedulesService } from './schedules/time-report-schedules.service';
+import { TimeSuggestionsService } from './suggestions/time-suggestions.service';
+import { TimeReportSchedulesService } from './schedules/time-report-schedules.service';
+import { ScheduleSchema } from './schedules/dto/time-report-schedules.dto';
+import { AcceptSuggestionSchema, GenerateSuggestionsSchema, SuggestionQuerySchema } from './suggestions/dto/time-suggestions.dto';
 
 const M = ModuleKey.TIME_TRACKING;
 

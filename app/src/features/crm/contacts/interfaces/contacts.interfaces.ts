@@ -1,5 +1,6 @@
-import type { CompanyRef, MemberRef, TagRef } from "../../common/interfaces/crm-common.interfaces";
-import type { CustomFieldValues } from "../../custom-fields/interfaces/custom-fields.interfaces";
+import type { CompanyRef, TagRef } from "@/features/crm/common/interfaces/crm-common.interfaces";
+import type { CustomFieldValues } from "@/features/crm/custom-fields/interfaces/custom-fields.interfaces";
+import type { MemberRef } from "@/interfaces/person/person.interface";
 
 export const ContactRoles = {
     PRIMARY: "PRIMARY",

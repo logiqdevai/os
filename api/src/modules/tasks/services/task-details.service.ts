@@ -1,13 +1,15 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { ModuleKey, Prisma, RecordEntityType, TaskCommentVisibility, TaskDependencyType } from 'generated/prisma';
+import { ModuleKey, RecordEntityType, TaskCommentVisibility, TaskDependencyType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { MEMBER_SELECT } from '@/modules/projects/utils/projects.utils';
 import { CreateChecklistItemDto, CreateCommentDto, CreateDependencyDto, UpdateChecklistItemDto, UpdateCommentDto } from '../dto/create-task.dto';
-import { DocumentsService, IncomingFile } from '@/modules/files/services/documents.service';
+import { DocumentsService } from '@/modules/files/services/documents.service';
 import { TasksService } from './tasks.service';
+import { IncomingFile } from '@/modules/files/interfaces/documents.interface';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const INTERNAL_READ = 'tasks.comments.internal.read';
 
@@ -36,7 +38,7 @@ export class TaskDetailsService {
                 }),
             },
             orderBy: { created_at: 'asc' },
-            include: { author: { select: MEMBER_SELECT } },
+            include: { author: { select: MEMBER_SUMMARY_SELECT } },
         });
     }
 
@@ -61,7 +63,7 @@ export class TaskDetailsService {
         const comment = await this.prisma.$transaction(async (tx) => {
             const c = await tx.taskComment.create({
                 data: { task_id: task.id, body: dto.body, visibility, parent_comment_id: dto.parent_comment_id, author_membership_id: ctx.membership_id, author_user_id: ctx.user_id, mentions },
-                include: { author: { select: MEMBER_SELECT } },
+                include: { author: { select: MEMBER_SUMMARY_SELECT } },
             });
             if (ctx.membership_id) await tx.taskWatcher.createMany({ data: [{ task_id: task.id, membership_id: ctx.membership_id }], skipDuplicates: true });
             await tx.task.update({ where: { id: task.id }, data: { updated_at: new Date() } });
@@ -85,7 +87,7 @@ export class TaskDetailsService {
         const comment = await this.prisma.taskComment.findFirst({ where: { id: commentId, task_id: task.id, deleted_at: null } });
         if (!comment) throw new NotFoundException({ message: 'Comment not found', code: 'comment_not_found' });
         if (comment.author_membership_id !== ctx.membership_id) throw new ForbiddenException({ message: 'Only the author can edit a comment', code: 'not_comment_author' });
-        const updated = await this.prisma.taskComment.update({ where: { id: commentId }, data: { body: dto.body, edited_at: new Date() }, include: { author: { select: MEMBER_SELECT } } });
+        const updated = await this.prisma.taskComment.update({ where: { id: commentId }, data: { body: dto.body, edited_at: new Date() }, include: { author: { select: MEMBER_SUMMARY_SELECT } } });
         await this.audit.record(ctx, 'task.comment_edited', { resource_type: 'task', resource_id: task.id, metadata: { comment_id: commentId, before: comment.body, after: dto.body } });
         return updated;
     }
@@ -154,7 +156,7 @@ export class TaskDetailsService {
             this.events.publish(ctx, { event_key: 'tasks.dependency.added', module: ModuleKey.TASKS, entity_type: RecordEntityType.TASK, entity_id: task.id, payload: { identifier: task.identifier, target: target.identifier, type } });
             return dep;
         } catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException({ message: 'This link already exists', code: 'dependency_exists' });
+            if (isUniqueViolation(error)) throw new ConflictException({ message: 'This link already exists', code: 'dependency_exists' });
             throw error;
         }
     }

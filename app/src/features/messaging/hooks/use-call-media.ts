@@ -3,6 +3,7 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { useRealtime, useRealtimeEvent } from "@/hooks/use-realtime";
 import * as calls from "../services/messaging-admin.services";
 import type { CallMediaError, CallMediaErrorCode, CallMediaJoinAck, CallMediaStatus, CallPeer } from "../interfaces/messaging-admin.interfaces";
+import type { CallMediaState } from "@/features/messaging/interfaces/messaging-calls.interfaces";
 
 /** Used until the server's ack arrives; the server sends the same list (public STUN only — no TURN is configured). */
 const DEFAULT_ICE: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
@@ -14,24 +15,6 @@ interface PeerEntry {
     info: CallPeer;
     pendingCandidates: RTCIceCandidateInit[];
     audio: HTMLAudioElement;
-}
-
-export interface CallMediaState {
-    callId: string | null;
-    status: CallMediaStatus;
-    error: CallMediaError | null;
-    muted: boolean;
-    camera: boolean;
-    localStream: MediaStream | null;
-    peers: CallPeer[];
-    /** peer_id (or "me") → currently speaking. */
-    speaking: Record<string, boolean>;
-    /** Start media for a call the member already joined over REST (start / join). */
-    connect: (callId: string, options?: { camera?: boolean }) => Promise<void>;
-    /** Stop media in this tab (the caller also leaves the call over REST). */
-    disconnect: () => void;
-    toggleMute: () => void;
-    toggleCamera: () => Promise<void>;
 }
 
 const mediaError = (code: CallMediaErrorCode, message: string): CallMediaError => ({ code, message });

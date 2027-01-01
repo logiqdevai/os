@@ -21,16 +21,18 @@ import { cn } from "@/lib/utils";
 import * as service from "@/features/docs/services/docs.services";
 import { DOCS_KEY, useCreatePage, useDocTemplates, useDuplicatePage, usePage, usePageAction, useRenamePage, useSetFavorite, useUpdatePage, useUploadPageImage } from "@/features/docs/hooks/use-docs";
 import type { WikiPageConflict, WikiPageDetail } from "@/features/docs/interfaces/docs.interfaces";
-import { BlockEditor } from "../../components/editor/block-editor";
-import type { EditorEnv, MentionCandidate } from "../../components/editor/editor-env";
-import { ConflictDialog } from "../../components/conflict-dialog";
-import { PermissionsPanel } from "../../components/permissions-panel";
-import { CommentsPanel, HistoryPanel, LinksPanel } from "../../components/page-panels";
-import { ExportDocsDialog, ImportDocsDialog } from "../../components/transfer-dialogs";
-import { SaveAsTemplateDialog } from "../../components/save-as-template-dialog";
-import { AddIconButton, apiUrl, PageBreadcrumbs, PageCover, PageIconPicker, PageProperties, pickImageFile } from "../../components/page-chrome";
-import { DocIcon } from "../../components/doc-icons";
-import { mergeWithMarkers } from "../../utils/line-diff";
+import { BlockEditor } from "@/pages/docs/components/editor/block-editor";
+import type { EditorEnv, MentionCandidate } from "@/pages/docs/components/editor/editor-env";
+import { ConflictDialog } from "@/pages/docs/components/conflict-dialog";
+import { PermissionsPanel } from "@/pages/docs/components/permissions-panel";
+import { CommentsPanel, HistoryPanel, LinksPanel } from "@/pages/docs/components/page-panels";
+import { ExportDocsDialog, ImportDocsDialog } from "@/pages/docs/components/transfer-dialogs";
+import { SaveAsTemplateDialog } from "@/pages/docs/components/save-as-template-dialog";
+import { AddIconButton, PageBreadcrumbs, PageCover, PageIconPicker, PageProperties, pickImageFile } from "@/pages/docs/components/page-chrome";
+import { DocIcon } from "@/components/docs/doc-icons";
+import { mergeWithMarkers } from "@/pages/docs/utils/line-diff";
+import { apiUrl } from "@/lib/api-url";
+import { Routes } from "@/routes/routes";
 
 type Panel = null | "history" | "comments" | "links" | "permissions";
 interface Draft { title: string; content_markdown: string }
@@ -130,8 +132,8 @@ function PageScreen({ pg }: { pg: WikiPageDetail }) {
             return res.src;
         } : undefined,
         openPage: ({ id, title }) => {
-            if (id) { navigate(`/docs/pages/${id}`); return; }
-            void service.searchPages({ q: title, limit: 1 }).then((r) => { const hit = r.data.find((x) => x.title.toLowerCase() === title.toLowerCase()) ?? r.data[0]; if (hit) navigate(`/docs/pages/${hit.id}`); });
+            if (id) { navigate(Routes.docs.page(id)); return; }
+            void service.searchPages({ q: title, limit: 1 }).then((r) => { const hit = r.data.find((x) => x.title.toLowerCase() === title.toLowerCase()) ?? r.data[0]; if (hit) navigate(Routes.docs.page(hit.id)); });
         },
         searchMentions: async (query) => {
             const [dir, pages] = await Promise.all([
@@ -212,7 +214,7 @@ function PageScreen({ pg }: { pg: WikiPageDetail }) {
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-56">
                         <DropdownMenuItem onSelect={copyLink}><Link2 /> Copy link</DropdownMenuItem>
-                        {perms.can("docs.pages.create") && <DropdownMenuItem onSelect={() => duplicate.mutate({ id: pg.id }, { onSuccess: (c) => navigate(`/docs/pages/${c.id}`) })}><Copy /> Duplicate</DropdownMenuItem>}
+                        {perms.can("docs.pages.create") && <DropdownMenuItem onSelect={() => duplicate.mutate({ id: pg.id }, { onSuccess: (c) => navigate(Routes.docs.page(c.id)) })}><Copy /> Duplicate</DropdownMenuItem>}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onSelect={() => setPanel("history")}><History /> Version history</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setPanel("links")}><Link2 /> Backlinks ({pg.backlink_count})</DropdownMenuItem>
@@ -292,7 +294,7 @@ function PageScreen({ pg }: { pg: WikiPageDetail }) {
                 {subpages.length > 0 && (
                     <div className="mt-6 space-y-0.5">
                         {subpages.map((c) => (
-                            <Link key={c.id} to={`/docs/pages/${c.id}`} className="flex items-center gap-2 rounded-md px-1.5 py-1 text-[15px] text-foreground hover:bg-accent">
+                            <Link key={c.id} to={Routes.docs.page(c.id)} className="flex items-center gap-2 rounded-md px-1.5 py-1 text-[15px] text-foreground hover:bg-accent">
                                 <DocIcon icon={c.icon} className="size-4.5" />
                                 <span className="truncate font-medium underline decoration-border underline-offset-4">{c.title || "Untitled"}</span>
                             </Link>
@@ -320,7 +322,7 @@ function PageScreen({ pg }: { pg: WikiPageDetail }) {
                 description={confirm === "trash" ? "The page and its sub-pages go to the trash. You can restore them from Trash." : "Archived pages are read-only and hidden from the sidebar."}
                 confirmText={confirm === "trash" ? "Move to trash" : "Archive"}
                 variant="destructive"
-                onConfirm={() => { if (confirm === "trash") { act("trash"); navigate(pg.parent_page_id ? `/docs/pages/${pg.parent_page_id}` : `/docs/spaces/${pg.space_id}`); } else { act("archive"); setConfirm(null); } }}
+                onConfirm={() => { if (confirm === "trash") { act("trash"); navigate(pg.parent_page_id ? Routes.docs.page(pg.parent_page_id) : Routes.docs.space(pg.space_id)); } else { act("archive"); setConfirm(null); } }}
             />
         </div>
     );
@@ -352,7 +354,7 @@ function EmptyPageStarter({ onPick, onImport }: { onPick: (markdown: string, pag
                 </button>
             ))}
             {onImport && <button type="button" onClick={onImport} className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-muted-foreground hover:bg-accent hover:text-foreground"><FileUp className="size-4" /> Import Markdown or Notion</button>}
-            <Link to="/docs/templates" className="flex items-center gap-2 rounded-md px-1.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground"><LayoutTemplate className="size-4" /> Browse all templates</Link>
+            <Link to={Routes.docs.templates} className="flex items-center gap-2 rounded-md px-1.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground"><LayoutTemplate className="size-4" /> Browse all templates</Link>
         </div>
     );
 }

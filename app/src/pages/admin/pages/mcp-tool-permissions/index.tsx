@@ -13,6 +13,7 @@ import { usePermission } from "@/hooks/use-permission";
 import { useMcpToolPolicy, useSetMcpToolPolicy, useSetMcpToolPolicyBulk } from "@/features/admin/mcp-tool-permissions/hooks/use-mcp-tool-permissions";
 import type { McpToolPolicy } from "@/features/admin/mcp-tool-permissions/interfaces/mcp-tool-permissions.interfaces";
 import { McpToolPolicyChoices, McpToolPolicyFilterOptions } from "@/config/constants/dropdowns/admin/mcp-tool-mode.options";
+import { Routes } from "@/routes/routes";
 
 type PolicyValue = "MEMBERS" | "ASK" | "BLOCK";
 const valueOf = (t: McpToolPolicy): PolicyValue => t.org_mode ?? "MEMBERS";
@@ -54,7 +55,7 @@ export default function McpToolPermissionsPage() {
             <PageHeader
                 title="MCP tool permissions"
                 description="Decide which actions AI agents may run in your organization: Claude, ChatGPT and other MCP clients, the in-app assistant, service accounts and API keys. Looking things up always works; these rules cover actions that change data."
-                actions={canSeeActivity && <Button variant="outline" asChild><Link to="/admin/api-activity"><Activity /> Agent & API activity</Link></Button>}
+                actions={canSeeActivity && <Button variant="outline" asChild><Link to={Routes.admin.apiActivity}><Activity /> Agent & API activity</Link></Button>}
             />
             <div className="mb-4 grid gap-2 rounded-lg border border-border bg-card p-4 text-[13px] text-muted-foreground sm:grid-cols-3">
                 <p><b className="font-medium text-foreground">Members choose</b> — each member picks Always allow, Ask or Never for their own agents (default Ask). Service accounts and API keys ask only for sensitive actions.</p>

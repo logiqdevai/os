@@ -14,6 +14,7 @@ import {
     CreateDeliveryRuleInput, CreateEventTypeInput, CreateTemplateInput, EventTypeQuery, PreviewTemplateInput, SetOrgDefaultInput, TemplateQuery, UpdateDeliveryRuleInput,
     UpdateEventTypeInput, UpdateOrgSettingsInput, UpdateTemplateInput,
 } from '../dto/notification-admin.dto';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const NOT_FOUND = (what: string, code: string) => new NotFoundException({ message: `${what} not found`, code });
 const ORG_DEFAULT_SETTINGS = {
@@ -100,7 +101,7 @@ export class NotificationAdminService {
             this.publish(ctx, 'notification.event_type.created', 'notification_event_type', row.id, { key: row.key });
             return row;
         } catch (e) {
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'An event type with this key already exists', code: 'event_type_key_taken' });
+            if (isUniqueViolation(e)) throw new ConflictException({ message: 'An event type with this key already exists', code: 'event_type_key_taken' });
             throw e;
         }
     }

@@ -7,6 +7,7 @@ import { CONTRACTS_KEY } from "@/features/contracts/hooks/query-keys";
 import { crmKeys } from "@/features/crm/common/hooks/use-crm-invalidate";
 import { taskKeys } from "@/features/tasks/hooks/query-keys";
 import { PROPOSALS_KEY, PROPOSAL_APPROVAL_RULES_KEY, PROPOSAL_TEMPLATES_KEY, PUBLIC_PROPOSAL_KEY } from "./query-keys";
+import type { ErrorToastMeta } from "@/lib/query/mutation-meta";
 
 const KEY = PROPOSALS_KEY;
 const TEMPLATES = PROPOSAL_TEMPLATES_KEY;
@@ -19,13 +20,11 @@ const RULES = PROPOSAL_APPROVAL_RULES_KEY;
 const CONTENT: QueryKey[] = [[...KEY, "detail"], [...KEY, "list"], [...KEY, "summary"], [...KEY, "compare"]];
 const OUTCOME: QueryKey[] = [KEY, crmKeys.deals, crmKeys.companies, crmKeys.dashboard, crmKeys.forecast, crmKeys.reports, CONTRACTS_KEY];
 
-type Meta = { errorTitle?: string; errorToast?: boolean };
-
 /**
  * Plain write that refreshes `keys` when it settles. No success toast — the UI shows the result; a failure is toasted
  * once by the global MutationCache with `meta.errorTitle` (or shown inline when `meta.errorToast` is false).
  */
-function useWrite<TData, TVars>(mutationFn: (v: TVars) => Promise<TData>, meta: Meta, keys: readonly QueryKey[] = [KEY]) {
+function useWrite<TData, TVars>(mutationFn: (v: TVars) => Promise<TData>, meta: ErrorToastMeta, keys: readonly QueryKey[] = [KEY]) {
     const qc = useQueryClient();
     return useMutation<TData, Error, TVars>({ mutationFn, meta, onSettled: () => { for (const queryKey of keys) qc.invalidateQueries({ queryKey }); } });
 }

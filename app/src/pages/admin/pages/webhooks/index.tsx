@@ -15,9 +15,10 @@ import { formatRelative } from "@/lib/format";
 import { OutboundWebhookStatusOptions } from "@/config/constants/dropdowns/automation/automation.options";
 import { useDeleteOutboundWebhook, useOutboundAction, useOutboundWebhooks } from "@/features/automation/hooks/use-automation";
 import type { OutboundWebhook } from "@/features/automation/interfaces/automation.interfaces";
-import { StatusBadge } from "../../../automation/components/automation-ui";
+import { StatusBadge } from "@/components/automation/automation-ui";
 import { WebhookFormDialog } from "./components/webhook-form-dialog";
 import type { WebhookSecret } from "./components/webhook-secret-dialog";
+import { Routes } from "@/routes/routes";
 
 const STATUS_FILTER = [{ id: "all", label: "All statuses" }, ...OutboundWebhookStatusOptions];
 
@@ -118,7 +119,7 @@ export default function WebhooksAdminPage() {
                 onRetry={() => hooks.refetch()}
                 pagination={hooks.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(h) => `/admin/webhooks/${h.id}`}
+                rowHref={(h) => Routes.admin.webhook(h.id)}
                 empty={{
                     icon: Webhook,
                     title: search || filters.status ? "No webhooks match" : "No webhooks yet",
@@ -131,7 +132,7 @@ export default function WebhooksAdminPage() {
                 onOpenChange={setFormOpen}
                 hook={null}
                 // The detail page shows the one-time secret from router state (never stored, never in the URL).
-                onCreated={(h) => navigate(`/admin/webhooks/${h.id}`, { state: h.secret ? { secret: { title: `Signing secret for ${h.name}`, secret: h.secret } satisfies WebhookSecret } : undefined })}
+                onCreated={(h) => navigate(Routes.admin.webhook(h.id), { state: h.secret ? { secret: { title: `Signing secret for ${h.name}`, secret: h.secret } satisfies WebhookSecret } : undefined })}
             />
             <ConfirmationDialog
                 isOpen={!!deleting}

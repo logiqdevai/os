@@ -22,7 +22,7 @@ import type { Milestone, ProjectGate, ProjectGateKind } from "@/features/project
 import { GateDecisionOptions, GateKindFormOptions, GateStatusFormOptions } from "@/config/constants/dropdowns/projects/project-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
-import { PersonPicker } from "../../../../components/project-pickers";
+import { PersonPicker } from "@/pages/projects/components/project-pickers";
 
 const statusVariant: Record<ProjectGate["status"], BadgeVariant> = { PENDING: "warning", PASSED: "success", FAILED: "danger", WAIVED: "neutral" };
 

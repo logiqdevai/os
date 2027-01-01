@@ -11,17 +11,18 @@ import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { formatDate } from "@/lib/format";
 import { DealStatusFilterOptions } from "@/config/constants/dropdowns/crm/deal-status-form.options";
-import { ArchivedFilterOptions, OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
+import { OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
 import { useDealBoard, useDeals, useExportDeals } from "@/features/crm/deals/hooks/use-deals";
 import { usePipelines } from "@/features/crm/pipelines/hooks/use-pipelines";
 import type { Deal } from "@/features/crm/deals/interfaces/deals.interfaces";
-import { CrmPaths } from "../../crm-paths";
-import { DealStatusBadge, MemberChip, Money, RecordLink, TagList, ToneBadge } from "../../components/crm-ui";
-import { ExportButton } from "../../components/crm-actions";
-import { DealFormDialog, type DealFormDefaults } from "../../components/deal-form-dialog";
+import { DealStatusBadge, MemberChip, Money, RecordLink, TagList, ToneBadge } from "@/components/crm/crm-ui";
+import { ExportButton } from "@/pages/crm/components/crm-actions";
+import { DealFormDialog, type DealFormDefaults } from "@/pages/crm/components/deal-form-dialog";
 import { DealBoard } from "./components/deal-board";
-import { SavedViewsMenu, useHiddenColumns } from "../../components/saved-views-menu";
-import { BulkActionBar, selectionColumn, useCanBulk, useRowSelection } from "../../components/bulk-actions";
+import { SavedViewsMenu, useHiddenColumns } from "@/components/crm/saved-views-menu";
+import { BulkActionBar, selectionColumn, useCanBulk, useRowSelection } from "@/pages/crm/components/bulk-actions";
+import { ArchivedFilterOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * Deals — board and list (mockup `deals`, `deals-list`).
@@ -49,13 +50,13 @@ export default function DealsPage() {
 
     const [createOpen, setCreateOpen] = useState(false);
     const [defaults, setDefaults] = useState<DealFormDefaults | undefined>();
-    const isNewRoute = location.pathname === CrmPaths.deal_new;
+    const isNewRoute = location.pathname === Routes.crm.deal_new;
     useEffect(() => {
         if (isNewRoute && canCreate) { setDefaults(undefined); setCreateOpen(true); }
     }, [isNewRoute, canCreate]);
     const closeCreate = (o: boolean) => {
         setCreateOpen(o);
-        if (!o && isNewRoute) navigate(CrmPaths.deals, { replace: true });
+        if (!o && isNewRoute) navigate(Routes.crm.deals, { replace: true });
     };
     const openCreate = (stage_id?: string) => { setDefaults({ pipeline_id: pipelineId, stage_id }); setCreateOpen(true); };
 
@@ -66,7 +67,7 @@ export default function DealsPage() {
             cell: (d) => (
                 <div className="min-w-0">
                     <div className="truncate font-medium text-foreground">{d.name}</div>
-                    <div className="truncate text-xs text-muted-foreground">{d.company ? <RecordLink to={CrmPaths.company(d.company.id)} className="text-muted-foreground">{d.company.name}</RecordLink> : "No company"}</div>
+                    <div className="truncate text-xs text-muted-foreground">{d.company ? <RecordLink to={Routes.crm.company(d.company.id)} className="text-muted-foreground">{d.company.name}</RecordLink> : "No company"}</div>
                 </div>
             ),
         },
@@ -155,7 +156,7 @@ export default function DealsPage() {
                         onRetry={() => list.refetch()}
                         pagination={list.data?.pagination}
                         onPageChange={setPage}
-                        rowHref={(d) => CrmPaths.deal(d.id)}
+                        rowHref={(d) => Routes.crm.deal(d.id)}
                         empty={{
                             icon: Handshake,
                             title: search ? "No deals match your search" : "No deals yet",

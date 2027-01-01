@@ -12,12 +12,14 @@ import { useListParams } from "@/hooks/use-list-params";
 import { cn } from "@/lib/utils";
 import { useArchiveCalendar, useCalendars, useRestoreCalendar } from "@/features/calendar/hooks/use-calendar";
 import type { CalendarRow } from "@/features/calendar/interfaces/calendar.interfaces";
-import { CalendarArchivedFilterOptions, CalendarKindFilterOptions, CalendarKindFormOptions, CalendarRoleOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
+import { CalendarKindFilterOptions, CalendarKindFormOptions, CalendarRoleOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { dotClass, dotStyle } from "../../utils/calendar.utils";
+import { dotClass, dotStyle } from "@/pages/calendar/utils/calendar.utils";
 import { CalendarFormDialog } from "./components/calendar-form-dialog";
 import { ShareSheet } from "./components/share-sheet";
 import { FeedDialog } from "./components/feed-dialog";
+import { ArchivedStateOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * /calendar/calendars — calendars I can reach (19 §2, §10).
@@ -96,7 +98,7 @@ export default function CalendarsPage() {
                 </Select>
                 <Select value={filters.archived ?? "all"} onValueChange={(v) => setFilter("archived", v)}>
                     <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
-                    <SelectContent>{CalendarArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>{ArchivedStateOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
             <DataTable
@@ -106,7 +108,7 @@ export default function CalendarsPage() {
                 loading={list.isFetching}
                 error={list.error}
                 onRetry={() => list.refetch()}
-                rowHref={(c) => `/calendar?view=week&calendars=${c.id}`}
+                rowHref={(c) => `${Routes.calendar.root}?view=week&calendars=${c.id}`}
                 empty={{ icon: Layers, title: archived ? "No archived calendars" : "No calendars match" }}
             />
             <CalendarFormDialog open={formOpen} onOpenChange={setFormOpen} calendar={editing} />

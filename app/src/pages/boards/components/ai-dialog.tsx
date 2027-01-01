@@ -13,13 +13,8 @@ import { cn } from "@/lib/utils";
 import { useBoardAiAsk, useBoardAiGenerate, useBoardAiSummarize, useBoardLint, useBoardLintFix } from "@/features/boards/hooks/use-board-ai";
 import type { BoardAiGenerateKind, BoardAiLintResult, BoardAiSummary, BoardLintPreset } from "@/features/boards/interfaces/board-ai.interfaces";
 import type { BoardLive } from "../engine/board-live";
-
-const KINDS: { id: BoardAiGenerateKind; label: string; hint: string }[] = [
-    { id: "diagram", label: "Diagram", hint: "A flowchart, ER or architecture diagram. Paste a spec, Prisma/SQL schema or docker-compose as material." },
-    { id: "wireframe", label: "Wireframe", hint: "A UI screen as editable frames and text." },
-    { id: "stickies", label: "Sticky notes", hint: "Brainstorm ideas as sticky notes." },
-];
-const PRESETS: { id: BoardLintPreset; label: string }[] = [{ id: "recommended", label: "Recommended" }, { id: "strict", label: "Strict" }, { id: "accessibility", label: "Accessibility" }];
+import { BoardAiKindOptions, BoardLintPresetOptions } from "@/config/constants/dropdowns/boards/board-ai.options";
+import { Routes } from "@/routes/routes";
 
 type AiErr = Error & { code?: string };
 function AiError({ error }: { error: unknown }) {
@@ -28,7 +23,7 @@ function AiError({ error }: { error: unknown }) {
     return (
         <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
             <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-            <span>{e.message}{(e.code === "ai_not_connected" || e.code === "ai_key_unreadable") && <> <Link to="/admin/integrations" className="font-medium underline">Open Integrations</Link></>}</span>
+            <span>{e.message}{(e.code === "ai_not_connected" || e.code === "ai_key_unreadable") && <> <Link to={Routes.admin.integrations} className="font-medium underline">Open Integrations</Link></>}</span>
         </div>
     );
 }
@@ -84,13 +79,13 @@ function GenerateTab({ boardId, live, currentPage, onDone }: { boardId: string; 
     return (
         <div className="space-y-3">
             <div className="grid grid-cols-3 gap-1.5">
-                {KINDS.map((k) => (
+                {BoardAiKindOptions.map((k) => (
                     <button key={k.id} type="button" onClick={() => setKind(k.id)} className={cn("rounded-md border px-2 py-2 text-left text-xs", kind === k.id ? "border-primary bg-primary/5" : "hover:bg-accent")} aria-pressed={kind === k.id}>
                         <div className="font-medium">{k.label}</div>
                     </button>
                 ))}
             </div>
-            <p className="text-xs text-muted-foreground">{KINDS.find((k) => k.id === kind)?.hint}</p>
+            <p className="text-xs text-muted-foreground">{BoardAiKindOptions.find((k) => k.id === kind)?.hint}</p>
             <div className="space-y-1">
                 <Label htmlFor="ai-prompt">Prompt</Label>
                 <Textarea id="ai-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} maxLength={4000} placeholder={kind === "diagram" ? "Customer onboarding flow from sign-up to first invoice" : kind === "wireframe" ? "Mobile login screen with email, password and SSO buttons" : "Ideas to reduce churn in the first 30 days"} />
@@ -155,7 +150,7 @@ function LintTab({ boardId, live, canEdit, currentPage }: { boardId: string; liv
             <div className="flex gap-2">
                 <Select value={preset} onValueChange={(v) => setPreset(v as BoardLintPreset)}>
                     <SelectTrigger className="h-9 flex-1" aria-label="Rules"><SelectValue /></SelectTrigger>
-                    <SelectContent>{PRESETS.map((p) => <SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>{BoardLintPresetOptions.map((p) => <SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>)}</SelectContent>
                 </Select>
                 <Button disabled={lint.isPending} onClick={() => void run()}>{lint.isPending && <Loader2 className="size-4 animate-spin" />}Check {selected ? "selection" : "page"}</Button>
             </div>

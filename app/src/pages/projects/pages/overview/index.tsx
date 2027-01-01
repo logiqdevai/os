@@ -9,7 +9,8 @@ import { MemberAvatar } from "@/components/ui/member-avatar";
 import { Badge } from "@/components/ui/badge";
 import { usePortfolio } from "@/features/projects/hooks/use-projects";
 import { formatDate, formatNumber } from "@/lib/format";
-import { HealthBadge, ProgressBar, ProjectDot } from "../../components/project-badges";
+import { HealthBadge, ProgressBar, ProjectDot } from "@/components/projects/project-badges";
+import { Routes } from "@/routes/routes";
 
 /**
  * /projects/overview — portfolio KPIs.
@@ -30,7 +31,7 @@ export default function ProjectsOverviewPage() {
             <PageHeader title="Portfolio" description="Health, milestones and effort across your active projects." />
             {!t.projects ? (
                 <div className={listCard}>
-                    <EmptyState icon={FolderKanban} title="No projects yet" description="Projects you create or join appear here." action={<Can permission="projects.projects.create"><Button size="sm" asChild><Link to="/projects/new"><Plus /> New project</Link></Button></Can>} />
+                    <EmptyState icon={FolderKanban} title="No projects yet" description="Projects you create or join appear here." action={<Can permission="projects.projects.create"><Button size="sm" asChild><Link to={Routes.projects.newProject}><Plus /> New project</Link></Button></Can>} />
                 </div>
             ) : (
                 <div className="space-y-6">
@@ -50,7 +51,7 @@ export default function ProjectsOverviewPage() {
                                     <ul className="divide-y divide-border-soft">
                                         {p.at_risk.map((r) => (
                                             <li key={r.id}>
-                                                <Link to={`/projects/${r.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-accent/50">
+                                                <Link to={Routes.projects.project(r.id)} className="flex items-center gap-3 px-4 py-3 hover:bg-accent/50">
                                                     <ProjectDot color={r.color} />
                                                     <div className="min-w-0 flex-1">
                                                         <div className="truncate text-[13px] font-medium text-foreground">{r.name}</div>
@@ -74,7 +75,7 @@ export default function ProjectsOverviewPage() {
                                     <ul className="divide-y divide-border-soft">
                                         {[...p.overdue_milestones.map((m) => ({ ...m, overdue: true })), ...p.upcoming_milestones.map((m) => ({ ...m, overdue: false }))].map((m) => (
                                             <li key={m.id}>
-                                                <Link to={`/projects/${m.project.id}?tab=milestones`} className="flex items-center gap-3 px-4 py-3 hover:bg-accent/50">
+                                                <Link to={`${Routes.projects.project(m.project.id)}?tab=milestones`} className="flex items-center gap-3 px-4 py-3 hover:bg-accent/50">
                                                     <ProjectDot color={m.project.color} />
                                                     <div className="min-w-0 flex-1">
                                                         <div className="truncate text-[13px] font-medium text-foreground">{m.name}</div>
@@ -98,7 +99,7 @@ export default function ProjectsOverviewPage() {
                                 <ul className="divide-y divide-border-soft">
                                     {p.budget.map((b) => (
                                         <li key={b.project.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
-                                            <Link to={`/projects/${b.project.id}`} className="flex min-w-0 items-center gap-2 sm:w-64">
+                                            <Link to={Routes.projects.project(b.project.id)} className="flex min-w-0 items-center gap-2 sm:w-64">
                                                 <ProjectDot color={b.project.color} />
                                                 <span className="truncate text-[13px] font-medium text-foreground hover:underline">{b.project.name}</span>
                                             </Link>

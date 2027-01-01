@@ -1,23 +1,14 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { z } from 'zod';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { TimeSettingsService } from './time-settings.service';
 import { TimeLookupsService } from '../common/time-lookups.service';
-import { CreateActivityTypeDto, UpdateActivityTypeDto, UpdateProjectTimeSettingsDto, UpdateTimeSettingsDto } from './dto/time-settings.dto';
+import { CreateActivityTypeDto, UpdateActivityTypeDto, UpdateProjectTimeSettingsDto, UpdateTimeSettingsDto, LookupQuerySchema, LookupQuery } from './dto/time-settings.dto';
 import { TIME_ANY_READ } from '../common/time-permissions';
-
-const LookupQuerySchema = z.object({
-    search: z.string().trim().optional().describe('Case-insensitive text to match (project name or code, task title, ticket subject or reference). Ignored by the members and activity types lists.'),
-    project_id: z.string().uuid().optional().describe('For tasks and tickets: only those of this project (tickets without a project are included too).'),
-    scope: z.enum(['mine', 'team', 'all']).optional().describe('For members: whose names to list, capped at your read permission. Default `all`.'),
-    include_archived: z.enum(['true', 'false']).optional().describe('For activity types: `true` to include archived ones. Default `false`.'),
-});
-type LookupQuery = z.infer<typeof LookupQuerySchema>;
 
 const ACTIVITY_TYPE_ID = { name: 'id', description: 'ID of the activity type (UUID).' };
 const PROJECT_ID = { name: 'projectId', description: 'ID of the project (UUID).' };

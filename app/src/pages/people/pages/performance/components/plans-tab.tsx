@@ -18,8 +18,9 @@ import type { ImprovementPlan, PipItemStatus } from "@/features/people/performan
 import { PipCloseOutcomeOptions, PipItemStatusFormOptions, PipItemStatusTone, PipStatusFormOptions, PipStatusTone } from "@/config/constants/dropdowns/people/performance-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
-import { Panel, PersonCell } from "../../../components/person";
-import { PeoplePaths } from "../../../paths";
+import { Panel, PersonCell } from "@/components/people/person";
+import { Routes } from "@/routes/routes";
+import { todayIso } from "@/lib/datetime-input";
 
 
 /**
@@ -56,7 +57,7 @@ function PlanCard({ plan, canManage }: { plan: ImprovementPlan; canManage: boole
     const total = plan.items.length;
     return (
         <Panel
-            title={<PersonCell name={plan.is_mine ? `${plan.employee.name} (you)` : plan.employee.name} subtitle={plan.title} to={PeoplePaths.employee(plan.employee.id, "performance")} />}
+            title={<PersonCell name={plan.is_mine ? `${plan.employee.name} (you)` : plan.employee.name} subtitle={plan.title} to={Routes.people.employee(plan.employee.id, "performance")} />}
             actions={<Badge variant={PipStatusTone[plan.status]}>{getDropdownOptionLabel(PipStatusFormOptions, plan.status)}</Badge>}
         >
             <div className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -135,7 +136,7 @@ function PlanDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
     const p = usePermissions();
     const people = useEmployees({ limit: 200, status: "ACTIVE,ON_LEAVE" }, open && p.can("employees.employees.read"));
     const create = useCreatePlan();
-    const start = new Date().toISOString().slice(0, 10);
+    const start = todayIso();
     const [f, setF] = useState({ employee_id: "", title: "", reason: "", start_date: start, end_date: "", every: "14" });
     const [items, setItems] = useState<string[]>([""]);
     const set = (k: keyof typeof f, v: string) => setF((prev) => ({ ...prev, [k]: v }));

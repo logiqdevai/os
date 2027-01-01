@@ -7,19 +7,22 @@ import { EventsService } from '@/shared/events/events.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { addDays, compact, listPeople, MEMBER_SELECT, startOfDay, toDate } from '@/modules/projects/utils/projects.utils';
+import { listPeople, toDate } from '@/modules/projects/utils/projects.utils';
 import { AssignTaskDto, BulkTaskDto, CreateTaskDto, MoveTaskDto, UpdateTaskDto } from '../dto/create-task.dto';
 import { BoardQuery, TaskLookupQuery, TaskQuery, TaskWorkloadQuery } from '../dto/task-query.schema';
 import { defaultStatus, ensureTaskStatuses, ensureTaskTypes } from '../utils/task-defaults.utils';
 import { DEFAULT_TASK_KEY, nextTaskNumber, parseTaskIdentifier, rankBetween, taskIdentifier } from '../utils/task-number.utils';
 import { serializeRef, serializeTask, TASK_LIST_INCLUDE, TASK_READ, TASK_REF_SELECT } from '../utils/task-serialize.utils';
-import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
+import { withServiceAccountNames } from '@/shared/audit/audit-actors.utils';
 import { SchedulerService } from '@/modules/automation/jobs/scheduler.service';
 import { recurrenceJobKey } from '../utils/task-recurrence.utils';
 import { assertCrmLinksReadable, crmLinkLabels } from '../utils/task-crm-links.utils';
+import { UUID_REGEX } from '@/shared/utils/uuid/uuid.utils';
+import { addDays, startOfUtcDay } from '@/shared/utils/dates/date.utils';
+import { defined } from '@/shared/utils/objects/defined.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { CLOSED_TASK_CATEGORIES } from '../utils/task-status.constants';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CLOSED: TaskStatusCategory[] = [TaskStatusCategory.DONE, TaskStatusCategory.CANCELLED];
 const TASK_DATES = ['start_date', 'due_date'] as const;
 const NO_ID = '00000000-0000-0000-0000-000000000000';
 
@@ -71,7 +74,7 @@ export class TasksService {
 
     /** Resolve a uuid or a `WEB-142` identifier to the task id (404 when unknown). */
     async resolveId(ctx: OrgContext, idOrKey: string): Promise<string> {
-        if (UUID.test(idOrKey)) return idOrKey;
+        if (UUID_REGEX.test(idOrKey)) return idOrKey;
         const parsed = parseTaskIdentifier(idOrKey);
         if (!parsed) throw new NotFoundException({ message: 'Task not found', code: 'task_not_found' });
         // Numbers are per team: WEB-142 = team with task_key WEB, number 142. TASK-n = tasks without a team key.
@@ -115,7 +118,7 @@ export class TasksService {
         const me = ctx.membership_id ?? NO_ID;
         const who = (v: string) => (v === 'me' ? me : v === 'none' ? null : v);
         const idOrNull = (v: string) => (v === 'none' ? null : v);
-        const today = startOfDay();
+        const today = startOfUtcDay();
         const and: Prisma.TaskWhereInput[] = [
             { organization_id: ctx.organization_id, is_template: false },
             this.scopeWhere(ctx),
@@ -126,7 +129,7 @@ export class TasksService {
         if (q.reporter) and.push({ reporter_membership_id: who(q.reporter) });
         if (q.status_id?.length) and.push({ status_id: { in: q.status_id } });
         if (q.status_category?.length) and.push({ status: { category: { in: q.status_category } } });
-        if (q.open) and.push({ OR: [{ status_id: null }, { status: { category: { notIn: CLOSED } } }] });
+        if (q.open) and.push({ OR: [{ status_id: null }, { status: { category: { notIn: CLOSED_TASK_CATEGORIES } } }] });
         if (q.label_id?.length) and.push({ labels: { some: { label_id: { in: q.label_id } } } });
         if (q.priority?.length) and.push({ priority: { in: q.priority } });
         if (q.type_id) and.push({ type_id: q.type_id });
@@ -140,7 +143,7 @@ export class TasksService {
         if (q.customer_visible !== undefined) and.push({ customer_visible: q.customer_visible });
         if (!!q.linked_entity_type !== !!q.linked_entity_id) throw new BadRequestException({ message: 'linked_entity_type and linked_entity_id go together', code: 'task_link_filter_incomplete' });
         if (q.linked_entity_type && q.linked_entity_id) and.push({ links: { some: { entity_type: q.linked_entity_type, entity_id: q.linked_entity_id } } });
-        if (q.due === 'overdue') and.push({ due_date: { lt: today }, OR: [{ status_id: null }, { status: { category: { notIn: CLOSED } } }] });
+        if (q.due === 'overdue') and.push({ due_date: { lt: today }, OR: [{ status_id: null }, { status: { category: { notIn: CLOSED_TASK_CATEGORIES } } }] });
         if (q.due === 'today') and.push({ due_date: today });
         if (q.due === 'week') and.push({ due_date: { gte: today, lte: addDays(today, 7) } });
         if (q.due === 'none') and.push({ due_date: null });
@@ -215,12 +218,12 @@ export class TasksService {
                 project: { select: { id: true, name: true, color: true, visibility: true, company: { select: { id: true, name: true } } } },
                 workstream: { select: { id: true, name: true } },
                 release: { select: { id: true, name: true, version: true } },
-                reporter: { select: MEMBER_SELECT },
+                reporter: { select: MEMBER_SUMMARY_SELECT },
                 parent: { select: { ...TASK_REF_SELECT, deleted_at: true } },
                 recurring_template: { select: TASK_REF_SELECT },
                 subtasks: { where: { archived_at: null }, select: TASK_REF_SELECT, orderBy: [{ rank: { sort: 'asc', nulls: 'last' } }, { created_at: 'asc' }] },
-                assignees: { include: { membership: { select: MEMBER_SELECT } } },
-                watchers: { include: { membership: { select: MEMBER_SELECT } } },
+                assignees: { include: { membership: { select: MEMBER_SUMMARY_SELECT } } },
+                watchers: { include: { membership: { select: MEMBER_SUMMARY_SELECT } } },
                 checklist_items: { orderBy: [{ sort_order: 'asc' }, { id: 'asc' }] },
                 dependencies_from: { include: { target: { select: TASK_REF_SELECT } } },
                 dependencies_to: { include: { source: { select: TASK_REF_SELECT } } },
@@ -269,7 +272,7 @@ export class TasksService {
         const memberIds = history.map((h) => h.changed_by_membership_id).filter(Boolean) as string[];
         const userIds = audits.map((a) => a.actor_user_id).filter(Boolean) as string[];
         const [members, users] = await Promise.all([
-            this.prisma.membership.findMany({ where: { id: { in: memberIds } }, select: MEMBER_SELECT }),
+            this.prisma.membership.findMany({ where: { id: { in: memberIds } }, select: MEMBER_SUMMARY_SELECT }),
             this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } }),
         ]);
         const memberBy = new Map(members.map((m) => [m.id, m]));
@@ -416,7 +419,7 @@ export class TasksService {
         const refs = await this.resolveRefs(ctx, dto, before.id);
 
         const { label_ids, assignee_ids, mentioned_membership_ids, ...fields } = dto;
-        const data: Prisma.TaskUncheckedUpdateInput = compact({
+        const data: Prisma.TaskUncheckedUpdateInput = defined({
             ...fields,
             start_date: toDate(dto.start_date),
             due_date: toDate(dto.due_date),
@@ -681,7 +684,7 @@ export class TasksService {
             take: 5000,
             select: { assignees: { select: { membership_id: true } }, due_date: true, blocked: true, estimate_points: true, priority: true, status: { select: { category: true } } },
         });
-        const today = startOfDay();
+        const today = startOfUtcDay();
         const weekEnd = addDays(today, 7);
         const rows = new Map<string, { open: number; in_progress: number; overdue: number; blocked: number; points: number; due_this_week: number; urgent: number }>();
         for (const t of tasks) {
@@ -700,7 +703,7 @@ export class TasksService {
             }
         }
         const memberIds = [...rows.keys()].filter((k) => k !== 'unassigned');
-        const members = memberIds.length ? await this.prisma.membership.findMany({ where: { id: { in: memberIds } }, select: MEMBER_SELECT }) : [];
+        const members = memberIds.length ? await this.prisma.membership.findMany({ where: { id: { in: memberIds } }, select: MEMBER_SUMMARY_SELECT }) : [];
         const memberBy = new Map(members.map((m) => [m.id, m]));
         const people = memberIds
             .map((id) => ({ membership: memberBy.get(id) ?? null, ...rows.get(id)! }))
@@ -716,7 +719,7 @@ export class TasksService {
     private lifecycle(from: TaskStatusCategory | null, to: TaskStatusCategory | null): Prisma.TaskUncheckedUpdateInput {
         if (to === TaskStatusCategory.DONE) return { completed_at: new Date(), cancelled_at: null, blocked: false };
         if (to === TaskStatusCategory.CANCELLED) return { cancelled_at: new Date(), completed_at: null };
-        if (from && CLOSED.includes(from)) return { completed_at: null, cancelled_at: null };
+        if (from && CLOSED_TASK_CATEGORIES.includes(from)) return { completed_at: null, cancelled_at: null };
         return {};
     }
 

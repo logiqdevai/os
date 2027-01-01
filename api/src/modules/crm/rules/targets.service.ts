@@ -4,13 +4,15 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { CRM_FINANCIALS, MEMBER_SELECT } from '../common/crm.constants';
+import { CRM_FINANCIALS } from '../common/crm.constants';
 import { toNumber } from '../common/crm-scope.utils';
 import { CrmRefsService } from '../common/crm-refs.service';
 import { CreateTargetInput, TargetQuery, UpdateTargetInput } from './dto/rules.dto';
+import { roundTo2 } from '@/shared/utils/numbers/round.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 const READ = 'crm.targets.read';
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const day = (s: string) => new Date(`${s.slice(0, 10)}T00:00:00.000Z`);
 
 /** Snap any date to its period → [start, end] (end inclusive, date-only). */
@@ -54,10 +56,10 @@ export class CrmTargetsService {
                 ...(q.team_id && { team_id: q.team_id }),
                 ...(q.owner === 'me' ? { owner_membership_id: ctx.membership_id ?? '__none__' } : q.owner ? { owner_membership_id: q.owner } : {}),
             },
-            include: { owner: { select: MEMBER_SELECT }, team: { select: { id: true, name: true } }, pipeline: { select: { id: true, name: true } } },
+            include: { owner: { select: MEMBER_SUMMARY_SELECT }, team: { select: { id: true, name: true } }, pipeline: { select: { id: true, name: true } } },
             orderBy: [{ period: 'asc' }, { created_at: 'asc' }],
         });
-        return { date: date.toISOString().slice(0, 10), financials_hidden: !ctx.can(CRM_FINANCIALS), targets: await Promise.all(targets.map((t) => this.withAttainment(ctx, t))) };
+        return { date: isoDate(date), financials_hidden: !ctx.can(CRM_FINANCIALS), targets: await Promise.all(targets.map((t) => this.withAttainment(ctx, t))) };
     }
 
     private async withAttainment<T extends CrmSalesTarget>(ctx: OrgContext, t: T) {
@@ -84,12 +86,12 @@ export class CrmTargetsService {
         return {
             ...t,
             amount: isMoney && !money ? null : amount,
-            actual: isMoney && !money ? null : round2(actual),
+            actual: isMoney && !money ? null : roundTo2(actual),
             attainment_percent: amount > 0 ? Math.round((actual / amount) * 1000) / 10 : null,
             /** Share of the period that has passed (pace line). */
             elapsed_percent: Math.round(elapsed * 1000) / 10,
-            period_start: t.period_start.toISOString().slice(0, 10),
-            period_end: t.period_end.toISOString().slice(0, 10),
+            period_start: isoDate(t.period_start),
+            period_end: isoDate(t.period_end),
         };
     }
 
@@ -97,7 +99,7 @@ export class CrmTargetsService {
         const year = q.year ?? new Date().getUTCFullYear();
         const rows = await this.prisma.crmSalesTarget.findMany({
             where: { organization_id: ctx.organization_id, ...this.visibility(ctx), ...(q.period && { period: q.period }), period_start: { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) } },
-            include: { owner: { select: MEMBER_SELECT }, team: { select: { id: true, name: true } }, pipeline: { select: { id: true, name: true } } },
+            include: { owner: { select: MEMBER_SUMMARY_SELECT }, team: { select: { id: true, name: true } }, pipeline: { select: { id: true, name: true } } },
             orderBy: [{ period_start: 'asc' }, { period: 'asc' }],
         });
         return Promise.all(rows.map((t) => this.withAttainment(ctx, t)));

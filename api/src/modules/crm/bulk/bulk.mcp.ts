@@ -1,7 +1,8 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
-import { BulkActionSchema, CrmBulkService } from './bulk.service';
+import { CrmBulkService } from './bulk.service';
+import { BulkActionSchema } from './dto/bulk.dto';
 
 /** MCP tool for bulk actions (same service as REST; every record checked). */
 @Injectable()

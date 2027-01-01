@@ -6,6 +6,7 @@ import Mention from "@tiptap/extension-mention";
 import type { MarkdownSerializerState } from "prosemirror-markdown";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { CalloutView, ImageView, PageRefView } from "./node-views";
+import { escapeHtml } from "@/lib/escape-html";
 
 /**
  * Custom blocks of the Notion-style editor. Markdown stays the single source of truth (search, AI index, versions, MCP),
@@ -82,8 +83,6 @@ export const Callout = Node.create({
 // ---------------------------------------------------------------------------------------------------------------------
 // Toggle (details / summary) — the body stays Markdown between the HTML tags.
 // ---------------------------------------------------------------------------------------------------------------------
-
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export const Toggle = Details.extend({
     /** `level` 1–3 makes the toggle a Notion "Toggle heading"; 0 is a plain toggle list. */

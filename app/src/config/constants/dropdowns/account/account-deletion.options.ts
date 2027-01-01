@@ -13,3 +13,10 @@ export const AccountDeletionReasonOptions: DropdownOption<AccountDeletionReason>
     { id: "BUSINESS_CLOSED", label: "My business closed" },
     { id: "OTHER", label: "Other" },
 ];
+
+/** What deleting the account does to each organization of the user. */
+export const AccountDeletionOutcomeOptions: DropdownOption<"removed" | "left" | "blocked">[] = [
+    { id: "removed", label: "Removed with all its data and files" },
+    { id: "left", label: "You leave it" },
+    { id: "blocked", label: "You are its only owner" },
+];

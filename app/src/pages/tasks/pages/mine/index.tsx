@@ -7,8 +7,8 @@ import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { useTasks } from "@/features/tasks/hooks/use-tasks";
 import { TaskDueFilterOptions, TaskGroupByOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
-import { TaskList, type TaskGroupBy } from "../../components/task-list";
-import { useQuickCreate } from "../../components/quick-create";
+import { TaskList, type TaskGroupBy } from "@/pages/tasks/components/task-list";
+import { useQuickCreate } from "@/pages/tasks/components/quick-create";
 
 /**
  * /tasks — tasks assigned to me (primary or additional assignee).

@@ -20,17 +20,17 @@ import { ForecastCategoryFormOptions } from "@/config/constants/dropdowns/crm/de
 import { useAddDealContact, useArchiveDeal, useAssignDeal, useChangeDealStage, useDeal, useDeleteDeal, useRemoveDealContact, useReopenDeal, useRestoreDeal, useUpdateDeal } from "@/features/crm/deals/hooks/use-deals";
 import type { DealDetail, DealStageRef } from "@/features/crm/deals/interfaces/deals.interfaces";
 import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
-import { CrmPaths } from "../../crm-paths";
-import { DealStatusBadge, MemberChip, Money, Panel, RecordLink, ToneDot } from "../../components/crm-ui";
-import { CloseDealDialog, type CloseDealTarget } from "../../components/close-deal-dialog";
-import { DealFormDialog } from "../../components/deal-form-dialog";
-import { RecordActivities } from "../../components/activity-items";
-import { NotesPanel } from "../../components/notes-panel";
-import { TagEditor } from "../../components/tag-editor";
-import { ContactPicker, MemberSelect } from "../../components/crm-pickers";
+import { DealStatusBadge, MemberChip, Money, Panel, RecordLink, ToneDot } from "@/components/crm/crm-ui";
+import { CloseDealDialog, type CloseDealTarget } from "@/pages/crm/components/close-deal-dialog";
+import { DealFormDialog } from "@/pages/crm/components/deal-form-dialog";
+import { RecordActivities } from "@/pages/crm/components/activity-items";
+import { NotesPanel } from "@/pages/crm/components/notes-panel";
+import { TagEditor } from "@/components/crm/tag-editor";
+import { ContactPicker, MemberSelect } from "@/components/crm/crm-pickers";
 import { DealLineItems } from "./components/deal-line-items";
-import { CustomFieldsPanel } from "../../components/custom-fields";
-import { RunWorkflowButton } from "@/features/automation/components/run-workflow-button";
+import { CustomFieldsPanel } from "@/pages/crm/components/custom-fields";
+import { RunWorkflowButton } from "@/components/automation/run-workflow-button";
+import { Routes } from "@/routes/routes";
 
 const days = (s: number | null) => (s == null ? "—" : s < 86400 ? "< 1 day" : `${Math.round(s / 86400)} days`);
 
@@ -77,11 +77,11 @@ export default function DealDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: CrmPaths.deals, label: "Deals" }}
+                back={{ to: Routes.crm.deals, label: "Deals" }}
                 title={<InlineText value={d.name} aria-label="Deal name" fit disabled={!canEdit} onSave={(name) => update.mutate({ id: d.id, name })} />}
                 documentTitle={d.name}
                 meta={<><DealStatusBadge status={d.status} />{d.archived_at && <Badge variant="warning">Archived</Badge>}</>}
-                description={<>{d.company ? <RecordLink to={CrmPaths.company(d.company.id)} className="text-muted-foreground">{d.company.name}</RecordLink> : "No company"} · {d.pipeline.name}</>}
+                description={<>{d.company ? <RecordLink to={Routes.crm.company(d.company.id)} className="text-muted-foreground">{d.company.name}</RecordLink> : "No company"} · {d.pipeline.name}</>}
                 actions={
                     <>
                         <RunWorkflowButton entityType="CRM_DEAL" entityId={d.id} size="sm" />
@@ -89,7 +89,7 @@ export default function DealDetailPage() {
                         {d.status === "OPEN" && canStage && lostStage && <Button variant="outline" onClick={() => setClosing({ deal: d, stage_id: lostStage.id, mode: "lost", stage: lostStage })}><X /> Lost</Button>}
                         {d.status !== "OPEN" && p.can("crm.deals.update") && <Button variant="outline" onClick={() => reopen.mutate({ id: d.id })}><RotateCcw /> Reopen</Button>}
                         {/* 02 → 03: a new proposal prefilled with this deal, its customer and primary contact. Accepting it marks the deal won. */}
-                        {p.can("proposals.proposals.create") && !d.archived_at && <Button asChild variant="outline"><Link to={`/proposals/new?${new URLSearchParams({ deal: d.id, ...(d.company_id && { company: d.company_id }) })}`}><FilePlus2 /> Create proposal</Link></Button>}
+                        {p.can("proposals.proposals.create") && !d.archived_at && <Button asChild variant="outline"><Link to={`${Routes.proposals.newProposal}?${new URLSearchParams({ deal: d.id, ...(d.company_id && { company: d.company_id }) })}`}><FilePlus2 /> Create proposal</Link></Button>}
                         <Can permission="crm.deals.update"><Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Edit</Button></Can>
                         {(p.can("crm.deals.archive") || p.can("crm.deals.delete")) && (
                             <DropdownMenu>
@@ -151,12 +151,12 @@ export default function DealDetailPage() {
                                 { label: "Next step", value: canEdit ? <InlineText value={d.next_step ?? ""} required={false} placeholder="Add next step" aria-label="Next step" onSave={(next_step) => update.mutate({ id: d.id, next_step })} /> : d.next_step },
                                 ...(d.status === "LOST" ? [{ label: "Lost reason", value: [d.loss_reason?.name, d.lost_reason].filter(Boolean).join(" — ") || null }, { label: "Competitor", value: d.competitor }] : []),
                                 ...(d.status === "WON" && d.won_note ? [{ label: "Why we won", value: d.won_note }] : []),
-                                ...(d.converted_from_leads.length ? [{ label: "From lead", value: <RecordLink to={CrmPaths.lead(d.converted_from_leads[0].id)}>{d.converted_from_leads[0].name}</RecordLink> }] : []),
+                                ...(d.converted_from_leads.length ? [{ label: "From lead", value: <RecordLink to={Routes.crm.lead(d.converted_from_leads[0].id)}>{d.converted_from_leads[0].name}</RecordLink> }] : []),
                                 // 02 → 05: the project delivering this deal, or create one prefilled from the deal.
                                 ...(d.project
-                                    ? [{ label: "Project", value: <RecordLink to={`/projects/${d.project.id}`}>{d.project.name}</RecordLink> }]
+                                    ? [{ label: "Project", value: <RecordLink to={Routes.projects.project(d.project.id)}>{d.project.name}</RecordLink> }]
                                     : p.can("projects.projects.create") && !d.archived_at
-                                        ? [{ label: "Project", value: <Button asChild variant="outline" size="sm" className="h-7"><Link to={`/projects/new?deal=${d.id}`}><FolderPlus /> Create project</Link></Button> }]
+                                        ? [{ label: "Project", value: <Button asChild variant="outline" size="sm" className="h-7"><Link to={`${Routes.projects.newProject}?deal=${d.id}`}><FolderPlus /> Create project</Link></Button> }]
                                         : []),
                             ]}
                         />
@@ -183,7 +183,7 @@ export default function DealDetailPage() {
                 title={`Archive ${d.name}?`}
                 description="Archived deals leave the board and reports. You can restore them later."
                 confirmText="Archive"
-                onConfirm={() => { archive.mutate(d.id); navigate(CrmPaths.deals); }}
+                onConfirm={() => { archive.mutate(d.id); navigate(Routes.crm.deals); }}
             />
             <ConfirmationDialog
                 isOpen={confirm === "delete"}
@@ -192,7 +192,7 @@ export default function DealDetailPage() {
                 description="You can restore the deal from the CRM trash. After the trash period it is deleted permanently with its line items, activities and notes."
                 confirmText="Move to trash"
                 variant="destructive"
-                onConfirm={() => { del.mutate(d.id); navigate(CrmPaths.deals); }}
+                onConfirm={() => { del.mutate(d.id); navigate(Routes.crm.deals); }}
             />
         </Page>
     );
@@ -276,7 +276,7 @@ function DealContacts({ deal }: { deal: DealDetail }) {
                     {people.map(({ contact, role, primary }) => (
                         <li key={contact.id} className="flex items-center justify-between gap-2 text-[13px]">
                             <div className="min-w-0">
-                                <RecordLink to={CrmPaths.contact(contact.id)} className="block font-medium">{contactName(contact)}</RecordLink>
+                                <RecordLink to={Routes.crm.contact(contact.id)} className="block font-medium">{contactName(contact)}</RecordLink>
                                 <div className="truncate text-xs text-muted-foreground">{[role, contact.email].filter(Boolean).join(" · ")}</div>
                             </div>
                             {canEdit && !primary && (

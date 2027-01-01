@@ -5,7 +5,7 @@ import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guar
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { CurrentUser } from '@/shared/decorators/current-user.decorator';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { SessionsService } from './sessions.service';
 import { RevokeAllSessionsDto, RevokeSessionDto, SessionQuery, SessionQuerySchema } from './dto/session.dto';
 

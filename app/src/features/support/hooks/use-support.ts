@@ -1,10 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import * as s from "../services/support.services";
-import { patchEntity, removeEntity, restore, snapshot } from "@/lib/query/optimistic";
+import { patchEntity, removeEntity, restore, snapshot, type EntityPatchVars } from "@/lib/query/optimistic";
 import { STALE } from "@/lib/query/stale";
 import { useSessionData } from "@/features/session/hooks/use-session";
 import { TASKS_KEY } from "@/features/tasks/hooks/use-tasks";
-import type { ConversationDetail, ConversationStatus, IncidentDetail, MemberRef, StatusRef, SupportMessage } from "../interfaces/support.interfaces";
+import type { ConversationDetail, ConversationStatus, IncidentDetail, MemberRef, StatusRef, OutgoingMessage } from "../interfaces/support.interfaces";
+import type { ErrorToastMeta } from "@/lib/query/mutation-meta";
 
 export const SUPPORT_KEY = ["support"] as const;
 const k = (...parts: unknown[]) => [...SUPPORT_KEY, ...parts];
@@ -39,20 +40,19 @@ export function invalidateSupport(qc: QueryClient, scope: Scope = "data", exclud
     return qc.invalidateQueries({ queryKey: SUPPORT_KEY, predicate: (q) => (scope === "all" || !CONFIG_PARTS.has(q.queryKey[1] as string)) && !skip(q.queryKey) });
 }
 
-type Meta = { errorTitle?: string; errorToast?: boolean };
 /** Autosaved forms show failures in their <SaveStatus />, so the global toast is skipped. */
-const INLINE: Meta = { errorToast: false };
+const INLINE: ErrorToastMeta = { errorToast: false };
 
 /**
  * Support mutation without an optimistic change (create, send for review…): refreshes the support queries of its
  * `scope` when it settles. No success toast (the UI shows the result); a failure is toasted once globally with `errorTitle`.
  */
-function useSupportMutation<TVars, TData>(fn: (vars: TVars) => Promise<TData>, meta: Meta, scope: Scope = "data", onSuccess?: (qc: QueryClient) => void) {
+function useSupportMutation<TVars, TData>(fn: (vars: TVars) => Promise<TData>, meta: ErrorToastMeta, scope: Scope = "data", onSuccess?: (qc: QueryClient) => void) {
     const qc = useQueryClient();
     return useMutation({ mutationFn: fn, meta, onSuccess: () => onSuccess?.(qc), onSettled: () => invalidateSupport(qc, scope) });
 }
 /** Optimistic support write: `apply` changes the cache at once, a refusal rolls it back, settling refreshes `scope`. */
-function useSupportOptimistic<TVars, TData>({ mutationFn, apply, meta, scope = "data" }: { mutationFn: (vars: TVars) => Promise<TData>; apply: (qc: QueryClient, vars: TVars) => void; meta: Meta; scope?: Scope }) {
+function useSupportOptimistic<TVars, TData>({ mutationFn, apply, meta, scope = "data" }: { mutationFn: (vars: TVars) => Promise<TData>; apply: (qc: QueryClient, vars: TVars) => void; meta: ErrorToastMeta; scope?: Scope }) {
     const qc = useQueryClient();
     return useMutation<TData, Error, TVars, { snap: Awaited<ReturnType<typeof snapshot>> }>({
         mutationFn,
@@ -66,26 +66,24 @@ function useSupportOptimistic<TVars, TData>({ mutationFn, apply, meta, scope = "
         onSettled: () => invalidateSupport(qc, scope),
     });
 }
-/** Variables of an entity update: API body + display-only `optimistic` fields (applied to the cache, never sent). */
-type PatchVars<TBody> = TBody & { id: string; optimistic?: Record<string, unknown> };
 /** Optimistic update of one support entity by id (lists + details patched at once, rollback on failure). */
-const useSupportUpdate = <TBody extends object, TData>(mutationFn: (vars: TBody & { id: string }) => Promise<TData>, meta: Meta, scope: Scope = "data") =>
-    useSupportOptimistic<PatchVars<TBody>, TData>({
+const useSupportUpdate = <TBody extends object, TData>(mutationFn: (vars: TBody & { id: string }) => Promise<TData>, meta: ErrorToastMeta, scope: Scope = "data") =>
+    useSupportOptimistic<EntityPatchVars<TBody>, TData>({
         meta,
         scope,
         mutationFn: ({ optimistic: _o, ...body }) => mutationFn(body as unknown as TBody & { id: string }),
         apply: (qc, { id, optimistic, ...body }) => patchEntity(qc, SUPPORT_KEY, id, { ...(body as object), ...(optimistic ?? {}) }),
     });
 /** Optimistic archive / delete: the row disappears at once and comes back if the API refuses. */
-const useSupportRemove = <TData>(mutationFn: (id: string) => Promise<TData>, meta: Meta, scope: Scope = "data") =>
+const useSupportRemove = <TData>(mutationFn: (id: string) => Promise<TData>, meta: ErrorToastMeta, scope: Scope = "data") =>
     useSupportOptimistic<string, TData>({ meta, scope, mutationFn, apply: (qc, id) => removeEntity(qc, SUPPORT_KEY, id) });
 /** Optimistic un-archive: `archived_at` clears at once on every cached row / detail (`extra`: other fields the server resets). */
-const useSupportRestore = <TData>(mutationFn: (id: string) => Promise<TData>, meta: Meta, scope: Scope = "data", extra: object = {}) =>
+const useSupportRestore = <TData>(mutationFn: (id: string) => Promise<TData>, meta: ErrorToastMeta, scope: Scope = "data", extra: object = {}) =>
     useSupportOptimistic<string, TData>({ meta, scope, mutationFn, apply: (qc, id) => patchEntity(qc, SUPPORT_KEY, id, { archived_at: null, ...extra }) });
 /** Configuration list key: `archived` lists add the archived rows (settings show them greyed out with Restore). */
 const configKey = (part: string, archived: boolean) => (archived ? k(part, "with-archived") : k(part));
 /** Optimistic status-style change of one entity by id (`patch` is what the server will return for these fields). */
-function useSupportPatch<TVars, TData>(mutationFn: (vars: TVars) => Promise<TData>, idOf: (v: TVars) => string, patch: (v: TVars) => object, meta: Meta) {
+function useSupportPatch<TVars, TData>(mutationFn: (vars: TVars) => Promise<TData>, idOf: (v: TVars) => string, patch: (v: TVars) => object, meta: ErrorToastMeta) {
     return useSupportOptimistic<TVars, TData>({ meta, mutationFn, apply: (qc, v) => patchEntity(qc, SUPPORT_KEY, idOf(v), patch(v)) });
 }
 
@@ -145,8 +143,6 @@ export const useDeleteTicket = () => useSupportRemove(s.deleteTicket, { errorTit
 
 // Replies and internal notes: shown in the thread at once ("Sending…"), marked "Not sent · Retry" when refused.
 
-/** A reply or note the agent sent that the server has not confirmed yet (kept outside the refetched support queries). */
-export type OutgoingMessage = SupportMessage & { local_state: "sending" | "failed" };
 type ThreadKey = { conversationId?: string; ticketId?: string };
 const outboxKey = (t: ThreadKey) => ["support-outbox", t.conversationId ? `c:${t.conversationId}` : `t:${t.ticketId}`] as const;
 const setOutbox = (qc: QueryClient, t: ThreadKey, fn: (list: OutgoingMessage[]) => OutgoingMessage[]) => qc.setQueryData<OutgoingMessage[]>(outboxKey(t), (l) => fn(l ?? []));

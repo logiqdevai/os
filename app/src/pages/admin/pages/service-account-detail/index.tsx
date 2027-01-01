@@ -11,12 +11,13 @@ import { usePermission } from "@/hooks/use-permission";
 import { useAssignServiceAccountRole, useRemoveServiceAccountRole, useServiceAccount, useSetServiceAccountStatus } from "@/features/admin/service-accounts/hooks/use-service-accounts";
 import { useRevokeApiKey } from "@/features/admin/api-keys/hooks/use-api-keys";
 import { formatDate, formatRelative, personName } from "@/lib/format";
-import { ServiceAccountStatusBadge } from "../../components/status-badges";
-import { AssignRoleDialog } from "../../components/assign-role-dialog";
-import { SecretOnceDialog } from "../../components/secret-once-dialog";
-import { useScopeLabel } from "../../components/use-scope-label";
+import { ServiceAccountStatusBadge } from "@/pages/admin/components/status-badges";
+import { AssignRoleDialog } from "@/pages/admin/components/assign-role-dialog";
+import { SecretOnceDialog } from "@/pages/admin/components/secret-once-dialog";
+import { useScopeLabel } from "@/pages/admin/components/use-scope-label";
 import { ServiceAccountFormDialog } from "../service-accounts/components/service-account-form-dialog";
 import { ApiKeyFormDialog } from "../api-keys/components/api-key-form-dialog";
+import { Routes } from "@/routes/routes";
 
 type Confirm = { kind: "suspend" | "reactivate" | "revoke" } | { kind: "remove-role"; id: string; name: string } | { kind: "revoke-key"; id: string; name: string } | null;
 
@@ -41,7 +42,7 @@ export default function ServiceAccountDetailPage() {
     const [confirm, setConfirm] = useState<Confirm>(null);
 
     if (account.isPending) return <PageSkeleton />;
-    if (account.error) return <Page><PageHeader title="Service account" back={{ to: "/admin/service-accounts", label: "Service accounts" }} /><ErrorState error={account.error} onRetry={() => account.refetch()} /></Page>;
+    if (account.error) return <Page><PageHeader title="Service account" back={{ to: Routes.admin.serviceAccounts, label: "Service accounts" }} /><ErrorState error={account.error} onRetry={() => account.refetch()} /></Page>;
     const a = account.data;
     const revoked = a.status === "REVOKED";
     /** All optimistic: the status / role / key changes at once, so the confirmation closes right away. */
@@ -56,7 +57,7 @@ export default function ServiceAccountDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/admin/service-accounts", label: "Service accounts" }}
+                back={{ to: Routes.admin.serviceAccounts, label: "Service accounts" }}
                 title={a.name}
                 meta={<ServiceAccountStatusBadge status={a.status} />}
                 description={a.purpose ?? undefined}

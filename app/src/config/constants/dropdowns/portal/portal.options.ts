@@ -1,7 +1,9 @@
 import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 import type { BadgeVariant } from "@/components/ui/badge";
 import type { PortalDigestFrequency, PortalProfileChangeTarget } from "@/features/portal/interfaces/portal.interfaces";
-import type { InvitationStatus, PortalClientStatus, PortalContactState, PortalFeature, PortalMembershipStatus, ProfileChangeStatus } from "@/features/client-portal/interfaces/client-portal.interfaces";
+import type { PortalClientStatus, PortalContactState, PortalFeature, PortalMembershipStatus, ProfileChangeStatus } from "@/features/client-portal/interfaces/client-portal.interfaces";
+import type { InvitationStatus } from "@/interfaces/invitation/invitation.interface";
+import { InvitationStatusOptions } from "@/config/constants/dropdowns/shared/invitation-status.options";
 
 /** Canonical labels for 07 Client portal enums. */
 export const PortalClientStatusOptions: DropdownOption<PortalClientStatus>[] = [
@@ -19,13 +21,6 @@ export const PortalMembershipStatusOptions: DropdownOption<PortalMembershipStatu
 ];
 export const PortalMembershipStatusFilterOptions: DropdownOption<PortalMembershipStatus | "all">[] = [{ id: "all", label: "Any status" }, ...PortalMembershipStatusOptions.filter((o) => o.id !== "INVITED")];
 
-export const InvitationStatusOptions: DropdownOption<InvitationStatus>[] = [
-    { id: "PENDING", label: "Pending" },
-    { id: "ACCEPTED", label: "Accepted" },
-    { id: "EXPIRED", label: "Expired" },
-    { id: "CANCELLED", label: "Cancelled" },
-    { id: "REJECTED", label: "Declined" },
-];
 export const InvitationStatusFilterOptions: DropdownOption<InvitationStatus | "all">[] = [{ id: "all", label: "Any status" }, ...InvitationStatusOptions];
 
 /** Portal state of a client's CRM contact in the invite dialog. */

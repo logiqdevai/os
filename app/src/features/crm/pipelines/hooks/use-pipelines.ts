@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { CRM_RECORD_KEYS, crmKeys, useCrmMutation, useCrmPatchById } from "../../common/hooks/use-crm-invalidate";
+import { CRM_RECORD_KEYS, crmKeys, useCrmMutation, useCrmPatchById } from "@/features/crm/common/hooks/use-crm-invalidate";
 import { STALE } from "@/lib/query/stale";
 import { useOptimisticMutation } from "@/lib/query/optimistic";
 import type { Pipeline } from "../interfaces/pipelines.interfaces";

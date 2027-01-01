@@ -1,21 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { ContractApprovalDecision, ContractObligationStatus, ContractStatus, Prisma, SignatureRequestStatus } from 'generated/prisma';
-import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { CONFIDENTIAL_READ, addDays, today } from '../shared/contracts.utils';
+import { CONFIDENTIAL_READ } from '../shared/contracts.utils';
 import { ContractsService } from './contracts.service';
-
-export const ContractAnalyticsQuerySchema = z.object({
-    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().meta({ description: 'Start of the range (`YYYY-MM-DD`, inclusive). Defaults to 365 days before `to`.', example: '2026-01-01' }),
-    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().meta({ description: 'End of the range (`YYYY-MM-DD`, inclusive). Defaults to now.', example: '2026-12-31' }),
-    type_id: z.string().uuid().optional().describe('Only contracts of this contract type.'),
-    owner_membership_id: z.string().uuid().optional().describe('Only contracts owned by this member.'),
-});
-export type ContractAnalyticsQuery = z.infer<typeof ContractAnalyticsQuerySchema>;
+import { ContractAnalyticsQuery } from './dto/contract-analytics-query.schema';
+import { addDays, todayUtc, isoDate } from '@/shared/utils/dates/date.utils';
+import { LIVE_CONTRACT_STATUSES } from './contracts.constants';
 
 const DAY = 86_400_000;
-const LIVE: ContractStatus[] = [ContractStatus.ACTIVE, ContractStatus.EXPIRING, ContractStatus.FULLY_SIGNED];
 const IN_FLIGHT: ContractStatus[] = [ContractStatus.DRAFT, ContractStatus.INTERNAL_REVIEW, ContractStatus.CUSTOMER_REVIEW, ContractStatus.APPROVAL_REQUIRED, ContractStatus.READY_FOR_SIGNATURE, ContractStatus.PARTIALLY_SIGNED];
 
 function median(values: number[]): number | null {
@@ -50,18 +43,18 @@ export class ContractAnalyticsService {
             ...(q.type_id && { type_id: q.type_id }),
             ...(q.owner_membership_id && { owner_membership_id: q.owner_membership_id }),
         };
-        const now = today();
+        const now = todayUtc();
 
         const [byStatus, byType, types, signed, approvals, requests, ended, risk, live, inFlight, overdueObligations] = await Promise.all([
             this.prisma.contract.groupBy({ by: ['status'], where: base, _count: { _all: true }, _sum: { total_value: true } }),
-            this.prisma.contract.groupBy({ by: ['type_id'], where: { ...base, status: { in: [...LIVE, ...IN_FLIGHT] } }, _count: { _all: true }, _sum: { total_value: true, recurring_value: true } }),
+            this.prisma.contract.groupBy({ by: ['type_id'], where: { ...base, status: { in: [...LIVE_CONTRACT_STATUSES, ...IN_FLIGHT] } }, _count: { _all: true }, _sum: { total_value: true, recurring_value: true } }),
             this.prisma.contractType.findMany({ where: { organization_id: ctx.organization_id }, select: { id: true, name: true } }),
             this.prisma.contract.findMany({ where: { ...base, signature_date: { gte: from, lte: to } }, select: { draft_date: true, created_at: true, approval_date: true, signature_date: true } }),
             this.prisma.contractApproval.findMany({ where: { decision: ContractApprovalDecision.APPROVED, decided_at: { gte: from, lte: to }, version: { contract: base } }, select: { requested_at: true, decided_at: true } }),
             this.prisma.signatureRequest.findMany({ where: { organization_id: ctx.organization_id, status: SignatureRequestStatus.FULLY_SIGNED, completed_at: { gte: from, lte: to }, contract: base }, select: { sent_at: true, completed_at: true } }),
             this.prisma.contract.findMany({ where: { ...base, end_date: { gte: from, lte: to < now ? to : now } }, select: { status: true, superseded_by_contract_id: true } }),
-            this.prisma.contract.groupBy({ by: ['risk_level'], where: { ...base, status: { in: LIVE } }, _count: { _all: true } }),
-            this.prisma.contract.findMany({ where: { ...base, status: { in: LIVE } }, select: { end_date: true, renewal_date: true, expiration_date: true, total_value: true, recurring_value: true } }),
+            this.prisma.contract.groupBy({ by: ['risk_level'], where: { ...base, status: { in: LIVE_CONTRACT_STATUSES } }, _count: { _all: true } }),
+            this.prisma.contract.findMany({ where: { ...base, status: { in: LIVE_CONTRACT_STATUSES } }, select: { end_date: true, renewal_date: true, expiration_date: true, total_value: true, recurring_value: true } }),
             this.prisma.contract.findMany({
                 where: { ...base, status: { in: IN_FLIGHT } }, orderBy: { updated_at: 'asc' }, take: 8,
                 select: { id: true, number: true, title: true, status: true, updated_at: true, primary_company: { select: { name: true } }, _count: { select: { signature_requests: true } } },
@@ -104,7 +97,7 @@ export class ContractAnalyticsService {
         const signatureTurnaround = requests.map((r) => days(r.sent_at, r.completed_at)).filter((x): x is number => x !== null);
 
         return {
-            range: { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) },
+            range: { from: isoDate(from), to: isoDate(to) },
             values_visible: confidential,
             kpis: {
                 cycle_time_days: median(signed.map((c) => days(c.draft_date ?? c.created_at, c.signature_date)).filter((x): x is number => x !== null)),

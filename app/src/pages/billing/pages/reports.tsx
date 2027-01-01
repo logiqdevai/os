@@ -16,9 +16,10 @@ import { exportFinanceReport } from "@/features/billing/services/billing.service
 import { FinanceReportOptions } from "@/config/constants/dropdowns/billing/billing.options";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { todayIso } from "@/lib/datetime-input";
 
 const yearStart = () => `${new Date().getFullYear()}-01-01`;
-const todayStr = () => new Date().toISOString().slice(0, 10);
+const todayStr = () => todayIso();
 
 /**
  * /billing/reports — revenue, invoices, outstanding, tax, customers, payments, subscriptions; CSV export.

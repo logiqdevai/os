@@ -20,8 +20,8 @@ import { useDownloadPortalContractPdf, useDownloadPortalProposalPdf, useOpenPort
 import { usePortal } from "../components/portal-context";
 import { PortalCard, PortalHeader } from "../components/portal-ui";
 import { PortalUploadDialog } from "../components/upload-dialog";
-import { PORTAL_PATHS } from "../portal-paths";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { Routes } from "@/routes/routes";
 
 /** Same key the public proposal page reads for EMAIL_VERIFIED links (pages/proposals/public). */
 const PROPOSAL_ACCESS_KEY = (tokenPrefix: string) => `lq-proposal-access:${tokenPrefix}`;
@@ -144,10 +144,10 @@ export function PortalAgreementsPage() {
                                 <ul className="divide-y divide-border-soft">
                                     {contracts.data.data.map((c) => (
                                         <li key={c.id} className="flex flex-wrap items-center gap-2 py-3">
-                                            <div className="min-w-0 flex-1"><Link to={PORTAL_PATHS.contract(c.id)} className="block truncate text-[13px] font-medium hover:underline">{c.title}</Link><div className="text-xs text-muted-foreground">{c.number}{c.start_date ? ` · ${formatDate(c.start_date)} – ${formatDate(c.end_date)}` : ""}</div></div>
+                                            <div className="min-w-0 flex-1"><Link to={Routes.portal.contract(c.id)} className="block truncate text-[13px] font-medium hover:underline">{c.title}</Link><div className="text-xs text-muted-foreground">{c.number}{c.start_date ? ` · ${formatDate(c.start_date)} – ${formatDate(c.end_date)}` : ""}</div></div>
                                             {c.total_value && <span className="tabular text-[13px]">{formatMoney(c.total_value, c.currency ?? "EUR")}</span>}
                                             <Badge variant={c.awaiting_signature ? "warning" : c.status === "ACTIVE" ? "success" : "neutral"}>{getDropdownOptionLabel(PortalAgreementStatusOptions, c.status)}</Badge>
-                                            <Button size="sm" variant="outline" asChild><Link to={PORTAL_PATHS.contract(c.id)}><FileText /> View</Link></Button>
+                                            <Button size="sm" variant="outline" asChild><Link to={Routes.portal.contract(c.id)}><FileText /> View</Link></Button>
                                             <Button size="icon-sm" variant="ghost" aria-label={`Download ${c.number} as PDF`} loading={downloadContract.isPending && downloadContract.variables?.id === c.id} onClick={() => downloadContract.mutate({ id: c.id, number: c.number })}><Download /></Button>
                                             {c.awaiting_signature && can("portal.contracts.sign") && <Button size="sm" loading={busyId === c.id} disabled={!!busyId} onClick={() => onSign(c.id)}><PenLine /> Sign</Button>}
                                         </li>

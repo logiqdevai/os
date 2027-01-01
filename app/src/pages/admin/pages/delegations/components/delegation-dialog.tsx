@@ -15,13 +15,12 @@ import { useCreateDelegation } from "@/features/admin/delegations/hooks/use-dele
 import { delegationFormSchema, type DelegationFormValues } from "@/features/admin/delegations/validation-schemas/delegations.schema";
 import { ModuleKeyOptions } from "@/config/constants/dropdowns/admin/module-key.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { MemberPicker } from "../../../components/member-picker";
-import { ScopeFields } from "../../../components/scope-fields";
+import { MemberPicker } from "@/pages/admin/components/member-picker";
+import { ScopeFields } from "@/pages/admin/components/scope-fields";
+import { todayIso } from "@/lib/datetime-input";
 
 /** Keys a delegation can never pass on (mirrors NON_DELEGABLE_PERMISSIONS in the API). */
 const NON_DELEGABLE = ["users.members.transfer_ownership", "organizations.organization.delete", "organizations.billing.manage", "users.delegations.manage"];
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 /** New delegation — mockup 01-admin `delegationNew`. The API re-checks that the delegator holds every key in that scope. */
 export function DelegationDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -32,11 +31,11 @@ export function DelegationDialog({ open, onOpenChange }: { open: boolean; onOpen
     const roles = useAssignableRoles(open);
     const form = useForm<DelegationFormValues>({
         resolver: zodResolver(delegationFormSchema),
-        defaultValues: { delegate_membership_id: "", delegator_membership_id: me, permission_keys: [], role_ids: [], scope_type: "ORGANIZATION", scope_id: undefined, starts_at: today(), ends_at: "", reason: "" },
+        defaultValues: { delegate_membership_id: "", delegator_membership_id: me, permission_keys: [], role_ids: [], scope_type: "ORGANIZATION", scope_id: undefined, starts_at: todayIso(), ends_at: "", reason: "" },
     });
 
     useEffect(() => {
-        if (open) form.reset({ delegate_membership_id: "", delegator_membership_id: me, permission_keys: [], role_ids: [], scope_type: "ORGANIZATION", scope_id: undefined, starts_at: today(), ends_at: "", reason: "" });
+        if (open) form.reset({ delegate_membership_id: "", delegator_membership_id: me, permission_keys: [], role_ids: [], scope_type: "ORGANIZATION", scope_id: undefined, starts_at: todayIso(), ends_at: "", reason: "" });
     }, [open, me, form]);
 
     const onBehalf = form.watch("delegator_membership_id") !== me;
@@ -121,10 +120,10 @@ export function DelegationDialog({ open, onOpenChange }: { open: boolean; onOpen
                         )} />
                         <div className="grid gap-4 sm:grid-cols-2">
                             <FormField control={form.control} name="starts_at" render={({ field }) => (
-                                <FormItem><FormLabel>Starts</FormLabel><FormControl><Input type="date" min={today()} {...field} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Starts</FormLabel><FormControl><Input type="date" min={todayIso()} {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name="ends_at" render={({ field }) => (
-                                <FormItem><FormLabel>Ends (inclusive)</FormLabel><FormControl><Input type="date" min={form.watch("starts_at") || today()} {...field} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Ends (inclusive)</FormLabel><FormControl><Input type="date" min={form.watch("starts_at") || todayIso()} {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                         </div>
                         <FormField control={form.control} name="reason" render={({ field }) => (

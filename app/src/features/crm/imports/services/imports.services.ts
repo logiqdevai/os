@@ -1,7 +1,7 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import { downloadCsv } from "../../common/services/crm-download.services";
-import type { Paginated } from "../../common/interfaces/crm-common.interfaces";
+import { downloadCsv } from "@/features/crm/common/services/crm-download.services";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 import type { DuplicateStrategy, ImportEntity, ImportJob, ImportJobListItem, ImportPreview, SavedImportMapping } from "../interfaces/imports.interfaces";
 
 const R = () => ApiRoutes.crm.imports;

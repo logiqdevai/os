@@ -21,3 +21,6 @@ export const MEMBER_SUMMARY_SELECT = {
     job_title: true,
     user: { select: USER_SUMMARY_SELECT },
 } satisfies Prisma.MembershipSelect;
+
+/** A membership reference without the job title, as a ready `include` value. */
+export const MEMBER_PERSON = { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } satisfies { select: Prisma.MembershipSelect };

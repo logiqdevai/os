@@ -16,9 +16,13 @@ import { ContractsService } from '../contracts/contracts.service';
 import { ContractVersionsService } from '../versions/versions.service';
 import { ContractMailerService } from '../shared/contract-mailer.service';
 import { ContractPdfService } from '../shared/contract-pdf.service';
-import { addDays, assertNoUnresolvedVariables, maskEmail, maskPhone, newCode, newToken, publicContext, sectionsHash, sha256, today } from '../shared/contracts.utils';
+import { assertNoUnresolvedVariables, maskEmail, maskPhone, newToken, sectionsHash } from '../shared/contracts.utils';
 import { CancelSignatureRequestDto, ResendSignatureRequestDto, CreateSignatureRequestDto, DeclineDto, SignDto, SignatureRequestQuery, VerifyCodeDto } from './dto/signature.dto';
 import { organizationLogoUrl } from '@/shared/media/media-urls';
+import { externalContext } from '@/shared/authorization/utils/system-context.utils';
+import { PublicMeta } from './interfaces/signatures.interface';
+import { sha256, newVerificationCode } from '@/shared/utils/crypto/hash.utils';
+import { addDays, todayUtc } from '@/shared/utils/dates/date.utils';
 
 const ACTIVE_REQUEST: SignatureRequestStatus[] = [SignatureRequestStatus.NOT_SENT, SignatureRequestStatus.SENT, SignatureRequestStatus.DELIVERED, SignatureRequestStatus.VIEWED, SignatureRequestStatus.PARTIALLY_SIGNED];
 const CODE_TTL_MS = 10 * 60_000;
@@ -31,8 +35,6 @@ const DEFAULT_CONSENT = [
     'You confirm that you are the person named as signer, that you are authorised to sign on behalf of the party you represent, and that you have reviewed the full document.',
     'A record of this signing (date, time, IP address, device and the document fingerprint) is kept as evidence and included in the completion certificate.',
 ].join('\n\n');
-
-export interface PublicMeta { ip?: string | null; user_agent?: string | null }
 
 type SignerRow = Prisma.SignerGetPayload<{ include: { request: { include: { contract: true; contract_version: true } } } }>;
 
@@ -328,7 +330,7 @@ export class SignaturesService {
         if (verified && (state === 'ACTIVE' || state === 'SIGNED' || state === 'COMPLETED')) {
             sections = await this.prisma.contractSection.findMany({ where: { version_id: r.contract_version!.id }, orderBy: { sort_order: 'asc' }, select: { key: true, title: true, body: true, is_appendix: true } });
             if (!signer.viewed_at && state === 'ACTIVE') {
-                const ctx = publicContext(r.organization_id, meta);
+                const ctx = externalContext(r.organization_id, meta);
                 await this.prisma.$transaction([
                     this.prisma.signer.update({ where: { id: signer.id }, data: { viewed_at: new Date(), status: SignerStatus.VIEWED } }),
                     this.prisma.signatureEvent.create({ data: { request_id: r.id, signer_id: signer.id, type: SignatureEventType.VIEWED, ip_address: meta.ip ?? null, payload: { user_agent: meta.user_agent ?? null } } }),
@@ -374,7 +376,7 @@ export class SignaturesService {
 
         const orgId = signer.request.organization_id;
         const title = signer.request.contract!.title;
-        const code = newCode();
+        const code = newVerificationCode();
         const phone = signer.phone?.replace(/[\s-]/g, '') ?? null;
         let channel: VerificationChannel = VerificationChannel.EMAIL;
         let fallback: string | null = null;
@@ -405,7 +407,7 @@ export class SignaturesService {
                 'It expires in 10 minutes. If you did not request it, you can ignore this email.',
             ]);
         }
-        await this.audit.record(publicContext(orgId, meta), 'contract.signature_code_sent', { resource_type: 'contract', resource_id: signer.request.contract!.id, metadata: { request_id: signer.request_id, signer_id: signer.id, channel, delivered, fallback } });
+        await this.audit.record(externalContext(orgId, meta), 'contract.signature_code_sent', { resource_type: 'contract', resource_id: signer.request.contract!.id, metadata: { request_id: signer.request_id, signer_id: signer.id, channel, delivered, fallback } });
         // Without a delivery channel outside production the code is returned so the flow can be tested. Never in production:
         // a code in the response would let anyone holding the link skip identity verification.
         if (!delivered && this.config.get<string>('NODE_ENV') === 'production') {
@@ -427,7 +429,7 @@ export class SignaturesService {
         if (code.code_hash !== sha256(`${signer.id}:${dto.code}`)) {
             const attempts = code.attempts + 1;
             await this.prisma.verificationCode.update({ where: { id: code.id }, data: { attempts, ...(attempts >= code.max_attempts ? { locked_until: new Date(Date.now() + LOCKOUT_MS) } : {}) } });
-            await this.audit.record(publicContext(signer.request.organization_id, meta), 'contract.signature_code_failed', { resource_type: 'contract', resource_id: signer.request.contract!.id, outcome: AuditOutcome.FAILURE, metadata: { signer_id: signer.id, attempts } });
+            await this.audit.record(externalContext(signer.request.organization_id, meta), 'contract.signature_code_failed', { resource_type: 'contract', resource_id: signer.request.contract!.id, outcome: AuditOutcome.FAILURE, metadata: { signer_id: signer.id, attempts } });
             throw new BadRequestException({ message: attempts >= code.max_attempts ? 'Too many wrong codes. Try again in 15 minutes.' : `That code is not correct. ${code.max_attempts - attempts} attempt(s) left.`, code: 'verification_invalid' });
         }
         const now = new Date();
@@ -436,7 +438,7 @@ export class SignaturesService {
             this.prisma.verificationCode.update({ where: { id: code.id }, data: { verified_at: now, attempts: code.attempts + 1 } }),
             this.prisma.signer.update({ where: { id: signer.id }, data: { identity_verified_at: now, auth_method: method } }),
         ]);
-        await this.audit.record(publicContext(signer.request.organization_id, meta), 'contract.signature_identity_verified', { resource_type: 'contract', resource_id: signer.request.contract!.id, metadata: { request_id: signer.request_id, signer_id: signer.id, method } });
+        await this.audit.record(externalContext(signer.request.organization_id, meta), 'contract.signature_identity_verified', { resource_type: 'contract', resource_id: signer.request.contract!.id, metadata: { request_id: signer.request_id, signer_id: signer.id, method } });
         return { verified: true };
     }
 
@@ -461,7 +463,7 @@ export class SignaturesService {
         }
 
         const now = new Date();
-        const ctx = publicContext(r.organization_id, meta);
+        const ctx = externalContext(r.organization_id, meta);
         const signedEvent = await this.prisma.$transaction(async (tx) => {
             await tx.signer.update({
                 where: { id: signer.id },
@@ -502,7 +504,7 @@ export class SignaturesService {
         const state = this.stateOf(signer, all);
         if (state !== 'ACTIVE' && state !== 'WAITING') throw new ConflictException({ message: 'This request is already closed', code: `signing_${state.toLowerCase()}` });
         const now = new Date();
-        const ctx = publicContext(r.organization_id, meta);
+        const ctx = externalContext(r.organization_id, meta);
         await this.prisma.$transaction(async (tx) => {
             await tx.signer.update({ where: { id: signer.id }, data: { status: SignerStatus.DECLINED, declined_at: now, decline_reason: dto.reason, ip_address: meta.ip ?? null, user_agent: meta.user_agent ?? null } });
             await tx.signatureRequest.update({ where: { id: r.id }, data: { status: SignatureRequestStatus.DECLINED } });
@@ -547,13 +549,13 @@ export class SignaturesService {
             const contract = r.contract!;
             const signedHash = sha256(`${r.contract_version!.content_hash}|${r.signers.map((s) => `${s.email}:${s.signed_at?.toISOString()}`).join('|')}`);
             const startsLater = (contract.effective_date ?? contract.start_date)?.getTime() ?? 0;
-            const activate = startsLater <= today().getTime();
+            const activate = startsLater <= todayUtc().getTime();
             await this.prisma.$transaction(async (tx) => {
                 await tx.signatureRequest.update({ where: { id: requestId }, data: { status: SignatureRequestStatus.FULLY_SIGNED, completed_at: now, signed_hash: signedHash } });
                 await tx.contractVersion.update({ where: { id: r.contract_version!.id }, data: { status: ContractVersionStatus.SIGNED, signed_at: now, signed_hash: signedHash } });
                 await tx.contract.update({
                     where: { id: contract.id },
-                    data: { status: activate ? ContractStatus.ACTIVE : ContractStatus.FULLY_SIGNED, signed_version_id: r.contract_version!.id, signature_date: now, ...(activate ? { activated_at: now, effective_date: contract.effective_date ?? today() } : {}) },
+                    data: { status: activate ? ContractStatus.ACTIVE : ContractStatus.FULLY_SIGNED, signed_version_id: r.contract_version!.id, signature_date: now, ...(activate ? { activated_at: now, effective_date: contract.effective_date ?? todayUtc() } : {}) },
                 });
                 if (contract.relation_kind === ContractRelationKind.RENEWAL && contract.parent_contract_id) {
                     await tx.contract.update({ where: { id: contract.parent_contract_id }, data: { status: ContractStatus.RENEWED, superseded_by_contract_id: contract.id } });
@@ -617,7 +619,7 @@ export class SignaturesService {
         const existing = await this.prisma.signatureConsentText.findFirst({ where: { organization_id: organizationId, locale: 'en', retired_at: null, effective_date: { lte: new Date() } }, orderBy: { effective_date: 'desc' } });
         if (existing) return existing;
         try {
-            return await this.prisma.signatureConsentText.create({ data: { organization_id: organizationId, version: `${new Date().getUTCFullYear()}-1`, locale: 'en', body: DEFAULT_CONSENT, effective_date: today() } });
+            return await this.prisma.signatureConsentText.create({ data: { organization_id: organizationId, version: `${new Date().getUTCFullYear()}-1`, locale: 'en', body: DEFAULT_CONSENT, effective_date: todayUtc() } });
         } catch {
             return this.prisma.signatureConsentText.findFirstOrThrow({ where: { organization_id: organizationId, locale: 'en' }, orderBy: { created_at: 'desc' } });
         }

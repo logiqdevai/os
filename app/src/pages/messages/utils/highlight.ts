@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { HLJSApi, LanguageFn } from "highlight.js";
 import "@/components/ui/code-highlight.css";
 import { SNIPPET_TYPES } from "./snippets";
+import { escapeHtml } from "@/lib/escape-html";
 
 /**
  * Syntax highlighting for snippets (highlight.js core + only the languages we offer), loaded on first use so it stays
@@ -76,8 +77,6 @@ export function useHighlighter() {
     }, []);
     return hljs;
 }
-
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** HTML for `code` coloured as snippet `type` (escaped plain text when the type has no highlighter or it isn't loaded). */
 export function highlightCode(hljs: HLJSApi | null, code: string, type: string) {

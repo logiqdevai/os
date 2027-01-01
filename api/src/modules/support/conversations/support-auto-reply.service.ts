@@ -2,10 +2,11 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { ModuleKey } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
-import { EventsService, PublishedEvent } from '@/shared/events/events.service';
-import { systemContext } from '@/modules/finance-shared/system-context.utils';
+import { EventsService } from '@/shared/events/events.service';
+import { systemContext } from '@/shared/authorization/utils/system-context.utils';
 import { readAiConfig } from '../common/channel-config.utils';
 import { ConversationsService } from './conversations.service';
+import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
 
 /**
  * Inbox automatic reply (13 §7, SupportInbox.auto_reply_body). When a customer opens a conversation (email, widget, portal, form,

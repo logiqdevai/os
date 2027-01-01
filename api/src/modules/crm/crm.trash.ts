@@ -5,8 +5,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { TrashRegistry } from '@/shared/trash/trash.registry';
 import { CRM_PRIVATE_NOTES } from './common/crm.constants';
 import { activityScopeWhere, companyScopeWhere, contactScopeWhere, dealScopeWhere, leadScopeWhere } from './common/crm-scope.utils';
-
-const personName = (r: { first_name?: string | null; last_name?: string | null }) => [r.first_name, r.last_name].filter(Boolean).join(' ');
+import { personName } from './common/person-name.utils';
 
 type CrmParent = 'CRM_COMPANY' | 'CRM_CONTACT' | 'CRM_LEAD' | 'CRM_DEAL';
 const PARENTS: { type: CrmParent; resource: string; label: string }[] = [

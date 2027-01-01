@@ -8,6 +8,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { AdminAccessService, USER_SELECT } from '../shared/admin-access.service';
 import { CreateServiceAccountDto, ServiceAccountQuery, ServiceAccountRoleDto, UpdateServiceAccountDto } from './dto/service-account.dto';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const MODULE = ModuleKey.ADMINISTRATION;
 
@@ -141,7 +142,7 @@ export class ServiceAccountsService {
     }
 
     private rethrowUnique(error: unknown): never {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        if (isUniqueViolation(error)) {
             throw new ConflictException({ message: 'A service account with this name already exists', code: 'service_account_conflict' });
         }
         throw error;

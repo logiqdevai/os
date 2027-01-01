@@ -21,7 +21,9 @@ import type { ProjectReview, ProjectReviewType, ReviewActionItem } from "@/featu
 import { ReviewTypeFormOptions } from "@/config/constants/dropdowns/projects/project-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
-import { PersonPicker } from "../../../../components/project-pickers";
+import { PersonPicker } from "@/pages/projects/components/project-pickers";
+import { Routes } from "@/routes/routes";
+import { todayIso } from "@/lib/datetime-input";
 
 const RETRO: ProjectReviewType[] = ["RETROSPECTIVE", "POST_PROJECT"];
 
@@ -90,7 +92,7 @@ export function ReviewsSection({ projectId, readOnly }: { projectId: string; rea
                                                 {a.owner && <MemberAvatar person={a.owner.user} size="xs" />}
                                                 {a.due_date && <span className="text-xs text-muted-foreground">{formatDate(a.due_date)}</span>}
                                                 {a.task ? (
-                                                    <Link to={`/tasks/${a.task.identifier}`} className="font-mono text-xs text-info hover:underline">{a.task.identifier}</Link>
+                                                    <Link to={Routes.tasks.task(a.task.identifier)} className="font-mono text-xs text-info hover:underline">{a.task.identifier}</Link>
                                                 ) : canTask && (
                                                     <Button size="sm" variant="ghost" loading={makeTask.isPending && makeTask.variables?.path === `reviews/${r.id}/actions/${i}/task`}
                                                         onClick={() => makeTask.mutate({ id: projectId, path: `reviews/${r.id}/actions/${i}/task` })}>
@@ -140,7 +142,7 @@ function ReviewDialog({ projectId, review, onClose }: { projectId: string; revie
         if (!review) return;
         setType(existing?.type ?? "MILESTONE");
         setTitle(existing?.title ?? "");
-        setHeldAt(existing?.held_at?.slice(0, 10) ?? new Date().toISOString().slice(0, 10));
+        setHeldAt(existing?.held_at?.slice(0, 10) ?? todayIso());
         setFacilitator(existing?.facilitator_membership_id ?? null);
         setFields(existing ? { findings: existing.findings ?? "", decisions: existing.decisions ?? "", went_well: existing.went_well ?? "", went_wrong: existing.went_wrong ?? "", root_causes: existing.root_causes ?? "", lessons: existing.lessons ?? "" } : EMPTY);
         setActions(existing?.actions.map(({ title, owner_membership_id, due_date, task_id, done }) => ({ title, owner_membership_id, due_date, task_id, done })) ?? []);

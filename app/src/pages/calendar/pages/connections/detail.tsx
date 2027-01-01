@@ -12,10 +12,13 @@ import { ErrorState, ListSkeleton } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format";
 import {
-    useCalendarConnection, useCalendarConnections, useConnectCalendar, useDisconnectConnection, useSyncConnection, useUpdateConnection, useUpdateConnectionCalendar,
+    useCalendarConnection, useCalendarConnections, useConnectCalendar, useDisconnectConnection, useSyncConnection, useUpdateConnection, useUpdateConnectionCalendar, isSyncing,
 } from "@/features/calendar/hooks/use-calendar";
 import type { CalendarConnection, ConnectionCalendar, SyncDirection, SyncRun } from "@/features/calendar/interfaces/calendar.interfaces";
-import { CONNECTION_STATUS, DIRECTION_LABEL, ago, isSyncing } from "./connection.utils";
+import { CalendarConnectionStatusOptions, CalendarSyncDirectionOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { CONNECTION_STATUS_VARIANT, ago } from "./connection.utils";
+import { Routes } from "@/routes/routes";
 
 const RUN_STATUS: Record<SyncRun["status"], { label: string; variant: "success" | "warning" | "danger" | "info" }> = {
     RUNNING: { label: "Running", variant: "info" },
@@ -48,7 +51,6 @@ export default function CalendarConnectionDetailPage() {
     if (q.isLoading) return <Page width="narrow"><ListSkeleton rows={6} /></Page>;
     if (q.error || !c) return <Page width="narrow"><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
 
-    const st = CONNECTION_STATUS[c.status];
     const syncing = isSyncing(c);
     const personal = c.scope === "personal";
     const pushOptions = personal ? (list.data?.push_source_options ?? []) : [];
@@ -58,13 +60,13 @@ export default function CalendarConnectionDetailPage() {
     return (
         <Page width="narrow">
             <PageHeader
-                back={{ to: "/calendar/connections", label: "Connected calendars" }}
+                back={{ to: Routes.calendar.connections, label: "Connected calendars" }}
                 title={c.account_email ?? c.provider_label}
                 documentTitle={`${c.provider_label} · Connected calendars`}
                 meta={
                     <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span>{c.provider_label}{personal ? "" : " · organization"}</span>
-                        <Badge variant={st.variant}>{st.label}</Badge>
+                        <Badge variant={CONNECTION_STATUS_VARIANT[c.status]}>{getDropdownOptionLabel(CalendarConnectionStatusOptions, c.status)}</Badge>
                         {syncing ? <span className="flex items-center gap-1"><Loader2 className="size-3 animate-spin" /> Syncing… the first sync can take a minute</span> : <span>last sync {ago(c.last_synced_at)}</span>}
                     </span>
                 }
@@ -157,7 +159,7 @@ export default function CalendarConnectionDetailPage() {
                 description="Copies the app sent to this account are removed from it, and events received from it are removed from the app. Your app events stay."
                 confirmText="Disconnect"
                 variant="destructive"
-                onConfirm={() => disconnect.mutate(c.id, { onSuccess: () => { setConfirm(false); navigate("/calendar/connections", { replace: true }); } })}
+                onConfirm={() => disconnect.mutate(c.id, { onSuccess: () => { setConfirm(false); navigate(Routes.calendar.connections, { replace: true }); } })}
                 isLoading={disconnect.isPending}
             />
         </Page>
@@ -186,7 +188,7 @@ function CalendarRowItem({ c, cc }: { c: CalendarConnection; cc: ConnectionCalen
                     <Select value={cc.direction} onValueChange={(v) => save({ id: c.id, calendarId: cc.id, direction: v as SyncDirection })} disabled={update.isPending}>
                         <SelectTrigger className="h-8 w-[190px] text-xs" aria-label="Direction"><SelectValue /></SelectTrigger>
                         <SelectContent>
-                            {(Object.keys(DIRECTION_LABEL) as SyncDirection[]).filter((d) => cc.writable || d === "PULL_ONLY").map((d) => <SelectItem key={d} value={d}>{DIRECTION_LABEL[d]}</SelectItem>)}
+                            {CalendarSyncDirectionOptions.filter((d) => cc.writable || d.id === "PULL_ONLY").map((d) => <SelectItem key={d.id} value={d.id}>{d.label}</SelectItem>)}
                         </SelectContent>
                     </Select>
                     {c.scope === "personal" && cc.direction !== "PULL_ONLY" && (

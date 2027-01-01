@@ -1,4 +1,4 @@
-import type { ForecastCategory } from "../../deals/interfaces/deals.interfaces";
+import type { ForecastCategory } from "@/features/crm/deals/interfaces/deals.interfaces";
 
 export interface PipelineStage {
     id: string;

@@ -13,6 +13,7 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { WikiTemplateCategoryFormOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useCreateTemplateFromPage } from "@/features/docs/hooks/use-docs";
 import type { WikiTemplate, WikiTemplateCategory } from "@/features/docs/interfaces/docs.interfaces";
+import { Routes } from "@/routes/routes";
 
 const schema = z.object({
     name: z.string().trim().min(1, "Required").max(120),
@@ -53,7 +54,7 @@ export function SaveAsTemplateDialog({ open, onOpenChange, page }: { open: boole
                         </DialogHeader>
                         <DialogFooter>
                             <Button variant="ghost" onClick={() => onOpenChange(false)}>Close</Button>
-                            <Button asChild><Link to={`/docs/templates?q=${encodeURIComponent(saved.name)}`} onClick={() => onOpenChange(false)}><LayoutTemplate /> View in gallery</Link></Button>
+                            <Button asChild><Link to={`${Routes.docs.templates}?q=${encodeURIComponent(saved.name)}`} onClick={() => onOpenChange(false)}><LayoutTemplate /> View in gallery</Link></Button>
                         </DialogFooter>
                     </>
                 ) : (

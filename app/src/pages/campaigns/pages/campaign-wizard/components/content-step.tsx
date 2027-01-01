@@ -10,9 +10,9 @@ import { useSenderIdentities, useTemplate, useTemplates } from "@/features/commu
 import type { CampaignFormValues } from "@/features/communications/validation-schemas/communications.schema";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { CommSenderIdentityStatusOptions } from "@/config/constants/dropdowns/communications/comm-compliance.options";
-import { ContentPreview } from "../../../components/content-preview";
-import { VariableChips } from "../../../components/variable-chips";
-import { CampaignPaths } from "../../../campaign-paths";
+import { ContentPreview } from "@/pages/campaigns/components/content-preview";
+import { VariableChips } from "@/pages/campaigns/components/variable-chips";
+import { Routes } from "@/routes/routes";
 
 const NONE = "__none";
 
@@ -65,7 +65,7 @@ export function ContentStep({ form }: { form: UseFormReturn<CampaignFormValues> 
                                     </SelectContent>
                                 </Select>
                                 <FormDescription>
-                                    Published {channel === "EMAIL" ? "email" : "SMS"} templates. <Link to={CampaignPaths.templates} className="text-primary hover:underline">Manage templates</Link>
+                                    Published {channel === "EMAIL" ? "email" : "SMS"} templates. <Link to={Routes.campaigns.templates} className="text-primary hover:underline">Manage templates</Link>
                                 </FormDescription>
                             </FormItem>
                         )}
@@ -90,7 +90,7 @@ export function ContentStep({ form }: { form: UseFormReturn<CampaignFormValues> 
                                     ))}
                                 </SelectContent>
                             </Select>
-                            <FormDescription>Only verified senders can send. <Link to={CampaignPaths.senders} className="text-primary hover:underline">Senders & domains</Link></FormDescription>
+                            <FormDescription>Only verified senders can send. <Link to={Routes.campaigns.senders} className="text-primary hover:underline">Senders & domains</Link></FormDescription>
                             <FormMessage />
                         </FormItem>
                     )}

@@ -2,7 +2,9 @@ import { Logger } from '@nestjs/common';
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { ORGANIZATION_PURGE_QUEUE } from '@/core/queues/queues.constants';
-import { OrganizationPurgeJob, OrganizationPurgeJobData, OrganizationRemovalService } from './organization-removal.service';
+import { OrganizationPurgeJob } from './organization-removal.constants';
+import { OrganizationRemovalService } from './organization-removal.service';
+import { OrganizationPurgeJobData } from './interfaces/organization-removal.interface';
 
 /**
  * Worker of removed organizations (01 §103): deletes the stored files of one right after removal (retried with

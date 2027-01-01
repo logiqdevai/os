@@ -1,4 +1,4 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
+import type { PaginationMeta } from "@/interfaces/pagination/pagination.interface";
 import type { AvatarPerson } from "@/components/ui/member-avatar";
 import type { ModuleKey } from "@/config/apps/app.types";
 import type { AccessChannel } from "@/interfaces/access-channel/access-channel.interface";

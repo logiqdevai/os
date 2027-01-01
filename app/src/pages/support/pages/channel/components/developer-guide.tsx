@@ -10,7 +10,7 @@ import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { formatDateTime } from "@/lib/format";
 import { useCreateIdentitySecret, useRemoveIdentitySecret } from "@/features/support/hooks/use-support";
 import type { SupportChannel } from "@/features/support/interfaces/support.interfaces";
-import { widgetSnippet } from "@/features/support/widget-snippet";
+import { widgetSnippet } from "@/pages/support/utils/widget-snippet";
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
     return (

@@ -1,6 +1,7 @@
 import { lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { SettingsLayout } from "./components/settings-layout";
+import { Routes as AppRoutes } from "@/routes/routes";
 
 const ProfilePage = lazy(() => import("./pages/profile"));
 const PasswordPage = lazy(() => import("./pages/password"));
@@ -14,14 +15,14 @@ export default function SettingsRoutes() {
     return (
         <Routes>
             <Route element={<SettingsLayout />}>
-                <Route index element={<Navigate to="/settings/profile" replace />} />
+                <Route index element={<Navigate to={AppRoutes.settings.profile} replace />} />
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="password" element={<PasswordPage />} />
                 <Route path="appearance" element={<AppearancePage />} />
                 <Route path="security" element={<SecurityPage />} />
                 <Route path="sessions" element={<SessionsPage />} />
                 <Route path="mcp" element={<McpPage />} />
-                <Route path="*" element={<Navigate to="/settings/profile" replace />} />
+                <Route path="*" element={<Navigate to={AppRoutes.settings.profile} replace />} />
             </Route>
         </Routes>
     );

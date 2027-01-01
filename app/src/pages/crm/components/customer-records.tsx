@@ -29,15 +29,15 @@ import type { Invoice } from "@/features/billing/interfaces/billing.interfaces";
 import { useTickets } from "@/features/support/hooks/use-support";
 import type { TicketListItem } from "@/features/support/interfaces/support.interfaces";
 import { TaskPriorityFormOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
-import { TaskCreateForm } from "@/pages/tasks/components/task-create-form";
-import { HealthBadge, ProgressBar, ProjectDot, ProjectStatusBadge, toneVariant } from "@/pages/projects/components/project-badges";
-import { ProposalStatusBadge } from "@/pages/proposals/components/proposal-badges";
-import { ContractStatusBadge, contractValue } from "@/pages/contracts/components/contract-badges";
-import { InvoiceStatusBadge } from "@/pages/billing/components/billing-badges";
-import { BillingProfileDialog } from "@/pages/billing/components/billing-profile-dialog";
-import { PriorityBadge, SlaChip, TicketStatusBadge } from "@/pages/support/components/support-badges";
-import { SUPPORT_PATHS } from "@/pages/support/support-paths";
-import { CrmPaths } from "../crm-paths";
+import { TaskCreateForm } from "@/components/tasks/task-create-form";
+import { HealthBadge, ProgressBar, ProjectDot, ProjectStatusBadge, toneVariant } from "@/components/projects/project-badges";
+import { ProposalStatusBadge } from "@/components/proposals/proposal-badges";
+import { ContractStatusBadge, contractValue } from "@/components/contracts/contract-badges";
+import { InvoiceStatusBadge } from "@/components/billing/billing-badges";
+import { BillingProfileDialog } from "@/components/billing/billing-profile-dialog";
+import { PriorityBadge, SlaChip, TicketStatusBadge } from "@/components/support/support-badges";
+import { Routes } from "@/routes/routes";
+import { todayIso } from "@/lib/datetime-input";
 
 /**
  * Customer 360 — the records other modules keep for a CRM customer, shown as tabs on the company and contact pages.
@@ -54,7 +54,7 @@ const PAGE_SIZE = 25;
 function ViaCompany({ company }: { company: CompanyRef }) {
     return (
         <p className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Building2 className="size-3.5" /> Records of <Link to={CrmPaths.company(company.id)} className="font-medium text-foreground hover:underline">{company.name}</Link>
+            <Building2 className="size-3.5" /> Records of <Link to={Routes.crm.company(company.id)} className="font-medium text-foreground hover:underline">{company.name}</Link>
         </p>
     );
 }
@@ -83,7 +83,7 @@ export function CustomerTasksTab({ link, recordName }: { link: TaskRecordLink; r
     const params: Record<string, unknown> = { linked_entity_type: link.entity_type, linked_entity_id: link.entity_id, page, limit: PAGE_SIZE, order_by: "due_date", order_direction: "asc", ...(state === "open" && { open: true }) };
     const tasks = useTasks(params, canRead);
     if (!canRead) return <NoAccessState description="Viewing tasks needs the tasks.tasks.read permission." />;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
     const columns: DataTableColumn<Task>[] = [
         { key: "id", header: "ID", className: "w-20 whitespace-nowrap font-mono text-xs text-muted-foreground", cell: (t) => t.identifier },
         { key: "title", header: "Title", cell: (t) => <div className="min-w-0"><div className="line-clamp-1 font-medium text-foreground">{t.title}</div>{t.project && <div className="truncate text-xs text-muted-foreground">{t.project.name}</div>}</div> },
@@ -113,7 +113,7 @@ export function CustomerTasksTab({ link, recordName }: { link: TaskRecordLink; r
                 onRetry={() => tasks.refetch()}
                 pagination={tasks.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(t) => `/tasks/${t.identifier}`}
+                rowHref={(t) => Routes.tasks.task(t.identifier)}
                 empty={{ icon: ListTodo, title: state === "open" ? "No open tasks" : "No tasks yet", description: `Follow-ups and work for ${recordName} appear here.` }}
             />
             <Dialog open={creating} onOpenChange={setCreating}>
@@ -159,7 +159,7 @@ export function CustomerProjectsTab({ company, viaCompany }: { company: CompanyR
     return (
         <div>
             {viaCompany && <ViaCompany company={company} />}
-            <Toolbar><Can permission="projects.projects.create"><Button size="sm" variant="outline" asChild><Link to={`/projects/new?customer=${company.id}`}><Plus /> Project</Link></Button></Can></Toolbar>
+            <Toolbar><Can permission="projects.projects.create"><Button size="sm" variant="outline" asChild><Link to={`${Routes.projects.newProject}?customer=${company.id}`}><Plus /> Project</Link></Button></Can></Toolbar>
             <DataTable
                 columns={columns}
                 data={projects.data?.data}
@@ -169,7 +169,7 @@ export function CustomerProjectsTab({ company, viaCompany }: { company: CompanyR
                 onRetry={() => projects.refetch()}
                 pagination={projects.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(p) => `/projects/${p.id}`}
+                rowHref={(p) => Routes.projects.project(p.id)}
                 empty={{ icon: FolderKanban, title: "No projects yet", description: `Projects for ${company.name} appear here.` }}
             />
         </div>
@@ -189,7 +189,7 @@ export function CustomerProposalsTab({ company, contactId, viaCompany }: { compa
     const proposals = useProposals({ ...filter, page, limit: PAGE_SIZE }, canRead && !!filter);
     if (!canRead) return <NoAccessState description="Viewing proposals needs the proposals.proposals.read permission." />;
     if (!filter) return <NoCompanyState what="Proposals" />;
-    const newHref = `/proposals/new?${new URLSearchParams({ ...(company && { company: company.id }), ...(contactId && { contact: contactId }) })}`;
+    const newHref = `${Routes.proposals.newProposal}?${new URLSearchParams({ ...(company && { company: company.id }), ...(contactId && { contact: contactId }) })}`;
     const columns: DataTableColumn<ProposalListItem>[] = [
         { key: "proposal", header: "Proposal", cell: (r) => <div className="min-w-0"><div className="font-mono text-xs text-muted-foreground">{r.number}</div><div className="truncate font-medium text-foreground">{r.title}</div></div> },
         { key: "contact", header: "Addressed to", hideBelow: "lg", cell: (r) => r.contact ? <span className={cn("truncate", r.contact.id === contactId && "font-medium text-foreground")}>{[r.contact.first_name, r.contact.last_name].filter(Boolean).join(" ")}</span> : <span className="text-muted-foreground">—</span> },
@@ -210,7 +210,7 @@ export function CustomerProposalsTab({ company, contactId, viaCompany }: { compa
                 onRetry={() => proposals.refetch()}
                 pagination={proposals.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(r) => `/proposals/${r.id}`}
+                rowHref={(r) => Routes.proposals.proposal(r.id)}
                 empty={{ icon: FileText, title: "No proposals yet" }}
             />
         </div>
@@ -239,7 +239,7 @@ export function CustomerContractsTab({ company, viaCompany }: { company: Company
     return (
         <div>
             {viaCompany && <ViaCompany company={company} />}
-            <Toolbar><Can permission="contracts.contracts.create"><Button size="sm" variant="outline" asChild><Link to={`/contracts/new?company=${company.id}`}><Plus /> Contract</Link></Button></Can></Toolbar>
+            <Toolbar><Can permission="contracts.contracts.create"><Button size="sm" variant="outline" asChild><Link to={`${Routes.contracts.newContract}?company=${company.id}`}><Plus /> Contract</Link></Button></Can></Toolbar>
             <DataTable
                 columns={columns}
                 data={contracts.data?.data}
@@ -249,7 +249,7 @@ export function CustomerContractsTab({ company, viaCompany }: { company: Company
                 onRetry={() => contracts.refetch()}
                 pagination={contracts.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(c) => `/contracts/${c.id}`}
+                rowHref={(c) => Routes.contracts.contract(c.id)}
                 empty={{ icon: FileSignature, title: "No contracts yet" }}
             />
         </div>
@@ -293,8 +293,8 @@ export function CustomerBillingTab({ company, viaCompany }: { company: CompanyRe
                         <StatCard label="Payment terms" value={`${bp.payment_terms_days} days`} hint={bp.billing_email ?? undefined} />
                     </StatGrid>
                     <Toolbar>
-                        <Button size="sm" variant="ghost" asChild><Link to={`/billing/customers/${bp.id}`}>Billing profile</Link></Button>
-                        <Can permission="finance.invoices.create"><Button size="sm" variant="outline" asChild><Link to={`/billing/invoices/new?customer=${bp.id}`}><Plus /> Invoice</Link></Button></Can>
+                        <Button size="sm" variant="ghost" asChild><Link to={Routes.billing.customer(bp.id)}>Billing profile</Link></Button>
+                        <Can permission="finance.invoices.create"><Button size="sm" variant="outline" asChild><Link to={`${Routes.billing.newInvoice}?customer=${bp.id}`}><Plus /> Invoice</Link></Button></Can>
                     </Toolbar>
                 </>
             ) : (
@@ -316,7 +316,7 @@ export function CustomerBillingTab({ company, viaCompany }: { company: CompanyRe
                     onRetry={() => invoices.refetch()}
                     pagination={invoices.data?.pagination}
                     onPageChange={setPage}
-                    rowHref={(i) => `/billing/invoices/${i.id}`}
+                    rowHref={(i) => Routes.billing.invoice(i.id)}
                     empty={{ icon: Receipt, title: "No invoices yet" }}
                 />
             ) : null}
@@ -365,7 +365,7 @@ export function CustomerTicketsTab({ companyId, contactId }: { companyId?: strin
                 onRetry={() => tickets.refetch()}
                 pagination={tickets.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(t) => SUPPORT_PATHS.ticket(t.reference)}
+                rowHref={(t) => Routes.support.ticket(t.reference)}
                 empty={{ icon: LifeBuoy, title: state === "open" ? "No open tickets" : "No tickets yet" }}
             />
         </div>

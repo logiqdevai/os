@@ -1,9 +1,5 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
+import type { CommThreadMessage } from "./ai-threads.interfaces";
 
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
-}
 
 export const CommChannels = { EMAIL: "EMAIL", SMS: "SMS" } as const;
 export type CommChannel = (typeof CommChannels)[keyof typeof CommChannels];
@@ -593,3 +589,6 @@ export interface CommSettings {
     max_marketing_per_week: number | null;
     default_timezone: string | null;
 }
+
+/** A reply the server has not confirmed yet (kept outside the refetched thread query). */
+export type OutgoingThreadMessage = CommThreadMessage & { local_state: "sending" | "failed" };

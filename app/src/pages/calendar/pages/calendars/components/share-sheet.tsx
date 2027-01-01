@@ -9,7 +9,7 @@ import type { CalendarRole } from "@/features/calendar/interfaces/calendar.inter
 import { CalendarRoleOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { personName } from "@/lib/format";
-import { PeoplePicker } from "../../../components/people-picker";
+import { PeoplePicker } from "@/pages/calendar/components/people-picker";
 
 /** Sharing of one calendar with members (19 §7, §10). Sharing is audited by the API. */
 export function ShareSheet({ calendarId, onClose }: { calendarId: string | null; onClose: () => void }) {

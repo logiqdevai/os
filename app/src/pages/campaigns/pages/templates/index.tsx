@@ -17,8 +17,8 @@ import { useDeleteTemplate, useTemplateAction, useTemplates } from "@/features/c
 import type { Template } from "@/features/communications/interfaces/communications.interfaces";
 import { CommTemplateCategoryFilterOptions, CommTemplateCategoryFormOptions, CommTemplateStatusFormOptions } from "@/config/constants/dropdowns/communications/comm-template-category-form.options";
 import { CommChannelFilterOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
-import { ChannelBadge } from "../../components/comm-badges";
-import { CampaignPaths } from "../../campaign-paths";
+import { ChannelBadge } from "@/pages/campaigns/components/comm-badges";
+import { Routes } from "@/routes/routes";
 
 /**
  * /campaigns/templates
@@ -36,7 +36,7 @@ export default function TemplatesPage() {
     const archived = filters.archived === "true";
 
     const run = (t: Template, a: "duplicate" | "archive" | "restore") =>
-        action.mutate({ id: t.id, action: a }, { onSuccess: (res) => { if (a === "duplicate") navigate(CampaignPaths.template(res.id)); } });
+        action.mutate({ id: t.id, action: a }, { onSuccess: (res) => { if (a === "duplicate") navigate(Routes.campaigns.template(res.id)); } });
 
     const columns: DataTableColumn<Template>[] = [
         {
@@ -78,7 +78,7 @@ export default function TemplatesPage() {
             <PageHeader
                 title="Templates"
                 description="Reusable email and SMS content with {{variables}}. Campaigns and one-off messages use the published version."
-                actions={<Can permission="communications.templates.create"><Button onClick={() => navigate(CampaignPaths.template_new)}><Plus /> New template</Button></Can>}
+                actions={<Can permission="communications.templates.create"><Button onClick={() => navigate(Routes.campaigns.template_new)}><Plus /> New template</Button></Can>}
             />
             <TableToolbar search={search} onSearch={setSearch} placeholder="Search templates…">
                 <Select value={filters.channel ?? "all"} onValueChange={(v) => setFilter("channel", v)}>
@@ -106,12 +106,12 @@ export default function TemplatesPage() {
                 onRetry={() => templates.refetch()}
                 pagination={templates.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(t) => CampaignPaths.template(t.id)}
+                rowHref={(t) => Routes.campaigns.template(t.id)}
                 empty={{
                     icon: FileText,
                     title: search || filters.channel || filters.category ? "No templates match your filters" : archived ? "No archived templates" : "No templates yet",
                     description: "Write a newsletter, a welcome email or an SMS reminder once and reuse it.",
-                    action: can("communications.templates.create") && !search && !archived ? <Button size="sm" onClick={() => navigate(CampaignPaths.template_new)}><Plus /> New template</Button> : undefined,
+                    action: can("communications.templates.create") && !search && !archived ? <Button size="sm" onClick={() => navigate(Routes.campaigns.template_new)}><Plus /> New template</Button> : undefined,
                 }}
             />
             <ConfirmationDialog

@@ -1,6 +1,6 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import type { Paginated } from "../../common/interfaces/crm-common.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 import type { Activity, ActivitySummary, CreateActivityDto, UpdateActivityDto } from "../interfaces/activities.interfaces";
 
 const R = () => ApiRoutes.crm.activities;

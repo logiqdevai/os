@@ -11,10 +11,12 @@ import { AuthorizationService } from '@/shared/authorization/authorization.servi
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { expandOccurrences } from '@/modules/calendar/utils/recurrence.utils';
 import { randomToken, renderTemplate } from '../common/comm.utils';
-import { AudienceCandidate, AudienceService } from '../audience/audience.service';
+import { AudienceService } from '../audience/audience.service';
 import { CommDispatchService } from '../delivery/comm-dispatch.service';
-import { CommQueueService, MessageDue } from '../delivery/comm-queue.service';
+import { CommQueueService } from '../delivery/comm-queue.service';
 import { CampaignVariantsService, normalizeShares } from './campaign-variants.service';
+import { SendRow, VariantContent, Pace } from './interfaces/campaign-runner.interface';
+import { MessageDue } from '../delivery/interfaces/comm-queue.interface';
 
 const CHUNK = 500;
 /** Holdout recipients turned into messages per release-winner job (the job queues itself again for the rest). */
@@ -34,29 +36,6 @@ const MAX_ZONE_LEAD_MS = 14 * 3600_000;
 export const claimTime = (at: Date, inRecipientZone: boolean) => (inRecipientZone ? new Date(Math.max(Date.now(), at.getTime() - MAX_ZONE_LEAD_MS)) : at);
 
 type RunnerCampaign = Prisma.CampaignGetPayload<{ include: { audiences: true } }>;
-interface SendRow {
-    kind: AudienceCandidate['kind'];
-    address: string;
-    name: string | null;
-    contact_id: string | null;
-    membership_id: string | null;
-    language: string | null;
-    timezone?: string | null;
-    context: Record<string, unknown>;
-}
-interface VariantContent {
-    id: string;
-    subject: string | null;
-    preheader: string | null;
-    body_html: string | null;
-    body_text: string | null;
-}
-/** Campaign throttling (send_rate_per_hour): message i of a batch is due at from + i * gap. */
-interface Pace {
-    from: number;
-    gap: number;
-    index: number;
-}
 const paceFor = (rate: number | null | undefined): Pace => ({ from: Date.now(), gap: rate ? 3_600_000 / rate : 0, index: 0 });
 
 /** Append UTM parameters to http(s) links in an HTML body. */

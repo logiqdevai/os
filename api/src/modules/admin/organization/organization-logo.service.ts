@@ -6,14 +6,13 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { StorageService } from '@/modules/files/storage/storage.service';
-import type { IncomingFile } from '@/modules/files/services/documents.service';
+import { StorageService } from '@/shared/services/storage/storage.service';
+import type { IncomingFile } from '@/modules/files/interfaces/documents.interface';
 import { ORGANIZATION_LOGO_KEY_RE } from '@/shared/media/media-urls';
 import { OrganizationService } from './organization.service';
+import { LogoVariant } from './interfaces/organization-logo.interface';
 
 export const LOGO_MAX_BYTES = 5 * 1024 * 1024;
-export type LogoVariant = 'light' | 'dark';
-
 /** Accepted image types, checked against the file's magic bytes (the client MIME type is not trusted). SVG is excluded (scripts). */
 const SIGNATURES: { mime: string; ext: string; test: (b: Buffer) => boolean }[] = [
     { mime: 'image/png', ext: 'png', test: (b) => b.length > 8 && b.readUInt32BE(0) === 0x89504e47 },

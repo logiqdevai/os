@@ -6,11 +6,14 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { TrashService } from '@/shared/trash/trash.service';
 import { PeopleAccessService } from '../common/people-access.service';
-import { P, addDays, dates, defined, num, round2, toDay, today, userSelect } from '../common/people.utils';
+import { P, dates, num, toDay, userSelect } from '../common/people.utils';
 import {
     CompensationDto, EmergencyContactDto, EmployeeDocumentDto, EquipmentDto, HrNoteDto, LanguageDto, UpdateEmergencyContactDto, UpdateEmployeeDocumentDto,
     UpdateEquipmentDto, UpdateHrNoteDto, WorkScheduleDto,
 } from './dto/employee-records.dto';
+import { addDays, todayUtc } from '@/shared/utils/dates/date.utils';
+import { roundTo2 } from '@/shared/utils/numbers/round.utils';
+import { defined } from '@/shared/utils/objects/defined.utils';
 
 /**
  * Sub-records of an employee: emergency contacts and languages (personal data), compensation (field-level),
@@ -112,8 +115,8 @@ export class EmployeeRecordsService {
         const { components = [], ...fields } = dto;
         const monthlyBase = dto.pay_type === 'MONTHLY_SALARY' ? dto.base_amount : dto.pay_type === 'HOURLY' ? dto.base_amount * num(dto.contracted_weekly_hours ?? 40) * 52 / 12 : dto.base_amount;
         const componentCost = components.filter((c) => !c.paid_to_employee).reduce((s, c) => s + (c.amount ?? (c.percent_of_base ? monthlyBase * c.percent_of_base / 100 : 0)), 0);
-        const employerCost = dto.employer_cost_monthly ?? round2(componentCost);
-        const total = round2(monthlyBase + employerCost);
+        const employerCost = dto.employer_cost_monthly ?? roundTo2(componentCost);
+        const total = roundTo2(monthlyBase + employerCost);
         const hoursPerMonth = num(dto.contracted_weekly_hours ?? e.weekly_capacity_hours ?? 40) * 52 / 12;
         const row = await this.prisma.$transaction(async (tx) => {
             await tx.employeeCompensation.updateMany({ where: { employee_id: e.id, effective_to: null, effective_from: { lt: from } }, data: { effective_to: addDays(from, -1) } });
@@ -124,7 +127,7 @@ export class EmployeeRecordsService {
                     effective_from: from,
                     employer_cost_monthly: employerCost,
                     total_cost_monthly: total,
-                    cost_rate_hourly: dto.cost_rate_hourly ?? (hoursPerMonth ? round2(total / hoursPerMonth) : null),
+                    cost_rate_hourly: dto.cost_rate_hourly ?? (hoursPerMonth ? roundTo2(total / hoursPerMonth) : null),
                     approved_by_membership_id: ctx.membership_id,
                     approved_at: new Date(),
                     created_by_user_id: ctx.user_id,
@@ -290,7 +293,7 @@ export class EmployeeRecordsService {
         const weekdays = new Set(dto.days.map((d) => d.weekday));
         if (weekdays.size !== dto.days.length) throw new ConflictException({ message: 'Each weekday may appear once', code: 'duplicate_weekday' });
         const from = toDay(dto.effective_from);
-        const weekly = round2(dto.days.reduce((s, d) => s + d.hours, 0));
+        const weekly = roundTo2(dto.days.reduce((s, d) => s + d.hours, 0));
         const row = await this.prisma.$transaction(async (tx) => {
             await tx.employeeWorkSchedule.deleteMany({ where: { employee_id: e.id, effective_from: from } });
             await tx.employeeWorkSchedule.updateMany({ where: { employee_id: e.id, effective_to: null, effective_from: { lt: from } }, data: { effective_to: addDays(from, -1) } });
@@ -301,7 +304,7 @@ export class EmployeeRecordsService {
                 },
                 include: { days: { orderBy: { weekday: 'asc' } } },
             });
-            if (from <= today()) await tx.employee.update({ where: { id: e.id }, data: { weekly_capacity_hours: weekly } });
+            if (from <= todayUtc()) await tx.employee.update({ where: { id: e.id }, data: { weekly_capacity_hours: weekly } });
             return s;
         });
         await this.log(ctx, 'employee.schedule_changed', e.id, { schedule_id: row.id, weekly_hours: weekly, effective_from: dto.effective_from });

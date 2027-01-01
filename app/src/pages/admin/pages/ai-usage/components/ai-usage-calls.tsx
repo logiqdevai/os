@@ -19,6 +19,7 @@ import { formatDateTime, formatRelative, personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { formatCompact, formatLatency, formatUsd } from "./ai-usage-format";
 import { RecordLink } from "./ai-usage-breakdowns";
+import { Routes } from "@/routes/routes";
 
 function StatusIcon({ status }: { status: AiUsageEvent["status"] }) {
     const label = getDropdownOptionLabel(AiUsageStatusFormOptions, status);
@@ -193,10 +194,10 @@ function CallSheet({ call, onClose }: { call: AiUsageEvent | null; onClose: () =
                                     { label: "Record", value: e.record ? <span>{getDropdownOptionLabel(AiUsageRecordTypeOptions, e.record.type)} · <RecordLink {...e.record} /></span> : "—" },
                                     { label: "Made for", value: <Who e={e} /> },
                                     { label: "Channel", value: getDropdownOptionLabel(AccessChannelFormOptions, e.channel) },
-                                    ...(e.mcp_tool ? [{ label: "Tool", value: <span className="flex flex-wrap items-center gap-2"><code className="text-xs">{e.mcp_tool}</code>{canSeeActivity && e.api_call_id && <Link to="/admin/api-activity" className="text-xs text-muted-foreground underline-offset-2 hover:underline">Agent & API activity</Link>}</span> }] : []),
-                                    ...(e.automation_run_id ? [{ label: "Automation run", value: <Link to={`/automation/runs/${e.automation_run_id}`} className="underline-offset-2 hover:underline">Open run</Link> }] : []),
+                                    ...(e.mcp_tool ? [{ label: "Tool", value: <span className="flex flex-wrap items-center gap-2"><code className="text-xs">{e.mcp_tool}</code>{canSeeActivity && e.api_call_id && <Link to={Routes.admin.apiActivity} className="text-xs text-muted-foreground underline-offset-2 hover:underline">Agent & API activity</Link>}</span> }] : []),
+                                    ...(e.automation_run_id ? [{ label: "Automation run", value: <Link to={Routes.automation.run(e.automation_run_id)} className="underline-offset-2 hover:underline">Open run</Link> }] : []),
                                     { label: "Model", value: <span className="flex flex-wrap items-center gap-2"><Badge variant="neutral">{getDropdownOptionLabel(AiProviderOptions, e.provider)}</Badge><code className="text-xs">{e.model}</code></span> },
-                                    { label: "Connection", value: e.connection ? (canSeeIntegrations ? <Link to={`/admin/integrations/${e.connection.id}`} className="underline-offset-2 hover:underline">{e.connection.name}</Link> : e.connection.name) : "—" },
+                                    { label: "Connection", value: e.connection ? (canSeeIntegrations ? <Link to={Routes.admin.integration(e.connection.id)} className="underline-offset-2 hover:underline">{e.connection.name}</Link> : e.connection.name) : "—" },
                                 ]}
                             />
                             <p className="text-xs text-muted-foreground">Prompts and answers are never stored here, only the numbers of the call.</p>

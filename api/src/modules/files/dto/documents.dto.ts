@@ -141,3 +141,10 @@ export class BulkDocumentsDto {
     @IsUUID()
     folder_id?: string | null;
 }
+
+export const VersionQuerySchema = z.object({
+    version_id: z.string().uuid().optional().describe('ID of a specific version of the document (UUID). Defaults to the current version.'),
+    disposition: z.enum(['inline', 'attachment']).optional().describe('`attachment` (default) makes the browser download the file; `inline` displays it in the browser where the file type allows it.'),
+});
+
+export type VersionQuery = z.infer<typeof VersionQuerySchema>;

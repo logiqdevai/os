@@ -4,15 +4,16 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { P } from '../common/people.utils';
 import {
-    CertificationDto, EmployeeSkillDto, SkillDto, SkillQuery, SkillQuerySchema, SkillSearch, SkillSearchSchema, SkillsService, UpdateEmployeeSkillDto, UpdateSkillDto,
+    SkillsService,
 } from './skills.service';
+import { SkillQuery, SkillQuerySchema, SkillSearch, SkillSearchSchema, CertificationDto, EmployeeSkillDto, SkillDto, UpdateEmployeeSkillDto, UpdateSkillDto } from './dto/skills.dto';
+import { EMPLOYEE_ID } from '../common/people.params';
 
 const uuid = new ParseUUIDPipe();
 const SKILL_ID = { name: 'id', description: 'ID of the skill in the catalogue (UUID).' };
-const EMPLOYEE_ID = { name: 'id', description: 'ID of the employee (UUID).' };
 const EMPLOYEE_SKILL_ID = { name: 'id', description: 'ID of the employee skill row, as returned by the employee\'s skills (UUID). Not the catalogue skill ID.' };
 
 @ApiTags('People · Skills')

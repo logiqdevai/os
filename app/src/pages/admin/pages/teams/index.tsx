@@ -13,9 +13,10 @@ import { usePermission } from "@/hooks/use-permission";
 import { useArchiveTeam, useRestoreTeam, useTeams } from "@/features/admin/teams/hooks/use-teams";
 import type { Team } from "@/features/admin/teams/interfaces/teams.interfaces";
 import { TeamKindFilterOptions, TeamKindFormOptions } from "@/config/constants/dropdowns/admin/team-kind-form.options";
-import { AdminArchivedFilterOptions } from "@/config/constants/dropdowns/admin/archived-filter.options";
+import { ArchivedStateOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { TeamFormDialog } from "./components/team-form-dialog";
+import { Routes } from "@/routes/routes";
 
 /**
  * REFERENCE LIST PAGE — /admin/teams
@@ -109,7 +110,7 @@ export default function TeamsPage() {
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                        {AdminArchivedFilterOptions.map((o) => (
+                        {ArchivedStateOptions.map((o) => (
                             <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>
                         ))}
                     </SelectContent>
@@ -124,7 +125,7 @@ export default function TeamsPage() {
                 onRetry={() => teams.refetch()}
                 pagination={teams.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(t) => `/admin/teams/${t.id}`}
+                rowHref={(t) => Routes.admin.team(t.id)}
                 empty={{
                     icon: UsersRound,
                     title: search ? "No teams match your search" : archived ? "No archived teams" : "No teams yet",

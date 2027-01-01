@@ -13,9 +13,10 @@ import { useCycles, useTaskReport, useWorkflows } from "@/features/tasks/hooks/u
 import { TaskPriorityFormOptions, TaskReportRangeOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatNumber } from "@/lib/format";
-import { ProjectPicker } from "../../components/task-pickers";
+import { ProjectPicker } from "@/components/tasks/task-pickers";
+import { chartTooltipStyle } from "@/lib/chart-tooltip";
+import { isoDate } from "@/lib/datetime-input";
 
-const TOOLTIP = { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12, color: "var(--popover-foreground)" };
 const TICK = { fontSize: 11, fill: "var(--muted-foreground)" };
 const days = (n: number | null) => (n === null ? "—" : `${formatNumber(n, 1)} d`);
 
@@ -24,7 +25,7 @@ const rangeStart = (weeks: number) => {
     const now = new Date();
     const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
     const monday = today - (((new Date(today).getUTCDay() + 6) % 7) * 86_400_000);
-    return new Date(monday - (weeks - 1) * 7 * 86_400_000).toISOString().slice(0, 10);
+    return isoDate(new Date(monday - (weeks - 1) * 7 * 86_400_000));
 };
 
 /**
@@ -91,7 +92,7 @@ export default function TaskReportsPage() {
                                     <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
                                     <XAxis dataKey="week" tick={TICK} tickLine={false} axisLine={false} interval="preserveStartEnd" />
                                     <YAxis allowDecimals={false} tick={TICK} tickLine={false} axisLine={false} />
-                                    <Tooltip contentStyle={TOOLTIP} cursor={{ fill: "var(--border-soft)" }} />
+                                    <Tooltip contentStyle={chartTooltipStyle} cursor={{ fill: "var(--border-soft)" }} />
                                     <Legend wrapperStyle={{ fontSize: 12 }} />
                                     <Bar dataKey="Created" fill="var(--chart-4)" radius={[3, 3, 0, 0]} />
                                     <Bar dataKey="Completed" fill="var(--chart-1)" radius={[3, 3, 0, 0]} />
@@ -102,7 +103,7 @@ export default function TaskReportsPage() {
                                     <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
                                     <XAxis dataKey="week" tick={TICK} tickLine={false} axisLine={false} interval="preserveStartEnd" />
                                     <YAxis tick={TICK} tickLine={false} axisLine={false} />
-                                    <Tooltip contentStyle={TOOLTIP} formatter={(v) => (typeof v === "number" ? `${formatNumber(v, 1)} d` : "—")} />
+                                    <Tooltip contentStyle={chartTooltipStyle} formatter={(v) => (typeof v === "number" ? `${formatNumber(v, 1)} d` : "—")} />
                                     <Legend wrapperStyle={{ fontSize: 12 }} />
                                     <Line type="monotone" dataKey="Lead time" stroke="var(--chart-3)" strokeWidth={2} dot={false} connectNulls />
                                     <Line type="monotone" dataKey="Cycle time" stroke="var(--chart-2)" strokeWidth={2} dot={false} connectNulls />
@@ -130,7 +131,7 @@ export default function TaskReportsPage() {
                                             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
                                             <XAxis dataKey="day" tick={TICK} tickLine={false} axisLine={false} interval="preserveStartEnd" />
                                             <YAxis allowDecimals={false} tick={TICK} tickLine={false} axisLine={false} />
-                                            <Tooltip contentStyle={TOOLTIP} />
+                                            <Tooltip contentStyle={chartTooltipStyle} />
                                             <Legend wrapperStyle={{ fontSize: 12 }} />
                                             <Line type="stepAfter" dataKey="Scope" stroke="var(--ash)" strokeDasharray="4 4" dot={false} />
                                             <Line type="monotone" dataKey="Completed" stroke="var(--chart-1)" strokeWidth={2} dot={false} />
@@ -156,7 +157,7 @@ export default function TaskReportsPage() {
                                     <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />
                                     <XAxis type="number" allowDecimals={false} tick={TICK} tickLine={false} axisLine={false} />
                                     <YAxis type="category" dataKey="name" width={70} tick={TICK} tickLine={false} axisLine={false} />
-                                    <Tooltip contentStyle={TOOLTIP} cursor={{ fill: "var(--border-soft)" }} />
+                                    <Tooltip contentStyle={chartTooltipStyle} cursor={{ fill: "var(--border-soft)" }} />
                                     <Legend wrapperStyle={{ fontSize: 12 }} />
                                     <Bar dataKey="Completed" stackId="p" fill="var(--chart-1)" />
                                     <Bar dataKey="Open" stackId="p" fill="var(--chart-4)" radius={[0, 3, 3, 0]} />

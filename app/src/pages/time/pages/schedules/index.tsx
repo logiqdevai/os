@@ -21,7 +21,7 @@ import { formatDateTime, personName } from "@/lib/format";
 import { toast } from "@/hooks/use-toast";
 import { useAutosave } from "@/hooks/use-autosave";
 import { SaveStatus } from "@/components/ui/save-status";
-import { ProjectSelect } from "../../components/pickers";
+import { ProjectSelect } from "@/components/time/pickers";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { browserTimezoneOrUtc } from "@/lib/timezone";
 

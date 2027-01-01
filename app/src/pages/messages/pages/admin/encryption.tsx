@@ -11,9 +11,10 @@ import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { usePermission } from "@/hooks/use-permission";
 import { formatDate } from "@/lib/format";
 import { useEncryptionStatus, useRevokeEncryptionKey, useUpdateMessagingSettings } from "@/features/messaging/hooks/use-messaging-admin";
-import type { EncryptableKind, EncryptionStatus } from "@/features/messaging/interfaces/messaging-admin.interfaces";
+import type { EncryptionStatus } from "@/features/messaging/interfaces/messaging-admin.interfaces";
 import { EncryptableKindOptions } from "@/config/constants/dropdowns/messaging/messaging-admin.options";
 import { AdminNav } from "./admin-nav";
+import type { EncryptableKind } from "@/features/messaging/interfaces/messaging.interfaces";
 
 type Person = EncryptionStatus["data"][number];
 

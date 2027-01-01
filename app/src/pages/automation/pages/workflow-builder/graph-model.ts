@@ -1,3 +1,5 @@
+import { BlockPortOptions } from "@/config/constants/dropdowns/automation/workflow-builder.options";
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import type { BlockEntry, BlockLibrary, GraphEdge, GraphNode, TriggerEntry, WorkflowGraph } from "@/features/automation/interfaces/automation.interfaces";
 
 export const TRIGGER_ID = "trigger";
@@ -13,11 +15,7 @@ export function portLabel(port: string, node?: GraphNode): string {
         const c = (node?.inputs.cases as { key: string; label?: string }[] | undefined)?.find((x) => x.key === key);
         return c?.label || key;
     }
-    const labels: Record<string, string> = {
-        out: "", true: "Yes", false: "No", default: "Otherwise", each: "Each item", done: "Done", approved: "Approved", rejected: "Rejected",
-        timeout: "Timed out", low_confidence: "Unsure", error: "On error",
-    };
-    return labels[port] ?? port;
+    return getDropdownOptionLabel(BlockPortOptions, port);
 }
 
 /** Output ports of a node (Switch ports come from its cases; "error" when on_error is "route"). */

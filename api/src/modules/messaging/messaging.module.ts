@@ -5,7 +5,7 @@ import { MessageRemindersService } from './services/message-reminders.service';
 import { ChannelsController } from './controllers/channels.controller';
 import { MessagesController } from './controllers/messages.controller';
 import { MessagingWorkspaceController } from './controllers/workspace.controller';
-import { MessagingAdminController, MessagingHooksController } from './controllers/messaging-admin.controller';
+import { MessagingAdminController } from './controllers/messaging-admin.controller';
 import { ChannelsService } from './services/channels.service';
 import { MessagesService } from './services/messages.service';
 import { MessagingAccessService } from './services/messaging-access.service';
@@ -39,6 +39,7 @@ import { MessagingEncryptionController } from './controllers/encryption.controll
  * end-to-end encryption (12 §56: member keys, conversation key epochs and envelopes).
  */
 import { MessageTimersService } from './services/message-timers.service';
+import { MessagingHooksController } from './controllers/messaging-hooks.controller';
 
 @Module({
     // Record shares (12 §24) check readability with each owning module's scoped read.

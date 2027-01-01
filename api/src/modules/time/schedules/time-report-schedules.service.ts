@@ -1,52 +1,22 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
 import { CommChannel, CommMessageKind, ModuleKey, Prisma, TimeReportFormat, TimeReportFrequency } from 'generated/prisma';
-import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { StorageService } from '@/modules/files/storage/storage.service';
+import { StorageService } from '@/shared/services/storage/storage.service';
 import { MessagesService } from '@/modules/communications/messages/messages.service';
-import { MEMBER_SELECT } from '../common/time-access.service';
-import { addDays, isoDate, toDateOnly } from '../common/time-dates';
+import { toDateOnly } from '../common/time-dates';
 import { TimeReportsService } from '../reports/time-reports.service';
+import { SCHEDULE_REPORTS, ScheduleInput } from './dto/time-report-schedules.dto';
+import { escapeHtml } from '@/shared/utils/html/escape-html.utils';
+import { addDays, isoDate } from '@/shared/utils/dates/date.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const EXPORT = 'time.entries.export';
 const REPORTS = 'time.reports.read';
-const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-/** Report keys a schedule can send; each is the hours summary grouped differently plus the entries CSV. */
-export const SCHEDULE_REPORTS = [
-    { key: 'hours_by_project', label: 'Hours by project', group_by: 'project' },
-    { key: 'hours_by_customer', label: 'Hours by customer', group_by: 'customer' },
-    { key: 'hours_by_employee', label: 'Hours by person', group_by: 'member' },
-    { key: 'hours_by_activity', label: 'Hours by activity', group_by: 'activity' },
-] as const;
-
-export const ScheduleSchema = z.object({
-    name: z.string().trim().min(1).max(120).describe('Name of the schedule; used in the e-mail subject.'),
-    report_key: z.enum(SCHEDULE_REPORTS.map((r) => r.key) as [string, ...string[]]).meta({ description: 'Which report to send: `hours_by_project`, `hours_by_customer`, `hours_by_employee` or `hours_by_activity`.', example: 'hours_by_project' }),
-    filters: z.object({
-        scope: z.enum(['mine', 'team', 'all']).optional().describe('Whose time to include, capped at the creator\'s read permission at send time. `all` needs `time.entries.read_all`.'),
-        project_id: z.string().uuid().optional().describe('Only time on this project.'),
-        company_id: z.string().uuid().optional().describe('Only time for this customer.'),
-        membership_id: z.string().uuid().optional().describe('Only time of this member.'),
-        billable: z.boolean().optional().describe('`true` for billable time only, `false` for non-billable only.'),
-    }).default({}).describe('Filters applied to every run. Defaults to no filters.'),
-    frequency: z.nativeEnum(TimeReportFrequency).describe('`DAILY` (reports yesterday), `WEEKLY` (the previous Monday–Sunday) or `MONTHLY` (the previous calendar month).'),
-    day_of_week: z.number().int().min(1).max(7).optional().describe('Weekday to send on for `WEEKLY`: 1 = Monday … 7 = Sunday. Required for weekly schedules.'),
-    day_of_month: z.number().int().min(1).max(28).optional().describe('Day of the month to send on for `MONTHLY` (1–28). Required for monthly schedules.'),
-    time_of_day: z.string().regex(HHMM).default('08:00').meta({ description: 'Local send time (`HH:mm`, 24-hour) in `timezone`. Default `08:00`.', example: '08:00' }),
-    timezone: z.string().min(1).max(60).default('UTC').meta({ description: 'IANA time zone for the send time and the report period. Default `UTC`.', example: 'Europe/Athens' }),
-    recipient_membership_ids: z.array(z.string().uuid()).max(50).default([]).describe('Members who receive the report (in-app notification and e-mail), up to 50.'),
-    recipient_emails: z.array(z.string().email()).max(50).default([]).describe('Other e-mail addresses that receive the report, up to 50.'),
-    is_active: z.boolean().default(true).describe('`false` pauses the schedule. Default `true`.'),
-});
-export type ScheduleInput = z.infer<typeof ScheduleSchema>;
-export const UpdateScheduleSchema = ScheduleSchema.partial();
-
 /**
  * 18 §10 — scheduled time reports (TimeReportSchedule). Every minute due schedules are claimed (next_run_at moved
  * forward first, so two API instances never send twice) and run AS THEIR CREATOR: the creator's current permissions
@@ -77,7 +47,7 @@ export class TimeReportSchedulesService {
         return this.prisma.timeReportSchedule.findMany({
             where: { organization_id: ctx.organization_id, ...(!ctx.can('time.entries.read_all') && { created_by_membership_id: ctx.membership_id ?? '__none__' }) },
             orderBy: [{ is_active: 'desc' }, { name: 'asc' }],
-            include: { created_by: { select: MEMBER_SELECT }, exports: { orderBy: { created_at: 'desc' }, take: 5, select: { id: true, status: true, row_count: true, created_at: true, error: true } } },
+            include: { created_by: { select: MEMBER_SUMMARY_SELECT }, exports: { orderBy: { created_at: 'desc' }, take: 5, select: { id: true, status: true, row_count: true, created_at: true, error: true } } },
         });
     }
 
@@ -164,9 +134,9 @@ export class TimeReportSchedulesService {
         const title = `${s.name}: ${isoDate(from)} – ${isoDate(to)}`;
         const rows = summary.groups.slice(0, 25);
         const hours = (m?: number) => ((m ?? 0) / 60).toFixed(1);
-        const html = `<h2 style="font-family:sans-serif">${esc(title)}</h2><table cellpadding="6" style="border-collapse:collapse;font-family:sans-serif;font-size:14px">`
-            + `<tr><th align="left">${esc(report.label.replace('Hours by ', ''))}</th><th align="right">Hours</th><th align="right">Billable</th></tr>`
-            + rows.map((r) => `<tr><td>${esc(r.label)}</td><td align="right">${hours(r.total_minutes)}</td><td align="right">${hours(r.billable_minutes)}</td></tr>`).join('')
+        const html = `<h2 style="font-family:sans-serif">${escapeHtml(title)}</h2><table cellpadding="6" style="border-collapse:collapse;font-family:sans-serif;font-size:14px">`
+            + `<tr><th align="left">${escapeHtml(report.label.replace('Hours by ', ''))}</th><th align="right">Hours</th><th align="right">Billable</th></tr>`
+            + rows.map((r) => `<tr><td>${escapeHtml(r.label)}</td><td align="right">${hours(r.total_minutes)}</td><td align="right">${hours(r.billable_minutes)}</td></tr>`).join('')
             + `</table><p style="font-family:sans-serif;font-size:13px">${file.row_count} entries. Download the CSV in Logiqdev → Time → Reports → Scheduled.</p>`;
 
         // In-app (14) for member recipients; e-mail (11) for members and external addresses.
@@ -237,8 +207,6 @@ export class TimeReportSchedulesService {
 }
 
 const exportKey = (orgId: string, exportId: string) => `org/${orgId}/exports/time/${exportId}.csv`;
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-
 /** Offset (ms) of a time zone at an instant: local wall clock − UTC. */
 function tzOffset(at: number, timeZone: string) {
     const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(at)).map((p) => [p.type, p.value]));

@@ -16,8 +16,8 @@ import { PortalPriorityOptions, PortalRequestStateOptions, PortalRequestTypeOpti
 import { useCreatePortalRequest, useDiscardPortalOutgoing, usePortalOutbox, usePortalProjects, usePortalRequest, usePortalRequests, useRatePortalRequest, useReplyToPortalRequest } from "@/features/portal/hooks/use-portal";
 import { usePortal } from "../components/portal-context";
 import { PortalCard, PortalHeader, PortalThread, RequestStatusBadge } from "../components/portal-ui";
-import { PORTAL_PATHS } from "../portal-paths";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { Routes } from "@/routes/routes";
 
 /** Customer requests — /portal/requests (mockup 07-portal `cp-requests`). @perm portal.requests.read (list) · portal.requests.create (new request, replies) */
 export function PortalRequestsPage() {
@@ -29,7 +29,7 @@ export function PortalRequestsPage() {
     const canCreate = usePortal().can("portal.requests.create");
     return (
         <>
-            <PortalHeader title="Requests" description="Questions, bugs and changes you asked the team about." actions={canCreate && <Button asChild><Link to={PORTAL_PATHS.newRequest}><Plus /> New request</Link></Button>} />
+            <PortalHeader title="Requests" description="Questions, bugs and changes you asked the team about." actions={canCreate && <Button asChild><Link to={Routes.portal.newRequest}><Plus /> New request</Link></Button>} />
             <div className="mb-4 flex flex-col gap-2 sm:flex-row">
                 <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search requests…" className="h-9 sm:max-w-xs" aria-label="Search requests" />
                 <Select value={state} onValueChange={(v) => { setState(v); setPage(1); }}>
@@ -38,13 +38,13 @@ export function PortalRequestsPage() {
                 </Select>
             </div>
             {requests.isLoading ? <ListSkeleton /> : requests.error ? <ErrorState error={requests.error} onRetry={() => requests.refetch()} /> : !requests.data?.data.length ? (
-                <EmptyState card icon={LifeBuoy} title={search ? "No requests match" : "No requests here"} description="Need something? Open a request and the team will pick it up." action={canCreate ? <Button asChild size="sm"><Link to={PORTAL_PATHS.newRequest}><Plus /> New request</Link></Button> : undefined} />
+                <EmptyState card icon={LifeBuoy} title={search ? "No requests match" : "No requests here"} description="Need something? Open a request and the team will pick it up." action={canCreate ? <Button asChild size="sm"><Link to={Routes.portal.newRequest}><Plus /> New request</Link></Button> : undefined} />
             ) : (
                 <PortalCard>
                     <ul className="divide-y divide-border-soft">
                         {requests.data.data.map((r) => (
                             <li key={r.id}>
-                                <Link to={PORTAL_PATHS.request(r.reference)} className="flex flex-wrap items-center gap-2 py-3 hover:bg-secondary/40">
+                                <Link to={Routes.portal.request(r.reference)} className="flex flex-wrap items-center gap-2 py-3 hover:bg-secondary/40">
                                     <div className="min-w-0 flex-1">
                                         <div className="truncate text-[13px] font-medium">{r.subject}</div>
                                         <div className="text-xs text-muted-foreground">{r.reference} · {getDropdownOptionLabel(PortalRequestTypeOptions, r.type)}{r.project ? ` · ${r.project.name}` : ""} · updated {formatRelative(r.updated_at)}</div>
@@ -74,11 +74,11 @@ export function PortalNewRequestPage() {
     const submit = () =>
         create.mutate(
             { subject: f.subject.trim(), description: f.description.trim(), type: f.type, priority: f.priority, project_id: f.project_id !== NONE ? f.project_id : undefined },
-            { onSuccess: (r) => navigate(PORTAL_PATHS.request(r.reference), { replace: true }) },
+            { onSuccess: (r) => navigate(Routes.portal.request(r.reference), { replace: true }) },
         );
     return (
         <div className="mx-auto max-w-2xl">
-            <Link to={PORTAL_PATHS.requests} className="mb-2 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"><ChevronLeft className="size-3.5" /> Requests</Link>
+            <Link to={Routes.portal.requests} className="mb-2 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"><ChevronLeft className="size-3.5" /> Requests</Link>
             <PortalHeader title="New request" description="Tell us what you need. You can follow the progress and reply here." />
             <PortalCard>
                 <div className="space-y-4">
@@ -125,7 +125,7 @@ export function PortalRequestPage() {
     const send = () => { reply.mutate({ id: r.id, body: body.trim() }); setBody(""); };
     return (
         <div className="mx-auto max-w-3xl">
-            <Link to={PORTAL_PATHS.requests} className="mb-2 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"><ChevronLeft className="size-3.5" /> Requests</Link>
+            <Link to={Routes.portal.requests} className="mb-2 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"><ChevronLeft className="size-3.5" /> Requests</Link>
             <PortalHeader title={r.subject} description={<span className="flex flex-wrap items-center gap-2">{r.reference} · opened {formatDate(r.created_at)} <RequestStatusBadge status={r.status} />{r.project && <Badge variant="neutral">{r.project.name}</Badge>}</span>} />
             {r.linked_work.length > 0 && (
                 <PortalCard title="Work in progress" className="mb-4">
@@ -141,7 +141,7 @@ export function PortalRequestPage() {
                     <div className="mt-2 flex justify-end"><Button onClick={send} disabled={!body.trim()}>Send reply</Button></div>
                 </PortalCard>
             ) : (
-                <p className="text-center text-[13px] text-muted-foreground">This request is closed. <Link className="text-info hover:underline" to={PORTAL_PATHS.newRequest}>Open a new request</Link> if you need more help.</p>
+                <p className="text-center text-[13px] text-muted-foreground">This request is closed. <Link className="text-info hover:underline" to={Routes.portal.newRequest}>Open a new request</Link> if you need more help.</p>
             )}
             {r.rating?.can_rate && (
                 <PortalCard title="How did we do?" className="mt-4">

@@ -10,6 +10,7 @@ import { BookingStatusFilterOptions, BookingStatusFormOptions } from "@/config/c
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDateTime } from "@/lib/format";
 import { BOOKING_STATUS_VARIANT } from "./booking-status";
+import { Routes } from "@/routes/routes";
 
 /**
  * /calendar/bookings — 19 §6. All bookings with calendar.bookings.read, otherwise the ones I host.
@@ -61,7 +62,7 @@ export default function BookingsPage() {
                 onRetry={() => bookings.refetch()}
                 pagination={bookings.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(b) => `/calendar/bookings/${b.id}`}
+                rowHref={(b) => Routes.calendar.booking(b.id)}
                 empty={{ icon: CalendarCheck, title: "No bookings match", description: "Share a booking link so customers can book time with you." }}
             />
         </Page>

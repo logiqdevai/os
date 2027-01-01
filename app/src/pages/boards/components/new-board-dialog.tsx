@@ -17,6 +17,7 @@ import { BOARD_IMPORT_ACCEPT, type BoardKind, type BoardTemplate } from "@/featu
 import { usePermission } from "@/hooks/use-permission";
 import { FigmaImportDialog } from "./figma-import-dialog";
 import { BoardKindIcon, BoardPreview } from "./board-kind-icon";
+import { Routes } from "@/routes/routes";
 
 const schema = z.object({ title: z.string().trim().min(1, "Give the board a name").max(200) });
 type Values = z.infer<typeof schema>;
@@ -55,13 +56,13 @@ export function NewBoardDialog({ open, onOpenChange, spaceId }: { open: boolean;
     const submit = form.handleSubmit(async (v) => {
         const board = await create.mutateAsync({ title: v.title, template, space_id: spaceId ?? null });
         onOpenChange(false);
-        navigate(`/boards/${board.id}`);
+        navigate(Routes.boards.board(board.id));
     });
     const onFile = async (file: File | undefined) => {
         if (!file) return;
         const res = await importFile.mutateAsync({ file, space_id: spaceId ?? null });
         onOpenChange(false);
-        navigate(`/boards/${res.board_id}`);
+        navigate(Routes.boards.board(res.board_id));
     };
 
     return (

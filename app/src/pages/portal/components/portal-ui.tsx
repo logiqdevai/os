@@ -8,8 +8,7 @@ import { cn } from "@/lib/utils";
 import { formatDateTime, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { DeliverableReviewStatusOptions, DeliverableReviewStatusTone, PortalRequestCategoryTone } from "@/config/constants/dropdowns/portal/portal.options";
-import type { PortalFeature, PortalMessage, PortalRequestStatus } from "@/features/portal/interfaces/portal.interfaces";
-import type { OutgoingPortalMessage } from "@/features/portal/hooks/use-portal";
+import type { PortalFeature, PortalMessage, PortalRequestStatus, OutgoingPortalMessage } from "@/features/portal/interfaces/portal.interfaces";
 import { usePortal } from "./portal-context";
 
 /** Route gate for portal pages: the customer role must hold one of `anyOf`, and the feature must be on. */

@@ -20,10 +20,11 @@ import { AutomationInsightsService } from './settings/automation-insights.servic
 import { AutomationSettingsController } from './settings/automation-settings.controller';
 import { AutomationSettingsService } from './settings/automation-settings.service';
 import { WebhookDeliveryService } from './webhooks/webhook-delivery.service';
-import { InboundReceiverController, WebhooksController } from './webhooks/webhooks.controller';
+import { WebhooksController } from './webhooks/webhooks.controller';
 import { WebhooksService } from './webhooks/webhooks.service';
 import { BlockRegistryService } from './catalog/block-registry.service';
 import { BlockExecutorService } from './engine/block-executor.service';
+import { InboundReceiverController } from './webhooks/inbound-receiver.controller';
 
 /**
  * 20 Automation Engine. Other modules:

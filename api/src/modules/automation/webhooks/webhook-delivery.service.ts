@@ -1,11 +1,12 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { OutboundWebhookStatus, Prisma, WebhookDeliveryStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { EventsService, PublishedEvent } from '@/shared/events/events.service';
+import { EventsService } from '@/shared/events/events.service';
 import { decryptSecret } from '@/shared/utils/crypto/secret-box.utils';
 import { backoffSeconds, matchesEventKey, signPayload } from '../engine/engine.utils';
 import { checkOutboundUrl, safeFetch, UnsafeUrlError } from '@/shared/utils/safe-url/safe-url';
 import { mediaJsonReplacer } from '@/shared/media/media-urls';
+import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
 
 const MAX_BODY_LOG = 4000;
 

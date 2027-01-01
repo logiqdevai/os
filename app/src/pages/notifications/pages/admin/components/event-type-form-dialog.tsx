@@ -15,6 +15,7 @@ import { useCreateEventType, useUpdateEventType } from "@/features/notifications
 import type { EventTypeRow } from "@/features/notifications/interfaces/notification-admin.interfaces";
 import type { NotificationCategory } from "@/features/notifications/interfaces/notifications.interfaces";
 import { ChannelChecks } from "./admin-ui";
+import { Routes } from "@/routes/routes";
 
 /** Register (or edit) an organization event type. Platform event types are never edited here. */
 export function EventTypeFormDialog({ open, onOpenChange, eventType }: { open: boolean; onOpenChange: (o: boolean) => void; eventType?: EventTypeRow | null }) {
@@ -36,7 +37,7 @@ export function EventTypeFormDialog({ open, onOpenChange, eventType }: { open: b
     const submit = form.handleSubmit((v) => {
         const dto = { name: v.name, description: v.description || null, category: v.category as NotificationCategory, priority: v.priority, default_channels: v.default_channels, mandatory_by_default: v.mandatory_by_default, supports_digest: v.supports_digest, customer_visible: v.customer_visible, is_active: v.is_active };
         if (eventType) update.mutate({ id: eventType.id, ...dto }, { onSuccess: () => onOpenChange(false) });
-        else create.mutate({ ...dto, key: v.key, module: v.module }, { onSuccess: (row) => { onOpenChange(false); navigate(`/notifications/admin/events/${row.id}`); } });
+        else create.mutate({ ...dto, key: v.key, module: v.module }, { onSuccess: (row) => { onOpenChange(false); navigate(Routes.notifications.adminEvent(row.id)); } });
     });
 
     return (

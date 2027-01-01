@@ -17,19 +17,9 @@ import type { ConditionGroup, InboundWebhook, RuleDefinitionFields, TriggerEntry
 import { ModuleKeyOptions, SchedulePresetOptions, TriggerKindFormOptions } from "@/config/constants/dropdowns/automation/automation.options";
 import { ConditionsEditor } from "./conditions-editor";
 import { DateTriggerEditor } from "./date-trigger-editor";
+import { RecordButtonOptions } from "@/config/constants/dropdowns/automation/workflow-builder.options";
 
 const NONE = "__none";
-
-/** Record types that can show a "Run workflow" button (MANUAL trigger with `entity_type`). */
-export const RecordButtonOptions = [
-    { id: "CRM_DEAL", label: "Deals" },
-    { id: "CRM_COMPANY", label: "Companies" },
-    { id: "CRM_CONTACT", label: "Contacts" },
-    { id: "CRM_LEAD", label: "Leads" },
-    { id: "TICKET", label: "Support tickets" },
-    { id: "PROJECT", label: "Projects" },
-    { id: "TASK", label: "Tasks" },
-];
 
 interface Props {
     draft: RuleDefinitionFields;

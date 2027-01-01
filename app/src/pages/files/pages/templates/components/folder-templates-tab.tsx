@@ -16,10 +16,12 @@ import { usePermission } from "@/hooks/use-permission";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useAutosave } from "@/hooks/use-autosave";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { FilesArchivedFilterOptions, FolderTemplateTargetOptions } from "@/config/constants/dropdowns/files/files.options";
+import { FolderTemplateTargetOptions } from "@/config/constants/dropdowns/files/files.options";
 import { useApplyFolderTemplate, useArchiveFolderTemplate, useCreateFolderTemplate, useFolderTemplates, useFolderTree, useRestoreFolderTemplate, useUpdateFolderTemplate } from "@/features/files/hooks/use-files";
 import type { FolderTemplate, FolderTemplateNode, FolderTemplateTarget } from "@/features/files/interfaces/files.interfaces";
 import { outlineToTree, treeToOutline } from "../utils/folder-outline";
+import { ArchivedFilterOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * Folder templates (17 §7): reusable folder trees applied under any folder (projects, customers, HR). Managers switch to
@@ -48,7 +50,7 @@ export function FolderTemplatesTab() {
                 <div className="mb-3 flex items-center justify-between gap-2">
                     <Select value={archived ? "archived" : "active"} onValueChange={(v) => setArchived(v === "archived")}>
                         <SelectTrigger className="h-8 w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
-                        <SelectContent>{FilesArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                        <SelectContent>{ArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                     </Select>
                     {!archived && <Button size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}><Plus /> New folder template</Button>}
                 </div>
@@ -202,7 +204,7 @@ function ApplyFolderTemplateDialog({ template, onClose }: { template: FolderTemp
         onSuccess: (r) => {
             onClose();
             const target = r.root_folder_id ?? parent;
-            navigate(target ? `/files?folder=${target}` : "/files");
+            navigate(target ? `${Routes.files.root}?folder=${target}` : Routes.files.root);
         },
     });
 

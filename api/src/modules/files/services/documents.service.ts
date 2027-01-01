@@ -23,14 +23,17 @@ import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ENTITLEMENT_KEYS } from '@/shared/constants/entitlement-keys';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { StorageService } from '../storage/storage.service';
+import { StorageService } from '@/shared/services/storage/storage.service';
 import { FileSettingsService } from './file-settings.service';
 import { BulkDocumentsDto, DocumentQuery, UpdateDocumentDto, UploadFields } from '../dto/documents.dto';
-import { DownloadTokenPayload, signDownloadToken, verifyDownloadToken } from '../utils/download-token.utils';
+import { signDownloadToken, verifyDownloadToken } from '../utils/download-token.utils';
 import { ALWAYS_BLOCKED_EXTENSIONS, contentMismatch, extensionOf, looksExecutable, mimeMatches, previewKindFor, safeFilename, TYPE_GROUP_MIME, typeGroupOf } from '../utils/file-policy.utils';
-import { MEMBER_SELECT } from '../utils/serialize.utils';
 import { folderScopeWhere } from './folder-scope.utils';
 import { canWatermark, watermarkedName, watermarkFile } from '../utils/watermark.utils';
+import { IncomingFile, AttachFileInput } from '../interfaces/documents.interface';
+import { DownloadTokenPayload } from '../interfaces/download-token.interface';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 /** A share serves watermarked copies when the share asks for it or the document always requires it (17 §8). */
 export const shareNeedsWatermark = (share: { watermark: boolean; document?: { watermark_enabled: boolean } | null }) => share.watermark || !!share.document?.watermark_enabled;
@@ -38,7 +41,7 @@ export const shareNeedsWatermark = (share: { watermark: boolean; document?: { wa
 /** Text stamped on files served through a share: organization, recipient and date. */
 export function shareWatermarkText(share: { external_email: string | null; external_name: string | null; subject_type: string; organization?: { display_name: string | null } | null }, now = new Date()) {
     const recipient = share.external_email ?? share.external_name ?? (share.subject_type === 'PUBLIC_LINK' ? 'shared link' : 'recipient');
-    return [share.organization?.display_name, `Shared with ${recipient}`, now.toISOString().slice(0, 10)].filter(Boolean).join(' - ');
+    return [share.organization?.display_name, `Shared with ${recipient}`, isoDate(now)].filter(Boolean).join(' - ');
 }
 
 async function streamToBuffer(stream: Readable): Promise<Buffer> {
@@ -51,44 +54,12 @@ export const DOC_READ = 'documents.documents.read';
 const DOC_CREATE = 'documents.documents.create';
 const DOC_UPDATE = 'documents.documents.update';
 
-/** A file as received from multer or passed in by another module. */
-export interface IncomingFile {
-    buffer: Buffer;
-    originalname: string;
-    mimetype: string;
-    size?: number;
-}
-
-/** Input for other modules attaching a generated or received file to one of their records. */
-export interface AttachFileInput {
-    buffer: Buffer;
-    filename: string;
-    mimetype: string;
-    entity_type: RecordEntityType;
-    entity_id: string;
-    title?: string;
-    folder_id?: string;
-    project_id?: string;
-    company_id?: string;
-    category_id?: string;
-    customer_visible?: boolean;
-    /** Role of the document on the record (attachment, generated_pdf, signed, receipt …). */
-    role?: string;
-    source?: DocumentSource;
-    source_module?: ModuleKey;
-    /**
-     * The calling module already authorized this write on its own record (e.g. 12 Messaging: the caller may post in the
-     * channel). Skips the documents.documents.create check; size, type, quota, audit and events still apply.
-     */
-    authorized_by_module?: boolean;
-}
-
 const LIST_INCLUDE = (membershipId: string | null) =>
     ({
         current_version: { select: { id: true, version_number: true, status: true, scan_status: true, size_bytes: true, mimetype: true, created_at: true } },
         category: { select: { id: true, name: true, color: true } },
         folder: { select: { id: true, name: true } },
-        owner: { select: MEMBER_SELECT },
+        owner: { select: MEMBER_SUMMARY_SELECT },
         favorites: { where: { membership_id: membershipId ?? '00000000-0000-0000-0000-000000000000' }, select: { id: true } },
         _count: { select: { shares: { where: { status: 'ACTIVE' } }, versions: true } },
     }) satisfies Prisma.DocumentInclude;
@@ -227,7 +198,7 @@ export class DocumentsService {
             where: { id },
             include: {
                 ...LIST_INCLUDE(ctx.membership_id),
-                current_version: { include: { previews: true, author: { select: MEMBER_SELECT } } },
+                current_version: { include: { previews: true, author: { select: MEMBER_SUMMARY_SELECT } } },
                 folder: { select: { id: true, name: true, path: true } },
                 retention_policy: { select: { id: true, name: true, retain_days: true, action: true } },
                 project: { select: { id: true, name: true } },
@@ -260,7 +231,7 @@ export class DocumentsService {
         return this.prisma.documentVersion.findMany({
             where: { document_id: id },
             orderBy: { version_number: 'desc' },
-            include: { author: { select: MEMBER_SELECT }, previews: { select: { kind: true, status: true } }, _count: { select: { approvals: true } } },
+            include: { author: { select: MEMBER_SUMMARY_SELECT }, previews: { select: { kind: true, status: true } }, _count: { select: { approvals: true } } },
         });
     }
 
@@ -588,7 +559,7 @@ export class DocumentsService {
         if (customer && (settings.watermark_customer_documents || doc.watermark_enabled)) {
             // Never hand out the original bytes when a watermark is required.
             if (!canWatermark(version.mimetype)) throw new ForbiddenException({ message: 'This file type cannot be watermarked, so it cannot be downloaded here', code: 'share_watermark_unsupported' });
-            w = [doc.organization?.display_name, `Shared with ${customer.recipient}`, new Date().toISOString().slice(0, 10)].filter(Boolean).join(' - ');
+            w = [doc.organization?.display_name, `Shared with ${customer.recipient}`, isoDate(new Date())].filter(Boolean).join(' - ');
         }
         const token = signDownloadToken({ v: version.id, o: organizationId, d: disposition, e: exp, ...(w && { w }) });
         return { path: `/files/public/download/${token}`, expires_at: new Date(exp * 1000), filename: w ? watermarkedName(version.filename, version.mimetype) : version.filename, mimetype: w ? 'application/pdf' : version.mimetype, size_bytes: Number(version.size_bytes), watermarked: !!w };

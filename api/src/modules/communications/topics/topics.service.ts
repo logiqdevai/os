@@ -5,21 +5,15 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { isUniqueError, notFound, slugify } from '../common/comm.utils';
+import { notFound, slugify } from '../common/comm.utils';
 import { CommStatsService } from '../delivery/comm-stats.service';
 import { CreateTopicInput, SetSubscriptionsInput, TopicQuery, UpdateTopicInput } from './dto/topic.dto';
+import { PreferenceCenterView } from './interfaces/topics.interface';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 /** Minimal system context for writes made by a recipient on the public preference page (no credential). */
 const publicCtx = (organizationId: string) =>
     ({ organization_id: organizationId, user_id: null, membership_id: null, service_account_id: null, api_key_id: null, actor_type: 'SYSTEM', channel: 'api' }) as unknown as OrgContext;
-
-export interface PreferenceCenterView {
-    organization_name: string;
-    address: string;
-    channel: string;
-    unsubscribed: boolean;
-    topics: { id: string; name: string; description: string | null; subscribed: boolean }[];
-}
 
 /**
  * Preference-center topics and per-contact topic subscriptions (11 "Customer Communication", "Recipients").
@@ -79,7 +73,7 @@ export class TopicsService {
             this.events.publish(ctx, { event_key: 'communications.topic.created', module: ModuleKey.COMMUNICATION, entity_kind: 'comm_topic', entity_id: topic.id, payload: { name: topic.name } });
             return topic;
         } catch (error) {
-            if (isUniqueError(error)) throw new ConflictException({ message: 'A topic with this slug already exists', code: 'topic_slug_taken' });
+            if (isUniqueViolation(error)) throw new ConflictException({ message: 'A topic with this slug already exists', code: 'topic_slug_taken' });
             throw error;
         }
     }
@@ -92,7 +86,7 @@ export class TopicsService {
             this.events.publish(ctx, { event_key: 'communications.topic.updated', module: ModuleKey.COMMUNICATION, entity_kind: 'comm_topic', entity_id: id, payload: { name: topic.name } });
             return topic;
         } catch (error) {
-            if (isUniqueError(error)) throw new ConflictException({ message: 'A topic with this slug already exists', code: 'topic_slug_taken' });
+            if (isUniqueViolation(error)) throw new ConflictException({ message: 'A topic with this slug already exists', code: 'topic_slug_taken' });
             throw error;
         }
     }

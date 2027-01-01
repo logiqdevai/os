@@ -4,12 +4,14 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { displayName, memberUserSelect } from '@/modules/notifications/utils/system-context';
+import { displayName } from '@/shared/utils/people/display-name.utils';
 import { CalendarAccessService } from './calendar-access.service';
 import { CreateAvailabilityScheduleDto, FreeBusyQuery, SuggestQuery, UpdateAvailabilityScheduleDto } from './dto/availability.dto';
-import { Interval, ScheduleLike, dayOffIntervals, defaultSchedule, isValidZone, mergeIntervals, slotsIn, subtractIntervals, workingIntervals } from './utils/availability.utils';
+import { dayOffIntervals, defaultSchedule, isValidZone, mergeIntervals, slotsIn, subtractIntervals, workingIntervals } from './utils/availability.utils';
 import { PeopleAccessService } from '@/modules/people/common/people-access.service';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
+import { Interval, ScheduleLike } from './interfaces/availability.interface';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const MAX_RANGE_DAYS = 62;
 const scheduleInclude = { rules: { orderBy: [{ weekday: 'asc' }, { start_time: 'asc' }] }, overrides: { orderBy: { date: 'asc' } } } satisfies Prisma.CalendarAvailabilityScheduleInclude;
@@ -140,7 +142,7 @@ export class AvailabilityService {
 
     async freeBusy(ctx: OrgContext, query: FreeBusyQuery) {
         const { from, to } = this.range(query.from, query.to);
-        const members = await this.prisma.membership.findMany({ where: { id: { in: query.membership_ids }, organization_id: ctx.organization_id, status: 'ACTIVE' }, select: { id: true, user: { select: memberUserSelect } } });
+        const members = await this.prisma.membership.findMany({ where: { id: { in: query.membership_ids }, organization_id: ctx.organization_id, status: 'ACTIVE' }, select: { id: true, user: { select: USER_SUMMARY_SELECT } } });
         const ids = members.map((m) => m.id);
         const busy = await this.access.busyIntervals(ctx.organization_id, ids, from, to);
         // Titles only with calendar.calendars.read_team / calendar.events.read (or for the caller's own events); never for PRIVATE.

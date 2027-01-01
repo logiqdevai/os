@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { SESSION_QUERY_KEY } from "@/features/session/hooks/use-session";
 import { STALE } from "@/lib/query/stale";
 import * as service from "../services/roles.services";
+import { useInvalidateKeys } from "@/lib/query/use-invalidate-keys";
 
 const KEY = ["admin", "roles"] as const;
 
@@ -23,15 +24,8 @@ export const useRole = (id: string | undefined) => useQuery({ queryKey: [...KEY,
 export const useRoleVersion = (id: string | undefined, version: number | null) =>
     useQuery({ queryKey: [...KEY, "detail", id, "version", version], queryFn: () => service.getRoleVersion(id as string, version as number), enabled: !!id && !!version, staleTime: Infinity });
 
-function useInvalidate() {
-    const qc = useQueryClient();
-    return () => {
-        qc.invalidateQueries({ queryKey: KEY });
-        // A role's permissions are the effective permissions of everyone holding it (member pages) and maybe of the caller.
-        qc.invalidateQueries({ queryKey: ["admin", "members"] });
-        qc.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
-    };
-}
+/** A role's permissions are the effective permissions of everyone holding it (member pages) and maybe of the caller. */
+const useInvalidate = () => useInvalidateKeys(KEY, ["admin", "members"], SESSION_QUERY_KEY);
 
 export const useCreateRole = () => {
     const invalidate = useInvalidate();

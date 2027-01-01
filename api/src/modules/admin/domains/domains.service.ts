@@ -8,6 +8,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { CreateDomainInput, DomainQuery, UpdateDomainInput } from './dto/domain.dto';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 /** DNS record the organization adds to prove ownership (01 §70). */
 export const VERIFICATION_PREFIX = '_logiq-verify';
@@ -76,7 +77,7 @@ export class DomainsService {
             this.events.publish(ctx, { event_key: 'organizations.domain.added', module: ModuleKey.ADMINISTRATION, entity_kind: 'organization_domain', entity_id: domain.id, payload: { domain: domain.domain } });
             return this.present(domain);
         } catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+            if (isUniqueViolation(error)) {
                 throw new ConflictException({ message: 'This domain is already registered', code: 'domain_taken' });
             }
             throw error;

@@ -1,4 +1,5 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
+import type { MemberRef } from "@/interfaces/person/person.interface";
 
 /** Decimal columns arrive as strings from the API. */
 export type Money = string | number;
@@ -50,17 +51,6 @@ export const ProposalCustomerDecisions = { ACCEPTED: "ACCEPTED", REJECTED: "REJE
 export type ProposalCustomerDecision = (typeof ProposalCustomerDecisions)[keyof typeof ProposalCustomerDecisions];
 
 export type BillingFrequency = "monthly" | "quarterly" | "annual" | "custom";
-
-export interface MemberRef {
-    id: string;
-    job_title: string | null;
-    user: { id: string; email: string; display_name: string | null; first_name: string | null; last_name: string | null; profile_photo_url: string | null };
-}
-
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
-}
 
 export interface ProposalListItem {
     id: string;

@@ -3,34 +3,7 @@ import { CampaignAudienceMode, CommChannel, CommRecipientKind, Prisma, SegmentEn
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { normalizeAddress } from '../common/comm.utils';
 import { CONTACT_FIELDS, MEMBERSHIP_FIELDS, SegmentNode, SegmentRule } from './segment-definition';
-
-export interface AudienceCandidate {
-    kind: CommRecipientKind;
-    address: string | null;
-    name: string | null;
-    contact_id: string | null;
-    membership_id: string | null;
-    language: string | null;
-    /** IANA time zone of the person (send in recipient time zone); null = campaign zone. */
-    timezone?: string | null;
-    /** Personalization values ({{first_name}} …). */
-    context: Record<string, unknown>;
-    /** Segment with require_consent contributed this candidate. */
-    consent_required?: boolean;
-}
-
-export interface ExcludedRecipient {
-    address: string | null;
-    name: string | null;
-    contact_id: string | null;
-    reason: 'invalid_address' | 'suppressed' | 'no_consent' | 'excluded_by_audience' | 'duplicate' | 'topic_unsubscribed';
-}
-
-export interface ResolvedAudience {
-    included: (AudienceCandidate & { address: string })[];
-    excluded: ExcludedRecipient[];
-    counts: { total: number; included: number; excluded: number; by_reason: Record<string, number> };
-}
+import { AudienceCandidate, ExcludedRecipient, ResolvedAudience } from './interfaces/audience.interface';
 
 const CONTACT_SELECT = {
     id: true, first_name: true, last_name: true, email: true, mobile: true, phone: true, job_title: true, language: true, timezone: true,

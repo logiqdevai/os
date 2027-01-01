@@ -10,8 +10,9 @@ import { useServiceAccounts } from "@/features/admin/service-accounts/hooks/use-
 import type { ServiceAccount } from "@/features/admin/service-accounts/interfaces/service-accounts.interfaces";
 import { ServiceAccountStatusFilterOptions } from "@/config/constants/dropdowns/admin/developer-form.options";
 import { formatDate, personName } from "@/lib/format";
-import { ServiceAccountStatusBadge } from "../../components/status-badges";
+import { ServiceAccountStatusBadge } from "@/pages/admin/components/status-badges";
 import { ServiceAccountFormDialog } from "./components/service-account-form-dialog";
+import { Routes } from "@/routes/routes";
 
 /**
  * Service accounts — /admin/service-accounts?status=
@@ -66,7 +67,7 @@ export default function ServiceAccountsPage() {
                 onRetry={() => accounts.refetch()}
                 pagination={accounts.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(a) => `/admin/service-accounts/${a.id}`}
+                rowHref={(a) => Routes.admin.serviceAccount(a.id)}
                 empty={{ icon: Bot, title: "No service accounts", description: "Create one for each integration or agent so its access can be limited and revoked on its own.", action: <Button size="sm" onClick={() => setFormOpen(true)}><Plus /> New service account</Button> }}
             />
             <ServiceAccountFormDialog open={formOpen} onOpenChange={setFormOpen} />

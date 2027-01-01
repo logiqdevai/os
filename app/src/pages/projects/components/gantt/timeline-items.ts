@@ -6,6 +6,7 @@ import { useUpdateTask } from "@/features/tasks/hooks/use-tasks";
 import type { DependencyItemType, ProjectHealth, ProjectItemStatus, TimelineDependency, TimelineMilestone, TimelineTask, TimelineWorkstream } from "@/features/projects/interfaces/projects.interfaces";
 import type { GanttChange, GanttItem, GanttLink, GanttTone } from "./gantt";
 import { toDay, todayDay } from "./gantt.utils";
+import { Routes } from "@/routes/routes";
 
 /** What a Gantt id points at, so a drag can be written back through the owning endpoint. */
 export type TimelineRef =
@@ -51,7 +52,7 @@ export const workstreamItem = (w: TimelineWorkstream, editable: boolean, depth =
 });
 
 export const taskItem = (t: TimelineTask, editable: boolean, depth = 0): GanttItem => ({
-    id: ganttId("task", t.id), shape: "bar", label: `${t.identifier} ${t.title}`, sublabel: t.status?.name, href: `/tasks/${t.identifier}`,
+    id: ganttId("task", t.id), shape: "bar", label: `${t.identifier} ${t.title}`, sublabel: t.status?.name, href: Routes.tasks.task(t.identifier),
     start: t.start_date, end: t.due_date, tone: taskTone(t), editable, depth,
 });
 

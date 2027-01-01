@@ -5,7 +5,7 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { MembersService } from './members.service';
 import { AssignRoleDto, MemberBranchDto, ModuleAccessDto, ModuleKeyParam, OffboardMemberDto, UpdateMemberDto } from './dto/member.dto';
 import { MemberQuery, MemberQuerySchema } from './dto/member-query.schema';

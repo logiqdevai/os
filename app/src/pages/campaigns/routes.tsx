@@ -1,6 +1,7 @@
-import { lazy, type ReactNode } from "react";
+import { lazy } from "react";
 import { Route, Routes } from "react-router-dom";
-import { RequirePermission } from "@/components/access/can";
+import { Routes as AppRoutes } from "@/routes/routes";
+import { gate } from "@/components/access/gate";
 
 const OverviewPage = lazy(() => import("./pages/overview"));
 const CampaignsListPage = lazy(() => import("./pages/campaigns-list"));
@@ -20,8 +21,6 @@ const SendersPage = lazy(() => import("./pages/senders"));
 const ThreadsPage = lazy(() => import("./pages/threads"));
 const ThreadDetailPage = lazy(() => import("./pages/thread-detail"));
 const TrashPage = lazy(() => import("@/pages/trash"));
-
-const gate = (anyOf: string[], element: ReactNode) => <RequirePermission anyOf={anyOf}>{element}</RequirePermission>;
 
 /** /campaigns/* — module 11 Communication Center. Each route is gated by its VIEW permission; the API re-checks everything. */
 export default function CampaignsRoutes() {
@@ -44,7 +43,7 @@ export default function CampaignsRoutes() {
             <Route path="messages/:id" element={gate(["communications.messages.read"], <MessageDetailPage />)} />
             <Route path="threads" element={gate(["communications.messages.read"], <ThreadsPage />)} />
             <Route path="threads/:id" element={gate(["communications.messages.read"], <ThreadDetailPage />)} />
-            <Route path="trash" element={gate(["communications.campaigns.delete", "communications.templates.delete", "communications.segments.delete", "communications.recipient_lists.delete", "communications.trash.manage"], <TrashPage module="COMMUNICATION" appLabel="Campaigns" appPath="/campaigns" />)} />
+            <Route path="trash" element={gate(["communications.campaigns.delete", "communications.templates.delete", "communications.segments.delete", "communications.recipient_lists.delete", "communications.trash.manage"], <TrashPage module="COMMUNICATION" appLabel="Campaigns" appPath={AppRoutes.campaigns.root} />)} />
             <Route path="senders" element={gate(["communications.sender_identities.manage", "communications.settings.manage"], <SendersPage />)} />
             <Route path=":id/edit" element={gate(["communications.campaigns.update"], <CampaignWizardPage />)} />
             <Route path=":id" element={gate(["communications.campaigns.read"], <CampaignDetailPage />)} />

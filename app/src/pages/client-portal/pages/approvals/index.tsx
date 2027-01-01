@@ -9,6 +9,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { DeliverableReviewStatusOptions, DeliverableReviewStatusTone, PortalApprovalStateOptions } from "@/config/constants/dropdowns/portal/portal.options";
 import { usePortalApprovals } from "@/features/client-portal/hooks/use-client-portal";
 import type { PortalApprovalRow } from "@/features/client-portal/interfaces/client-portal.interfaces";
+import { Routes } from "@/routes/routes";
 
 
 /**
@@ -34,7 +35,7 @@ export default function PortalApprovalsPage() {
                     <SelectContent>{PortalApprovalStateOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
-            <DataTable columns={columns} data={approvals.data?.data} rowKey={(d) => d.id} loading={approvals.isFetching} error={approvals.error} onRetry={() => approvals.refetch()} pagination={approvals.data?.pagination} onPageChange={setPage} rowHref={(d) => `/projects/${d.project.id}`} empty={{ icon: CheckCheck, title: "Nothing waiting for clients", description: "Mark deliverables visible to the client and submit them for review in Projects." }} />
+            <DataTable columns={columns} data={approvals.data?.data} rowKey={(d) => d.id} loading={approvals.isFetching} error={approvals.error} onRetry={() => approvals.refetch()} pagination={approvals.data?.pagination} onPageChange={setPage} rowHref={(d) => Routes.projects.project(d.project.id)} empty={{ icon: CheckCheck, title: "Nothing waiting for clients", description: "Mark deliverables visible to the client and submit them for review in Projects." }} />
         </Page>
     );
 }

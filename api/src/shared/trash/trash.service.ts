@@ -7,26 +7,14 @@ import { EventsService } from '@/shared/events/events.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate } from '@/shared/utils/pagination/pagination.utils';
-import { TrashApp, TRASH_APP_BY_MODULE, TRASH_APPS } from './trash.constants';
-import { TrashableType, TrashDb, TrashRegistry, TrashRow } from './trash.registry';
+import { TRASH_APP_BY_MODULE, TRASH_APPS } from './trash.constants';
+import { TrashRegistry } from './trash.registry';
 import type { TrashListQuery, UpdateAppTrashSettingsInput, UpdateTrashDefaultInput } from './dto/trash.dto';
+import { TrashApp, TrashableType, TrashDb, TrashRow, TrashItem } from './interfaces/trash.interface';
 
 const DAY = 86_400_000;
 /** Rows purged per type per daily run (the rest go the next night). */
 const PURGE_BATCH = 500;
-
-export interface TrashItem {
-    type: string;
-    label: string;
-    id: string;
-    title: string;
-    subtitle: string | null;
-    deleted_at: Date;
-    deleted_by: { id: string; name: string } | null;
-    /** When the daily job deletes it for good; null = kept until someone empties the trash. */
-    purge_at: Date | null;
-    route: string | null;
-}
 
 type Scoped = { type: TrashableType; where: Record<string, unknown> };
 

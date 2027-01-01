@@ -1,4 +1,5 @@
-import type { BoardSession } from './headless-board-engine';
+import type { BoardSession } from './interfaces/headless-board-engine.interface';
+import { ExElement, ExcalidrawImportReport } from './interfaces/excalidraw-import.interface';
 
 /**
  * 21 §15 — Excalidraw import. OpenPencil has no Excalidraw reader, so a `.excalidraw` file (or Excalidraw clipboard
@@ -6,54 +7,6 @@ import type { BoardSession } from './headless-board-engine';
  * freehand strokes and frames, keeping colours, stroke widths, dashes, opacity, rotation, text and positions.
  * Images and embeds are skipped and listed in the fidelity report.
  */
-
-interface ExElement {
-    id: string;
-    type: string;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    angle?: number;
-    strokeColor?: string;
-    backgroundColor?: string;
-    fillStyle?: string;
-    strokeWidth?: number;
-    strokeStyle?: 'solid' | 'dashed' | 'dotted';
-    roughness?: number;
-    opacity?: number;
-    roundness?: { type: number; value?: number } | null;
-    isDeleted?: boolean;
-    groupIds?: string[];
-    frameId?: string | null;
-    boundElements?: { id: string; type: string }[] | null;
-    // text
-    text?: string;
-    originalText?: string;
-    fontSize?: number;
-    fontFamily?: number;
-    textAlign?: 'left' | 'center' | 'right';
-    verticalAlign?: 'top' | 'middle' | 'bottom';
-    containerId?: string | null;
-    // linear
-    points?: [number, number][];
-    startBinding?: { elementId: string } | null;
-    endBinding?: { elementId: string } | null;
-    startArrowhead?: string | null;
-    endArrowhead?: string | null;
-    elbowed?: boolean;
-    // frame
-    name?: string | null;
-}
-
-export interface ExcalidrawImportReport {
-    source_format: 'excalidraw';
-    elements: number;
-    imported: Record<string, number>;
-    skipped: { id: string; type: string; reason: string }[];
-    approximated: { id: string; type: string; note: string }[];
-    groups_flattened: number;
-}
 
 const SKIPPED_TYPES: Record<string, string> = {
     image: 'Images are not imported from Excalidraw files yet; add the image to the board again',

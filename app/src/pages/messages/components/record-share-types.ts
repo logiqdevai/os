@@ -13,10 +13,10 @@ import { getInvoice, getInvoices } from "@/features/billing/services/billing.ser
 import { getProposal, getProposals } from "@/features/proposals/services/proposals.services";
 import { getContract, getContracts } from "@/features/contracts/services/contracts.services";
 import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
-import { checklistKindLabel } from "@/pages/docs/components/docs-ui";
-import { pollMeta } from "@/pages/docs/components/poll-card";
-import { SUPPORT_PATHS } from "@/pages/support/support-paths";
-import { CrmPaths } from "@/pages/crm/crm-paths";
+import { checklistKindLabel } from "@/components/docs/docs-ui";
+import { pollMeta } from "@/components/docs/poll-card";
+import { Routes } from "@/routes/routes";
+import { compactStrings } from "@/lib/utils";
 
 /** One label / value row in the hover popover. */
 export interface RecordField { label: string; value: string }
@@ -42,7 +42,6 @@ export interface ShareType {
 }
 
 const LIMIT = 20;
-const clean = (xs: (string | null | undefined | false)[]) => xs.filter(Boolean) as string[];
 const params = (q: string) => ({ search: q || undefined, limit: LIMIT });
 const titleCase = (s: string | null | undefined) => (s ? s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, " ") : undefined);
 const who = (m: { user?: Parameters<typeof personName>[0] } | null | undefined) => (m?.user ? personName(m.user) : undefined);
@@ -56,7 +55,7 @@ const fields = (rows: [string, string | null | undefined | false][]): RecordFiel
  */
 export const SHARE_TYPES: Record<ShareableRecordType, ShareType> = {
     PROJECT: {
-        label: "Project", plural: "Projects", group: "Work", icon: FolderKanban, permission: "projects.projects.read", href: (id) => `/projects/${id}`,
+        label: "Project", plural: "Projects", group: "Work", icon: FolderKanban, permission: "projects.projects.read", href: (id) => Routes.projects.project(id),
         details: async (id) => {
             const p = await getProject(id);
             return {
@@ -64,37 +63,37 @@ export const SHARE_TYPES: Record<ShareableRecordType, ShareType> = {
                 fields: fields([["Code", p.code], ["Customer", p.company?.name], ["Progress", `${p.progress_percent ?? 0}%`], ["Health", titleCase(p.health)], ["Target", day(p.target_completion)]]),
             };
         },
-        search: async (q) => (await getProjects({ ...params(q), include_closed: true })).data.map((p) => ({ id: p.id, title: p.name, subtitle: clean([p.code, p.company?.name]).join(" · ") })),
+        search: async (q) => (await getProjects({ ...params(q), include_closed: true })).data.map((p) => ({ id: p.id, title: p.name, subtitle: compactStrings([p.code, p.company?.name]).join(" · ") })),
     },
     TASK: {
-        label: "Task", plural: "Tasks", group: "Work", icon: SquareCheckBig, permission: "tasks.tasks.read", href: (id) => `/tasks/${id}`,
+        label: "Task", plural: "Tasks", group: "Work", icon: SquareCheckBig, permission: "tasks.tasks.read", href: (id) => Routes.tasks.task(id),
         details: async (id) => {
             const t = await getTask(id);
             return {
-                title: t.title, badge: t.status?.name, href: `/tasks/${t.identifier}`,
+                title: t.title, badge: t.status?.name, href: Routes.tasks.task(t.identifier),
                 fields: fields([["Key", t.identifier], ["Project", t.project?.name], ["Priority", titleCase(t.priority)], ["Assignees", t.assignees.map(who).filter(Boolean).join(", ")], ["Due", day(t.due_date)]]),
             };
         },
-        search: async (q) => (await getTasks(params(q))).data.map((t) => ({ id: t.id, title: t.title, subtitle: clean([t.identifier, t.status?.name]).join(" · ") })),
+        search: async (q) => (await getTasks(params(q))).data.map((t) => ({ id: t.id, title: t.title, subtitle: compactStrings([t.identifier, t.status?.name]).join(" · ") })),
     },
     CRM_COMPANY: {
-        label: "Customer", plural: "Customers", group: "CRM", icon: Building2, permission: "crm.companies.read", href: (id) => CrmPaths.company(id),
+        label: "Customer", plural: "Customers", group: "CRM", icon: Building2, permission: "crm.companies.read", href: (id) => Routes.crm.company(id),
         details: async (id) => {
             const c = await getCompany(id);
             return { title: c.name, badge: titleCase(c.type), fields: fields([["Industry", c.industry], ["Email", c.email], ["Phone", c.phone], ["Website", c.website]]) };
         },
-        search: async (q) => (await getCompanies(params(q))).data.map((c) => ({ id: c.id, title: c.name, subtitle: clean([titleCase(c.type), c.industry]).join(" · ") })),
+        search: async (q) => (await getCompanies(params(q))).data.map((c) => ({ id: c.id, title: c.name, subtitle: compactStrings([titleCase(c.type), c.industry]).join(" · ") })),
     },
     CRM_CONTACT: {
-        label: "Contact", plural: "Contacts", group: "CRM", icon: UserRound, permission: "crm.contacts.read", href: (id) => CrmPaths.contact(id),
+        label: "Contact", plural: "Contacts", group: "CRM", icon: UserRound, permission: "crm.contacts.read", href: (id) => Routes.crm.contact(id),
         details: async (id) => {
             const c = await getContact(id);
             return { title: contactName(c) || "Contact", fields: fields([["Company", c.company?.name], ["Job title", c.job_title], ["Email", c.email], ["Phone", c.phone || c.mobile]]) };
         },
-        search: async (q) => (await getContacts(params(q))).data.map((c) => ({ id: c.id, title: contactName(c) || "Contact", subtitle: clean([c.email, c.company?.name]).join(" · ") })),
+        search: async (q) => (await getContacts(params(q))).data.map((c) => ({ id: c.id, title: contactName(c) || "Contact", subtitle: compactStrings([c.email, c.company?.name]).join(" · ") })),
     },
     CRM_DEAL: {
-        label: "Deal", plural: "Deals", group: "CRM", icon: Handshake, permission: "crm.deals.read", href: (id) => CrmPaths.deal(id),
+        label: "Deal", plural: "Deals", group: "CRM", icon: Handshake, permission: "crm.deals.read", href: (id) => Routes.crm.deal(id),
         details: async (id) => {
             const d = await getDeal(id);
             return {
@@ -102,21 +101,21 @@ export const SHARE_TYPES: Record<ShareableRecordType, ShareType> = {
                 fields: fields([["Customer", d.company?.name], ["Value", d.value !== null && d.value !== undefined ? formatMoney(d.value, d.currency ?? undefined) : null], ["Owner", who(d.owner)], ["Expected close", day(d.expected_close_date)]]),
             };
         },
-        search: async (q) => (await getDeals(params(q))).data.map((d) => ({ id: d.id, title: d.name, subtitle: clean([d.stage?.name, d.company?.name]).join(" · ") })),
+        search: async (q) => (await getDeals(params(q))).data.map((d) => ({ id: d.id, title: d.name, subtitle: compactStrings([d.stage?.name, d.company?.name]).join(" · ") })),
     },
     TICKET: {
-        label: "Ticket", plural: "Tickets", group: "Support", icon: Ticket, permission: "support.tickets.read", href: (id) => SUPPORT_PATHS.ticket(id),
+        label: "Ticket", plural: "Tickets", group: "Support", icon: Ticket, permission: "support.tickets.read", href: (id) => Routes.support.ticket(id),
         details: async (id) => {
             const t = await getTicket(id);
             return {
-                title: t.subject, badge: t.status?.name, href: SUPPORT_PATHS.ticket(t.reference),
+                title: t.subject, badge: t.status?.name, href: Routes.support.ticket(t.reference),
                 fields: fields([["Reference", t.reference], ["Priority", titleCase(t.priority)], ["Customer", t.company?.name], ["Assignee", who(t.assignee)], ["Updated", formatRelative(t.updated_at)]]),
             };
         },
-        search: async (q) => (await getTickets(params(q))).data.map((t) => ({ id: t.id, title: t.subject, subtitle: clean([t.reference, t.status?.name]).join(" · ") })),
+        search: async (q) => (await getTickets(params(q))).data.map((t) => ({ id: t.id, title: t.subject, subtitle: compactStrings([t.reference, t.status?.name]).join(" · ") })),
     },
     INVOICE: {
-        label: "Invoice", plural: "Invoices", group: "Finance", icon: Receipt, permission: "finance.invoices.read", href: (id) => `/billing/invoices/${id}`,
+        label: "Invoice", plural: "Invoices", group: "Finance", icon: Receipt, permission: "finance.invoices.read", href: (id) => Routes.billing.invoice(id),
         details: async (id) => {
             const i = await getInvoice(id);
             return {
@@ -124,10 +123,10 @@ export const SHARE_TYPES: Record<ShareableRecordType, ShareType> = {
                 fields: fields([["Customer", i.company?.name], ["Total", formatMoney(i.total, i.currency)], ["Amount due", formatMoney(i.amount_due, i.currency)], ["Issued", day(i.issue_date)], ["Due", day(i.due_date)]]),
             };
         },
-        search: async (q) => (await getInvoices(params(q))).data.map((i) => ({ id: i.id, title: i.number || "Draft invoice", subtitle: clean([i.company?.name, formatMoney(i.total, i.currency), titleCase(i.status)]).join(" · ") })),
+        search: async (q) => (await getInvoices(params(q))).data.map((i) => ({ id: i.id, title: i.number || "Draft invoice", subtitle: compactStrings([i.company?.name, formatMoney(i.total, i.currency), titleCase(i.status)]).join(" · ") })),
     },
     PROPOSAL: {
-        label: "Proposal", plural: "Proposals", group: "Finance", icon: FileSignature, permission: "proposals.proposals.read", href: (id) => `/proposals/${id}`,
+        label: "Proposal", plural: "Proposals", group: "Finance", icon: FileSignature, permission: "proposals.proposals.read", href: (id) => Routes.proposals.proposal(id),
         details: async (id) => {
             const p = await getProposal(id);
             return {
@@ -135,18 +134,18 @@ export const SHARE_TYPES: Record<ShareableRecordType, ShareType> = {
                 fields: fields([["Number", p.number], ["Customer", p.company?.name], ["Total", p.gross_total !== null && p.gross_total !== undefined ? formatMoney(p.gross_total, p.currency) : null], ["Valid until", day(p.valid_until)]]),
             };
         },
-        search: async (q) => (await getProposals(params(q))).data.map((p) => ({ id: p.id, title: p.title, subtitle: clean([p.number, titleCase(p.status)]).join(" · ") })),
+        search: async (q) => (await getProposals(params(q))).data.map((p) => ({ id: p.id, title: p.title, subtitle: compactStrings([p.number, titleCase(p.status)]).join(" · ") })),
     },
     CONTRACT: {
-        label: "Contract", plural: "Contracts", group: "Finance", icon: ScrollText, permission: "contracts.contracts.read", href: (id) => `/contracts/${id}`,
+        label: "Contract", plural: "Contracts", group: "Finance", icon: ScrollText, permission: "contracts.contracts.read", href: (id) => Routes.contracts.contract(id),
         details: async (id) => {
             const c = await getContract(id);
             return { title: c.title, badge: titleCase(c.status), fields: fields([["Number", c.number], ["Starts", day(c.start_date)], ["Ends", day(c.end_date)], ["Renews", day(c.renewal_date)]]) };
         },
-        search: async (q) => (await getContracts(params(q))).data.map((c) => ({ id: c.id, title: c.title, subtitle: clean([c.number, titleCase(c.status)]).join(" · ") })),
+        search: async (q) => (await getContracts(params(q))).data.map((c) => ({ id: c.id, title: c.title, subtitle: compactStrings([c.number, titleCase(c.status)]).join(" · ") })),
     },
     WIKI_PAGE: {
-        label: "Doc", plural: "Docs", group: "Docs", icon: FileText, permission: "docs.pages.read", href: (id) => `/docs/pages/${id}`,
+        label: "Doc", plural: "Docs", group: "Docs", icon: FileText, permission: "docs.pages.read", href: (id) => Routes.docs.page(id),
         details: async (id) => {
             const p = await docs.getPage(id);
             return { title: p.title || "Untitled", icon: p.icon, summary: p.excerpt ?? undefined, fields: fields([["Space", p.space?.name], ["Updated", formatRelative(p.updated_at)]]) };
@@ -154,7 +153,7 @@ export const SHARE_TYPES: Record<ShareableRecordType, ShareType> = {
         search: async (q) => (await docs.getPages(params(q))).data.map((p) => ({ id: p.id, title: p.title || "Untitled", subtitle: p.excerpt ?? undefined, icon: p.icon })),
     },
     WIKI_CHECKLIST: {
-        label: "Checklist", plural: "Checklists", group: "Docs", icon: ListChecks, permission: "docs.pages.read", href: (id) => `/docs/checklists/${id}`,
+        label: "Checklist", plural: "Checklists", group: "Docs", icon: ListChecks, permission: "docs.pages.read", href: (id) => Routes.docs.checklist(id),
         details: async (id) => {
             const c = await docs.getChecklist(id);
             return { title: c.name, badge: checklistKindLabel(c), summary: c.description ?? undefined, fields: fields([["Items", formatCount(c.items?.length ?? c._count?.items ?? 0, "item")]]) };
@@ -162,24 +161,24 @@ export const SHARE_TYPES: Record<ShareableRecordType, ShareType> = {
         search: async (q) => (await docs.getChecklists({ ...params(q), archived: false })).data.map((c) => ({ id: c.id, title: c.name, subtitle: checklistKindLabel(c) })),
     },
     CUSTOM_FORM: {
-        label: "Form", plural: "Forms", group: "Docs", icon: ClipboardList, permission: "docs.forms.read", href: (id) => `/docs/forms/${id}`,
+        label: "Form", plural: "Forms", group: "Docs", icon: ClipboardList, permission: "docs.forms.read", href: (id) => Routes.docs.form(id),
         details: async (id) => {
             const f = await docs.getForm(id);
             return {
                 title: f.name, badge: f.status === "PUBLISHED" ? "Open" : f.status === "CLOSED" ? "Closed" : "Draft", summary: f.description ?? undefined, fields: fields([["Space", f.space?.name]]),
-                ...(f.status === "PUBLISHED" && { action: { label: "Fill in", href: `/docs/forms/${f.id}/fill` } }),
+                ...(f.status === "PUBLISHED" && { action: { label: "Fill in", href: Routes.docs.fillForm(f.id) } }),
             };
         },
         search: async (q) => (await docs.getForms(params(q))).data.map((f) => ({ id: f.id, title: f.name, subtitle: f.space?.name ?? undefined })),
     },
     /** Shown in the message as a live poll card with voting (see MessageRecordShares), not as a link card. */
     WIKI_POLL: {
-        label: "Poll", plural: "Polls", group: "Docs", icon: Vote, permission: "docs.polls.read", href: (id) => `/docs/polls/${id}`,
+        label: "Poll", plural: "Polls", group: "Docs", icon: Vote, permission: "docs.polls.read", href: (id) => Routes.docs.poll(id),
         details: async (id) => {
             const p = await docs.getPoll(id);
             return { title: p.question, badge: p.status === "OPEN" ? "Open" : "Closed", summary: p.description ?? undefined, fields: fields([["Options", formatCount(p.options.length, "option")], ["Voters", p.total_voters !== null ? formatCount(p.total_voters, "voter") : null]]) };
         },
-        search: async (q) => (await docs.getPolls({ ...params(q), archived: false })).data.map((p) => ({ id: p.id, title: p.question, subtitle: clean([p.status === "OPEN" ? "Open" : "Closed", pollMeta(p)]).join(" · ") })),
+        search: async (q) => (await docs.getPolls({ ...params(q), archived: false })).data.map((p) => ({ id: p.id, title: p.question, subtitle: compactStrings([p.status === "OPEN" ? "Open" : "Closed", pollMeta(p)]).join(" · ") })),
     },
 };
 

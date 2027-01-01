@@ -5,13 +5,15 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { MEMBER_SELECT, TimeAccessService } from '../common/time-access.service';
-import { isoDate, toDateOnly, todayUtc } from '../common/time-dates';
+import { TimeAccessService } from '../common/time-access.service';
+import { toDateOnly } from '../common/time-dates';
 import { BillingRateQuery, CreateBillingRateDto, ResolveRateQuery, UpdateBillingRateDto } from './dto/billing-rate.dto';
+import { todayUtc, isoDate } from '@/shared/utils/dates/date.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const RATE_INCLUDE = {
     project: { select: { id: true, name: true, code: true } },
-    membership: { select: MEMBER_SELECT },
+    membership: { select: MEMBER_SUMMARY_SELECT },
     activity_type: { select: { id: true, name: true } },
     product: { select: { id: true, name: true } },
     _count: { select: { billed_entries: true, costed_entries: true } },

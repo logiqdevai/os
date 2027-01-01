@@ -20,7 +20,7 @@ import type { HandoverType, ProjectHandover } from "@/features/projects/interfac
 import { HandoverStatusFormOptions, HandoverTypeFormOptions } from "@/config/constants/dropdowns/projects/project-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
-import { PersonPicker } from "../../../../components/project-pickers";
+import { PersonPicker } from "@/pages/projects/components/project-pickers";
 
 const statusVariant: Record<ProjectHandover["status"], BadgeVariant> = { PLANNED: "neutral", IN_PROGRESS: "info", COMPLETED: "success", CANCELLED: "neutral" };
 

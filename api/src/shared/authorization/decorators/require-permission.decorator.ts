@@ -1,13 +1,9 @@
 import { createParamDecorator, ExecutionContext, SetMetadata } from '@nestjs/common';
 import { OrgContext } from '../interfaces/org-context.interface';
+import { PermissionRequirement } from '../interfaces/require-permission.interface';
 
 export const PERMISSIONS_METADATA = 'lq:permissions';
 export const PUBLIC_METADATA = 'lq:public';
-
-export interface PermissionRequirement {
-    mode: 'all' | 'any' | 'member';
-    keys: string[];
-}
 
 /** Caller must hold every listed permission key (`<module>.<resource>.<action>`). */
 export const RequirePermission = (...keys: string[]) => SetMetadata(PERMISSIONS_METADATA, { mode: 'all', keys } satisfies PermissionRequirement);

@@ -1,10 +1,4 @@
 import type { ChannelInfo } from "@/interfaces/access-channel/access-channel.interface";
-import type { PaginationMeta } from "@/components/ui/data-table";
-
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
-}
 
 export const ContractStatuses = {
     DRAFT: "DRAFT",

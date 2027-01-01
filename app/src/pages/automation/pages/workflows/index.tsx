@@ -16,10 +16,12 @@ import { usePermissions } from "@/hooks/use-permission";
 import { toast } from "@/hooks/use-toast";
 import { formatRelative, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { ModuleKeyFilterOptions, RuleStatusFilterOptions, TriggerKindFilterOptions, TriggerKindShortOptions } from "@/config/constants/dropdowns/automation/automation.options";
+import { RuleStatusFilterOptions, TriggerKindFilterOptions, TriggerKindShortOptions } from "@/config/constants/dropdowns/automation/automation.options";
 import { useArchiveRule, useDeleteRule, useDuplicateRule, useImportRule, useRestoreRule, useRules, useRunRule, useSetRuleEnabled } from "@/features/automation/hooks/use-automation";
 import type { RuleListItem } from "@/features/automation/interfaces/automation.interfaces";
-import { StatusBadge } from "../../components/automation-ui";
+import { StatusBadge } from "@/components/automation/automation-ui";
+import { ModuleKeyFilterOptions } from "@/config/constants/dropdowns/admin/module-key.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * /automation/workflows — list (20 §5)
@@ -47,7 +49,7 @@ export default function WorkflowsPage() {
         if (!file) return;
         try {
             const json = JSON.parse(await file.text());
-            importRule.mutate(json.rule ?? json, { onSuccess: (r) => navigate(`/automation/workflows/${r.id}/edit`) });
+            importRule.mutate(json.rule ?? json, { onSuccess: (r) => navigate(Routes.automation.editWorkflow(r.id)) });
         } catch {
             toast({ variant: "destructive", title: "Not a workflow export", description: "Choose a JSON file exported from Logiqdev OS." });
         } finally {
@@ -106,10 +108,10 @@ export default function WorkflowsPage() {
                         <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${r.name}`}><MoreHorizontal /></Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                        {p.can("automation.rules.update") && <DropdownMenuItem onSelect={() => navigate(`/automation/workflows/${r.id}/edit`)}><Pencil /> Edit</DropdownMenuItem>}
+                        {p.can("automation.rules.update") && <DropdownMenuItem onSelect={() => navigate(Routes.automation.editWorkflow(r.id))}><Pencil /> Edit</DropdownMenuItem>}
                         {p.can("automation.rules.run") && r.status === "PUBLISHED" && <DropdownMenuItem onSelect={() => setRunning(r)}><Play /> Run now</DropdownMenuItem>}
                         {p.can("automation.rules.create") && (
-                            <DropdownMenuItem onSelect={() => duplicate.mutate(r.id, { onSuccess: (c) => navigate(`/automation/workflows/${c.id}/edit`) })}>
+                            <DropdownMenuItem onSelect={() => duplicate.mutate(r.id, { onSuccess: (c) => navigate(Routes.automation.editWorkflow(c.id)) })}>
                                 <Copy /> Duplicate
                             </DropdownMenuItem>
                         )}
@@ -137,7 +139,7 @@ export default function WorkflowsPage() {
                     <Can permission="automation.rules.create">
                         <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={(e) => onImport(e.target.files?.[0])} />
                         <Button variant="outline" onClick={() => fileRef.current?.click()} loading={importRule.isPending}><Upload /> Import</Button>
-                        <Button asChild><Link to="/automation/workflows/new"><Plus /> New workflow</Link></Button>
+                        <Button asChild><Link to={Routes.automation.newWorkflow}><Plus /> New workflow</Link></Button>
                     </Can>
                 }
             />
@@ -164,12 +166,12 @@ export default function WorkflowsPage() {
                 onRetry={() => rules.refetch()}
                 pagination={rules.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(r) => `/automation/workflows/${r.id}`}
+                rowHref={(r) => Routes.automation.workflow(r.id)}
                 empty={{
                     icon: Zap,
                     title: search || Object.keys(filters).length ? "No workflows match" : "No workflows yet",
                     description: search ? "Try another search or clear the filters." : "Start from a template or build one from scratch.",
-                    action: p.can("automation.rules.create") && !search ? <Button size="sm" asChild><Link to="/automation/workflows/new"><Plus /> New workflow</Link></Button> : undefined,
+                    action: p.can("automation.rules.create") && !search ? <Button size="sm" asChild><Link to={Routes.automation.newWorkflow}><Plus /> New workflow</Link></Button> : undefined,
                 }}
             />
             <ConfirmationDialog
@@ -179,7 +181,7 @@ export default function WorkflowsPage() {
                 description="The published version runs live with an empty sample payload, using the workflow's run-as identity."
                 confirmText="Run now"
                 isLoading={run.isPending}
-                onConfirm={() => running && run.mutate({ id: running.id }, { onSuccess: (r) => { setRunning(null); navigate(`/automation/runs/${r.id}`); } })}
+                onConfirm={() => running && run.mutate({ id: running.id }, { onSuccess: (r) => { setRunning(null); navigate(Routes.automation.run(r.id)); } })}
             />
             <ConfirmationDialog
                 isOpen={!!archiving}

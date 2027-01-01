@@ -9,7 +9,7 @@ import {
     ListImagesResponse,
     DownloadImageRequest,
     DownloadImageResponse
-} from '../interfaces/gcs.interfaces';
+} from '../interfaces/gcs.interface';
 
 @Injectable()
 export class GcsService {

@@ -14,8 +14,9 @@ import { formatDate, formatRelative, personName } from "@/lib/format";
 import { FileApprovalDecisionOptions } from "@/config/constants/dropdowns/files/files.options";
 import { useDecideFileApproval, useFileApprovals } from "@/features/files/hooks/use-files";
 import type { ApprovalDecision, DocumentApprovalRow } from "@/features/files/interfaces/files.interfaces";
-import { FileIcon, FilesStatusBadge, openDocument } from "../../components/files-ui";
+import { FileIcon, FilesStatusBadge, openDocument } from "@/components/files/files-ui";
 import { MemberAvatarStack } from "@/components/ui/member-avatar";
+import { Routes } from "@/routes/routes";
 
 /**
  * /files/approvals?tab=mine|requested|all — document approvals bound to one version (17 §10)
@@ -40,7 +41,7 @@ export default function FileApprovalsPage() {
                 <div className="flex min-w-0 items-center gap-2">
                     <FileIcon type={a.document.mimetype?.includes("pdf") ? "pdf" : "other"} />
                     <div className="min-w-0">
-                        <Link to={`/files/documents/${a.document.id}`} className="truncate font-medium text-foreground hover:underline">{a.document.title}</Link>
+                        <Link to={Routes.files.document(a.document.id)} className="truncate font-medium text-foreground hover:underline">{a.document.title}</Link>
                         <div className="truncate text-xs text-muted-foreground">v{a.version?.version_number} · {a.requested_by ? personName(a.requested_by.user) : "—"} · {formatRelative(a.created_at)}</div>
                     </div>
                 </div>

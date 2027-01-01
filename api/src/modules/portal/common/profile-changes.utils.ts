@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { PortalProfileChangeTarget, Prisma } from 'generated/prisma';
+import { ChangeSet } from './interfaces/profile-changes.interface';
 
 /** CRM fields a customer may propose to change (07 §2). Anything else is rejected. */
 export const COMPANY_EDITABLE = ['name', 'legal_name', 'website', 'email', 'phone', 'vat_number', 'tax_id', 'registration_number', 'address'] as const;
@@ -15,8 +16,6 @@ export const EDITABLE_FIELDS: Record<PortalProfileChangeTarget, readonly string[
     CONTACT: CONTACT_EDITABLE,
     BILLING_PROFILE: BILLING_EDITABLE,
 };
-
-export type ChangeSet = Record<string, { from: unknown; to: unknown }>;
 
 /** An address object with only the known lines, trimmed; null when empty. */
 function cleanAddress(field: string, v: unknown): Record<string, string> | null {

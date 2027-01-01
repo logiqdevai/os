@@ -16,7 +16,7 @@ import type { ReportFilters, ReportGroupBy } from "@/features/time/reports/inter
 import { NonBillableCategoryFormOptions, ReportGroupByOptions, TimeScopeOptions } from "@/config/constants/dropdowns/time/time-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatMinutes, formatMoney, formatPercent, personName } from "@/lib/format";
-import { Panel } from "@/pages/people/components/person";
+import { Panel } from "@/components/people/person";
 
 /** Chart colors are theme tokens (light + dark defined in index.css). Billable = info, non-billable = recessive ash. */
 const BILLABLE = "var(--info)";

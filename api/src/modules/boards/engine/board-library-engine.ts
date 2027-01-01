@@ -1,14 +1,9 @@
 import { createHash } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { Injectable } from '@nestjs/common';
-import { BoardSession, HeadlessBoardEngine } from './headless-board-engine';
-
-const importEsm = new Function('specifier', 'return import(specifier)') as (specifier: string) => Promise<any>;
-
-/** A published library asset as stored in `board_library_versions.manifest` (thumbnails left out). */
-export interface LibraryAssetInfo { key: string; type: 'COMPONENT' | 'COMPONENT_SET' | 'STYLE' | 'VARIABLE_COLLECTION'; name: string; description: string; source_id: string; content_hash: string }
-export interface LibraryManifestJson { revision_id: string; previous_revision_id: string | null; published_at: string; assets: LibraryAssetInfo[] }
-export interface LibraryAssetChange { kind: 'added' | 'modified' | 'removed' | 'renamed' | string; key: string; type: string; name: string; previous_name?: string }
+import { HeadlessBoardEngine } from './headless-board-engine';
+import { LibraryAssetInfo, LibraryManifestJson, LibraryAssetChange } from './interfaces/board-library-engine.interface';
+import { BoardSession } from './interfaces/headless-board-engine.interface';
 
 /**
  * 21 §7 Libraries on OpenPencil's own library model (`@open-pencil/core/library`): a publication is a portable revision
@@ -18,12 +13,10 @@ export interface LibraryAssetChange { kind: 'added' | 'modified' | 'removed' | '
  */
 @Injectable()
 export class BoardLibraryEngine {
-    private lib: Promise<any> | null = null;
     constructor(private readonly engine: HeadlessBoardEngine) { }
 
-    private library() {
-        this.lib ??= this.engine.load().then(() => importEsm('@open-pencil/core/library'));
-        return this.lib;
+    private async library() {
+        return (await this.engine.load()).library;
     }
 
     /** Publishable assets of a board right now (for the publish dialog). */

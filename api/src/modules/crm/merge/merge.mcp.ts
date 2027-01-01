@@ -1,8 +1,10 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
-import { CrmMergeService, MergePreviewQuerySchema, MergeSchema } from './merge.service';
-import { CrmDuplicatesService, DismissSchema, DuplicatesQuerySchema } from './duplicates.service';
+import { CrmMergeService } from './merge.service';
+import { CrmDuplicatesService } from './duplicates.service';
+import { DismissSchema, DuplicatesQuerySchema } from './dto/duplicates.dto';
+import { MergePreviewQuerySchema, MergeSchema } from './dto/merge.dto';
 
 /** MCP tools for the duplicates inbox and merges (merges are irreversible → sensitive). */
 @Injectable()

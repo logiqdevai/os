@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RealtimeService } from '@/core/realtime/realtime.service';
 import { RealtimeTopics } from '@/core/realtime/realtime.types';
-import type { PublishOptions } from '@/core/realtime/realtime.types';
+import type { PublishOptions } from '@/core/realtime/interfaces/realtime.interface';
 import type { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 
 /** Topic of one channel: its members (and people previewing an open channel) receive its events. */

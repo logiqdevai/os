@@ -2,16 +2,8 @@
  * Guide content helpers (21). Articles are Markdown files with a small frontmatter block (api/src/assets/help/_authoring.md).
  * The same parser lives in scripts/help/check-help.mjs; keep the two in step.
  */
+import { ArticleFrontmatter, IndexedDoc } from './interfaces/help-content.interface';
 
-export interface ArticleFrontmatter {
-    title: string;
-    summary: string;
-    order: number;
-    keywords: string[];
-    permissions: string[];
-    mcp_tools: string[];
-    related: string[];
-}
 
 export function parseArticleSource(source: string): { data: ArticleFrontmatter; body: string } | null {
     const m = source.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
@@ -65,13 +57,6 @@ function stem(word: string) {
         if (word.endsWith(suffix) && word.length - suffix.length >= 3) return word.slice(0, -suffix.length) + repl;
     }
     return word;
-}
-
-interface IndexedDoc {
-    id: string;
-    /** Weighted term frequencies. */
-    tf: Map<string, number>;
-    length: number;
 }
 
 /**

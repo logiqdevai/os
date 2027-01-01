@@ -1,9 +1,3 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
-
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
-}
 
 export type CalendarKind = "PERSONAL" | "TEAM" | "PROJECT" | "CUSTOMER" | "BRANCH" | "ORGANIZATION" | "RESOURCE" | "EXTERNAL";
 export type CalendarRole = "FREE_BUSY" | "READ" | "WRITE" | "MANAGE";

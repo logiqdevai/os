@@ -3,7 +3,7 @@ import { Label } from "@/components/ui/label";
 import { usePermission } from "@/hooks/use-permission";
 import { useUpdateLead } from "@/features/crm/leads/hooks/use-leads";
 import type { Lead } from "@/features/crm/leads/interfaces/leads.interfaces";
-import { LeadPicker } from "./crm-pickers";
+import { LeadPicker } from "@/components/crm/crm-pickers";
 
 /** First / last name from a lead's free-text contact name ("Maria Papadopoulou" → Maria + Papadopoulou). */
 export const splitContactName = (name: string | null | undefined) => {

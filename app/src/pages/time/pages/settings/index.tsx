@@ -14,8 +14,8 @@ import type { TimeRoundingMode, TimeTrackingSettings, TimesheetApproverPolicy, U
 import { ApproverPolicyFormOptions, RoundingModeFormOptions } from "@/config/constants/dropdowns/time/time-form.options";
 import { useAutosave } from "@/hooks/use-autosave";
 import { SaveStatus } from "@/components/ui/save-status";
-import { Panel } from "@/pages/people/components/person";
-import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
+import { Panel } from "@/components/people/person";
+import { TrashRetentionCard } from "@/components/trash/trash-retention-card";
 
 /**
  * /time/settings — organization time rules (enforced by the API, new entries only) and activity types. Rules autosave

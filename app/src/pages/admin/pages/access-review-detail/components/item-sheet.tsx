@@ -8,22 +8,18 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { KeyValueList } from "@/components/ui/page";
 import { useDecideAccessReviewItem, useReassignAccessReviewItem } from "@/features/admin/access-reviews/hooks/use-access-reviews";
-import type { AccessReviewDecision, AccessReviewItem, RequestedChanges } from "@/features/admin/access-reviews/interfaces/access-reviews.interfaces";
+import type { AccessReviewItem, RequestedChanges } from "@/features/admin/access-reviews/interfaces/access-reviews.interfaces";
 import type { ModuleKey } from "@/config/apps/app.types";
 import { ModuleKeyOptions } from "@/config/constants/dropdowns/admin/module-key.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatDateTime, formatRelative, personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { MemberPicker } from "../../../components/member-picker";
-import { useScopeLabel } from "../../../components/use-scope-label";
-import { AccessReviewDecisionBadge } from "../../access-reviews/components/review-badges";
+import { MemberPicker } from "@/pages/admin/components/member-picker";
+import { useScopeLabel } from "@/pages/admin/components/use-scope-label";
+import { AccessReviewDecisionBadge } from "@/pages/admin/pages/access-reviews/components/review-badges";
+import type { Choice } from "@/config/constants/dropdowns/admin/access-review-choice.options";
+import { AccessReviewChoiceOptions } from "@/config/constants/dropdowns/admin/access-review-choice.options";
 
-type Choice = Exclude<AccessReviewDecision, "PENDING">;
-const CHOICES: { id: Choice; label: string }[] = [
-    { id: "CERTIFIED", label: "Certify" },
-    { id: "REVOKED", label: "Revoke" },
-    { id: "MODIFIED", label: "Modify" },
-];
 const emptyChanges = (): RequestedChanges => ({ remove_role_assignment_ids: [], revoke_grant_ids: [], disable_modules: [] });
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
@@ -139,7 +135,7 @@ export function ItemSheet({ item, onOpenChange, canManage, reviewOpen }: ItemShe
                         {item.can_decide && reviewOpen ? (
                             <>
                                 <div className="grid grid-cols-3 gap-1 rounded-md border border-border p-1" role="radiogroup" aria-label="Decision">
-                                    {CHOICES.map((c) => (
+                                    {AccessReviewChoiceOptions.map((c) => (
                                         <Button key={c.id} type="button" size="sm" variant={choice === c.id ? "default" : "ghost"} role="radio" aria-checked={choice === c.id} onClick={() => setChoice(c.id)}>{c.label}</Button>
                                     ))}
                                 </div>

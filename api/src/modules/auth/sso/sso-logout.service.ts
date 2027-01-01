@@ -5,12 +5,17 @@ import { SsoConfiguration, SsoProtocol, UserSession } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { RedisService } from '@/core/databases/redis/redis.service';
 import { AuditService } from '@/shared/audit/audit.service';
-import { CredentialsService, sha256 } from '@/shared/authorization/credentials.service';
+import { CredentialsService } from '@/shared/authorization/credentials.service';
 import { decryptSecret } from '@/shared/utils/crypto/secret-box.utils';
 import { OidcConfigSchema, SamlConfigSchema } from '../../admin/sso/dto/sso.dto';
-import { OidcSettings, publicSsoSettings, readSsoSecrets, SamlSettings, serviceProviderInfo, StoredSsoConfig } from '../../admin/sso/sso-config.utils';
-import { LogoutRequestStore, oidcLogoutUrl, SamlSp, samlLogoutMessage, samlLogoutResponseUrl, samlLogoutUrl, SIGN_IN_TTL_SECONDS } from './sso-protocols';
+import { publicSsoSettings, readSsoSecrets, serviceProviderInfo, StoredSsoConfig } from '../../admin/sso/sso-config.utils';
+import { oidcLogoutUrl, samlLogoutMessage, samlLogoutResponseUrl, samlLogoutUrl, SIGN_IN_TTL_SECONDS } from './sso-protocols';
 import { ssoAuditContext } from './sso-audit-context';
+import { OidcSettings, SamlSettings } from '../../admin/sso/interfaces/sso-config.interface';
+import { LogoutRequestStore, SamlSp } from './interfaces/sso-protocols.interface';
+import { sha256 } from '@/shared/utils/crypto/hash.utils';
+import { isUuid } from '@/shared/utils/uuid/uuid.utils';
+import { apiBaseUrl, appBaseUrl } from '@/shared/config/app-urls';
 
 type SessionRef = Pick<UserSession, 'id' | 'user_id' | 'sso_configuration_id' | 'sso_subject' | 'sso_session_index' | 'sso_name_id_format' | 'sso_id_token_encrypted'>;
 
@@ -145,11 +150,11 @@ export class SsoLogoutService {
     }
 
     private apiUrl() {
-        return (this.config.get<string>('API_URL') ?? 'http://localhost:3000').replace(/\/+$/, '');
+        return apiBaseUrl(this.config);
     }
 
     private signInUrl(params: Record<string, string>) {
-        const app = (this.config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '');
+        const app = appBaseUrl(this.config);
         return `${app}/auth/sign-in?${new URLSearchParams(params)}`;
     }
 }
@@ -166,4 +171,3 @@ export function spOf(apiUrl: string, cfg: SsoConfiguration): SamlSp {
     };
 }
 
-const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);

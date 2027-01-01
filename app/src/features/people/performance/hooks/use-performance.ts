@@ -1,8 +1,9 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { PEOPLE_KEY } from "@/features/people/employees/hooks/use-employees";
 import * as service from "../services/performance.services";
 import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import type { ImprovementPlan } from "../interfaces/performance.interfaces";
+import { useRefreshMutation } from "@/lib/query/use-refresh-mutation";
 
 const KEY = [...PEOPLE_KEY, "performance"] as const;
 
@@ -23,8 +24,7 @@ export const useFeedbackRequests = (params: Record<string, unknown>, enabled = t
 export const useCalibration = (cycleId: string | undefined) => useQuery({ queryKey: [...KEY, "calibration", cycleId], queryFn: () => service.getCalibration(cycleId as string), enabled: !!cycleId });
 
 function useMutate<A, R>(fn: (a: A) => Promise<R>, errorTitle: string, errorToast = true) {
-    const qc = useQueryClient();
-    return useMutation({ mutationFn: fn, meta: { errorTitle, errorToast }, onSettled: () => qc.invalidateQueries({ queryKey: KEY }) });
+    return useRefreshMutation(fn, { errorTitle, errorToast, keys: [KEY], awaitRefresh: true });
 }
 const meta = (errorTitle: string) => ({ errorTitle });
 export const useCreateCycle = () => useMutate(service.createCycle, "Could not create the review cycle");

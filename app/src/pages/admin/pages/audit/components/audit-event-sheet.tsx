@@ -8,7 +8,7 @@ import { eventLabel } from "@/lib/event-label";
 import { humanizeKey } from "@/lib/humanize";
 import { AccessChannelFormOptions } from "@/config/constants/dropdowns/shared/access-channel.options";
 import { formatDateTime, personName } from "@/lib/format";
-import { AuditOutcomeBadge } from "../../../components/status-badges";
+import { AuditOutcomeBadge } from "@/pages/admin/components/status-badges";
 
 /** One audit event: actor, resource, outcome, before/after metadata and related events on the same resource. */
 export function AuditEventSheet({ id, onClose, onOpen }: { id: string | null; onClose: () => void; onOpen: (id: string) => void }) {

@@ -8,12 +8,14 @@ import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { AddChannelMembersDto, ChannelPreferencesDto, CreateChannelDto, OpenDmDto, UpdateChannelDto } from '../dto/channel.dto';
 import { BrowseChannelsQuery } from '../dto/messaging-query.schema';
 import { slugifyChannel } from '../utils/message-format.utils';
-import { ACTIVE_MEMBER, DM_KINDS, MEMBERSHIP_PERSON_SELECT, MessagingAccessService, OPEN_CHANNEL_KINDS, USER_PUBLIC_SELECT, personName } from './messaging-access.service';
+import { ACTIVE_MEMBER, DM_KINDS, MEMBERSHIP_PERSON_SELECT, MessagingAccessService, OPEN_CHANNEL_KINDS, personName } from './messaging-access.service';
 import { MessagesService } from './messages.service';
 import { MessagingRealtimeService } from './messaging-realtime.service';
 import { MessagingEncryptionService } from './encryption.service';
 import { EnableEncryptionInput } from '../dto/encryption.dto';
 import { profilePhotoUrl } from '@/shared/media/media-urls';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const CHANNEL_LIST_SELECT = {
     id: true, kind: true, visibility: true, status: true, slug: true, name: true, display_name: true, description: true, topic: true, purpose: true, icon: true,
@@ -53,7 +55,7 @@ export class ChannelsService {
                     },
                 });
             } catch (error) {
-                if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
+                if (!isUniqueViolation(error)) throw error;
             }
         }
         const missing = await this.prisma.channel.findMany({
@@ -267,7 +269,7 @@ export class ChannelsService {
             this.realtime.toMembers([owner, ...others], 'channel.created', { channel_id: channel.id });
             return this.findOne(ctx, channel.id);
         } catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+            if (isUniqueViolation(error)) {
                 throw new ConflictException({ message: `A channel named #${slug} already exists`, code: 'channel_conflict' });
             }
             throw error;
@@ -296,7 +298,7 @@ export class ChannelsService {
         try {
             await this.prisma.channel.update({ where: { id }, data });
         } catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException({ message: 'A channel with this name already exists', code: 'channel_conflict' });
+            if (isUniqueViolation(error)) throw new ConflictException({ message: 'A channel with this name already exists', code: 'channel_conflict' });
             throw error;
         }
         await this.audit.record(ctx, 'channel.updated', { resource_type: 'channel', resource_id: id, metadata: { before: { name: channel.name, topic: channel.topic, description: channel.description, purpose: channel.purpose }, after: dto } });
@@ -368,7 +370,7 @@ export class ChannelsService {
             select: {
                 id: true, role: true, source: true, joined_at: true, external_label: true, guest_kind: true, membership_id: true, external_user_id: true,
                 membership: { select: MEMBERSHIP_PERSON_SELECT },
-                external_user: { select: USER_PUBLIC_SELECT },
+                external_user: { select: USER_SUMMARY_SELECT },
             },
             orderBy: [{ role: 'asc' }, { joined_at: 'asc' }],
             take: 1000,
@@ -479,7 +481,7 @@ export class ChannelsService {
             await this.prisma.channel.update({ where: { id: channelId }, data: { dm_key } });
         } catch (error) {
             // Another conversation already has exactly these people: this one is no longer found by participants.
-            if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
+            if (!isUniqueViolation(error)) throw error;
             await this.prisma.channel.update({ where: { id: channelId }, data: { dm_key: null } });
         }
     }
@@ -499,7 +501,7 @@ export class ChannelsService {
     /** "X is typing…" to the other people in the channel (or thread). Live only, never stored. */
     async typing(ctx: OrgContext, id: string, threadRootId: string | null) {
         const channel = await this.access.channelForMember(ctx, id);
-        const user = await this.prisma.membership.findUnique({ where: { id: channel.me.membership_id as string }, select: { user: { select: USER_PUBLIC_SELECT } } });
+        const user = await this.prisma.membership.findUnique({ where: { id: channel.me.membership_id as string }, select: { user: { select: USER_SUMMARY_SELECT } } });
         this.realtime.toChannel(id, 'typing', { channel_id: id, thread_root_id: threadRootId, membership_id: ctx.membership_id, name: personName(user?.user) }, { replay: false });
         return { ok: true };
     }
@@ -543,7 +545,7 @@ export class ChannelsService {
             });
             channelId = created.id;
         } catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+            if (isUniqueViolation(error)) {
                 const again = await this.prisma.channel.findFirstOrThrow({ where: { organization_id: ctx.organization_id, dm_key } });
                 return this.findOne(ctx, again.id);
             }
@@ -629,7 +631,7 @@ export class ChannelsService {
 
     private async namesOf(membershipIds: string[]) {
         if (!membershipIds.length) return [];
-        const rows = await this.prisma.membership.findMany({ where: { id: { in: membershipIds } }, select: { id: true, user: { select: USER_PUBLIC_SELECT } } });
+        const rows = await this.prisma.membership.findMany({ where: { id: { in: membershipIds } }, select: { id: true, user: { select: USER_SUMMARY_SELECT } } });
         const byId = new Map(rows.map((r) => [r.id, personName(r.user)]));
         return membershipIds.map((id) => byId.get(id) ?? 'someone');
     }

@@ -4,10 +4,10 @@ import { ModuleKey, NotificationCategory } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { DocumentsService } from '@/modules/files/services/documents.service';
 import { NotificationsService } from '@/modules/notifications/notifications.service';
-import { systemContext } from '@/modules/notifications/utils/system-context';
 import { UNSENT_STATUSES } from '../utils/message-status.utils';
 import { MessagesService, SCHEDULE_FAILURES } from './messages.service';
 import { MessagingGovernanceService } from './governance.service';
+import { backgroundContext } from '@/shared/authorization/utils/system-context.utils';
 
 /** Deliveries stuck in SENDING longer than this (an instance stopped mid-way) are scheduled again. */
 const STUCK_MS = 5 * 60_000;
@@ -61,7 +61,7 @@ export class MessageTimersService {
     private async notifyFailure(message: { id: string; channel_id: string }, reason: string, authorId: string) {
         const org = await this.prisma.message.findUnique({ where: { id: message.id }, select: { organization_id: true } });
         if (!org) return;
-        await this.notifications.notify(systemContext(org.organization_id), {
+        await this.notifications.notify(backgroundContext(org.organization_id), {
             recipient_membership_ids: [authorId],
             event_key: 'messaging.message.schedule_failed',
             module: ModuleKey.MESSAGING,
@@ -91,7 +91,7 @@ export class MessageTimersService {
                 const holds = holdsByOrg.get(m.organization_id)!;
                 const held = holds.length > 0 && (await this.prisma.message.count({ where: { id: m.id, OR: holds } })) > 0;
                 const res = await this.messages.expireMessage(m.id, held);
-                if (res?.document_ids.length) await this.documents.purgeEphemeral(systemContext(res.organization_id), res.document_ids);
+                if (res?.document_ids.length) await this.documents.purgeEphemeral(backgroundContext(res.organization_id), res.document_ids);
             } catch (error) {
                 this.logger.warn(`self-destructing message ${m.id}: ${(error as Error).message}`);
             }

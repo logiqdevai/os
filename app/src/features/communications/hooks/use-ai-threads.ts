@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import * as s from "../services/ai-threads.services";
-import type { CommThreadMessage } from "../interfaces/ai-threads.interfaces";
+import type { OutgoingThreadMessage } from "@/features/communications/interfaces/communications.interfaces";
 
 const K = { ai: ["communications", "ai"] as const, threads: ["communications", "threads"] as const, messages: ["communications", "messages"] as const };
 
@@ -15,8 +15,6 @@ export const useThread = (id: string | undefined) => useQuery({ queryKey: [...K.
 
 // Replies: shown in the thread at once ("Sending…"), kept with "Not sent · Retry · Discard" when refused.
 
-/** A reply the server has not confirmed yet (kept outside the refetched thread query). */
-export type OutgoingThreadMessage = CommThreadMessage & { local_state: "sending" | "failed" };
 type ReplyVars = Parameters<typeof s.replyInThread>[0] & { local_id?: string; to_address?: string };
 const outboxKey = (threadId: string) => ["comm-thread-outbox", threadId] as const;
 const setOutbox = (qc: QueryClient, threadId: string, fn: (l: OutgoingThreadMessage[]) => OutgoingThreadMessage[]) => qc.setQueryData<OutgoingThreadMessage[]>(outboxKey(threadId), (l) => fn(l ?? []));

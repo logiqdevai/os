@@ -1,6 +1,7 @@
 import type {
-    AttendeeResponse, BookingLinkAudience, BookingLinkStatus, BookingStatus, CalendarKind, CalendarRole, CalendarView, EventVisibility, HostAssignment, ResourceKind,
+    AttendeeResponse, BookingLinkAudience, BookingLinkStatus, BookingStatus, CalendarKind, CalendarRole, CalendarView, EventVisibility, HostAssignment, ResourceKind, CalendarConnection, CalendarSourceGroup, SyncDirection,
 } from "@/features/calendar/interfaces/calendar.interfaces";
+import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 
 export const CalendarViewOptions: { id: CalendarView; label: string }[] = [
     { id: "day", label: "Day" },
@@ -68,12 +69,6 @@ export const ResourceKindFormOptions: { id: ResourceKind; label: string }[] = [
 ];
 export const ResourceKindFilterOptions: { id: ResourceKind | "all"; label: string }[] = [{ id: "all", label: "All kinds" }, ...ResourceKindFormOptions];
 
-/** Archived toggle on calendar lists (`archived` query param; "all" = not filtered = active rows only). */
-export const CalendarArchivedFilterOptions: { id: "all" | "true"; label: string }[] = [
-    { id: "all", label: "Active" },
-    { id: "true", label: "Archived" },
-];
-
 export const BookingLinkStatusFormOptions: { id: BookingLinkStatus; label: string }[] = [
     { id: "ACTIVE", label: "Active" },
     { id: "DRAFT", label: "Draft" },
@@ -112,4 +107,25 @@ export const WeekdayLongOptions: { id: number; label: string }[] = [
     { id: 5, label: "Friday" },
     { id: 6, label: "Saturday" },
     { id: 0, label: "Sunday" },
+];
+
+/** Groups of the "what my calendar shows" settings. */
+export const CalendarSourceGroupOptions: DropdownOption<CalendarSourceGroup>[] = [
+    { id: "events", label: "Events" },
+    { id: "reminders", label: "Reminders" },
+    { id: "dates", label: "Dates from other apps (read only)" },
+];
+
+export const CalendarSyncDirectionOptions: DropdownOption<SyncDirection>[] = [
+    { id: "TWO_WAY", label: "Two-way" },
+    { id: "PULL_ONLY", label: "Show in the app only" },
+    { id: "PUSH_ONLY", label: "Send from the app only" },
+];
+
+export const CalendarConnectionStatusOptions: DropdownOption<CalendarConnection["status"]>[] = [
+    { id: "ACTIVE", label: "Connected" },
+    { id: "PENDING_AUTH", label: "Waiting for sign-in" },
+    { id: "PAUSED", label: "Paused" },
+    { id: "ERROR", label: "Needs attention" },
+    { id: "DISCONNECTED", label: "Disconnected" },
 ];

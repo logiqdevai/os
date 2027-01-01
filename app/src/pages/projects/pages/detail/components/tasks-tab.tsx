@@ -18,9 +18,11 @@ import { TaskStatusCategoryFilterOptions, TaskPriorityFormOptions } from "@/conf
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { toneVariant } from "../../../components/project-badges";
-import { TaskCreateForm } from "../../../../tasks/components/task-create-form";
+import { toneVariant } from "@/components/projects/project-badges";
+import { TaskCreateForm } from "@/components/tasks/task-create-form";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { Routes } from "@/routes/routes";
+import { todayIso } from "@/lib/datetime-input";
 
 /** Tasks of the project (06 owns tasks; this tab reads them with tasks.tasks.read). */
 export function ProjectTasksTab({ project }: { project: ProjectDetail }) {
@@ -35,11 +37,11 @@ export function ProjectTasksTab({ project }: { project: ProjectDetail }) {
     else if (category !== "all") params.status_category = category;
     const tasks = useTasks(params, canRead);
     if (!canRead) return <NoAccessState description="Viewing tasks needs the tasks.tasks.read permission." />;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
 
     const columns: DataTableColumn<Task>[] = [
         { key: "id", header: "ID", className: "w-20 whitespace-nowrap font-mono text-xs text-muted-foreground", cell: (t) => t.identifier },
-        { key: "title", header: "Title", cell: (t) => <Link to={`/tasks/${t.identifier}`} className="line-clamp-1 font-medium text-foreground hover:underline">{t.title}</Link> },
+        { key: "title", header: "Title", cell: (t) => <Link to={Routes.tasks.task(t.identifier)} className="line-clamp-1 font-medium text-foreground hover:underline">{t.title}</Link> },
         { key: "status", header: "Status", hideBelow: "sm", cell: (t) => t.status ? <Badge variant={toneVariant(t.status.color)}>{t.status.name}</Badge> : null },
         { key: "priority", header: "Priority", hideBelow: "md", cell: (t) => <span className="text-xs text-muted-foreground">{getDropdownOptionLabel(TaskPriorityFormOptions, t.priority)}</span> },
         { key: "milestone", header: "Milestone", hideBelow: "lg", cell: (t) => <span className="truncate text-xs">{t.milestone?.name ?? "—"}</span> },
@@ -57,7 +59,7 @@ export function ProjectTasksTab({ project }: { project: ProjectDetail }) {
                         {TaskStatusCategoryFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}
                     </SelectContent>
                 </Select>
-                <Button variant="ghost" size="sm" asChild><Link to={`/tasks/all?layout=board&project_id=${project.id}&project_name=${encodeURIComponent(project.name)}${project.team_id ? `&team_id=${project.team_id}` : ""}`}>Board</Link></Button>
+                <Button variant="ghost" size="sm" asChild><Link to={`${Routes.tasks.all}?layout=board&project_id=${project.id}&project_name=${encodeURIComponent(project.name)}${project.team_id ? `&team_id=${project.team_id}` : ""}`}>Board</Link></Button>
                 <Can permission="tasks.tasks.create">
                     <Button size="sm" onClick={() => setCreating(true)}><Plus /> New task</Button>
                 </Can>
@@ -71,7 +73,7 @@ export function ProjectTasksTab({ project }: { project: ProjectDetail }) {
                 onRetry={() => tasks.refetch()}
                 pagination={tasks.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(t) => `/tasks/${t.identifier}`}
+                rowHref={(t) => Routes.tasks.task(t.identifier)}
                 empty={{ icon: ListTodo, title: search || category !== "open" ? "No tasks match" : "No open tasks", description: "Tasks created for this project appear here." }}
             />
             <Dialog open={creating} onOpenChange={setCreating}>

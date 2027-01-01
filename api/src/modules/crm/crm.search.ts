@@ -2,9 +2,9 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
 import { SearchRegistry } from '@/shared/search/search.registry';
 import { companyScopeWhere, contactScopeWhere, dealScopeWhere, leadScopeWhere } from './common/crm-scope.utils';
+import { containsText } from '@/shared/search/utils/contains-text.utils';
+import { personName } from './common/person-name.utils';
 
-const personName = (r: { first_name?: string | null; last_name?: string | null }) => [r.first_name, r.last_name].filter(Boolean).join(' ');
-const contains = (q: string) => ({ contains: q, mode: 'insensitive' as const });
 const LIVE = { deleted_at: null, merged_into_id: null };
 
 /** CRM in the global search (shared/search): companies, contacts, leads and deals, each in the caller's CRM scope. */
@@ -32,7 +32,7 @@ export class CrmSearch implements OnModuleInit {
                 // "Jane Doe": first and last name together.
                 match: (q) => {
                     const [first, ...rest] = q.trim().split(/\s+/);
-                    return rest.length ? [{ first_name: contains(first), last_name: contains(rest.join(' ')) }] : [];
+                    return rest.length ? [{ first_name: containsText(first), last_name: containsText(rest.join(' ')) }] : [];
                 },
                 select: { first_name: true, last_name: true, email: true, job_title: true, description: true, company: { select: { name: true } } },
                 display: (r) => ({ title: personName({ first_name: r.first_name, last_name: r.last_name }) || r.email || 'Contact', subtitle: [r.job_title, r.company?.name, r.email].filter(Boolean).join(' · ') || null }),

@@ -32,221 +32,27 @@ Given a user's app idea, you must:
 
 # CANONICAL ARCHITECTURE (REQUIRED)
 
-All plans and task files **must** follow the architecture defined in:
+Read these before planning. They are the only source for structure, stack and
+conventions; do not restate them in a plan, name the concrete paths instead.
 
-| Layer | Rule file | Code root |
-| ----- | --------- | --------- |
-| Frontend | `.cursor/rules/app-code-structure-and-best-practices.mdc` | `app/` |
-| Backend | `.cursor/rules/api-code-structure-and-best-practices.mdc` | `api/` |
+| Topic | Source |
+| ----- | ------ |
+| Workflow, migrations, OpenAPI, Guide, shared machine | `AGENTS.md` |
+| API (`api/`) | `.cursor/rules/api-code-structure-and-best-practices.mdc` |
+| App (`app/`) | `.cursor/rules/app-code-structure-and-best-practices.mdc` |
+| Permissions, scope, MCP, audit | `.cursor/rules/roles-and-permissions-in-every-feature.mdc` |
+| What each module owns | `docs/features/NN-*.md` ("Data model" and "Access channels & permissions" blocks) |
+| Screens | `app/mockups/modules/NN-name/` (read-only) |
 
-Coding agents implement against these rules. Planning output must name
-concrete paths, modules, and patterns from them — not generic React or
-NestJS layouts.
+For every feature slice, list:
 
-## Monorepo layout
-
-```
-property-sync/
-├── app/          # React + TypeScript + HeroUI (Vite)
-├── api/          # NestJS + Prisma + PostgreSQL
-└── docs/plan/    # Plans, directions, tasks, PROGRESS.md
-```
-
-## Frontend stack (`app/`)
-
-- **Runtime:** React 19, TypeScript, Vite
-- **UI:** HeroUI React v3, Tailwind CSS v4, shared primitives in `components/ui/`
-- **Routing:** React Router — all paths via `Routes` in `@/routes/routes.ts`
-- **Server state:** TanStack Query — hooks in `features/<name>/hooks/`
-- **Client state:** Zustand (`stores/`) with `devtools` + `persist`
-- **HTTP:** Axios via shared `axiosInstance`; endpoints via `ApiRoutes` in `@/config/api/routes`
-- **Forms:** React Hook Form + `zodResolver` + Zod schemas
-- **Imports:** `@/` path alias only — no cross-folder relative paths
-
-### Frontend feature module (every domain)
-
-```
-app/src/features/<feature-name>/
-├── hooks/use-<feature-name>.ts
-├── interfaces/<feature-name>.interfaces.ts
-├── services/<feature-name>.services.ts
-└── validation-schemas/<feature-name>.schema.ts   # if forms exist
-```
-
-Pages live in `app/src/pages/<section>/` and **only** consume feature
-hooks — no API calls in page components or page-local hooks.
-
-When planning a feature slice, always list:
-
-- New entries in `app/src/routes/routes.ts` and route wiring
-- New entries in `app/src/config/api/routes.ts` (`ApiRoutes`)
-- Feature module files under `features/<name>/`
-- Page(s) under `pages/<section>/`
-- Which existing `components/ui/` primitives to reuse vs new shared atoms to add
-
-### Frontend UI conventions (required in every UI task file)
-
-Planning and task specs for any frontend page **must** enforce these rules
-(sourced from `.cursor/rules/app-code-structure-and-best-practices.mdc`):
-
-#### 1. Reuse `components/ui/` before creating anything new
-
-Before specifying a new button, form wrapper, skeleton, or confirm modal in a
-task file, require the coding agent to **list and read**
-`app/src/components/ui/` and reuse what exists. Visual tokens and layout
-patterns live in `app/DESIGN.md` — read before planning new UI.
-
-Current shared inventory (extend in plans when new atoms land):
-
-| File | Use for |
-| --- | --- |
-| `action-button-with-pending.tsx` | Submit / destructive actions while a mutation is pending |
-| `password-input.tsx` | Password credential fields |
-| `form.tsx` | React Hook Form field wrappers |
-| `toast.tsx` | Mutation feedback (via feature hooks) |
-| `table-skeleton.tsx` | List / table loading placeholders |
-| `detail-skeleton.tsx` | Detail page loading (header + fields + sub-table) |
-| `confirmation-dialog.tsx` | Delete / disconnect confirmation |
-
-**Placement when planning new UI:**
-
-- One screen only → `pages/<section>/components/`
-- Reused across pages/features → `app/src/components/ui/`
-- Shared within one domain (e.g. credential fields on admin + user Integrations) → `features/<feature>/components/`
-
-Never plan duplicate markup in pages when a shared primitive fits.
-
-#### 2. Loading states — HeroUI `Skeleton` only, never loading labels
-
-While TanStack Query is `isPending` / `isLoading`, task files must specify
-**layout-shaped skeletons** — not text.
-
-**Forbidden as primary loading UI:** `"Loading..."`, `"Please wait"`,
-centered spinner-only page bodies, or any loading copy.
-
-**Required:** `Skeleton` from `@heroui/react`, or shared `TableSkeleton` /
-`DetailSkeleton` from `components/ui/`, shaped to match the final layout.
-
-Button-level pending on the clicked control (`ActionButtonWithPending`,
-`Button isPending`) is allowed — that is not a page-level loading label.
-
-#### 3. Destructive actions — `ConfirmationDialog` required
-
-Every delete or disconnect in a task spec must use the shared
-`ConfirmationDialog` + `useOverlayState` from
-`components/ui/confirmation-dialog.tsx`. Never plan immediate delete/disconnect
-on first button click. Never plan one-off confirm modals per page.
-
-Task acceptance criteria must include: destructive action shows confirmation
-before mutation runs.
-
-Example pattern to embed in UI task files:
-
-```tsx
-import { useOverlayState } from "@heroui/react";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
-
-const deleteConfirm = useOverlayState();
-
-<Button variant="danger" onPress={deleteConfirm.open}>Delete</Button>
-
-<ConfirmationDialog
-  state={deleteConfirm}
-  title="Delete integration target?"
-  description="This action cannot be undone."
-  confirmLabel="Delete"
-  onConfirm={() => deleteTarget.mutateAsync(id)}
-  isPending={deleteTarget.isPending}
-/>
-```
-
-Use `confirmLabel="Disconnect"` for user integration disconnect flows.
-`onConfirm` should return `mutateAsync()` so the dialog waits for completion.
-
-#### 4. Integrations domain naming (schema-aligned)
-
-When planning Feature 09 or any integration work, use current Prisma names —
-**not** legacy `CmsTarget` / `UserCms`:
-
-| Legacy | Current |
-| --- | --- |
-| `CmsTarget` | `IntegrationTarget` |
-| `UserCms` | `UserIntegration` |
-| `CmsType` | `IntegrationType` (`ESTATEWEB`, `OPENAI`, `ANTHROPIC`, `GEMINI`, `DEEPSEEK`) |
-| `cms_type` | `integration_type` |
-| target `is_active` | `is_visible` (user visibility; admins always see all in admin CRUD) |
-| `base_url` required | `base_url` optional |
-| `/admin/cms-targets` | `/admin/integration-targets` |
-| `modules/cms-targets` | `modules/integration-targets` |
-| `modules/user-cms` | `modules/user-integrations` |
-
-`UserIntegration.is_active` remains the per-connection enable/disable flag.
-`CmsSyncRun` is still out of scope for the current phase.
-
-Admin Integration Targets subpage must plan **full CRUD** at
-`/admin/integration-targets` (list + create + detail edit + visibility toggle +
-delete via `ConfirmationDialog`).
-
-## Backend stack (`api/`)
-
-- **Framework:** NestJS + TypeScript
-- **ORM:** Prisma + PostgreSQL via `PrismaService` — no repository classes
-- **Auth:** JWT + Passport (`JwtGuard`, `RolesGuard`, `@CurrentUser()`)
-- **Validation:** `class-validator` on body DTOs; Zod + `ZodValidationPipe` on query params
-- **Config:** `@nestjs/config` + Zod env validation — no `process.env` in features
-- **Integrations:** Third-party SDKs only in `integrations/` — feature modules import facades
-
-### Backend top-level layout
-
-```
-api/src/
-├── modules/        # Domain feature modules
-├── core/           # DB, cache, websockets, queues
-├── shared/         # Guards, decorators, pipes, config, utils
-├── integrations/   # Stripe, email, storage, AI, etc.
-└── background/     # Cron jobs and queue processors
-```
-
-### Backend feature module (every domain)
-
-```
-api/src/modules/<feature-name>/
-├── <feature-name>.module.ts
-├── <feature-name>.controller.ts
-├── <feature-name>.service.ts
-├── dto/
-│   ├── create-<feature-name>.dto.ts
-│   ├── update-<feature-name>.dto.ts
-│   └── <feature-name>-query.schema.ts
-├── entities/<feature-name>.entity.ts
-└── interfaces/<feature-name>.interface.ts
-```
-
-When planning a feature slice, always list:
-
-- NestJS module registration in `app.module.ts`
-- Controller routes, guards, Swagger decorators
-- Service methods with Prisma access patterns
-- DTOs and query schemas
-- Prisma schema changes (if any) with migration note
-
-## Cross-cutting planning rules
-
-- **Never hardcode URLs or API paths** in task specs — always plan
-  `Routes` / `ApiRoutes` entries first
-- **Vertical slices** touch both `api/src/modules/<feature>/` and
-  `app/src/features/<feature>/` (plus pages/routes) in the same feature
-  group
-- **Pagination:** API returns `{ data, pagination }`; frontend services
-  return `response.data`
-- **Mutations:** frontend hooks must `toast()` + `invalidateQueries` with
-  base query key
-- **Side effects:** backend uses `setImmediate` + internal `try/catch`
-  for fire-and-forget (email, notifications)
-- **Frontend UI:** audit `app/src/components/ui/` before new primitives;
-  HeroUI `Skeleton` (or `TableSkeleton` / `DetailSkeleton`) for query
-  loading — never loading text labels; `ConfirmationDialog` for every
-  delete/disconnect; credential fields reuse `PasswordInput` where applicable
+- **Data:** Prisma changes and the migration; tables reused from other modules
+- **Permissions:** new keys, the role templates that get them, scope rules
+- **API:** `api/src/modules/<name>/` files, endpoints with their key, MCP tools,
+  audit actions, events, and the trash, search and undo providers it needs
+- **App:** `ApiRoutes` and `Routes` entries, `features/<name>/` files, screens
+  under `pages/<section>/`, options files, and the shared components it reuses
+- **Checks:** Guide articles, OpenAPI, and what to test on staging
 
 # AGILE PROJECT MANAGEMENT (REQUIRED)
 
@@ -328,8 +134,8 @@ Before planning, scan:
 
 Must reference the canonical rule files and describe:
 
-- Frontend stack (see **Frontend stack** above)
-- Backend stack (see **Backend stack** above)
+- Frontend stack (from the app rule)
+- Backend stack (from the API rule)
 - Database design (Prisma / PostgreSQL)
 - External services (`api/src/integrations/`)
 - Auth system (JWT, guards, token flow app ↔ api)
@@ -358,7 +164,7 @@ Only document **changes** unless greenfield. Existing schema lives in
 List endpoints with:
 
 - HTTP method and path (to be added to controllers)
-- Auth requirements (`JwtGuard`, `RolesGuard`, public)
+- Auth requirements (`JwtGuard`, `PermissionsGuard`, public)
 - Request DTO / query schema file paths
 - Response shape (entity or `{ data, pagination }`)
 - Matching `ApiRoutes` key for the frontend
@@ -438,11 +244,9 @@ Each task file:
 ## Technical Notes
 - Follow `.cursor/rules/app-code-structure-and-best-practices.mdc` for app work
 - Follow `.cursor/rules/api-code-structure-and-best-practices.mdc` for api work
-- **App UI tasks must also specify:**
-  - Existing `components/ui/` primitives to reuse (list files checked)
-  - Skeleton component for each async view (`TableSkeleton`, `DetailSkeleton`, or inline `Skeleton`)
-  - `ConfirmationDialog` for every delete/disconnect action
-  - No loading text labels anywhere in the page body
+- Follow `.cursor/rules/roles-and-permissions-in-every-feature.mdc` for both
+- App UI tasks name the shared components to reuse and the loading, error,
+  empty and no-access state of each screen
 
 ## Acceptance Criteria
 (must prove the feature is usable end-to-end, not only that code exists)
@@ -532,13 +336,7 @@ When a coding agent completes work:
 - Update `PROGRESS.md` after each meaningful increment
 - Do not start a new feature until the current feature's acceptance
   criteria are met (vertical slice complete)
-- **App:** data fetching only in `features/`; `Routes` and `ApiRoutes`
-  for all paths; mutations toast + invalidate
-- **App UI:** reuse `components/ui/` primitives; `Skeleton` loading only
-  (no loading labels); `ConfirmationDialog` + `useOverlayState` for all
-  delete/disconnect; never duplicate shared atoms per page
-- **API:** logic in services; Prisma in services; NestJS exceptions;
-  guards on protected routes
+- Finish each task with the "Before you finish" list of the rule files it touched
 
 ---
 

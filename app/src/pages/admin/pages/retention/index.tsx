@@ -23,7 +23,7 @@ import {
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatNumber, formatRelative } from "@/lib/format";
 import { usePermission } from "@/hooks/use-permission";
-import { TrashDefaultRetention } from "@/pages/trash/components/trash-retention-card";
+import { TrashDefaultRetention } from "@/components/trash/trash-retention-card";
 
 /**
  * Data retention — /admin/retention   (mockup 01-admin `retention`, spec §100, §134)

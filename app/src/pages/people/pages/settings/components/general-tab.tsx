@@ -11,7 +11,7 @@ import type { AttendanceSource, HrSettings, LeaveApproverStrategy, UpdateHrSetti
 import { AttendanceSourceFormOptions, LeaveApproverStrategyFormOptions } from "@/config/constants/dropdowns/people/leave-form.options";
 import { ProfileFieldFormOptions, WeekdayOptions } from "@/config/constants/dropdowns/people/employee-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { Panel } from "../../../components/person";
+import { Panel } from "@/components/people/person";
 import { cn } from "@/lib/utils";
 
 export type GeneralSection = "general" | "attendance" | "capacity" | "selfservice";

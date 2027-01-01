@@ -1,5 +1,5 @@
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID_RE.test(v);
+import { isUuid } from '@/shared/utils/uuid/uuid.utils';
+import { ApiCallStatus } from 'generated/prisma';
 
 /**
  * Input summary for ApiCall.input_summary: record ids (UUIDs only, for tracing) and the type of everything else —
@@ -20,3 +20,6 @@ export function summarizeInput(args: unknown): Record<string, unknown> | null {
 /** Short printable client name (self-reported header or User-Agent) for call, audit and activity rows. */
 export const cleanClientName = (value: unknown) =>
     typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 120) || undefined : undefined;
+
+export const statusOf = (http: number): ApiCallStatus =>
+    http < 400 ? ApiCallStatus.SUCCEEDED : http === 401 || http === 403 ? ApiCallStatus.DENIED : ApiCallStatus.FAILED;

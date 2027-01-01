@@ -24,11 +24,12 @@ import { RoleTypeFormOptions } from "@/config/constants/dropdowns/admin/access-f
 import { ScopeTypeFormOptions } from "@/config/constants/dropdowns/admin/scope-type-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDateTime } from "@/lib/format";
-import { RoleStatusBadge } from "../../components/status-badges";
+import { RoleStatusBadge } from "@/pages/admin/components/status-badges";
 import { CreateRoleDialog } from "../roles/components/create-role-dialog";
 import { PermissionMatrix } from "./components/permission-matrix";
 import { RoleVersionDialog } from "./components/role-version-dialog";
 import { DeleteRoleDialog } from "./components/delete-role-dialog";
+import { Routes } from "@/routes/routes";
 
 /**
  * Role detail / editor — /admin/roles/:id
@@ -85,14 +86,14 @@ export default function RoleDetailPage() {
     const unsaved = busy(detailsAutosave) || busy(permsAutosave);
 
     if (role.isPending) return <PageSkeleton />;
-    if (role.error) return <Page><PageHeader title="Role" back={{ to: "/admin/roles", label: "Roles" }} /><ErrorState error={role.error} onRetry={() => role.refetch()} /></Page>;
+    if (role.error) return <Page><PageHeader title="Role" back={{ to: Routes.admin.roles, label: "Roles" }} /><ErrorState error={role.error} onRetry={() => role.refetch()} /></Page>;
     const r = role.data;
     const save = (e: React.FormEvent) => { e.preventDefault(); detailsAutosave.flush(); };
 
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/admin/roles", label: "Roles" }}
+                back={{ to: Routes.admin.roles, label: "Roles" }}
                 title={r.name}
                 meta={<><RoleStatusBadge status={r.status} />{r.is_template ? <Badge variant="secondary">System role</Badge> : <Badge variant="info">Custom</Badge>}{r.is_customized && <Badge variant="warning">Customized</Badge>}{r.version > 0 && <Badge variant="outline">v{r.version}</Badge>}</>}
                 description={`${getDropdownOptionLabel(RoleTypeFormOptions, r.type)} role · ${perms.size} permissions · assigned ${r._count.assignments} time${r._count.assignments === 1 ? "" : "s"}${r.template ? ` · cloned from ${r.template.name}` : ""}`}

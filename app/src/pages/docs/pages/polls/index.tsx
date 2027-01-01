@@ -10,11 +10,13 @@ import { MemberCell } from "@/components/ui/member-avatar";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { formatDate } from "@/lib/format";
-import { DocsArchivedFilterOptions, WikiPollStatusFilterOptions } from "@/config/constants/dropdowns/docs/docs.options";
+import { WikiPollStatusFilterOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { usePolls } from "@/features/docs/hooks/use-docs";
 import type { WikiPoll } from "@/features/docs/interfaces/docs.interfaces";
-import { PollDialog } from "../../components/poll-dialog";
-import { pollMeta } from "../../components/poll-card";
+import { PollDialog } from "@/components/docs/poll-dialog";
+import { pollMeta } from "@/components/docs/poll-card";
+import { ArchivedFilterOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * /docs/polls?status=&archived= — polls of the organization (15 §5b): open and closed, created here or from a chat; "Archived" lists archived polls (unarchive from the poll's ⋯ menu).
@@ -47,7 +49,7 @@ export default function PollsPage() {
                 </Select>
                 <Select value={filters.archived === "true" ? "archived" : "active"} onValueChange={(v) => setFilter("archived", v === "archived" ? "true" : null)}>
                     <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
-                    <SelectContent>{DocsArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                    <SelectContent>{ArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
             <DataTable
@@ -59,10 +61,10 @@ export default function PollsPage() {
                 onRetry={() => polls.refetch()}
                 pagination={polls.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(p) => `/docs/polls/${p.id}`}
+                rowHref={(p) => Routes.docs.poll(p.id)}
                 empty={{ icon: Vote, title: "No polls yet", description: "Create a poll to ask the team a quick question." }}
             />
-            <PollDialog open={open} onOpenChange={setOpen} onSaved={(p) => navigate(`/docs/polls/${p.id}`)} />
+            <PollDialog open={open} onOpenChange={setOpen} onSaved={(p) => navigate(Routes.docs.poll(p.id))} />
         </Page>
     );
 }

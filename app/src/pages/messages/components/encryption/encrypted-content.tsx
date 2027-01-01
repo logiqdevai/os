@@ -8,17 +8,18 @@ import type { Message, MessageAttachment } from "@/features/messaging/interfaces
 import { toast } from "@/hooks/use-toast";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { MessageBody } from "../message-body";
-import { tokensToText } from "../../utils/message-body";
-import { MediaPlayer, MessageAttachments, SnippetCard, apiFileUrl, isAudioKind, type SnippetEditTarget } from "../message-attachments";
-import { isSnippetFile } from "../../utils/snippets";
+import { tokensToText } from "@/pages/messages/utils/message-body";
+import { MediaPlayer, MessageAttachments, SnippetCard, isAudioKind, type SnippetEditTarget } from "../message-attachments";
+import { isSnippetFile } from "@/pages/messages/utils/snippets";
 import { formatBytes } from "../pending-attachments";
 import { MessageRecordShares } from "../record-shares";
 import { useDecryptedMessage, useE2EE, type DecryptState } from "./e2ee-context";
+import { apiUrl } from "@/lib/api-url";
 
 /** Download an encrypted file (ciphertext from 17 Documents) and decrypt it in the browser. */
 async function fetchDecrypted(attachmentId: string, ref: EncryptedFileRef) {
     const url = await admin.getAttachmentUrl({ id: attachmentId, disposition: "attachment" });
-    const res = await fetch(apiFileUrl(url.path));
+    const res = await fetch(apiUrl(url.path));
     if (!res.ok) throw new Error("The file could not be downloaded");
     return decryptFile(await res.arrayBuffer(), ref);
 }

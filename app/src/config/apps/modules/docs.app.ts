@@ -1,6 +1,6 @@
 import { BarChart3, BookOpen, ClipboardList, House, Layers, LayoutTemplate, ListChecks, Sparkles, Trash2, Vote } from "lucide-react";
 import type { AppDefinition } from "../app.types";
-import { DocsPageTreeNav } from "@/pages/docs/components/page-tree-nav";
+import { DocsPageTreeNav } from "@/components/docs/page-tree-nav";
 
 export const docsApp: AppDefinition = {
     id: "docs",

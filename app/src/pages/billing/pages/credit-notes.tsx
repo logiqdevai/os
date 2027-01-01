@@ -10,7 +10,8 @@ import { useCreditNoteAction, useCreditNotes } from "@/features/billing/hooks/us
 import type { CreditNote } from "@/features/billing/interfaces/billing.interfaces";
 import { CreditNoteStatusFilterOptions } from "@/config/constants/dropdowns/billing/billing.options";
 import { formatDate, formatMoney } from "@/lib/format";
-import { CreditNoteStatusBadge } from "../components/billing-badges";
+import { CreditNoteStatusBadge } from "@/components/billing/billing-badges";
+import { Routes } from "@/routes/routes";
 
 /**
  * /billing/credit-notes — credit notes; create them from an invoice.
@@ -24,7 +25,7 @@ export default function CreditNotesPage() {
     const act = useCreditNoteAction();
     const columns: DataTableColumn<CreditNote>[] = [
         { key: "number", header: "Credit note", cell: (c) => <span className="font-medium text-foreground">{c.status === "DRAFT" ? "Draft" : c.number}</span> },
-        { key: "invoice", header: "Invoice", cell: (c) => (c.invoice ? <Link className="hover:underline" to={`/billing/invoices/${c.invoice.id}`}>{c.invoice.number}</Link> : "—") },
+        { key: "invoice", header: "Invoice", cell: (c) => (c.invoice ? <Link className="hover:underline" to={Routes.billing.invoice(c.invoice.id)}>{c.invoice.number}</Link> : "—") },
         { key: "customer", header: "Customer", cell: (c) => c.billing_profile?.legal_name, hideBelow: "md" },
         { key: "reason", header: "Reason", cell: (c) => <span className="line-clamp-1">{c.reason}</span>, hideBelow: "lg" },
         { key: "status", header: "Status", cell: (c) => <CreditNoteStatusBadge status={c.status} /> },

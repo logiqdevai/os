@@ -6,10 +6,11 @@ import { EventsService } from '@/shared/events/events.service';
 import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
+import { SUPPORT_PERMS } from '../common/support.constants';
 import { conversationScopeWhere, ticketScopeWhere } from '../common/support-scope.utils';
 import { CannedQuery, CreateCannedResponseDto, RenderCannedResponseDto, UpdateCannedResponseDto } from './dto/canned-response.dto';
-import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { USER_SUMMARY_SELECT, MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 /**
  * Saved replies and macros (13 §1). ORGANIZATION and TEAM responses need support.canned_responses.manage;
@@ -47,7 +48,7 @@ export class CannedResponsesService {
             ],
         };
         const [rows, total, categories] = await Promise.all([
-            this.prisma.supportCannedResponse.findMany({ where, ...skipTake(q), orderBy: [{ usage_count: 'desc' }, { name: 'asc' }], include: { team: { select: { id: true, name: true } }, owner: { select: MEMBER_SELECT } } }),
+            this.prisma.supportCannedResponse.findMany({ where, ...skipTake(q), orderBy: [{ usage_count: 'desc' }, { name: 'asc' }], include: { team: { select: { id: true, name: true } }, owner: { select: MEMBER_SUMMARY_SELECT } } }),
             this.prisma.supportCannedResponse.count({ where }),
             this.prisma.supportCannedResponse.findMany({ where: { organization_id: ctx.organization_id, archived_at: null, category: { not: null } }, distinct: ['category'], select: { category: true } }),
         ]);
@@ -55,7 +56,7 @@ export class CannedResponsesService {
     }
 
     async findOne(ctx: OrgContext, id: string) {
-        const row = await this.prisma.supportCannedResponse.findFirst({ where: { AND: [{ id }, await this.visibleWhere(ctx)] }, include: { team: { select: { id: true, name: true } }, owner: { select: MEMBER_SELECT } } });
+        const row = await this.prisma.supportCannedResponse.findFirst({ where: { AND: [{ id }, await this.visibleWhere(ctx)] }, include: { team: { select: { id: true, name: true } }, owner: { select: MEMBER_SUMMARY_SELECT } } });
         if (!row) throw new NotFoundException({ message: 'Canned response not found', code: 'canned_response_not_found' });
         return row;
     }
@@ -165,7 +166,7 @@ export class CannedResponsesService {
 
     /** Shortcut taken: say so when the reply holding it is in the trash. */
     private async rethrow(e: unknown, ctx: OrgContext, shortcut?: string | null): Promise<never> {
-        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        if (isUniqueViolation(e)) {
             const trashed = shortcut ? await this.prisma.supportCannedResponse.findFirst({ where: { organization_id: ctx.organization_id, shortcut, deleted_at: { not: null } }, select: { id: true } }) : null;
             if (trashed) throw new ConflictException({ message: 'A saved reply with this shortcut is in the trash — restore it or delete it permanently', code: 'canned_shortcut_in_trash' });
             throw new ConflictException({ message: 'This shortcut is already used', code: 'canned_shortcut_taken' });

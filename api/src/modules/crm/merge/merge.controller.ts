@@ -5,10 +5,12 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
-import { CrmMergeService, MergeInput, MergePreviewQuery, MergePreviewQuerySchema, MergeSchema } from './merge.service';
-import { CrmDuplicatesService, DismissSchema, DuplicateRuleInput, DuplicateRuleSchema, DuplicatesQuery, DuplicatesQuerySchema } from './duplicates.service';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
+import { ZBody } from '@/shared/pipes/zod-body.pipe';
+import { CrmMergeService } from './merge.service';
+import { CrmDuplicatesService } from './duplicates.service';
+import { DismissSchema, DuplicateRuleInput, DuplicateRuleSchema, DuplicatesQuery, DuplicatesQuerySchema } from './dto/duplicates.dto';
+import { MergeInput, MergePreviewQuery, MergePreviewQuerySchema, MergeSchema } from './dto/merge.dto';
 
 const MERGE_ANY = ['crm.companies.merge', 'crm.contacts.merge', 'crm.leads.merge', 'crm.deals.merge'];
 const READ_ANY = ['crm.companies.read', 'crm.contacts.read', 'crm.leads.read'];

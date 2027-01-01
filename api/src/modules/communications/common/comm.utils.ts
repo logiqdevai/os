@@ -1,7 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
-import { CommChannel, Prisma } from 'generated/prisma';
+import { CommChannel } from 'generated/prisma';
 import { randomBytes } from 'crypto';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { escapeHtml } from '@/shared/utils/html/escape-html.utils';
 
 /** `{{ first_name }}` / `{{contact.first_name}}` / `{{first_name | there}}` (fallback after the pipe). */
 const VARIABLE_RE = /\{\{\s*([a-zA-Z0-9_.]+)\s*(?:\|\s*([^}]*?)\s*)?\}\}/g;
@@ -15,8 +16,6 @@ export function extractVariables(...sources: (string | null | undefined)[]): str
     }
     return [...keys];
 }
-
-const escapeHtml = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Resolve a dotted path (`contact.first_name`) or a flat key (`first_name`) against the render context. */
 function lookup(context: Record<string, unknown>, key: string): unknown {
@@ -116,13 +115,6 @@ export function branchScopeWhere(ctx: OrgContext, key: string, ownerFields: stri
 }
 
 export const notFound = (what: string, code: string) => new NotFoundException({ message: `${what} not found`, code });
-
-export function isUniqueError(error: unknown): boolean {
-    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
-}
-
-/** Start of a UTC day. */
-export const utcDay = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 
 /** Sample values used in template previews when no recipient is chosen. */
 export const SAMPLE_CONTEXT: Record<string, unknown> = {

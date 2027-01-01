@@ -13,7 +13,7 @@ import { ActivityDirectionFormOptions, ActivityTypeFormOptions, PriorityFormOpti
 import { activityFormSchema, type ActivityFormValues } from "@/features/crm/activities/validation-schemas/activities.schema";
 import { useCreateActivity, useUpdateActivity } from "@/features/crm/activities/hooks/use-activities";
 import type { Activity, ActivityType, CreateActivityDto, CrmRecordLink } from "@/features/crm/activities/interfaces/activities.interfaces";
-import { ContactPicker, LeadPicker, MemberSelect } from "./crm-pickers";
+import { ContactPicker, LeadPicker, MemberSelect } from "@/components/crm/crm-pickers";
 import { usePermission } from "@/hooks/use-permission";
 import { ActivityRelatedKindOptions } from "@/config/constants/dropdowns/crm/activity-form.options";
 

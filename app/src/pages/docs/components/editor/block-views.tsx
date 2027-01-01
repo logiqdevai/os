@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { useEditorEnv } from "./editor-env";
 import { CODE_LANGUAGES } from "./code-languages";
 import { formatChipDate, type MediaKind } from "./block-utils";
+import { toDateInput } from "@/lib/datetime-input";
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Media: video, audio, file, embed, bookmark
@@ -187,7 +188,6 @@ export function TocView({ editor, selected }: ReactNodeViewProps) {
 // Date chip
 // ---------------------------------------------------------------------------------------------------------------------
 
-const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const fromIso = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, (m || 1) - 1, d || 1); };
 
 export function DateChipView({ node, updateAttributes, selected }: ReactNodeViewProps) {
@@ -204,7 +204,7 @@ export function DateChipView({ node, updateAttributes, selected }: ReactNodeView
                 <Popover>
                     <PopoverTrigger asChild><button type="button" className="inline" aria-label="Change date">{chip}</button></PopoverTrigger>
                     <PopoverContent align="start" className="w-auto p-2">
-                        <Calendar mode="single" selected={date ? fromIso(date) : undefined} defaultMonth={date ? fromIso(date) : undefined} onSelect={(d) => d && updateAttributes({ date: toIso(d) })} />
+                        <Calendar mode="single" selected={date ? fromIso(date) : undefined} defaultMonth={date ? fromIso(date) : undefined} onSelect={(d) => d && updateAttributes({ date: toDateInput(d) })} />
                     </PopoverContent>
                 </Popover>
             ) : chip}

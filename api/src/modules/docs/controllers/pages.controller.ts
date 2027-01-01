@@ -1,12 +1,12 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Put, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import type { IncomingFile } from '@/modules/files/services/documents.service';
+import type { IncomingFile } from '@/modules/files/interfaces/documents.interface';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { DocsPagesService } from '../services/pages.service';
 import {
     AddPageLinkDto,
@@ -29,6 +29,7 @@ import {
     UpdateCommentDto,
     UpdatePageDto,
 } from '../dto/page.dto';
+import { withUtf8Name } from '@/shared/utils/files/upload-filename.utils';
 
 const PAGE_ID = { name: 'id', description: 'ID of the page (UUID).' };
 const COMMENT_ID = { name: 'commentId', description: 'ID of the comment on this page (UUID).' };
@@ -230,7 +231,7 @@ export class DocsPagesController {
         ].join('\n'),
     })
     uploadAttachment(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @UploadedFile() file: IncomingFile) {
-        if (file?.originalname) file.originalname = Buffer.from(file.originalname, 'latin1').toString('utf8');
+        withUtf8Name(file);
         return this.pages.uploadAttachment(ctx, id, file);
     }
 

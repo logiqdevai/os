@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
-import type { BoardSession } from './headless-board-engine';
+import type { BoardSession } from './interfaces/headless-board-engine.interface';
+import { FigmaUrlRef, FigmaRestBuildInput, FigmaImportReport, Box } from './interfaces/figma-rest-import.interface';
+import { FigmaUrlError } from './board-engine.errors';
 
 /**
  * 21 §8 — Figma REST import: the JSON of `GET /v1/files/:key` (or `/nodes`) becomes real, editable board nodes through
@@ -12,16 +14,6 @@ import type { BoardSession } from './headless-board-engine';
  *
  * No network here: the service fetches the file, image fills and SVGs and passes the bytes in.
  */
-
-export interface FigmaUrlRef {
-    fileKey: string;
-    /** `1:2` form (the URL's `node-id=1-2`), or null for the whole file. */
-    nodeId: string | null;
-}
-
-export class FigmaUrlError extends Error {
-    readonly code = 'figma_url_invalid';
-}
 
 /** Parse a figma.com link: /file|design|board|proto|slides|deck/:key[/branch/:branchKey]/…?node-id=… */
 export function parseFigmaUrl(raw: string): FigmaUrlRef {
@@ -78,37 +70,6 @@ export function collectFigmaAssets(roots: any[]): { imageRefs: string[]; vectorI
     for (const r of roots) walk(r);
     return { imageRefs: [...refs], vectorIds: vectors, nodes };
 }
-
-export interface FigmaRestBuildInput {
-    fileName: string;
-    /** CANVAS nodes; their children are the top-level layers. */
-    canvases: any[];
-    /** imageRef → encoded bytes (PNG / JPEG / GIF / WebP). */
-    images: Map<string, Uint8Array>;
-    /** Node id → SVG markup. */
-    svgs: Map<string, string>;
-    /** Put the first canvas on the document's existing first page (a new board) instead of adding a page. */
-    reuseFirstPage: boolean;
-    /** Prefix of new page names (imports into an existing board: "<file> / "). */
-    pagePrefix?: string;
-}
-
-export interface FigmaImportReport {
-    source_format: 'figma_rest';
-    file_name: string;
-    pages: number;
-    nodes: number;
-    by_type: Record<string, number>;
-    unsupported: Record<string, number>;
-    images: { referenced: number; stored: number; missing: number };
-    vectors: { requested: number; converted: number; placeholders: number };
-    fonts_substituted: string[];
-    property_errors: number;
-    warnings: string[];
-    page_ids: string[];
-}
-
-interface Box { x: number; y: number; width: number; height: number }
 
 const WEIGHT_NAMES: Record<number, string[]> = {
     100: ['Thin'], 200: ['Extra Light', 'ExtraLight'], 300: ['Light'], 400: ['Regular'], 500: ['Medium'],

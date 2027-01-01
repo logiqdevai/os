@@ -3,12 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import * as webPush from 'web-push';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { decryptSecret, encryptSecret } from '@/shared/utils/crypto/secret-box.utils';
-
-export interface VapidKeys {
-    public_key: string;
-    private_key: string;
-    subject: string;
-}
+import { VapidKeys } from './interfaces/web-push-keys.interface';
 
 const ROW_ID = 'default';
 

@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { BusinessHours, isWithinBusinessHours, nextBusinessOpening, parseBusinessHours } from '../sla/business-hours.utils';
+import { isWithinBusinessHours, nextBusinessOpening, parseBusinessHours } from '../sla/business-hours.utils';
+import { OrganizationHoursSource, OfficeHoursStatus } from './interfaces/channel-config.interface';
+import { BusinessHours } from '../sla/interfaces/business-hours.interface';
 
 /**
  * Typed parts of SupportChannel.config (13 §3, §5). The column is free-form JSON for widget appearance; two keys are
@@ -123,12 +125,6 @@ export function withConfigKey(config: unknown, key: 'ai' | 'office_hours' | 'pag
     return { ...asObject(config), [key]: value };
 }
 
-export interface OrganizationHoursSource {
-    business_hours: unknown;
-    working_days: unknown;
-    default_timezone: string | null;
-}
-
 /** Resolve the office hours to a BusinessHours window set (null = always open). */
 export function officeHoursWindows(oh: OfficeHoursConfig, org: OrganizationHoursSource): BusinessHours | null {
     if (!oh.enabled) return null;
@@ -141,14 +137,6 @@ export function officeHoursWindows(oh: OfficeHoursConfig, org: OrganizationHours
     // No open day at all means "always closed" — parseBusinessHours would fall back to Mon–Fri, so model it explicitly.
     if (!Object.keys(days).length) return { timezone: oh.timezone || org.default_timezone || 'UTC', days: new Map() };
     return parseBusinessHours(days, null, oh.timezone || org.default_timezone || 'UTC');
-}
-
-export interface OfficeHoursStatus {
-    enabled: boolean;
-    open: boolean;
-    /** Next opening (ISO) when closed; null when unknown or open. */
-    next_open_at: string | null;
-    timezone: string | null;
 }
 
 export function officeHoursStatus(oh: OfficeHoursConfig, org: OrganizationHoursSource, now = new Date()): OfficeHoursStatus {

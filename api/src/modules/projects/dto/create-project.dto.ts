@@ -2,6 +2,7 @@ import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { CalculationMode, ProjectHealth, ProjectPriority, ProjectVisibility } from 'generated/prisma';
 import { z } from 'zod';
+import { dateString } from '@/shared/utils/zod/zod-fields.utils';
 
 export class CreateProjectDto {
     @ApiProperty({ example: 'Acme website relaunch', description: 'Project name, 1 to 200 characters.' })
@@ -231,8 +232,6 @@ export class ReopenProjectDto {
     reason?: string;
 }
 
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'YYYY-MM-DD');
-
 /** Zod twin of CreateProjectDto for MCP tools (same rules). */
 export const CreateProjectSchema = z.object({
     name: z.string().min(1).max(200),
@@ -252,9 +251,9 @@ export const CreateProjectSchema = z.object({
     health: z.nativeEnum(ProjectHealth).optional(),
     health_reason: z.string().max(2000).optional(),
     progress_percent: z.number().int().min(0).max(100).optional(),
-    planned_start: date.optional(),
-    target_completion: date.optional(),
-    customer_deadline: date.optional(),
+    planned_start: dateString.optional(),
+    target_completion: dateString.optional(),
+    customer_deadline: dateString.optional(),
     budget_hours: z.number().min(0).optional(),
     budget_amount: z.number().min(0).optional(),
     currency: z.string().length(3).optional(),

@@ -1,26 +1,16 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { ModuleKey, NotificationChannel, NotificationDeliveryStatus, NotificationSkipReason, Prisma } from 'generated/prisma';
-import { z } from 'zod';
+import { NotificationChannel, NotificationDeliveryStatus, NotificationSkipReason, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { NotificationAnalyticsQuery } from './dto/notification-analytics-query.schema';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_DAYS = 90;
 /** Rows read for the daily series and time-to-read; above this the series is marked `truncated`. */
 const MAX_ROWS = 200_000;
 
-export const NotificationAnalyticsQuerySchema = z.object({
-    from: z.string().regex(DATE).optional().meta({ description: 'First day of the range (`YYYY-MM-DD`, UTC). Defaults to 29 days before `to`.', example: '2026-12-01' }),
-    to: z.string().regex(DATE).optional().meta({ description: 'Last day of the range (`YYYY-MM-DD`, UTC). Defaults to today. The range may span at most 90 days.', example: '2026-12-31' }),
-    module: z.nativeEnum(ModuleKey).optional().describe('Only notifications from this module.'),
-    event_key: z.string().max(120).optional().describe('Only notifications of this event key (exact match).'),
-});
-export type NotificationAnalyticsQuery = z.infer<typeof NotificationAnalyticsQuerySchema>;
-
 const SENT: NotificationDeliveryStatus[] = [NotificationDeliveryStatus.SENT, NotificationDeliveryStatus.DELIVERED];
 const pct = (n: number, d: number) => (d ? Math.round((n / d) * 1000) / 10 : null);
-const isoDay = (d: Date) => d.toISOString().slice(0, 10);
-
 /**
  * 14 §16 — notification analytics for administrators: volume, in-app read rate and time to read, per-channel delivery
  * outcomes (sent, failed, skipped with reason, digested, opened, clicked), and the busiest event types and modules.
@@ -31,7 +21,7 @@ export class NotificationAnalyticsService {
     constructor(private readonly prisma: PrismaService) { }
 
     private range(q: NotificationAnalyticsQuery) {
-        const today = new Date(`${isoDay(new Date())}T00:00:00.000Z`);
+        const today = new Date(`${isoDate(new Date())}T00:00:00.000Z`);
         const to = q.to ? new Date(`${q.to}T00:00:00.000Z`) : today;
         const from = q.from ? new Date(`${q.from}T00:00:00.000Z`) : new Date(to.getTime() - 29 * 86_400_000);
         if (from > to) throw new BadRequestException({ message: 'The start date must be before the end date', code: 'invalid_range', field: 'from' });
@@ -74,12 +64,12 @@ export class NotificationAnalyticsService {
         // Daily volume and reads (UTC days), and minutes from arrival to read.
         const daily = new Map<string, { date: string; created: number; read: number }>();
         for (let i = 0; i < days; i++) {
-            const d = isoDay(new Date(from.getTime() + i * 86_400_000));
+            const d = isoDate(new Date(from.getTime() + i * 86_400_000));
             daily.set(d, { date: d, created: 0, read: 0 });
         }
         const readMinutes: number[] = [];
         for (const r of rows) {
-            const day = daily.get(isoDay(r.created_at));
+            const day = daily.get(isoDate(r.created_at));
             if (day) day.created++;
             if (r.read_at) {
                 if (day) day.read++;
@@ -128,8 +118,8 @@ export class NotificationAnalyticsService {
         const nameOf = (key: string) => (types.find((t) => t.key === key && t.organization_id) ?? types.find((t) => t.key === key))?.name ?? key;
 
         return {
-            from: isoDay(from),
-            to: isoDay(to),
+            from: isoDate(from),
+            to: isoDate(to),
             totals: {
                 notifications: total,
                 recipients: recipients.length,

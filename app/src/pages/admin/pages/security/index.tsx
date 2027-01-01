@@ -23,8 +23,9 @@ import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 import { formatDateTime, formatMinutes } from "@/lib/format";
 import { useAutosave } from "@/hooks/use-autosave";
 import { SaveStatus } from "@/components/ui/save-status";
-import { TagListInput } from "../../components/tag-list-input";
-import { CountryListInput } from "../../components/country-list-input";
+import { TagListInput } from "@/pages/admin/components/tag-list-input";
+import { CountryListInput } from "@/pages/admin/components/country-list-input";
+import { Routes } from "@/routes/routes";
 
 type Draft = Omit<SecurityPolicy, "organization_id" | "updated_at" | "is_default" | "context">;
 const FIELDS: (keyof Draft)[] = [
@@ -174,7 +175,7 @@ export default function SecurityPolicyPage() {
                         <SettingRow title="Idle timeout" hint="Sign out a session after this long without activity. Background refreshes do not count as activity.">
                             <Pick label="Idle timeout" value={draft.idle_timeout_minutes === null ? "none" : String(draft.idle_timeout_minutes)} options={withCurrent(IdleTimeoutOptions, draft.idle_timeout_minutes, formatMinutes)} onChange={(v) => set("idle_timeout_minutes", v === "none" ? null : Number(v))} />
                         </SettingRow>
-                        <SettingRow title="Members can see and end their own sessions" hint={<>Admins always can, in <Link className="underline" to="/admin/sessions">Sessions</Link>.</>}>
+                        <SettingRow title="Members can see and end their own sessions" hint={<>Admins always can, in <Link className="underline" to={Routes.admin.sessions}>Sessions</Link>.</>}>
                             <Switch aria-label="Members can see their own sessions" checked={draft.members_can_view_sessions} onCheckedChange={(v) => set("members_can_view_sessions", v)} />
                         </SettingRow>
                     </Card>
@@ -209,7 +210,7 @@ export default function SecurityPolicyPage() {
                             </div>
                             <CountryListInput aria-label="Allowed countries" value={draft.allowed_countries} onChange={(v) => set("allowed_countries", v)} />
                         </div>
-                        <SettingRow title="Require SSO" hint={ssoReady ? "Members must sign in with your identity provider." : <>Needs an enabled identity provider and a verified domain (<Link className="underline" to="/admin/sso">SSO</Link>).</>}>
+                        <SettingRow title="Require SSO" hint={ssoReady ? "Members must sign in with your identity provider." : <>Needs an enabled identity provider and a verified domain (<Link className="underline" to={Routes.admin.sso}>SSO</Link>).</>}>
                             <Switch aria-label="Require SSO" disabled={!ssoReady && !draft.sso_required} checked={draft.sso_required} onCheckedChange={(v) => set("sso_required", v)} />
                         </SettingRow>
                     </Card>

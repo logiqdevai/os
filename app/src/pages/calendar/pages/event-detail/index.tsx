@@ -11,12 +11,11 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { AttendeeResponseOptions, EventVisibilityFormOptions, ReminderFormOptions, RepeatFormOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
 import { useCalendarEvent, useRespondEvent, useUpdateEvent } from "@/features/calendar/hooks/use-calendar";
 import { InlineTextarea } from "@/components/ui/inline-edit";
-import type { AttendeeResponse } from "@/features/calendar/interfaces/calendar.interfaces";
-import { EventFormDialog } from "../../components/event-form-dialog";
-import { CancelEventDialog, DeleteEventDialog } from "../../components/event-remove-dialogs";
-import { dotClass, dotStyle } from "../../utils/calendar.utils";
-
-const RESPONSE_VARIANT: Record<AttendeeResponse, "success" | "warning" | "danger" | "neutral"> = { ACCEPTED: "success", TENTATIVE: "warning", DECLINED: "danger", NEEDS_ACTION: "neutral" };
+import { EventFormDialog } from "@/pages/calendar/components/event-form-dialog";
+import { CancelEventDialog, DeleteEventDialog } from "@/pages/calendar/components/event-remove-dialogs";
+import { dotClass, dotStyle } from "@/pages/calendar/utils/calendar.utils";
+import { RESPONSE_VARIANT } from "@/pages/calendar/components/response-variant";
+import { Routes } from "@/routes/routes";
 
 /**
  * /calendar/events/:id?occurrence= — event detail (19 §3, §9).
@@ -39,7 +38,7 @@ export default function EventDetailPage() {
     const [deleting, setDeleting] = useState(false);
 
     if (q.isLoading) return <PageSkeleton />;
-    if (q.error || !q.data) return <Page><PageHeader title="Event" back={{ to: "/calendar", label: "Calendar" }} /><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
+    if (q.error || !q.data) return <Page><PageHeader title="Event" back={{ to: Routes.calendar.root, label: "Calendar" }} /><ErrorState error={q.error} onRetry={() => q.refetch()} /></Page>;
     const e = q.data;
     const start = occurrence ? parseISO(occurrence) : parseISO(e.starts_at);
     const end = new Date(start.getTime() + (parseISO(e.ends_at).getTime() - parseISO(e.starts_at).getTime()));
@@ -49,7 +48,7 @@ export default function EventDetailPage() {
     if (e.masked) {
         return (
             <Page width="narrow">
-                <PageHeader back={{ to: "/calendar", label: "Calendar" }} title="Busy" meta={<Badge variant="neutral"><Lock className="size-3" /> Private</Badge>} />
+                <PageHeader back={{ to: Routes.calendar.root, label: "Calendar" }} title="Busy" meta={<Badge variant="neutral"><Lock className="size-3" /> Private</Badge>} />
                 <div className="rounded-lg border border-border bg-card p-5 text-sm text-body">
                     <p>{when}</p>
                     <p className="mt-2 text-muted-foreground">This time is blocked in {e.calendar.name}. The details are private.</p>
@@ -62,7 +61,7 @@ export default function EventDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/calendar", label: "Calendar" }}
+                back={{ to: Routes.calendar.root, label: "Calendar" }}
                 title={<span className={cn(cancelled && "line-through opacity-70")}>{e.title}</span>}
                 documentTitle={e.title}
                 meta={<>
@@ -92,7 +91,7 @@ export default function EventDetailPage() {
                             <p className="flex flex-wrap items-center gap-2 text-[13px] text-body">
                                 <Repeat className="size-4 text-muted-foreground" />
                                 <span>Changed occurrence{e.original_start_at ? ` (was ${format(parseISO(e.original_start_at), e.all_day ? "d MMM yyyy" : "d MMM yyyy, HH:mm")})` : ""} of a</span>
-                                <Link className="text-primary hover:underline" to={`/calendar/events/${e.recurring_event_id}`}>repeating series</Link>
+                                <Link className="text-primary hover:underline" to={Routes.calendar.event(e.recurring_event_id)}>repeating series</Link>
                             </p>
                         )}
                         {e.recurrence && <p className="flex items-center gap-2 text-[13px] text-body"><Repeat className="size-4 text-muted-foreground" />{getDropdownOptionLabel(RepeatFormOptions, e.recurrence.freq)}{e.recurrence.count ? ` · ${e.recurrence.count} times` : ""}</p>}
@@ -146,19 +145,19 @@ export default function EventDetailPage() {
                     {(e.project || e.company || e.lead || e.contact || e.booking) && (
                         <Section title="Related">
                             <ul className="space-y-1 rounded-lg border border-border bg-card p-3 text-[13px]">
-                                {e.project && <li><Link className="hover:underline" to={`/projects/${e.project.id}`}>Project · {e.project.name}</Link></li>}
-                                {e.company && <li><Link className="hover:underline" to={`/crm/companies/${e.company.id}`}>Customer · {e.company.name}</Link></li>}
-                                {e.lead && <li><Link className="hover:underline" to={`/crm/leads/${e.lead.id}`}>Lead · {e.lead.name}</Link></li>}
-                                {e.contact && <li><Link className="hover:underline" to={`/crm/contacts/${e.contact.id}`}>Contact · {e.contact.name}</Link></li>}
-                                {e.booking && <li><Link className="hover:underline" to={`/calendar/bookings/${e.booking.id}`}>Booking · {e.booking.invitee_name}</Link></li>}
+                                {e.project && <li><Link className="hover:underline" to={Routes.projects.project(e.project.id)}>Project · {e.project.name}</Link></li>}
+                                {e.company && <li><Link className="hover:underline" to={Routes.crm.company(e.company.id)}>Customer · {e.company.name}</Link></li>}
+                                {e.lead && <li><Link className="hover:underline" to={Routes.crm.lead(e.lead.id)}>Lead · {e.lead.name}</Link></li>}
+                                {e.contact && <li><Link className="hover:underline" to={Routes.crm.contact(e.contact.id)}>Contact · {e.contact.name}</Link></li>}
+                                {e.booking && <li><Link className="hover:underline" to={Routes.calendar.booking(e.booking.id)}>Booking · {e.booking.invitee_name}</Link></li>}
                             </ul>
                         </Section>
                     )}
                 </aside>
             </div>
             <EventFormDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} eventId={e.id} occurrenceStart={editing === "occurrence" ? occurrence : null} />
-            <CancelEventDialog event={e} occurrence={occurrence} open={cancelOpen} onOpenChange={setCancelOpen} onDone={(onlyThis) => onlyThis && navigate("/calendar")} />
-            <DeleteEventDialog event={e} open={deleting} onOpenChange={setDeleting} onDone={() => navigate("/calendar")} />
+            <CancelEventDialog event={e} occurrence={occurrence} open={cancelOpen} onOpenChange={setCancelOpen} onDone={(onlyThis) => onlyThis && navigate(Routes.calendar.root)} />
+            <DeleteEventDialog event={e} open={deleting} onOpenChange={setDeleting} onDone={() => navigate(Routes.calendar.root)} />
         </Page>
     );
 }

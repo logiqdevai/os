@@ -2,12 +2,12 @@ import { Body, Controller, Get, Headers, HttpCode, Logger, NotFoundException, Pa
 import { ApiExcludeController, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { CommBounceType, CommDeliveryEventType, CommProviderKind, IntegrationProvider } from 'generated/prisma';
-import { validateRequest } from 'twilio';
+import { verifyResendWebhook } from '@/integrations/notifications/resend/resend-domains';
+import { isValidTwilioSignature } from '@/integrations/notifications/twilio/twilio-sms';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { decryptJson } from '@/shared/utils/crypto/secret-box.utils';
 import { CommStatsService } from '../delivery/comm-stats.service';
 import { CommDispatchService } from '../delivery/comm-dispatch.service';
-import { CommProviderService } from '../delivery/comm-provider.service';
 import { TopicsService } from '../topics/topics.service';
 import { ComplianceService } from '../audience/compliance.service';
 
@@ -57,7 +57,6 @@ export class TrackingController {
         private readonly prisma: PrismaService,
         private readonly stats: CommStatsService,
         private readonly dispatch: CommDispatchService,
-        private readonly providers: CommProviderService,
         private readonly topics: TopicsService,
         private readonly compliance: ComplianceService,
     ) { }
@@ -249,7 +248,7 @@ export class TrackingController {
         if (!secrets.webhook_secret && process.env.NODE_ENV !== 'local') throw new UnauthorizedException({ message: 'Add the webhook signing secret to the Resend connection', code: 'webhook_secret_missing' });
         if (secrets.webhook_secret) {
             try {
-                this.providers.verifyResendWebhook(secrets.webhook_secret, req.rawBody?.toString('utf8') ?? JSON.stringify(body), { id, timestamp: headers['svix-timestamp'], signature: headers['svix-signature'] });
+                verifyResendWebhook(secrets.webhook_secret, req.rawBody?.toString('utf8') ?? JSON.stringify(body), { id, timestamp: headers['svix-timestamp'], signature: headers['svix-signature'] });
             } catch {
                 throw new UnauthorizedException({ message: 'Invalid webhook signature', code: 'webhook_signature_invalid' });
             }
@@ -291,7 +290,7 @@ export class TrackingController {
         const { conn, secrets } = await this.connectionForToken(token, IntegrationProvider.TWILIO);
         if (!secrets.auth_token) throw new UnauthorizedException({ message: 'The Twilio connection has no auth token', code: 'webhook_secret_missing' });
         const url = `${this.dispatch.apiBase}${req.originalUrl}`;
-        if (!signature || !validateRequest(secrets.auth_token, signature, url, body)) throw new UnauthorizedException({ message: 'Invalid webhook signature', code: 'webhook_signature_invalid' });
+        if (!signature || !isValidTwilioSignature(secrets.auth_token, signature, url, body)) throw new UnauthorizedException({ message: 'Invalid webhook signature', code: 'webhook_signature_invalid' });
         const type = TWILIO_EVENTS[String(body.MessageStatus ?? '').toLowerCase()];
         if (!type || !body.MessageSid) return { received: true, ignored: true };
         const message = await this.prisma.commMessage.findFirst({ where: { organization_id: conn.organization_id, provider: CommProviderKind.TWILIO, provider_message_id: body.MessageSid }, select: { id: true } });

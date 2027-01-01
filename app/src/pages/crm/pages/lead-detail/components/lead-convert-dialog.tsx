@@ -17,8 +17,8 @@ import { convertLeadSchema, type ConvertLeadValues } from "@/features/crm/leads/
 import type { ConvertLeadDto } from "@/features/crm/leads/interfaces/leads.interfaces";
 import { usePipelines } from "@/features/crm/pipelines/hooks/use-pipelines";
 import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
-import { CrmPaths } from "../../../crm-paths";
-import { CompanyPicker, ContactPicker } from "../../../components/crm-pickers";
+import { CompanyPicker, ContactPicker } from "@/components/crm/crm-pickers";
+import { Routes } from "@/routes/routes";
 
 /**
  * Lead conversion (mockup `lead-convert`, 02 §7): link or create company and contact, optionally create a deal.
@@ -77,10 +77,10 @@ export function LeadConvertDialog({ leadId, open, onOpenChange, then }: { leadId
         convert.mutate({ id: leadId, ...dto }, {
             onSuccess: (r) => {
                 onOpenChange(false);
-                if (forProposal && r.deal_id) navigate(`/proposals/new?${new URLSearchParams({ deal: r.deal_id, ...(r.company_id && { company: r.company_id }), ...(r.contact_id && { contact: r.contact_id }) })}`);
-                else if (r.deal_id) navigate(CrmPaths.deal(r.deal_id));
-                else if (r.company_id) navigate(CrmPaths.company(r.company_id));
-                else if (r.contact_id) navigate(CrmPaths.contact(r.contact_id));
+                if (forProposal && r.deal_id) navigate(`${Routes.proposals.newProposal}?${new URLSearchParams({ deal: r.deal_id, ...(r.company_id && { company: r.company_id }), ...(r.contact_id && { contact: r.contact_id }) })}`);
+                else if (r.deal_id) navigate(Routes.crm.deal(r.deal_id));
+                else if (r.company_id) navigate(Routes.crm.company(r.company_id));
+                else if (r.contact_id) navigate(Routes.crm.contact(r.contact_id));
             },
         });
     });

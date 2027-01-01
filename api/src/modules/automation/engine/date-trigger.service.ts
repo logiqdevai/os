@@ -5,12 +5,12 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { DATE_SOURCE_BY_TRIGGER_KEY, dateConfig } from '../catalog/date-trigger-catalog';
 import { AutomationSettingsService } from '../settings/automation-settings.service';
 import { AutomationEngineService, eventSnapshot } from './automation-engine.service';
+import { startOfUtcDay, isoDate } from '@/shared/utils/dates/date.utils';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const DAY = 86_400_000;
 /** Missed days are caught up within this window (e.g. the API was down overnight); the dedupe key prevents repeats. */
 const CATCH_UP_DAYS = 2;
-
-const startOfUtcDay = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 
 /**
  * 20 §3 — DATE_RELATIVE triggers ("3 days before task due date"). An hourly scanner finds, for every PUBLISHED + enabled
@@ -73,7 +73,7 @@ export class DateTriggerService {
         const records = await source.find(this.prisma, rule.organization_id, from, to);
         let started = 0;
         for (const record of records) {
-            const dateKey = record.date.toISOString().slice(0, 10);
+            const dateKey = isoDate(record.date);
             const event = await this.prisma.platformEvent.create({
                 data: {
                     organization_id: rule.organization_id,
@@ -90,7 +90,7 @@ export class DateTriggerService {
                     rules_matched_count: 1,
                 },
             }).catch((error) => {
-                if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return null; // already fired
+                if (isUniqueViolation(error)) return null; // already fired
                 throw error;
             });
             if (!event) continue;
@@ -110,6 +110,6 @@ export class DateTriggerService {
         const today = startOfUtcDay(new Date());
         const target = new Date(today.getTime() + (config.direction === 'after' ? -1 : 1) * config.offset_days * DAY);
         const records = await source.find(this.prisma, organizationId, target, target);
-        return { date: target.toISOString().slice(0, 10), total: records.length, records: records.slice(0, 10).map((r) => ({ id: r.id, date: r.date.toISOString().slice(0, 10), label: String(r.payload.title ?? r.payload.name ?? r.payload.number ?? r.id) })) };
+        return { date: isoDate(target), total: records.length, records: records.slice(0, 10).map((r) => ({ id: r.id, date: isoDate(r.date), label: String(r.payload.title ?? r.payload.name ?? r.payload.number ?? r.id) })) };
     }
 }

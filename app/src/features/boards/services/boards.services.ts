@@ -5,31 +5,18 @@ import type {
     BoardSharing, BoardSpace, BoardSpaceDetail, BoardSummary, BoardTemplates, BoardVersion, BoardVersionPreview, CreateBoardDto, Paginated, RoomJoinResult,
     UpdateBoardDto, BoardGeneralAccess, BoardPrincipalType, BoardRole,
 } from "../interfaces/boards.interfaces";
+import type { UnknownRecord } from "@/interfaces/api/unknown-record.interface";
+import { boardsRequest } from "./boards-request";
 
 const R = () => ApiRoutes.boards;
-type Params = Record<string, unknown>;
-
-/** Every call goes through axios; a failure becomes a readable Error (the API's message when there is one). */
-async function call<T>(run: () => Promise<{ data: T }>, fallback: string): Promise<T> {
-    try {
-        return (await run()).data;
-    } catch (error) {
-        const e = error as { response?: { status?: number; data?: { message?: string; code?: string } } };
-        const err = new Error(e.response?.data?.message ?? fallback) as Error & { status?: number; code?: string; data?: unknown };
-        err.status = e.response?.status;
-        err.code = e.response?.data?.code;
-        err.data = e.response?.data;
-        throw err;
-    }
-}
-const get = <T,>(url: string, params?: Params, fallback = "Could not load") => call<T>(() => axiosInstance.get(url, { params }), fallback);
-const post = <T,>(url: string, body?: unknown, fallback = "Request failed") => call<T>(() => axiosInstance.post(url, body ?? {}), fallback);
-const patch = <T,>(url: string, body: unknown, fallback = "Could not save") => call<T>(() => axiosInstance.patch(url, body), fallback);
-const put = <T,>(url: string, body: unknown, fallback = "Could not save") => call<T>(() => axiosInstance.put(url, body), fallback);
-const del = <T,>(url: string, fallback = "Could not delete") => call<T>(() => axiosInstance.delete(url), fallback);
+const get = <T,>(url: string, params?: UnknownRecord, fallback = "Could not load") => boardsRequest<T>(() => axiosInstance.get(url, { params }), fallback);
+const post = <T,>(url: string, body?: unknown, fallback = "Request failed") => boardsRequest<T>(() => axiosInstance.post(url, body ?? {}), fallback);
+const patch = <T,>(url: string, body: unknown, fallback = "Could not save") => boardsRequest<T>(() => axiosInstance.patch(url, body), fallback);
+const put = <T,>(url: string, body: unknown, fallback = "Could not save") => boardsRequest<T>(() => axiosInstance.put(url, body), fallback);
+const del = <T,>(url: string, fallback = "Could not delete") => boardsRequest<T>(() => axiosInstance.delete(url), fallback);
 
 // Boards
-export const getBoards = (params: Params) => get<Paginated<BoardSummary>>(R().list, params, "Could not load boards");
+export const getBoards = (params: UnknownRecord) => get<Paginated<BoardSummary>>(R().list, params, "Could not load boards");
 export const getBoard = (id: string) => get<BoardDetail>(R().detail(id), undefined, "Could not load the board");
 export const createBoard = (dto: CreateBoardDto) => post<BoardDetail>(R().list, dto, "Could not create the board");
 export const updateBoard = ({ id, ...dto }: UpdateBoardDto & { id: string }) => patch<BoardDetail>(R().detail(id), dto);
@@ -80,7 +67,7 @@ export const importBoardFile = async ({ file, board_id, space_id }: { file: File
     form.append("file", file);
     if (board_id) form.append("board_id", board_id);
     if (space_id) form.append("space_id", space_id);
-    return call<BoardImportResult>(() => axiosInstance.post(R().importUpload, form, { headers: { "Content-Type": "multipart/form-data" } }), "Could not import the file");
+    return boardsRequest<BoardImportResult>(() => axiosInstance.post(R().importUpload, form, { headers: { "Content-Type": "multipart/form-data" } }), "Could not import the file");
 };
 export const importBoardText = (dto: { format: BoardTextImportFormat; text: string; title?: string; board_id?: string; kind?: BoardKind }) =>
     post<BoardImportResult>(R().imports, dto, "Could not import");
@@ -116,4 +103,4 @@ export const sendRoomMessages = ({ id, ...dto }: { id: string; connection_id: st
     post<{ replies: { ns: string; data: string; from: string }[] }>(R().room(id, "messages"), dto, "Could not sync the board");
 /** Sent when the tab closes too: the fetch adapter with keepalive lets the request outlive the page. */
 export const leaveRoom = ({ id, ...dto }: { id: string; connection_id: string; peer_id: string }) =>
-    call(() => axiosInstance.post(R().room(id, "leave"), dto, { adapter: "fetch", fetchOptions: { keepalive: true } }), "Could not leave");
+    boardsRequest(() => axiosInstance.post(R().room(id, "leave"), dto, { adapter: "fetch", fetchOptions: { keepalive: true } }), "Could not leave");

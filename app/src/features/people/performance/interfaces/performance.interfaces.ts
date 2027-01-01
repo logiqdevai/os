@@ -1,4 +1,5 @@
-import type { PersonUser } from "@/features/people/employees/interfaces/employees.interfaces";
+import type { UserSummary } from "@/interfaces/person/person.interface";
+
 
 export type ReviewStatus = "DRAFT" | "SELF_ASSESSMENT" | "MANAGER_ASSESSMENT" | "SUBMITTED" | "COMPLETED" | "ACKNOWLEDGED" | "CANCELLED";
 export type ReviewType = "ANNUAL" | "SEMI_ANNUAL" | "QUARTERLY" | "PROBATION" | "PROJECT" | "ONE_ON_ONE" | "AD_HOC";
@@ -49,7 +50,7 @@ export interface Review {
     completed_at: string | null;
     acknowledged_at: string | null;
     employee: ReviewEmployee;
-    reviewer: { id: string; user: PersonUser } | null;
+    reviewer: { id: string; user: UserSummary } | null;
     cycle: { id: string; name: string; template?: ReviewCycle["template"] } | null;
     is_mine: boolean;
     is_reviewer: boolean;
@@ -81,7 +82,7 @@ export interface Feedback {
     is_anonymous: boolean;
     created_at: string;
     employee: ReviewEmployee;
-    author: { id: string; user: PersonUser } | null;
+    author: { id: string; user: UserSummary } | null;
 }
 
 export type PipStatus = "DRAFT" | "ACTIVE" | "COMPLETED_SUCCESSFUL" | "COMPLETED_UNSUCCESSFUL" | "CANCELLED";
@@ -132,8 +133,8 @@ export interface FeedbackRequest {
     responded_at: string | null;
     created_at: string;
     employee: ReviewEmployee;
-    requested_by: { id: string; user: PersonUser } | null;
-    requested_from: { id: string; user: PersonUser };
+    requested_by: { id: string; user: UserSummary } | null;
+    requested_from: { id: string; user: UserSummary };
     review: { id: string; title: string | null } | null;
     cycle: { id: string; name: string } | null;
     is_recipient: boolean;
@@ -152,7 +153,7 @@ export interface CalibrationView {
         overall_rating: string | null;
         rating_scale_max: number;
         employee: ReviewEmployee & { department: { id: string; name: string } | null };
-        reviewer: { id: string; user: PersonUser } | null;
+        reviewer: { id: string; user: UserSummary } | null;
         calibrations: { id: string; original_rating: string | null; calibrated_rating: string; reason: string; calibrated_by_membership_id: string | null; created_at: string }[];
         can_calibrate: boolean;
     }[];

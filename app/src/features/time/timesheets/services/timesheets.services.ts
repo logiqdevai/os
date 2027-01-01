@@ -1,6 +1,7 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import type { ApprovalRow, Paginated, TeamWeek, Timesheet, TimesheetDetail, WeekData } from "../interfaces/timesheets.interfaces";
+import type { ApprovalRow, TeamWeek, Timesheet, TimesheetDetail, WeekData } from "../interfaces/timesheets.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 
 const R = ApiRoutes.time.timesheets;
 

@@ -1,10 +1,12 @@
 import { HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { createHash, randomBytes } from 'crypto';
+import { randomBytes } from 'crypto';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { RedisService } from '@/core/databases/redis/redis.service';
 import { RequestPrincipal } from './interfaces/org-context.interface';
+import { sha256 } from '@/shared/utils/crypto/hash.utils';
+import { ipMatches } from '../utils/network/ip-range.utils';
 
 export const API_KEY_PREFIX = 'lqk_';
 const API_KEY_RATE_LIMIT_PER_MINUTE = 600;
@@ -14,8 +16,6 @@ const SESSION_CHECK_MS = 30_000;
 const ACTIVITY_WRITE_MS = 60_000;
 export const IDLE_REVOKE_REASON = 'idle_timeout';
 type SessionState = 'ok' | 'revoked' | 'idle';
-
-export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
 /** Resolves bearer credentials (user JWTs and API keys) into a RequestPrincipal. */
 @Injectable()
@@ -173,14 +173,3 @@ export class CredentialsService {
     }
 }
 
-/** IPv4 address vs exact IP or CIDR range (also used by the organization security policy IP allow-list). */
-export function ipMatches(ip: string, range: string): boolean {
-    const clean = ip.replace(/^::ffff:/, '');
-    if (!range.includes('/')) return clean === range;
-    const [base, bitsRaw] = range.split('/');
-    const bits = Number(bitsRaw);
-    const toInt = (v: string) => v.split('.').reduce((acc, part) => (acc << 8) + Number(part), 0) >>> 0;
-    if (!/^\d+\.\d+\.\d+\.\d+$/.test(clean) || !/^\d+\.\d+\.\d+\.\d+$/.test(base)) return false;
-    const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0;
-    return (toInt(clean) & mask) === (toInt(base) & mask);
-}

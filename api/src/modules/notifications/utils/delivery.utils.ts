@@ -1,17 +1,10 @@
 import { DateTime } from 'luxon';
 import { NotificationDigestFrequency } from 'generated/prisma';
+import { QuietHoursSettings } from '../interfaces/delivery.interface';
+import { escapeHtml } from '@/shared/utils/html/escape-html.utils';
 
 const validZone = (tz: string | null | undefined): tz is string => !!tz && DateTime.local().setZone(tz).isValid;
 export const zoneOr = (...zones: (string | null | undefined)[]) => zones.find(validZone) ?? 'UTC';
-
-export interface QuietHoursSettings {
-    dnd_enabled: boolean;
-    dnd_start_time: string | null;
-    dnd_end_time: string | null;
-    /** 0 = Sunday … 6 = Saturday; empty = every day. */
-    dnd_weekdays: number[];
-    dnd_until: Date | null;
-}
 
 const hm = (v: string | null) => {
     const m = /^(\d{1,2}):(\d{2})$/.exec(v ?? '');
@@ -61,23 +54,20 @@ export function nextDigestAt(frequency: NotificationDigestFrequency, tz: string,
     return at.toJSDate();
 }
 
-const escHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
-export { escHtml };
-
 /** `{{ a.b }}` → value from the context (missing variables render empty). HTML-escaped when `html`. */
 export function renderVars(template: string | null | undefined, ctx: Record<string, unknown>, html = false): string {
     if (!template) return '';
     return template.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, path: string) => {
         const v = path.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), ctx);
         const s = v === undefined || v === null ? '' : String(v);
-        return html ? escHtml(s) : s;
+        return html ? escapeHtml(s) : s;
     });
 }
 
 /** Neutral transactional layout (inline styles only: email clients ignore CSS classes and theme tokens). */
 export function emailLayout(opts: { orgName: string; heading: string; paragraphs: string[]; cta?: { label: string; url: string } | null; items?: { title: string; body?: string | null; url?: string | null; when?: string }[]; footer: string }) {
-    const p = opts.paragraphs.filter(Boolean).map((t) => `<p style="margin:0 0 12px">${escHtml(t).replace(/\n/g, '<br>')}</p>`).join('');
-    const items = (opts.items ?? []).map((i) => `<tr><td style="padding:10px 0;border-top:1px solid #e5e7eb"><div style="font-weight:600">${i.url ? `<a href="${escHtml(i.url)}" style="color:#111827;text-decoration:none">${escHtml(i.title)}</a>` : escHtml(i.title)}</div>${i.body ? `<div style="color:#4b5563;margin-top:2px">${escHtml(i.body)}</div>` : ''}${i.when ? `<div style="color:#9ca3af;font-size:12px;margin-top:2px">${escHtml(i.when)}</div>` : ''}</td></tr>`).join('');
-    const cta = opts.cta ? `<p style="margin:16px 0"><a href="${escHtml(opts.cta.url)}" style="display:inline-block;padding:10px 16px;background:#111827;color:#ffffff;border-radius:6px;text-decoration:none">${escHtml(opts.cta.label)}</a></p>` : '';
-    return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#111827;max-width:560px;margin:0 auto;padding:16px"><div style="color:#6b7280;font-size:12px;margin-bottom:8px">${escHtml(opts.orgName)}</div><h1 style="font-size:18px;margin:0 0 12px">${escHtml(opts.heading)}</h1>${p}${items ? `<table role="presentation" style="width:100%;border-collapse:collapse">${items}</table>` : ''}${cta}<p style="color:#9ca3af;font-size:12px;margin-top:24px">${escHtml(opts.footer)}</p></div>`;
+    const p = opts.paragraphs.filter(Boolean).map((t) => `<p style="margin:0 0 12px">${escapeHtml(t).replace(/\n/g, '<br>')}</p>`).join('');
+    const items = (opts.items ?? []).map((i) => `<tr><td style="padding:10px 0;border-top:1px solid #e5e7eb"><div style="font-weight:600">${i.url ? `<a href="${escapeHtml(i.url)}" style="color:#111827;text-decoration:none">${escapeHtml(i.title)}</a>` : escapeHtml(i.title)}</div>${i.body ? `<div style="color:#4b5563;margin-top:2px">${escapeHtml(i.body)}</div>` : ''}${i.when ? `<div style="color:#9ca3af;font-size:12px;margin-top:2px">${escapeHtml(i.when)}</div>` : ''}</td></tr>`).join('');
+    const cta = opts.cta ? `<p style="margin:16px 0"><a href="${escapeHtml(opts.cta.url)}" style="display:inline-block;padding:10px 16px;background:#111827;color:#ffffff;border-radius:6px;text-decoration:none">${escapeHtml(opts.cta.label)}</a></p>` : '';
+    return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#111827;max-width:560px;margin:0 auto;padding:16px"><div style="color:#6b7280;font-size:12px;margin-bottom:8px">${escapeHtml(opts.orgName)}</div><h1 style="font-size:18px;margin:0 0 12px">${escapeHtml(opts.heading)}</h1>${p}${items ? `<table role="presentation" style="width:100%;border-collapse:collapse">${items}</table>` : ''}${cta}<p style="color:#9ca3af;font-size:12px;margin-top:24px">${escapeHtml(opts.footer)}</p></div>`;
 }

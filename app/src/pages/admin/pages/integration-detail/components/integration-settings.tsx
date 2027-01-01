@@ -11,7 +11,7 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { useReplaceSecrets, useUpdateIntegration } from "@/features/admin/integrations/hooks/use-integrations";
 import type { IntegrationDetail, IntegrationProviderSpec } from "@/features/admin/integrations/interfaces/integrations.interfaces";
 import { toast } from "@/hooks/use-toast";
-import { IntegrationConfigInput } from "../../../components/integration-config-input";
+import { IntegrationConfigInput } from "@/pages/admin/components/integration-config-input";
 
 const ALL = "__all";
 

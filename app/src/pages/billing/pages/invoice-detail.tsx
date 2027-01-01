@@ -19,10 +19,11 @@ import { BillingEventLabelOptions, PaymentMethodTypeOptions } from "@/config/con
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { eventLabel } from "@/lib/event-label";
 import { formatDate, formatDateTime, formatMoney, personName } from "@/lib/format";
-import { CreditNoteStatusBadge, InvoiceStatusBadge, PaymentStatusBadge } from "../components/billing-badges";
+import { CreditNoteStatusBadge, InvoiceStatusBadge, PaymentStatusBadge } from "@/components/billing/billing-badges";
 import { CopyButton } from "@/components/ui/copy-button";
 import { CreditNoteDialog, ReasonDialog, RecordPaymentDialog, SendInvoiceDialog } from "../components/billing-dialogs";
 import { humanizeKey } from "@/lib/humanize";
+import { Routes } from "@/routes/routes";
 
 const OPEN = ["OPEN", "PENDING", "PARTIALLY_PAID", "OVERDUE"];
 
@@ -63,13 +64,13 @@ export default function InvoiceDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/billing/invoices", label: "Invoices" }}
+                back={{ to: Routes.billing.invoices, label: "Invoices" }}
                 title={draft ? "Draft invoice" : `Invoice ${inv.number}`}
                 meta={<InvoiceStatusBadge status={inv.status} />}
-                description={<Link className="hover:underline" to={`/billing/customers/${inv.billing_profile_id}`}>{inv.billing_profile.legal_name}</Link>}
+                description={<Link className="hover:underline" to={Routes.billing.customer(inv.billing_profile_id)}>{inv.billing_profile.legal_name}</Link>}
                 actions={
                     <>
-                        {draft && p.can("finance.invoices.update") && <Button variant="outline" asChild><Link to={`/billing/invoices/${inv.id}/edit`}><Pencil /> Edit</Link></Button>}
+                        {draft && p.can("finance.invoices.update") && <Button variant="outline" asChild><Link to={Routes.billing.editInvoice(inv.id)}><Pencil /> Edit</Link></Button>}
                         {draft && p.can("finance.invoices.approve") && (inv.approval.required || !inv.approval.approved) && (
                             <Button variant={needsApproval ? "default" : "outline"} loading={action.isPending && action.variables?.action === "approve"} onClick={() => run("approve", {})}><CheckCircle2 /> Approve</Button>
                         )}
@@ -79,11 +80,11 @@ export default function InvoiceDetailPage() {
                             <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 <DropdownMenuItem disabled={pdf.isPending} onSelect={() => pdf.mutate(inv.id)}><Download /> Download PDF</DropdownMenuItem>
-                                <DropdownMenuItem asChild><a href={`/print/invoices/${inv.id}`} target="_blank" rel="noreferrer"><Printer /> Print</a></DropdownMenuItem>
+                                <DropdownMenuItem asChild><a href={Routes.billing.printInvoice(inv.id)} target="_blank" rel="noreferrer"><Printer /> Print</a></DropdownMenuItem>
                                 {open && p.can("finance.invoices.send") && <DropdownMenuItem onSelect={() => checkout.mutate(inv.id, { onSuccess: (r) => { void navigator.clipboard?.writeText(r.url); setPayLink({ url: r.url, via: r.connection.display_name }); } })}><Link2 /> Online payment link</DropdownMenuItem>}
                                 {open && p.can("finance.invoices.send") && <DropdownMenuItem onSelect={() => run("remind", {})}><Bell /> Send reminder</DropdownMenuItem>}
                                 {draft && p.can("finance.invoices.approve") && inv.approval.history.some((h) => h.decision === "PENDING") && <DropdownMenuItem onSelect={() => setDialog("reject")}><XCircle /> Reject approval</DropdownMenuItem>}
-                                {p.can("finance.invoices.create") && <DropdownMenuItem onSelect={() => action.mutate({ id: inv.id, action: "duplicate" }, { onSuccess: (r) => navigate(`/billing/invoices/${r.id}`) })}><Copy /> Duplicate</DropdownMenuItem>}
+                                {p.can("finance.invoices.create") && <DropdownMenuItem onSelect={() => action.mutate({ id: inv.id, action: "duplicate" }, { onSuccess: (r) => navigate(Routes.billing.invoice(r.id)) })}><Copy /> Duplicate</DropdownMenuItem>}
                                 {!draft && inv.status !== "VOID" && p.can("finance.credit_notes.manage") && <DropdownMenuItem onSelect={() => setDialog("credit")}><FileMinus /> Credit note</DropdownMenuItem>}
                                 <DropdownMenuSeparator />
                                 {open && p.can("finance.adjustments.manage") && <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => { setWriteOffAmount(""); setDialog("writeoff"); }}>Write off</DropdownMenuItem>}
@@ -138,7 +139,7 @@ export default function InvoiceDetailPage() {
                             { label: "Project", value: inv.project ? inv.project.name : null },
                             { label: "Sent", value: inv.sent_at ? formatDateTime(inv.sent_at) : "Not sent" },
                             { label: "Collected through", value: inv.provider_connection?.display_name ?? "Manual / bank transfer" },
-                            { label: "Ledger record", value: inv.ledger_record ? <Link className="hover:underline" to={`/expenses/records/${inv.ledger_record.id}`}>{inv.ledger_record.number}</Link> : null },
+                            { label: "Ledger record", value: inv.ledger_record ? <Link className="hover:underline" to={Routes.expenses.record(inv.ledger_record.id)}>{inv.ledger_record.number}</Link> : null },
                         ]} />
                     </div>
                     <div className="overflow-x-auto rounded-lg border border-border bg-card">
@@ -195,7 +196,7 @@ export default function InvoiceDetailPage() {
                     {inv.allocations.length ? (
                         <div className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                             {inv.allocations.map((a) => (
-                                <Link key={a.id} to={`/billing/payments/${a.payment.id}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-border-soft">
+                                <Link key={a.id} to={Routes.billing.payment(a.payment.id)} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-border-soft">
                                     <div>
                                         <div className="text-[13px] text-foreground">{getDropdownOptionLabel(PaymentMethodTypeOptions, a.payment.method_type)} · {formatDate(a.payment.received_at)}</div>
                                         <div className="text-xs text-muted-foreground">{a.payment.reference ?? a.payment.provider}</div>
@@ -267,7 +268,7 @@ export default function InvoiceDetailPage() {
                 onConfirm={(reason) => run("write-off", { reason, ...(writeOffAmount.trim() && { amount: writeOffAmount.trim() }) })}
             />
             <ReasonDialog open={dialog === "reject"} onOpenChange={(o) => setDialog(o ? "reject" : null)} title="Reject approval" confirmText="Reject" destructive pending={action.isPending} onConfirm={(reason) => run("reject", { reason })} />
-            <ConfirmationDialog isOpen={dialog === "delete"} onClose={() => setDialog(null)} title="Move this draft to the trash?" description="You can restore it from the Billing trash. After the trash period it is deleted permanently and its billed time is released. Drafts have no number yet, so nothing is lost from the sequence." confirmText="Move to trash" variant="destructive" isLoading={remove.isPending} onConfirm={() => { remove.mutate(inv.id); navigate("/billing/invoices"); }} />
+            <ConfirmationDialog isOpen={dialog === "delete"} onClose={() => setDialog(null)} title="Move this draft to the trash?" description="You can restore it from the Billing trash. After the trash period it is deleted permanently and its billed time is released. Drafts have no number yet, so nothing is lost from the sequence." confirmText="Move to trash" variant="destructive" isLoading={remove.isPending} onConfirm={() => { remove.mutate(inv.id); navigate(Routes.billing.invoices); }} />
         </Page>
     );
 }

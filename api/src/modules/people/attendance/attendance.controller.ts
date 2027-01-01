@@ -4,12 +4,12 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { P } from '../common/people.utils';
 import { AttendanceService } from './attendance.service';
 import {
     AttendanceBoardQuery, AttendanceBoardQuerySchema, AttendanceQuery, AttendanceQuerySchema, BreakDto, ClockInDto, ClockOutDto, EditRecordDto, EditSessionDto, ManualAttendanceDto,
-} from './attendance.dto';
+} from './dto/attendance.dto';
 
 const uuid = new ParseUUIDPipe();
 

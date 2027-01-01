@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from 'generated/prisma';
+import { addDays } from '@/shared/utils/dates/date.utils';
 
 /** Permission keys of module 10 (catalog: api/prisma/seed/permission-catalog.ts). */
 export const P = {
@@ -63,8 +64,6 @@ export const DIRECTORY_FIELDS = ['job_title', 'work_email', 'work_phone', 'timez
 
 export const userSelect = { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true } as const;
 
-export const DAY_MS = 86_400_000;
-
 /** 'YYYY-MM-DD' (or Date) → UTC midnight Date for @db.Date columns. */
 export function toDay(value: string | Date): Date {
     if (value instanceof Date) return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()));
@@ -72,10 +71,6 @@ export function toDay(value: string | Date): Date {
     if (!m) throw new BadRequestException({ message: `Invalid date ${value}`, code: 'invalid_date' });
     return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
 }
-
-export const today = () => toDay(new Date());
-export const isoDay = (d: Date) => d.toISOString().slice(0, 10);
-export const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY_MS);
 
 /** Monday of the week containing d (UTC). */
 export function weekStart(d: Date): Date {
@@ -89,8 +84,6 @@ export function* eachDay(from: Date, to: Date) {
 }
 
 export const num = (v: Prisma.Decimal | number | string | null | undefined) => (v === null || v === undefined ? 0 : Number(v));
-export const round2 = (n: number) => Math.round(n * 100) / 100;
-
 export function personName(e: { preferred_name?: string | null; legal_first_name?: string | null; legal_last_name?: string | null; membership?: { user?: { display_name?: string | null; first_name?: string | null; last_name?: string | null; email?: string | null } | null } | null }) {
     const u = e.membership?.user;
     return (
@@ -120,11 +113,6 @@ export function employeeSearch(search: string): Prisma.EmployeeWhereInput {
 /** Employees in a department or a (current) team member of it. */
 export function inTeam(teamId: string): Prisma.EmployeeWhereInput {
     return { OR: [{ department_team_id: teamId }, { membership: { teams: { some: { team_id: teamId, ended_at: null } } } }] };
-}
-
-/** Drop undefined keys so PATCH bodies never null out columns by accident. */
-export function defined<T extends object>(obj: T): Partial<T> {
-    return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as Partial<T>;
 }
 
 /** Convert ISO date strings of the listed keys to Date objects (for @db.Date columns). */

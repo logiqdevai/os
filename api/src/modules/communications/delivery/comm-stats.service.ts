@@ -5,34 +5,17 @@ import {
     CommDeliveryEventType,
     CommMessageKind,
     CommMessageStatus,
-    CommProviderKind,
     CommRecipientStatus,
     CommSuppressionReason,
     Prisma,
 } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { isUniqueError, normalizeAddress, utcDay } from '../common/comm.utils';
-
-type DailyField =
-    | 'sent_count' | 'delivered_count' | 'opened_count' | 'unique_opened_count' | 'clicked_count' | 'unique_clicked_count'
-    | 'replied_count' | 'bounced_count' | 'failed_count' | 'complained_count' | 'unsubscribed_count';
+import { normalizeAddress } from '../common/comm.utils';
+import { DailyField, DeliveryEventInput } from './interfaces/comm-stats.interface';
+import { startOfUtcDay } from '@/shared/utils/dates/date.utils';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 type CampaignField = 'sent_count' | 'delivered_count' | 'opened_count' | 'clicked_count' | 'replied_count' | 'bounced_count' | 'failed_count' | 'complained_count' | 'unsubscribed_count';
-
-export interface DeliveryEventInput {
-    type: CommDeliveryEventType;
-    occurred_at?: Date;
-    provider?: CommProviderKind | null;
-    provider_event_id?: string | null;
-    tracked_link_id?: string | null;
-    url?: string | null;
-    user_agent?: string | null;
-    ip_address?: string | null;
-    bounce_type?: CommBounceType | null;
-    bounce_code?: string | null;
-    reason?: string | null;
-    payload?: Record<string, unknown> | null;
-}
 
 /** Event → message status (only moves forward). */
 const STATUS_RANK: Record<CommMessageStatus, number> = {
@@ -56,7 +39,7 @@ export class CommStatsService {
     constructor(private readonly prisma: PrismaService) { }
 
     async bumpDaily(organizationId: string, channel: CommChannel, kind: CommMessageKind, campaignId: string | null, fields: Partial<Record<DailyField, number>>, at = new Date()) {
-        const date = utcDay(at);
+        const date = startOfUtcDay(at);
         const increment = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, { increment: v }]));
         for (let attempt = 0; attempt < 2; attempt++) {
             const existing = await this.prisma.commDailyStat.findFirst({ where: { organization_id: organizationId, date, channel, kind, campaign_id: campaignId }, select: { id: true } });
@@ -68,7 +51,7 @@ export class CommStatsService {
                 await this.prisma.commDailyStat.create({ data: { organization_id: organizationId, date, channel, kind, campaign_id: campaignId, ...(fields as Record<string, number>) } });
                 return;
             } catch (error) {
-                if (!isUniqueError(error)) throw error;
+                if (!isUniqueViolation(error)) throw error;
             }
         }
     }
@@ -115,7 +98,7 @@ export class CommStatsService {
                 },
             });
         } catch (error) {
-            if (isUniqueError(error)) return false;
+            if (isUniqueViolation(error)) return false;
             throw error;
         }
 

@@ -4,8 +4,9 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
-import { AiFeedbackInput, AiFeedbackSchema, AiGenerateInput, AiGenerateSchema, CommAiService } from './comm-ai.service';
+import { ZBody } from '@/shared/pipes/zod-body.pipe';
+import { CommAiService } from './comm-ai.service';
+import { AiFeedbackInput, AiFeedbackSchema, AiGenerateInput, AiGenerateSchema } from './dto/comm-ai.dto';
 
 /** AI writing assistant of module 11 (organization's own OpenAI connection). */
 @ApiTags('Communications · AI assistant')

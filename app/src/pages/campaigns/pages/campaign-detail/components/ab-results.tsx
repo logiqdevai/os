@@ -11,7 +11,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { useCampaignVariants, usePickCampaignWinner } from "@/features/communications/hooks/use-campaign-variants";
 import type { CampaignDetail, CampaignVariant } from "@/features/communications/interfaces/communications.interfaces";
 import { CampaignAbMetricOptions } from "@/config/constants/dropdowns/communications/campaign-ab.options";
-import { pct } from "../../../components/comm-badges";
+import { pct } from "@/pages/campaigns/components/comm-badges";
 
 /**
  * A/B results of a campaign: per-variant sent / open / click rates, the test window and the winner.

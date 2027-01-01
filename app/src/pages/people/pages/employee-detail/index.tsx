@@ -27,13 +27,14 @@ import { LeaveStatusFormOptions, LeaveStatusTone } from "@/config/constants/drop
 import { GoalStatusFormOptions, GoalStatusTone, ReviewStatusFormOptions, ReviewStatusTone, SkillProficiencyFormOptions } from "@/config/constants/dropdowns/people/performance-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatDateTime, formatMinutes, formatMoney, formatNumber, personName } from "@/lib/format";
-import { AvailabilityBadge, EmploymentStatusBadge, Panel, PersonCell, RestrictedCard } from "../../components/person";
-import { PeoplePaths } from "../../paths";
+import { AvailabilityBadge, EmploymentStatusBadge, Panel, PersonCell, RestrictedCard } from "@/components/people/person";
 import { AvailabilityDialog, CompensationDialog, DocumentDialog, EmergencyContactDialog, EquipmentDialog, HrNoteDialog, OffboardingDialog } from "./components/profile-dialogs";
 import { EditProfileDialog } from "./components/edit-profile-dialog";
 import { RequestLeaveDialog } from "../leave/components/request-leave-dialog";
 import { ChecklistsTab } from "./components/checklists-tab";
 import { humanizeKey } from "@/lib/humanize";
+import { Routes } from "@/routes/routes";
+import { todayIso } from "@/lib/datetime-input";
 
 type DialogKey = "availability" | "offboarding" | "compensation" | "equipment" | "document" | "note" | "contact" | "leave" | "edit" | null;
 
@@ -50,7 +51,7 @@ export default function EmployeeDetailPage({ self = false }: { self?: boolean })
     if (query.error || !query.data) {
         return (
             <Page>
-                <PageHeader title={self ? "My profile" : "Employee"} back={{ to: PeoplePaths.root, label: "Employees" }} />
+                <PageHeader title={self ? "My profile" : "Employee"} back={{ to: Routes.people.root, label: "Employees" }} />
                 {self ? <EmptyState title="You don't have an employee record yet" description="Ask HR to create your record so you can request leave and track attendance." /> : <ErrorState error={query.error} onRetry={() => query.refetch()} />}
             </Page>
         );
@@ -93,7 +94,7 @@ function Profile({ employee: e }: { employee: EmployeeDetail }) {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: PeoplePaths.root, label: "Employees" }}
+                back={{ to: Routes.people.root, label: "Employees" }}
                 title={<PersonCell name={e.name} photoUrl={e.photo_url} subtitle={[e.job_title, e.employee_number].filter(Boolean).join(" · ")} size="lg" />}
                 documentTitle={e.name}
                 meta={<span className="flex flex-wrap gap-1.5"><EmploymentStatusBadge status={e.employment_status} /><AvailabilityBadge status={e.availability_status} />{e.archived_at && <Badge variant="warning">Archived</Badge>}</span>}
@@ -159,8 +160,8 @@ function Profile({ employee: e }: { employee: EmployeeDetail }) {
                 isLoading={onboard.isPending || offboard.isPending}
                 onConfirm={() => {
                     // Archive is optimistic: the employee leaves every list at once, so go straight back to the list.
-                    if (confirm === "archive") { archive.mutate(e.id); setConfirm(null); navigate(PeoplePaths.root); }
-                    if (confirm === "trash") { trash.mutate(e.id); setConfirm(null); navigate(PeoplePaths.root); }
+                    if (confirm === "archive") { archive.mutate(e.id); setConfirm(null); navigate(Routes.people.root); }
+                    if (confirm === "trash") { trash.mutate(e.id); setConfirm(null); navigate(Routes.people.root); }
                     if (confirm === "onboarded") onboard.mutate(e.id, done);
                     if (confirm === "offboarded") offboard.mutate(e.id, done);
                 }}
@@ -256,7 +257,7 @@ function JobTab({ e }: { e: EmployeeDetail }) {
                         { label: "Seniority", value: e.seniority_level ? getDropdownOptionLabel(SeniorityFormOptions, e.seniority_level) : null },
                         { label: "Type", value: getDropdownOptionLabel(EmploymentTypeFormOptions, e.employment_type) },
                         { label: "Department", value: e.department?.name },
-                        { label: "Manager", value: e.manager ? <Link className="text-info hover:underline" to={PeoplePaths.employee(e.manager.id)}>{e.manager.name}</Link> : null },
+                        { label: "Manager", value: e.manager ? <Link className="text-info hover:underline" to={Routes.people.employee(e.manager.id)}>{e.manager.name}</Link> : null },
                         { label: "Hire date", value: formatDate(e.hire_date) },
                         { label: "Probation ends", value: e.probation_end_date ? formatDate(e.probation_end_date) : null },
                         { label: "Contract ends", value: e.contract_end_date ? formatDate(e.contract_end_date) : null },
@@ -282,7 +283,7 @@ function JobTab({ e }: { e: EmployeeDetail }) {
             </Grid>
             {!!e.direct_reports.length && (
                 <Panel title={`Direct reports (${e.direct_reports.length})`}>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{e.direct_reports.map((r) => <PersonCell key={r.id} name={r.name} photoUrl={r.photo_url} subtitle={r.job_title} to={PeoplePaths.employee(r.id)} />)}</div>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{e.direct_reports.map((r) => <PersonCell key={r.id} name={r.name} photoUrl={r.photo_url} subtitle={r.job_title} to={Routes.people.employee(r.id)} />)}</div>
                 </Panel>
             )}
             <Panel title="Position history">
@@ -364,7 +365,7 @@ function SkillsTab({ e }: { e: EmployeeDetail }) {
     if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
     return (
         <Grid>
-            <Panel title="Skills" actions={<Button size="sm" variant="ghost" asChild><Link to={PeoplePaths.skills}>Skills catalogue</Link></Button>}>
+            <Panel title="Skills" actions={<Button size="sm" variant="ghost" asChild><Link to={Routes.people.skills}>Skills catalogue</Link></Button>}>
                 {!q.data?.skills.length ? <EmptyState compact title="No skills recorded" /> : (
                     <ul className="space-y-2">
                         {q.data.skills.map((s) => (
@@ -404,7 +405,7 @@ function PerformanceTab({ e }: { e: EmployeeDetail }) {
                     <ul className="divide-y divide-border">
                         {reviews.data.data.map((r) => (
                             <li key={r.id} className="py-2 first:pt-0 last:pb-0">
-                                <Link to={PeoplePaths.review(r.id)} className="flex items-center justify-between gap-2 text-[13px] hover:underline">
+                                <Link to={Routes.people.review(r.id)} className="flex items-center justify-between gap-2 text-[13px] hover:underline">
                                     <span className="truncate text-foreground">{r.title ?? r.cycle?.name ?? "Review"}</span>
                                     <Badge variant={ReviewStatusTone[r.status]}>{getDropdownOptionLabel(ReviewStatusFormOptions, r.status)}</Badge>
                                 </Link>
@@ -484,7 +485,7 @@ function EquipmentTab({ e, onAdd }: { e: EmployeeDetail; onAdd: () => void }) {
                         <li key={it.id} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
                             <div className="min-w-0"><div className="truncate text-[13px] text-foreground">{it.name}</div><div className="text-xs text-muted-foreground">{getDropdownOptionLabel(EquipmentTypeFormOptions, it.asset_type)}{it.serial_number ? ` · ${it.serial_number}` : ""} · {getDropdownOptionLabel(EquipmentConditionFormOptions, it.condition)} · since {formatDate(it.assigned_on)}</div></div>
                             {it.returned_on ? <Badge variant="neutral">Returned {formatDate(it.returned_on)}</Badge> : canManage ? (
-                                <Button size="sm" variant="outline" onClick={() => update.mutate({ id: e.id, itemId: it.id, returned_on: new Date().toISOString().slice(0, 10) })}>Mark returned</Button>
+                                <Button size="sm" variant="outline" onClick={() => update.mutate({ id: e.id, itemId: it.id, returned_on: todayIso() })}>Mark returned</Button>
                             ) : <Badge variant="info">In use</Badge>}
                         </li>
                     ))}

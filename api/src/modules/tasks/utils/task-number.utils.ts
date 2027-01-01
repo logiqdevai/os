@@ -1,4 +1,5 @@
 import { NumberResetPolicy, Prisma } from 'generated/prisma';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const ENTITY = 'task';
 const PREFIX = 'TASK';
@@ -20,7 +21,7 @@ export async function nextTaskNumber(tx: Prisma.TransactionClient, organizationI
                 data: { organization_id: organizationId, entity_type: ENTITY, prefix, year: null, reset_policy: NumberResetPolicy.NEVER, padding: 0, next_number: (max._max.number ?? 0) + 1 },
             });
         } catch (error) {
-            if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
+            if (!isUniqueViolation(error)) throw error;
             seq = await tx.numberSequence.findFirstOrThrow({ where: { organization_id: organizationId, entity_type: ENTITY, prefix, year: null } });
         }
     }

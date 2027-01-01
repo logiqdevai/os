@@ -6,21 +6,25 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { CRM_FINANCIALS, MEMBER_SELECT } from '../common/crm.constants';
+import { CRM_FINANCIALS } from '../common/crm.constants';
 import { activityScopeWhere, companyScopeWhere, contactScopeWhere, dealScopeWhere, domainOf, ownerFilter, pick, PUBLIC_EMAIL_DOMAINS, redactCompany, toNumber } from '../common/crm-scope.utils';
 import { CrmRefsService } from '../common/crm-refs.service';
 import { CrmDefaultsService } from '../common/crm-defaults.service';
-import { CsvExport, memberLabel, toCsv } from '../common/csv.utils';
+import { memberLabel } from '../common/csv.utils';
 import { CrmCustomFieldValuesService } from '../custom-fields/custom-field-values.service';
 import { CreateCompanyDto, UpdateCompanyDto } from './dto/company.dto';
 import { CompanyQuery, LookupQuery } from './dto/company-query.schema';
+import { CsvExport } from '../common/interfaces/csv.interface';
+import { toCsv } from '@/shared/utils/csv/csv.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 const READ = 'crm.companies.read';
 const UPDATE = 'crm.companies.update';
 const ASSIGN = 'crm.companies.assign';
 
 const LIST_INCLUDE = {
-    owner: { select: MEMBER_SELECT },
+    owner: { select: MEMBER_SUMMARY_SELECT },
     lifecycle_stage: { select: { id: true, name: true, is_customer: true } },
     lead_source: { select: { id: true, name: true } },
     team: { select: { id: true, name: true } },
@@ -111,7 +115,7 @@ export class CrmCompaniesService {
             where: { id, organization_id: ctx.organization_id, ...companyScopeWhere(ctx, READ) },
             include: {
                 ...LIST_INCLUDE,
-                account_manager: { select: MEMBER_SELECT },
+                account_manager: { select: MEMBER_SUMMARY_SELECT },
                 parent: { select: { id: true, name: true } },
                 children: { where: { archived_at: null }, select: { id: true, name: true, type: true } },
                 branches: { include: { branch: { select: { id: true, name: true } } } },
@@ -351,7 +355,7 @@ export class CrmCompaniesService {
         ]));
         await this.audit.record(ctx, 'crm.records.exported', { resource_type: 'crm_company', metadata: { entity: 'companies', count: rows.length, filters: query } });
         this.events.publish(ctx, { event_key: 'crm.records.exported', module: ModuleKey.CRM, payload: { entity: 'companies', count: rows.length } });
-        return { filename: `companies-${new Date().toISOString().slice(0, 10)}.csv`, content, count: rows.length };
+        return { filename: `companies-${isoDate(new Date())}.csv`, content, count: rows.length };
     }
 
     /** Load a record the caller may write with `key` (scope of the write key) or 404. */

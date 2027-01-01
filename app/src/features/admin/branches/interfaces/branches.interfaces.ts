@@ -1,4 +1,4 @@
-import type { UserSummary } from "@/features/admin/members/interfaces/members.interfaces";
+import type { UserSummary } from "@/interfaces/person/person.interface";
 
 export type BranchKind = "OPERATIONAL" | "OFFICE" | "REGIONAL_UNIT" | "SUBSIDIARY_REFERENCE" | "SERVICE_CENTER" | "REMOTE";
 export type BranchStatus = "ACTIVE" | "PLANNED" | "TEMPORARILY_CLOSED" | "SUSPENDED" | "ARCHIVED";

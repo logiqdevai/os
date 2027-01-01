@@ -14,9 +14,10 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { RuleStatusFormOptions } from "@/config/constants/dropdowns/automation/automation.options";
 import { useRules, useSetRuleEnabled } from "@/features/automation/hooks/use-automation";
 import type { RuleListItem } from "@/features/automation/interfaces/automation.interfaces";
+import { Routes } from "@/routes/routes";
 
 /** Automation app routes (module 20 owns the builder, runs and versions; Support only lists its rules). */
-const AUTOMATION = { workflows: "/automation/workflows", newWorkflow: "/automation/workflows/new", workflow: (id: string) => `/automation/workflows/${id}` };
+const AUTOMATION = { workflows: Routes.automation.workflows, newWorkflow: Routes.automation.newWorkflow, workflow: (id: string) => Routes.automation.workflow(id) };
 
 /**
  * Support automation — /support/automation (13 §2, §7 via 20; mockup 13-support `automation`).

@@ -1,18 +1,10 @@
-import { GraphEdge, GraphNode, TRIGGER_NODE_ID, WorkflowGraph } from './rule-definition.types';
+import { TRIGGER_NODE_ID } from './rule-definition.types';
+import { GraphIndex } from './interfaces/graph.interface';
+import { GraphEdge, GraphNode, WorkflowGraph } from './interfaces/rule-definition.interface';
 
 export const NODE_ID = /^[a-z][a-z0-9_]{0,39}$/;
 export const LOOP_TYPE = 'logic.loop';
 export const portOf = (e: GraphEdge) => e.source_port || 'out';
-
-export interface GraphIndex {
-    nodes: Map<string, GraphNode>;
-    outgoing: Map<string, GraphEdge[]>;
-    incoming: Map<string, GraphEdge[]>;
-    /** Loop node id → ids of the nodes on its "each" path (nested loops' bodies included). */
-    bodies: Map<string, Set<string>>;
-    /** Node id → the innermost loop whose body holds it (null = top level). */
-    owner: Map<string, string | null>;
-}
 
 export function indexGraph(graph: WorkflowGraph): GraphIndex {
     const nodes = new Map(graph.nodes.map((n) => [n.id, n]));

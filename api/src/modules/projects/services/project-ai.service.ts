@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { ModuleKey, Prisma, ProjectHealth, RecordEntityType, TaskStatusCategory } from 'generated/prisma';
-import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -8,22 +7,17 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { OrgAiService } from '@/integrations/ai/services/org-ai.service';
 import { TasksService } from '@/modules/tasks/services/tasks.service';
 import { taskIdentifier } from '@/modules/tasks/utils/task-number.utils';
-import { addDays, startOfDay, toDate } from '../utils/projects.utils';
+import { toDate } from '../utils/projects.utils';
 import { ProjectsService } from './projects.service';
-
-export const DraftStatusUpdateSchema = z.object({
-    period_start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().meta({ description: "First day of the reporting period (`YYYY-MM-DD`). Default: the day after the last published update's period end, or 7 days ago.", example: '2026-12-21' }),
-    period_end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().meta({ description: 'Last day of the reporting period (`YYYY-MM-DD`). Default today.', example: '2026-12-27' }),
-});
-export type DraftStatusUpdateInput = z.infer<typeof DraftStatusUpdateSchema>;
-export const DraftStatusUpdateToolSchema = DraftStatusUpdateSchema.extend({ project_id: z.string().uuid() });
+import { DraftStatusUpdateInput } from '../dto/project-ai.dto';
+import { addDays, startOfUtcDay, isoDate } from '@/shared/utils/dates/date.utils';
 
 const OPEN_TASK: Prisma.TaskWhereInput = { OR: [{ status_id: null }, { status: { category: { notIn: [TaskStatusCategory.DONE, TaskStatusCategory.CANCELLED] } } }] };
 const FIELDS = ['summary', 'completed_work', 'current_work', 'upcoming_work', 'risks_summary', 'blockers_summary', 'decisions_summary', 'required_actions'] as const;
 type DraftFields = Record<(typeof FIELDS)[number], string> & { health: ProjectHealth };
 
 const bullets = (rows: string[], empty = '') => (rows.length ? rows.map((r) => `- ${r}`).join('\n') : empty);
-const day = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : 'no date');
+const day = (d: Date | null | undefined) => (d ? isoDate(d) : 'no date');
 
 /**
  * 05 §39–40 — AI draft of a project status update from facts (completed and current tasks, milestone changes, open
@@ -114,10 +108,10 @@ export class ProjectAiService {
     }
 
     private async facts(ctx: OrgContext, projectId: string, dto: DraftStatusUpdateInput) {
-        const today = startOfDay();
+        const today = startOfUtcDay();
         const last = await this.prisma.projectStatusUpdate.findFirst({ where: { project_id: projectId, published_at: { not: null } }, orderBy: { published_at: 'desc' }, select: { period_end: true, published_at: true } });
         const end = dto.period_end ? (toDate(dto.period_end) as Date) : today;
-        const from = dto.period_start ? (toDate(dto.period_start) as Date) : last?.period_end ? addDays(last.period_end, 1) : last?.published_at ? startOfDay(last.published_at) : addDays(today, -7);
+        const from = dto.period_start ? (toDate(dto.period_start) as Date) : last?.period_end ? addDays(last.period_end, 1) : last?.published_at ? startOfUtcDay(last.published_at) : addDays(today, -7);
         // The previous update may already cover today (or later): never start the period after it ends.
         const start = from > end ? end : from;
         const endExcl = addDays(end, 1);

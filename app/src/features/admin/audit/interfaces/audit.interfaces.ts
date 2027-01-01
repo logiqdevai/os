@@ -1,4 +1,4 @@
-import type { UserSummary } from "@/features/admin/members/interfaces/members.interfaces";
+import type { UserSummary } from "@/interfaces/person/person.interface";
 import type { AccessChannel } from "@/interfaces/access-channel/access-channel.interface";
 
 export type AuditOutcome = "SUCCESS" | "FAILURE" | "DENIED";

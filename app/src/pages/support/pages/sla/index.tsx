@@ -20,11 +20,12 @@ import { useAutosave } from "@/hooks/use-autosave";
 import { formatMinutes } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { cn } from "@/lib/utils";
-import { SupportArchivedFilterOptions, TicketPriorityFormOptions } from "@/config/constants/dropdowns/support/support.options";
+import { TicketPriorityFormOptions } from "@/config/constants/dropdowns/support/support.options";
 import { useArchiveSlaPolicy, useCreateSlaPolicy, useRestoreSlaPolicy, useSlaPolicies, useUpdateSlaPolicy } from "@/features/support/hooks/use-support";
 import { slaFormSchema, type SlaFormValues } from "@/features/support/validation-schemas/support.schema";
 import type { SlaPolicy, SlaPolicyDto, TicketPriority } from "@/features/support/interfaces/support.interfaces";
-import { PriorityBadge } from "../../components/support-badges";
+import { PriorityBadge } from "@/components/support/support-badges";
+import { ArchivedStateOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
 
 const PRIORITIES: TicketPriority[] = ["URGENT", "HIGH", "NORMAL", "LOW"];
 
@@ -54,7 +55,7 @@ export default function SlaPage() {
                     <>
                         <Select value={view} onValueChange={setView}>
                             <SelectTrigger className="w-32" aria-label="Archived"><SelectValue /></SelectTrigger>
-                            <SelectContent>{SupportArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                            <SelectContent>{ArchivedStateOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                         </Select>
                         <Can permission="support.sla_policies.manage"><Button onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New policy</Button></Can>
                     </>

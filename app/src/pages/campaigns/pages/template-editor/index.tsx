@@ -21,9 +21,9 @@ import type { TemplateDetail, TemplateVersion } from "@/features/communications/
 import { templateFormSchema, type TemplateFormValues } from "@/features/communications/validation-schemas/communications.schema";
 import { CommTemplateCategoryFormOptions, CommTemplateStatusFormOptions } from "@/config/constants/dropdowns/communications/comm-template-category-form.options";
 import { CommChannelFormOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
-import { ContentPreview } from "../../components/content-preview";
-import { VariableChips } from "../../components/variable-chips";
-import { CampaignPaths } from "../../campaign-paths";
+import { ContentPreview } from "@/pages/campaigns/components/content-preview";
+import { VariableChips } from "@/pages/campaigns/components/variable-chips";
+import { Routes } from "@/routes/routes";
 
 const values = (t?: TemplateDetail | null): TemplateFormValues => {
     const v = t?.draft_version ?? t?.current_version;
@@ -92,7 +92,7 @@ export default function TemplateEditorPage() {
 
     const save = form.handleSubmit((v) => {
         if (t) return autosave.flush();
-        create.mutate({ ...toDto(v), channel: v.channel }, { onSuccess: (r) => navigate(CampaignPaths.template(r.id), { replace: true }) });
+        create.mutate({ ...toDto(v), channel: v.channel }, { onSuccess: (r) => navigate(Routes.campaigns.template(r.id), { replace: true }) });
     });
 
     // Publishing waits until the latest edits are saved (the button is disabled meanwhile); the versions list shows the result.
@@ -110,7 +110,7 @@ export default function TemplateEditorPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: CampaignPaths.templates, label: "Templates" }}
+                back={{ to: Routes.campaigns.templates, label: "Templates" }}
                 title={t?.name ?? "New template"}
                 meta={t && <><Badge variant={t.status === "ACTIVE" ? "success" : "neutral"}>{getDropdownOptionLabel(CommTemplateStatusFormOptions, t.status)}</Badge>{t.archived_at && <Badge variant="warning">Archived</Badge>}{canAutosave && <SaveStatus state={autosave} />}</>}
                 actions={

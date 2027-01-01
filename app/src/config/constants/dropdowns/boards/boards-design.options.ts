@@ -87,3 +87,11 @@ export const BoardFrameDevStatusOptions: DropdownOption<"DRAFT" | "IN_REVIEW" | 
 export const BoardCodeFormatOptions: DropdownOption<"css" | "tailwind" | "jsx" | "html">[] = [
     { id: "css", label: "CSS" }, { id: "tailwind", label: "Tailwind" }, { id: "jsx", label: "React JSX" }, { id: "html", label: "HTML" },
 ];
+
+/** Design variable types (values are the engine's). */
+export const BoardVariableTypeOptions: DropdownOption<"COLOR" | "FLOAT" | "STRING" | "BOOLEAN">[] = [
+    { id: "COLOR", label: "Color" },
+    { id: "FLOAT", label: "Number" },
+    { id: "STRING", label: "String" },
+    { id: "BOOLEAN", label: "Boolean" },
+];

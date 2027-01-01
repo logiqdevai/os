@@ -1,4 +1,5 @@
-import type { CompanyRef, MemberRef } from "../../common/interfaces/crm-common.interfaces";
+import type { CompanyRef } from "@/features/crm/common/interfaces/crm-common.interfaces";
+import type { MemberRef } from "@/interfaces/person/person.interface";
 
 export const ActivityTypes = {
     CALL: "CALL",

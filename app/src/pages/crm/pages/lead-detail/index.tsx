@@ -23,18 +23,18 @@ import { useArchiveLead, useDeleteLead, useLead, useRestoreLead, useSetLeadStatu
 import { leadLostSchema, type LeadLostValues } from "@/features/crm/leads/validation-schemas/leads.schema";
 import { useCrmSettings } from "@/features/crm/settings/hooks/use-crm-settings";
 import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
-import { CrmPaths } from "../../crm-paths";
-import { MemberChip, Money, Panel, RecordLink, ToneBadge } from "../../components/crm-ui";
-import { LeadFormDialog } from "../../components/lead-form-dialog";
-import { MemberSelect } from "../../components/crm-pickers";
-import { RecordActivities } from "../../components/activity-items";
-import { NotesPanel } from "../../components/notes-panel";
-import { TagEditor } from "../../components/tag-editor";
+import { MemberChip, Money, Panel, RecordLink, ToneBadge } from "@/components/crm/crm-ui";
+import { LeadFormDialog } from "@/pages/crm/components/lead-form-dialog";
+import { MemberSelect } from "@/components/crm/crm-pickers";
+import { RecordActivities } from "@/pages/crm/components/activity-items";
+import { NotesPanel } from "@/pages/crm/components/notes-panel";
+import { TagEditor } from "@/components/crm/tag-editor";
 import { LeadConvertDialog } from "./components/lead-convert-dialog";
-import { CustomFieldsPanel } from "../../components/custom-fields";
+import { CustomFieldsPanel } from "@/pages/crm/components/custom-fields";
 import { IndustryOptions } from "@/config/constants/dropdowns/shared/industry.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { RunWorkflowButton } from "@/features/automation/components/run-workflow-button";
+import { RunWorkflowButton } from "@/components/automation/run-workflow-button";
+import { Routes } from "@/routes/routes";
 
 /**
  * Lead page (mockup `lead`).
@@ -88,7 +88,7 @@ export default function LeadDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: CrmPaths.leads, label: "Leads" }}
+                back={{ to: Routes.crm.leads, label: "Leads" }}
                 title={<InlineText value={l.name} aria-label="Lead name" fit disabled={!canEdit} onSave={(name) => update.mutate({ id: l.id, name })} />}
                 documentTitle={l.name}
                 meta={<>{l.status && <ToneBadge tone={l.status.color}>{l.status.name}</ToneBadge>}{l.archived_at && <Badge variant="warning">Archived</Badge>}</>}
@@ -105,7 +105,7 @@ export default function LeadDetailPage() {
                         {/* A proposal needs a company and a deal: an open lead is converted first, a converted one uses its deal. */}
                         {!converted && p.can("crm.leads.convert") && p.can("crm.deals.create") && p.can("proposals.proposals.create") && <Button variant="outline" onClick={() => startConvert("proposal")}><FilePlus2 /> Create proposal</Button>}
                         {converted && l.converted_deal && p.can("proposals.proposals.create") && (
-                            <Button asChild variant="outline"><Link to={`/proposals/new?${new URLSearchParams({ deal: l.converted_deal.id, ...(l.converted_company && { company: l.converted_company.id }), ...(l.converted_contact && { contact: l.converted_contact.id }) })}`}><FilePlus2 /> Create proposal</Link></Button>
+                            <Button asChild variant="outline"><Link to={`${Routes.proposals.newProposal}?${new URLSearchParams({ deal: l.converted_deal.id, ...(l.converted_company && { company: l.converted_company.id }), ...(l.converted_contact && { contact: l.converted_contact.id }) })}`}><FilePlus2 /> Create proposal</Link></Button>
                         )}
                         {!converted && <Can permission="crm.leads.convert"><Button onClick={() => startConvert("convert")}><ArrowRightCircle /> Convert</Button></Can>}
                         <Can permission="crm.leads.update"><Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Edit</Button></Can>
@@ -127,9 +127,9 @@ export default function LeadDetailPage() {
             {converted && (
                 <div className="mb-4 rounded-lg border border-border bg-success-soft p-3 text-[13px] text-foreground">
                     Converted {formatDate(l.converted_at)}
-                    {l.converted_deal && <> · deal <RecordLink to={CrmPaths.deal(l.converted_deal.id)} className="font-medium">{l.converted_deal.name}</RecordLink></>}
-                    {l.converted_company && <> · company <RecordLink to={CrmPaths.company(l.converted_company.id)} className="font-medium">{l.converted_company.name}</RecordLink></>}
-                    {l.converted_contact && <> · contact <RecordLink to={CrmPaths.contact(l.converted_contact.id)} className="font-medium">{contactName(l.converted_contact)}</RecordLink></>}
+                    {l.converted_deal && <> · deal <RecordLink to={Routes.crm.deal(l.converted_deal.id)} className="font-medium">{l.converted_deal.name}</RecordLink></>}
+                    {l.converted_company && <> · company <RecordLink to={Routes.crm.company(l.converted_company.id)} className="font-medium">{l.converted_company.name}</RecordLink></>}
+                    {l.converted_contact && <> · contact <RecordLink to={Routes.crm.contact(l.converted_contact.id)} className="font-medium">{contactName(l.converted_contact)}</RecordLink></>}
                 </div>
             )}
 
@@ -214,7 +214,7 @@ export default function LeadDetailPage() {
                 title={`Archive ${l.name}?`}
                 description="Archived leads are hidden from lists. You can restore them later."
                 confirmText="Archive"
-                onConfirm={() => { archive.mutate(l.id); navigate(CrmPaths.leads); }}
+                onConfirm={() => { archive.mutate(l.id); navigate(Routes.crm.leads); }}
             />
             <ConfirmationDialog
                 isOpen={confirm === "delete"}
@@ -223,7 +223,7 @@ export default function LeadDetailPage() {
                 description="You can restore the lead from the CRM trash. After the trash period it is deleted permanently with its activities and notes."
                 confirmText="Move to trash"
                 variant="destructive"
-                onConfirm={() => { del.mutate(l.id); navigate(CrmPaths.leads); }}
+                onConfirm={() => { del.mutate(l.id); navigate(Routes.crm.leads); }}
             />
         </Page>
     );

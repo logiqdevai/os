@@ -1,32 +1,16 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { IsEnum, IsUUID } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
-import { WikiPermissionLevel, WikiPrincipalType } from 'generated/prisma';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { DocsSpacesService } from '../services/spaces.service';
 import { DocsPagesService } from '../services/pages.service';
 import { CreateSpaceDto, SpaceQuery, SpaceQuerySchema, UpdateSpaceDto } from '../dto/space.dto';
+import { SpaceMemberLevelDto } from '../dto/spaces.dto';
 
 const SPACE_ID = { name: 'id', description: 'ID of the space (UUID).' };
-
-class SpaceMemberLevelDto {
-    @ApiProperty({ enum: WikiPrincipalType, description: 'Who gets access: a member (`MEMBERSHIP`), a `TEAM`, a `DEPARTMENT`, a `BRANCH` or a `ROLE`.' })
-    @IsEnum(WikiPrincipalType)
-    principal_type: WikiPrincipalType;
-
-    @ApiProperty({ description: 'ID of the member, team, department, branch or role (UUID).' })
-    @IsUUID()
-    principal_id: string;
-
-    @ApiProperty({ enum: WikiPermissionLevel, description: '`VIEW` reads pages, `COMMENT` also comments, `EDIT` also creates and edits pages, `MANAGE` also manages the space and its access.' })
-    @IsEnum(WikiPermissionLevel)
-    level: WikiPermissionLevel;
-}
 
 @ApiTags('Docs · Spaces')
 @ApiBearerAuth()

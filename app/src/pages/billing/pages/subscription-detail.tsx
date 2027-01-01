@@ -9,12 +9,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { usePermissions } from "@/hooks/use-permission";
 import { useSubscription, useSubscriptionAction } from "@/features/billing/hooks/use-billing";
-import { BillingEventLabelOptions, BillingIntervalOptions, CancelAtOptions } from "@/config/constants/dropdowns/billing/billing.options";
+import { BillingEventLabelOptions, CancelAtOptions } from "@/config/constants/dropdowns/billing/billing.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { eventLabel } from "@/lib/event-label";
 import { formatDate, formatDateTime, formatMoney, personName } from "@/lib/format";
-import { InvoiceStatusBadge, SubscriptionStatusBadge } from "../components/billing-badges";
+import { InvoiceStatusBadge, SubscriptionStatusBadge } from "@/components/billing/billing-badges";
 import { ReasonDialog } from "../components/billing-dialogs";
+import { BillingIntervalOptions } from "@/config/constants/dropdowns/shared/billing-interval.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * /billing/subscriptions/:id — plan, periods, invoices and history.
@@ -36,7 +38,7 @@ export default function SubscriptionDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/billing/subscriptions", label: "Subscriptions" }}
+                back={{ to: Routes.billing.subscriptions, label: "Subscriptions" }}
                 title={s.company?.name ?? s.billing_profile.legal_name}
                 meta={<SubscriptionStatusBadge status={s.status} />}
                 description={`${formatMoney(s.period_amount, s.currency)} per ${s.interval_count > 1 ? `${s.interval_count} ` : ""}${getDropdownOptionLabel(BillingIntervalOptions, s.interval).toLowerCase()} · MRR ${formatMoney(s.mrr, s.currency)}`}
@@ -54,7 +56,7 @@ export default function SubscriptionDetailPage() {
             <div className="space-y-4">
                 <div className="rounded-lg border border-border bg-card p-4">
                     <KeyValueList columns={3} items={[
-                        { label: "Customer", value: <Link className="hover:underline" to={`/billing/customers/${s.billing_profile.id}`}>{s.billing_profile.legal_name}</Link> },
+                        { label: "Customer", value: <Link className="hover:underline" to={Routes.billing.customer(s.billing_profile.id)}>{s.billing_profile.legal_name}</Link> },
                         { label: "Current period", value: `${formatDate(s.current_period_start)} – ${formatDate(s.current_period_end)}` },
                         { label: "Next invoice", value: formatDate(s.next_invoice_date) },
                         { label: "Started", value: formatDate(s.started_at) },
@@ -70,7 +72,7 @@ export default function SubscriptionDetailPage() {
                 <Section title="Invoices">
                     {s.invoices.length ? (
                         <ul className="divide-y divide-border-soft rounded-lg border border-border bg-card">
-                            {s.invoices.map((i) => <li key={i.id}><Link to={`/billing/invoices/${i.id}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px] hover:bg-border-soft"><span>{i.number} · {formatDate(i.period_start)} – {formatDate(i.period_end)}</span><span className="flex items-center gap-2"><span className="tabular">{formatMoney(i.total, i.currency)}</span><InvoiceStatusBadge status={i.status} /></span></Link></li>)}
+                            {s.invoices.map((i) => <li key={i.id}><Link to={Routes.billing.invoice(i.id)} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px] hover:bg-border-soft"><span>{i.number} · {formatDate(i.period_start)} – {formatDate(i.period_end)}</span><span className="flex items-center gap-2"><span className="tabular">{formatMoney(i.total, i.currency)}</span><InvoiceStatusBadge status={i.status} /></span></Link></li>)}
                         </ul>
                     ) : <EmptyState compact title="No invoices yet" />}
                 </Section>

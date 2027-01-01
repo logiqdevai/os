@@ -14,12 +14,14 @@ import { taskIdentifier } from '@/modules/tasks/utils/task-number.utils';
 import { ticketScopeWhere } from '@/modules/support/common/support-scope.utils';
 import { contractScopeWhere } from '@/modules/contracts/shared/contracts.utils';
 import { leadScopeWhere } from '@/modules/crm/common/crm-scope.utils';
-import { scopeFilter } from '@/modules/finance-shared/finance-scope.utils';
+import { scopeFilter } from '@/shared/authorization/utils/scope-filter.utils';
 import { recordKey } from '@/modules/ledger/services/ledger-records.service';
-import { CalendarItem, CalendarSourceDefinition, ITEM_CAP, dateItem, day, timedItem } from './calendar-source.types';
+import { ITEM_CAP, dateItem, timedItem } from './calendar-source.types';
+import { CalendarItem, CalendarSourceDefinition } from './interfaces/calendar-source.interface';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 /** @db.Date columns compare on whole UTC days. */
-const utcDay = (d: Date) => new Date(`${day(d)}T00:00:00.000Z`);
+const utcDay = (d: Date) => new Date(`${isoDate(d)}T00:00:00.000Z`);
 const range = (from: Date, to: Date) => ({ gte: utcDay(from), lte: utcDay(to) });
 const OPEN_INVOICE: InvoiceStatus[] = [InvoiceStatus.OPEN, InvoiceStatus.PENDING, InvoiceStatus.PARTIALLY_PAID, InvoiceStatus.OVERDUE, InvoiceStatus.SCHEDULED];
 const LIVE_CONTRACT: ContractStatus[] = [ContractStatus.FULLY_SIGNED, ContractStatus.ACTIVE, ContractStatus.EXPIRING, ContractStatus.RENEWED];
@@ -167,7 +169,7 @@ export class DateSources {
             const dates = h.recurring
                 ? [...new Set([from.getUTCFullYear(), to.getUTCFullYear()])].map((y) => new Date(Date.UTC(y, h.date.getUTCMonth(), h.date.getUTCDate()))).filter((d) => d >= utcDay(from) && d <= utcDay(to) && d >= h.date)
                 : [h.date];
-            for (const d of dates) out.push({ ...dateItem('company_holidays', h.id, { title: h.name, start: d, color: 'success', link: '/people/leave/calendar', done: false, detail: h.is_half_day ? 'Half day' : 'Holiday' }), key: `company_holidays:${h.id}:${day(d)}` });
+            for (const d of dates) out.push({ ...dateItem('company_holidays', h.id, { title: h.name, start: d, color: 'success', link: '/people/leave/calendar', done: false, detail: h.is_half_day ? 'Half day' : 'Holiday' }), key: `company_holidays:${h.id}:${isoDate(d)}` });
         }
         return out;
     }

@@ -13,7 +13,7 @@ import {
     useAddClauseVersion, useContractTemplates, useCreateApprovalRule, useCreateContractClause, useCreateContractType, useUpdateApprovalRule, useUpdateContractClause, useUpdateContractType,
 } from "@/features/contracts/hooks/use-contracts";
 import type { ApprovalRule, ContractClause, ContractRenewalType, ContractType } from "@/features/contracts/interfaces/contracts.interfaces";
-import { ContractLookupPicker } from "../../../components/contract-badges";
+import { ContractLookupPicker } from "@/components/contracts/contract-badges";
 
 const NONE = "__none";
 

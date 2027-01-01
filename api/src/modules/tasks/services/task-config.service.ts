@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { ModuleKey, Prisma } from 'generated/prisma';
+import { ModuleKey } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -225,4 +225,3 @@ export class TaskConfigService {
     }
 }
 
-export type TaskStatusRow = Prisma.TaskStatusGetPayload<object>;

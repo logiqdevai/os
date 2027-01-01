@@ -2,6 +2,9 @@
  * SCIM 2.0 building blocks (RFC 7643 core schema, RFC 7644 protocol): schema URNs, the error type, the filter subset
  * identity providers use (`attr eq "value"` joined with `and`), PATCH path handling and list responses.
  */
+import { FilterClause, PatchOperation } from './interfaces/scim.interface';
+import { UUID_REGEX } from '@/shared/utils/uuid/uuid.utils';
+
 
 export const SCIM = {
     USER: 'urn:ietf:params:scim:schemas:core:2.0:User',
@@ -30,12 +33,6 @@ export class ScimError extends Error {
 }
 
 export const scimErrorBody = (status: number, detail: string, scimType?: string) => ({ schemas: [SCIM.ERROR], status: String(status), ...(scimType && { scimType }), detail });
-
-export interface FilterClause {
-    /** Lower-cased attribute path, e.g. `username`, `externalid`, `emails[type eq "work"].value`, `displayname`. */
-    attr: string;
-    value: string | boolean | null;
-}
 
 /** Index of ` <word> ` outside brackets and quotes (case-insensitive), or -1. */
 function topLevelIndex(input: string, word: string) {
@@ -118,12 +115,6 @@ export function scimBoolean(value: unknown): boolean {
 
 export const scimString = (value: unknown, max = 500): string | null => (typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : typeof value === 'number' ? String(value) : null);
 
-export interface PatchOperation {
-    op: 'add' | 'replace' | 'remove';
-    path: string | null;
-    value: unknown;
-}
-
 /** Validates a PatchOp body; ops are lower-cased (Entra ID sends "Replace"). */
 export function patchOperations(body: Record<string, unknown>): PatchOperation[] {
     const schemas = Array.isArray(body?.schemas) ? body.schemas : [];
@@ -150,5 +141,4 @@ export function memberIds(value: unknown): string[] {
     return list.map((m) => (typeof m === 'string' ? m : scimString((m as Record<string, unknown>)?.value, 100))).filter((v): v is string => !!v);
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isScimId = (v: unknown): v is string => typeof v === 'string' && UUID_RE.test(v);
+export const isScimId = (v: unknown): v is string => typeof v === 'string' && UUID_REGEX.test(v);

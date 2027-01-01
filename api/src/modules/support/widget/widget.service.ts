@@ -1,54 +1,30 @@
 import { ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
-import { ModuleKey, Prisma, SupportMessageKind } from 'generated/prisma';
+import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
+import { ModuleKey, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { decryptSecret } from '@/shared/utils/crypto/secret-box.utils';
-import { externalContext, RateLimiter } from '@/modules/proposals/utils/system-context.utils';
+import { RateLimiter } from '@/shared/utils/rate-limiter/rate-limiter';
 import { ConversationsService } from '../conversations/conversations.service';
 import { StartWidgetConversationDto, WidgetIdentityDto, WidgetMessagesQuery } from './dto/widget.dto';
 import { officeHoursStatus, readAiConfig, readOfficeHours, readPageRules } from '../common/channel-config.utils';
 import { AI_REPLY_LABEL } from '../common/support.constants';
 import { profilePhotoUrl, organizationLogoUrl } from '@/shared/media/media-urls';
+import { externalContext } from '@/shared/authorization/utils/system-context.utils';
+import { WidgetRequestMeta, WidgetAppearance, ResolvedIdentity } from './interfaces/widget.interface';
+import { sha256 } from '@/shared/utils/crypto/hash.utils';
+import { PUBLIC_MESSAGE_KINDS } from '../common/public-message-kinds.constants';
 
-export interface WidgetRequestMeta {
-    ip?: string | null;
-    user_agent?: string | null;
-    /** Browser Origin header of the page that embeds the widget. */
-    origin?: string | null;
-}
-
-/** Messages a visitor may ever see. Internal notes and system events never leave the agency API. */
-const PUBLIC_KINDS: SupportMessageKind[] = ['CUSTOMER', 'AGENT', 'AI_AGENT'];
 const WIDGET_TYPES = ['WIDGET', 'LIVE_CHAT'] as const;
 
-const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 /** Organization.branding.primary_color when it is a valid hex colour. */
 const brandColor = (branding: unknown): string | undefined => {
     const c = (branding as Record<string, unknown> | null)?.primary_color;
     return typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c) ? c : undefined;
 };
 const safeEqual = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
-
-/** Visible config keys of SupportChannel.config for widget channels (no secrets are ever stored there). */
-export interface WidgetAppearance {
-    title?: string;
-    welcome_message?: string;
-    color?: string;
-    position?: 'right' | 'left';
-    require_email?: boolean;
-}
-
-/** A logged-in user of the embedding app, checked against the channel's identity secret when it has one. */
-interface ResolvedIdentity {
-    user_id: string;
-    verified: boolean;
-    name: string | null;
-    email: string | null;
-    attributes: Record<string, string | number | boolean | null> | null;
-}
 
 /**
  * App-provided attributes: a flat object (max 50 keys, 8 KB). Nested values are kept as JSON text so agents still see
@@ -285,7 +261,7 @@ export class SupportWidgetService {
             select: {
                 id: true, status: true, merged_into_conversation_id: true,
                 messages: {
-                    where: { kind: { in: PUBLIC_KINDS }, deleted_at: null, ...(after && { created_at: { gt: after } }) },
+                    where: { kind: { in: PUBLIC_MESSAGE_KINDS }, deleted_at: null, ...(after && { created_at: { gt: after } }) },
                     orderBy: { created_at: 'asc' },
                     take: 200,
                     select: { id: true, kind: true, body: true, created_at: true, author_name: true, author: { select: { user: { select: { display_name: true, first_name: true, profile_photo_key: true } } } } },

@@ -1,7 +1,7 @@
 import { Section } from "@/components/ui/page";
 import { useUpdateProject } from "@/features/projects/hooks/use-projects";
 import type { ProjectDetail } from "@/features/projects/interfaces/projects.interfaces";
-import { ProjectForm } from "../../../components/project-form";
+import { ProjectForm } from "@/pages/projects/components/project-form";
 
 /** Edit project fields — autosaves (no Save button). @perm projects.projects.update (budget: manage_budgets) */
 export function SettingsTab({ project: d }: { project: ProjectDetail }) {

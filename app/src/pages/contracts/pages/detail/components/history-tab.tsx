@@ -16,7 +16,8 @@ import { ContractHistoryEventOptions } from "@/config/constants/dropdowns/contra
 import { ContractRelationKindOptions } from "@/config/constants/dropdowns/contracts/contract-terms.options";
 import { useCompareVersions, useContractHistory } from "@/features/contracts/hooks/use-contracts";
 import type { ContractDetail } from "@/features/contracts/interfaces/contracts.interfaces";
-import { ContractStatusBadge, ContractVersionBadge } from "../../../components/contract-badges";
+import { ContractStatusBadge, ContractVersionBadge } from "@/components/contracts/contract-badges";
+import { Routes } from "@/routes/routes";
 
 /** Versions (open / compare), lineage (amendments, renewals) and the audit + signature timeline. */
 export function HistoryTab({ contract, onOpenVersion }: { contract: ContractDetail; onOpenVersion: (vid: string) => void }) {
@@ -44,12 +45,12 @@ export function HistoryTab({ contract, onOpenVersion }: { contract: ContractDeta
                     <div className="rounded-lg border border-border bg-card">
                         <div className="border-b border-border px-3 py-2 text-[13px] font-medium text-foreground">Related contracts</div>
                         <ul className="divide-y divide-border text-[13px]">
-                            {contract.parent && <li className="flex items-center gap-2 px-3 py-2"><span className="text-xs text-muted-foreground">Parent</span><Link className="hover:underline" to={`/contracts/${contract.parent.id}`}>{contract.parent.number} · {contract.parent.title}</Link><span className="ml-auto"><ContractStatusBadge status={contract.parent.status} /></span></li>}
-                            {contract.superseded_by && <li className="flex items-center gap-2 px-3 py-2"><span className="text-xs text-muted-foreground">Replaced by</span><Link className="hover:underline" to={`/contracts/${contract.superseded_by.id}`}>{contract.superseded_by.number}</Link></li>}
+                            {contract.parent && <li className="flex items-center gap-2 px-3 py-2"><span className="text-xs text-muted-foreground">Parent</span><Link className="hover:underline" to={Routes.contracts.contract(contract.parent.id)}>{contract.parent.number} · {contract.parent.title}</Link><span className="ml-auto"><ContractStatusBadge status={contract.parent.status} /></span></li>}
+                            {contract.superseded_by && <li className="flex items-center gap-2 px-3 py-2"><span className="text-xs text-muted-foreground">Replaced by</span><Link className="hover:underline" to={Routes.contracts.contract(contract.superseded_by.id)}>{contract.superseded_by.number}</Link></li>}
                             {contract.children.map((c) => (
                                 <li key={c.id} className="flex items-center gap-2 px-3 py-2">
                                     <span className="text-xs text-muted-foreground">{getDropdownOptionLabel(ContractRelationKindOptions, c.relation_kind)}{c.relation_sequence ? ` ${c.relation_sequence}` : ""}</span>
-                                    <Link className="min-w-0 truncate hover:underline" to={`/contracts/${c.id}`}>{c.number} · {c.title}</Link>
+                                    <Link className="min-w-0 truncate hover:underline" to={Routes.contracts.contract(c.id)}>{c.number} · {c.title}</Link>
                                     <span className="ml-auto"><ContractStatusBadge status={c.status} /></span>
                                 </li>
                             ))}

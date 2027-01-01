@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { HelpService } from '@/modules/help/help.service';
+import { CompiledRoute } from './interfaces/assistant-page-context.interface';
 
 /**
  * Record routes the assistant can resolve to a name (21). `tool` is the MCP read tool of the record and `arg` its id
@@ -54,13 +55,6 @@ const SUMMARY_FIELDS = [
 const NAME_FIELDS = ['label', 'name', 'display_name', 'title', 'question', 'subject'];
 const MAX_VALUE_CHARS = 80;
 const LOOKUP_TIMEOUT_MS = 2500;
-
-interface CompiledRoute {
-    pattern: string;
-    regex: RegExp;
-    params: string[];
-    literals: number;
-}
 
 /**
  * The record behind the page the member is on (21), so short prompts work: "create a poll about lunch" on

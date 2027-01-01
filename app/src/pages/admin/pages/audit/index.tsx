@@ -14,8 +14,8 @@ import { eventLabel } from "@/lib/event-label";
 import { AccessChannelFilterOptions, AccessChannelFormOptions } from "@/config/constants/dropdowns/shared/access-channel.options";
 import { channelText } from "@/components/ui/channel-badge";
 import { formatDateTime, formatRelative, personName } from "@/lib/format";
-import { AuditOutcomeBadge } from "../../components/status-badges";
-import { MemberPicker } from "../../components/member-picker";
+import { AuditOutcomeBadge } from "@/pages/admin/components/status-badges";
+import { MemberPicker } from "@/pages/admin/components/member-picker";
 import { AuditEventSheet } from "./components/audit-event-sheet";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 

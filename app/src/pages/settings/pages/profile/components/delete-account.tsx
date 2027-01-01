@@ -12,7 +12,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useAccountDeletionPreview, useDeleteAccount } from "@/features/session/hooks/use-session";
 import type { AccountDeletionReason } from "@/features/session/interfaces/session.interfaces";
-import { AccountDeletionReasonOptions } from "@/config/constants/dropdowns/account/account-deletion.options";
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { AccountDeletionOutcomeOptions, AccountDeletionReasonOptions } from "@/config/constants/dropdowns/account/account-deletion.options";
 import { deleteAccountSchema, type DeleteAccountFormValues } from "@/features/session/validation-schemas/session.schema";
 
 /**
@@ -35,8 +36,6 @@ export function DeleteAccountSection() {
         </Section>
     );
 }
-
-const OUTCOME_TEXT = { removed: "Removed with all its data and files", left: "You leave it", blocked: "You are its only owner" } as const;
 
 function DeleteAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
     const preview = useAccountDeletionPreview(open);
@@ -86,7 +85,7 @@ function DeleteAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                                         {data.organizations.map((o) => (
                                             <li key={o.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                                                 <span className="truncate text-foreground">{o.display_name}</span>
-                                                <span className={o.outcome === "left" ? "shrink-0 text-xs text-muted-foreground" : "shrink-0 text-xs text-danger"}>{OUTCOME_TEXT[o.outcome]}</span>
+                                                <span className={o.outcome === "left" ? "shrink-0 text-xs text-muted-foreground" : "shrink-0 text-xs text-danger"}>{getDropdownOptionLabel(AccountDeletionOutcomeOptions, o.outcome)}</span>
                                             </li>
                                         ))}
                                     </ul>

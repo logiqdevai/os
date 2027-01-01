@@ -16,9 +16,10 @@ import { AccessReviewStatusFilterOptions } from "@/config/constants/dropdowns/ad
 import { ModuleKeyOptions } from "@/config/constants/dropdowns/admin/module-key.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
-import { useScopeLabel } from "../../components/use-scope-label";
+import { useScopeLabel } from "@/pages/admin/components/use-scope-label";
 import { AccessReviewStatusBadge } from "./components/review-badges";
 import { ReviewFormDialog } from "./components/review-form-dialog";
+import { Routes } from "@/routes/routes";
 
 /**
  * Access reviews — /admin/access-reviews?status=  (+ /new opens the form)   mockup 01-admin `reviews`, spec §98
@@ -37,7 +38,7 @@ export default function AccessReviewsPage() {
     useEffect(() => setFormOpen(location.pathname.endsWith("/new") && canManage), [location.pathname, canManage]);
     const closeForm = (o: boolean) => {
         setFormOpen(o);
-        if (!o && location.pathname.endsWith("/new")) navigate("/admin/access-reviews", { replace: true });
+        if (!o && location.pathname.endsWith("/new")) navigate(Routes.admin.accessReviews, { replace: true });
     };
 
     const columns: DataTableColumn<AccessReview>[] = [
@@ -91,7 +92,7 @@ export default function AccessReviewsPage() {
                 onRetry={() => reviews.refetch()}
                 pagination={reviews.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(r) => `/admin/access-reviews/${r.id}`}
+                rowHref={(r) => Routes.admin.accessReview(r.id)}
                 empty={{
                     icon: ClipboardCheck,
                     title: search || filters.status ? "No reviews match" : "No access reviews yet",

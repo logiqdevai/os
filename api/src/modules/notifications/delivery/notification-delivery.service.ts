@@ -7,11 +7,13 @@ import {
 } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { CommDispatchService } from '@/modules/communications/delivery/comm-dispatch.service';
-import { displayName } from '../utils/system-context';
+import { displayName } from '@/shared/utils/people/display-name.utils';
 import { emailLayout, nextDigestAt, quietHoursEnd, renderVars, zoneOr } from '../utils/delivery.utils';
 import { WebPushSender } from '../push/web-push.sender';
 import { NotificationRulesService } from './notification-rules.service';
 import { NotificationWebhookEvents } from './notification-webhook-events.service';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
+import { appBaseUrl } from '@/shared/config/app-urls';
 
 const NO_PROVIDER: Partial<Record<NotificationChannel, string>> = {
     EMAIL: 'No email provider connected. Connect Resend, SendGrid or SMTP in Admin → Integrations.',
@@ -69,7 +71,7 @@ export class NotificationDeliveryService {
     ) { }
 
     private appUrl(path: string | null | undefined) {
-        const base = (this.config.get<string>('APP_URL') || 'http://localhost:5173').replace(/\/+$/, '');
+        const base = appBaseUrl(this.config);
         if (!path) return `${base}/notifications`;
         return /^https?:\/\//.test(path) ? path : `${base}${path.startsWith('/') ? '' : '/'}${path}`;
     }
@@ -157,7 +159,7 @@ export class NotificationDeliveryService {
                 const row = await this.prisma.notificationDelivery.create({
                     data: { organization_id: organizationId, notification_id: n.id, channel, status: NotificationDeliveryStatus.PENDING, destination, max_attempts: orgSettings?.max_delivery_attempts ?? 5, expires_at: n.expires_at },
                 }).catch((e) => {
-                    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return null; // planned concurrently
+                    if (isUniqueViolation(e)) return null; // planned concurrently
                     throw e;
                 });
                 if (!row) continue;

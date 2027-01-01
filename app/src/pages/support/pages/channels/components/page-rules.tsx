@@ -6,12 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSetChannelPageRules } from "@/features/support/hooks/use-support";
 import type { PageRuleMode, PageRules, SupportChannel } from "@/features/support/interfaces/support.interfaces";
-
-const MODES: { id: PageRuleMode; label: string }[] = [
-    { id: "all", label: "Show on all pages" },
-    { id: "only", label: "Show only on these pages" },
-    { id: "except", label: "Show on all pages except these" },
-];
+import { PageRuleModeOptions } from "@/config/constants/dropdowns/support/page-rule.options";
 
 const readPageRules = (channel: SupportChannel): PageRules => {
     const r = (channel.config as { page_rules?: Partial<PageRules> } | null)?.page_rules;
@@ -74,7 +69,7 @@ export function PageRulesField({ channel, enabled }: { channel: SupportChannel; 
             </div>
             <Select value={mode} onValueChange={(v) => { setMode(v as PageRuleMode); persist({ mode: v as PageRuleMode, paths: parsePaths(text) }); }}>
                 <SelectTrigger aria-label="Page rules"><SelectValue /></SelectTrigger>
-                <SelectContent>{MODES.map((m) => <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>)}</SelectContent>
+                <SelectContent>{PageRuleModeOptions.map((m) => <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>)}</SelectContent>
             </Select>
             {mode !== "all" && (
                 <div className="space-y-1.5">

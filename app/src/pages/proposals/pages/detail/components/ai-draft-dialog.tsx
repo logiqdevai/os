@@ -19,7 +19,9 @@ import { ProposalSectionTypeFormOptions } from "@/config/constants/dropdowns/pro
 import { ProposalAiApplyModeOptions, ProposalAiDefaultSections, ProposalAiSectionTypes, ProposalAiSourceOptions, ProposalAiToneOptions } from "@/config/constants/dropdowns/proposals/proposal-ai.options";
 import { useApplyProposalDraft, useGenerateProposalDraft, useProposalAiStatus } from "@/features/proposals/hooks/use-proposals";
 import type { AiApplyDto, AiDraftLine, AiDraftSection, AiGenerateDto, ProposalDetail, ProposalSectionType } from "@/features/proposals/interfaces/proposals.interfaces";
-import { LookupPicker } from "../../../components/lookup-picker";
+import { LookupPicker } from "@/pages/proposals/components/lookup-picker";
+import { WarningNote } from "@/components/ui/warning-note";
+import { Routes } from "@/routes/routes";
 
 type Draft = { run_id: string; model: string; sources: string[]; sections: (AiDraftSection & { keep: boolean })[]; lines: (AiDraftLine & { keep: boolean })[]; assumptions: string[] };
 
@@ -85,7 +87,7 @@ export function AiDraftDialog({ proposal, open, onOpenChange }: { proposal: Prop
                 {status.isPending ? (
                     <Skeleton className="h-40" />
                 ) : notConfigured ? (
-                    <Notice>No AI provider is connected. An administrator can connect your OpenAI key in <Link className="underline" to="/admin/integrations">Admin → Integrations</Link>.</Notice>
+                    <WarningNote>No AI provider is connected. An administrator can connect your OpenAI key in <Link className="underline" to={Routes.admin.integrations}>Admin → Integrations</Link>.</WarningNote>
                 ) : !draft ? (
                     <div className="space-y-4">
                         <div className="grid gap-3 sm:grid-cols-2">
@@ -120,7 +122,7 @@ export function AiDraftDialog({ proposal, open, onOpenChange }: { proposal: Prop
                             <label className="flex items-center gap-2 text-[13px]"><Switch checked={crmNotes} onCheckedChange={setCrmNotes} disabled={!deal} /> Read the deal's notes and activities</label>
                             <label className="flex items-center gap-2 text-[13px]"><Switch checked={withLines} onCheckedChange={setWithLines} /> Propose line items</label>
                         </div>
-                        {unavailable && <Notice>{unavailable}</Notice>}
+                        {unavailable && <WarningNote>{unavailable}</WarningNote>}
                     </div>
                 ) : (
                     <div className="space-y-4">
@@ -129,7 +131,7 @@ export function AiDraftDialog({ proposal, open, onOpenChange }: { proposal: Prop
                             <span>{draft.model}</span>
                             <span>· sources: {draft.sources.map((s) => getDropdownOptionLabel(ProposalAiSourceOptions, s.split(":")[0])).join(", ") || "—"}</span>
                         </div>
-                        {draft.sections.length === 0 && draft.lines.length === 0 && <Notice>The AI returned nothing usable. Add more notes and try again.</Notice>}
+                        {draft.sections.length === 0 && draft.lines.length === 0 && <WarningNote>The AI returned nothing usable. Add more notes and try again.</WarningNote>}
                         {draft.sections.map((s, i) => (
                             <div key={i} className={cn("space-y-2 rounded-lg border border-border p-3", !s.keep && "opacity-60")}>
                                 <div className="flex items-center gap-2">
@@ -192,6 +194,3 @@ export function AiDraftDialog({ proposal, open, onOpenChange }: { proposal: Prop
     );
 }
 
-function Notice({ children }: { children: React.ReactNode }) {
-    return <div className="flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-[13px] text-warning"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><div>{children}</div></div>;
-}

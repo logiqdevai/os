@@ -15,10 +15,11 @@ import { TaskPriorityFormOptions, TaskStatusCategoryFormOptions } from "@/config
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { LabelChip, PriorityGlyph, PriorityIcon, StatusIcon, TaskRepeatMarker, TaskTypeIcon } from "./task-badges";
+import { LabelChip, PriorityGlyph, PriorityIcon, StatusIcon, TaskRepeatMarker, TaskTypeIcon } from "@/components/tasks/task-badges";
 import { TaskSheet } from "./task-sheet";
 import { useQuickCreate } from "./quick-create";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { todayIso } from "@/lib/datetime-input";
 
 export type TaskGroupBy = "status" | "priority" | "project" | "assignee" | "none";
 
@@ -95,7 +96,7 @@ export function TaskList({ query, groupBy = "status", onPageChange, empty, hideP
     if (!tasks.length) return <div className="px-4 py-2 md:px-6"><EmptyState card icon={ListTodo} title={empty.title} description={empty.description} action={empty.action} /></div>;
 
     const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
     const pg = query.data?.pagination;
 
     return (

@@ -25,7 +25,8 @@ import { claimFormSchema, type ClaimFormValues } from "@/features/expenses/valid
 import { ClaimStatusFilterOptions } from "@/config/constants/dropdowns/expenses/expenses.options";
 import { formatDate, formatMoney } from "@/lib/format";
 import { CategoryPicker, ClaimStatusBadge } from "../components/ledger-ui";
-import { todayIso } from "../utils/ranges";
+import { Routes } from "@/routes/routes";
+import { todayIso } from "@/lib/datetime-input";
 
 /**
  * /expenses/claims — expense claims: your own (create_own / read_own) or everyone's (finance.expense_claims.read).
@@ -61,7 +62,7 @@ export default function ClaimsPage() {
                     <SelectContent>{ClaimStatusFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
             </TableToolbar>
-            <DataTable columns={columns} data={claims.data?.data} rowKey={(c) => c.id} loading={claims.isFetching} error={claims.error} onRetry={() => claims.refetch()} pagination={claims.data?.pagination} onPageChange={setPage} rowHref={(c) => `/expenses/claims/${c.id}`}
+            <DataTable columns={columns} data={claims.data?.data} rowKey={(c) => c.id} loading={claims.isFetching} error={claims.error} onRetry={() => claims.refetch()} pagination={claims.data?.pagination} onPageChange={setPage} rowHref={(c) => Routes.expenses.claim(c.id)}
                 empty={{ icon: ReceiptText, title: "No expense claims", description: "Add receipts and submit them for approval.", action: canCreate && <Button size="sm" onClick={() => setOpen(true)}><Plus /> New claim</Button> }} />
             <ClaimDialog open={open} onOpenChange={setOpen} />
         </Page>
@@ -119,7 +120,7 @@ export function ClaimDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                         await qc.invalidateQueries({ queryKey: ["expenses"] });
                     }
                     onOpenChange(false);
-                    navigate(`/expenses/claims/${c.id}`);
+                    navigate(Routes.expenses.claim(c.id));
                 },
             },
         );

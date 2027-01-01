@@ -19,9 +19,10 @@ import { MembershipTypeFormOptions } from "@/config/constants/dropdowns/admin/me
 import { InvitationExpiryOptions } from "@/config/constants/dropdowns/admin/access-form.options";
 import type { ScopeType } from "@/config/constants/dropdowns/admin/scope-type-form.options";
 import { toast } from "@/hooks/use-toast";
-import { InviteResults } from "../../../components/invite-results";
-import { ScopeFields, scopeComplete } from "../../../components/scope-fields";
+import { InviteResults } from "@/components/invitations/invite-results";
+import { ScopeFields, scopeComplete } from "@/pages/admin/components/scope-fields";
 import { InviteEmployeeRecords } from "./invite-employee-records";
+import { todayIso } from "@/lib/datetime-input";
 
 const NONE = "__none";
 
@@ -183,7 +184,7 @@ export function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                                 <FormField control={form.control} name="valid_until" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Access ends on</FormLabel>
-                                        <FormControl><Input type="date" min={new Date().toISOString().slice(0, 10)} {...field} /></FormControl>
+                                        <FormControl><Input type="date" min={todayIso()} {...field} /></FormControl>
                                         <FormDescription>Optional, for temporary access.</FormDescription>
                                     </FormItem>
                                 )} />

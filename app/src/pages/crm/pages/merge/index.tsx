@@ -12,21 +12,14 @@ import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { CrmEntitySingularOptions } from "@/config/constants/dropdowns/crm/custom-field.options";
-import { MergeFieldOptions } from "@/config/constants/dropdowns/crm/crm-merge.options";
+import { MergeFieldOptions, MergeMoveOptions } from "@/config/constants/dropdowns/crm/crm-merge.options";
 import { useMergePreview, useMergeRecords } from "@/features/crm/merge/hooks/use-merge";
 import type { MergeEntity } from "@/features/crm/merge/interfaces/merge.interfaces";
-import { CrmPaths } from "../../crm-paths";
-import { Panel } from "../../components/crm-ui";
+import { Panel } from "@/components/crm/crm-ui";
+import { Routes } from "@/routes/routes";
 
-const HREF: Record<MergeEntity, (id: string) => string> = { CRM_COMPANY: CrmPaths.company, CRM_CONTACT: CrmPaths.contact, CRM_LEAD: CrmPaths.lead, CRM_DEAL: CrmPaths.deal };
-const LIST: Record<MergeEntity, string> = { CRM_COMPANY: CrmPaths.companies, CRM_CONTACT: CrmPaths.contacts, CRM_LEAD: CrmPaths.leads, CRM_DEAL: CrmPaths.deals };
-const MOVE_LABEL: Record<string, string> = {
-    "crmContact.company_id": "contacts", "crmDeal.company_id": "deals", "crmLead.company_id": "leads", "crmActivity.company_id": "activities", "crmActivity.contact_id": "activities",
-    "crmActivity.lead_id": "activities", "crmActivity.deal_id": "activities", "proposal.company_id": "proposals", "proposal.contact_id": "proposals", "proposal.deal_id": "proposals",
-    "project.company_id": "projects", "invoice.company_id": "invoices", "ticket.company_id": "tickets", "ticket.requester_contact_id": "tickets", "document.company_id": "files",
-    "crmDeal.primary_contact_id": "deals (primary contact)", "crmDealContact.contact_id": "deal contacts", "crmDealLineItem.deal_id": "line items", "crmDealStageHistory.deal_id": "stage history",
-    notes: "notes", tags: "tags", custom_field_values: "custom field values",
-};
+const HREF: Record<MergeEntity, (id: string) => string> = { CRM_COMPANY: Routes.crm.company, CRM_CONTACT: Routes.crm.contact, CRM_LEAD: Routes.crm.lead, CRM_DEAL: Routes.crm.deal };
+const LIST: Record<MergeEntity, string> = { CRM_COMPANY: Routes.crm.companies, CRM_CONTACT: Routes.crm.contacts, CRM_LEAD: Routes.crm.leads, CRM_DEAL: Routes.crm.deals };
 
 const show = (v: { value: unknown; label: string | null }) => {
     if (v.label) return v.label;
@@ -61,7 +54,7 @@ export default function MergePage() {
         setChoices(Object.fromEntries(preview.data.fields.filter((f) => f.differs).map((f) => [f.field, f.suggested_record_id])));
     }, [preview.data]);
 
-    if (!entity || ids.length < 2) return <Page><EmptyState card icon={GitMerge} title="Pick two records to merge" description="Open the duplicates inbox or select two records in a list." action={<Button size="sm" onClick={() => navigate(CrmPaths.duplicates)}>Duplicates</Button>} /></Page>;
+    if (!entity || ids.length < 2) return <Page><EmptyState card icon={GitMerge} title="Pick two records to merge" description="Open the duplicates inbox or select two records in a list." action={<Button size="sm" onClick={() => navigate(Routes.crm.duplicates)}>Duplicates</Button>} /></Page>;
     if (preview.isPending) return <PageSkeleton />;
     if (preview.error) return <Page><ErrorState error={preview.error} onRetry={() => preview.refetch()} /></Page>;
     const d = preview.data;
@@ -134,7 +127,7 @@ export default function MergePage() {
             </Panel>
             <Panel title="3 · What moves to the kept record" className="mb-4">
                 {!moves.length ? <p className="text-[13px] text-muted-foreground">No linked records to move.</p> : (
-                    <ul className="flex flex-wrap gap-2">{moves.map(([k, n]) => <li key={k}><Badge>{n} {MOVE_LABEL[k] ?? k.split(".")[0].replace(/^crm/, "").replace(/([A-Z])/g, " $1").trim().toLowerCase()}</Badge></li>)}</ul>
+                    <ul className="flex flex-wrap gap-2">{moves.map(([k, n]) => <li key={k}><Badge>{n} {MergeMoveOptions.find((o) => o.id === k)?.label ?? k.split(".")[0].replace(/^crm/, "").replace(/([A-Z])/g, " $1").trim().toLowerCase()}</Badge></li>)}</ul>
                 )}
                 <p className="mt-2 text-xs text-muted-foreground">Tags and custom field values are combined; where both records have a value, the kept record's value stays.</p>
             </Panel>

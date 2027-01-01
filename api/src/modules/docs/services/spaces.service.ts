@@ -9,7 +9,8 @@ import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/paginatio
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { DocsAccessService } from '../docs-access.service';
 import { CreateSpaceDto, SpaceQuery, UpdateSpaceDto } from '../dto/space.dto';
-import { MEMBER_SELECT, removePageReferences } from '../utils/docs.utils';
+import { removePageReferences } from '../utils/docs.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Wiki spaces (15 §2, §4): CRUD, members, archive and trash. Managers hold `docs.spaces.manage`. */
 @Injectable()
@@ -37,7 +38,7 @@ export class DocsSpacesService {
                 ...skipTake(query),
                 orderBy: [{ sort_order: 'asc' }, orderBy(query, ['name', 'created_at', 'updated_at'], 'name')],
                 include: {
-                    owner: { select: MEMBER_SELECT },
+                    owner: { select: MEMBER_SUMMARY_SELECT },
                     team: { select: { id: true, name: true } },
                     branch: { select: { id: true, name: true } },
                     project: { select: { id: true, name: true } },
@@ -62,7 +63,7 @@ export class DocsSpacesService {
         const full = await this.prisma.wikiSpace.findUniqueOrThrow({
             where: { id: space.id },
             include: {
-                owner: { select: MEMBER_SELECT },
+                owner: { select: MEMBER_SUMMARY_SELECT },
                 team: { select: { id: true, name: true } },
                 branch: { select: { id: true, name: true } },
                 department: { select: { id: true, name: true } },
@@ -184,7 +185,7 @@ export class DocsSpacesService {
                     status: 'ACTIVE',
                     ...(q && { user: { OR: [{ email: { contains: q, mode: 'insensitive' } }, { display_name: { contains: q, mode: 'insensitive' } }, { first_name: { contains: q, mode: 'insensitive' } }, { last_name: { contains: q, mode: 'insensitive' } }] } }),
                 },
-                select: MEMBER_SELECT,
+                select: MEMBER_SUMMARY_SELECT,
                 take: 50,
                 orderBy: { joined_at: 'asc' },
             }),
@@ -209,7 +210,7 @@ export class DocsSpacesService {
         const rows = await this.prisma.wikiSpaceMember.findMany({ where: { space_id: spaceId }, orderBy: { created_at: 'asc' } });
         const ids = (types: WikiPrincipalType[]) => rows.filter((r) => types.includes(r.principal_type)).map((r) => r.principal_id);
         const [members, teams, branches, roles] = await Promise.all([
-            this.prisma.membership.findMany({ where: { id: { in: ids([WikiPrincipalType.MEMBERSHIP]) } }, select: MEMBER_SELECT }),
+            this.prisma.membership.findMany({ where: { id: { in: ids([WikiPrincipalType.MEMBERSHIP]) } }, select: MEMBER_SUMMARY_SELECT }),
             this.prisma.team.findMany({ where: { id: { in: ids([WikiPrincipalType.TEAM, WikiPrincipalType.DEPARTMENT]) } }, select: { id: true, name: true, _count: { select: { members: true } } } }),
             this.prisma.branch.findMany({ where: { id: { in: ids([WikiPrincipalType.BRANCH]) } }, select: { id: true, name: true } }),
             this.prisma.role.findMany({ where: { id: { in: ids([WikiPrincipalType.ROLE]) } }, select: { id: true, name: true } }),

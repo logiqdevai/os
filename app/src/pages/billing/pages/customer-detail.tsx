@@ -9,10 +9,12 @@ import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { Can } from "@/components/access/can";
 import { useBillingProfile } from "@/features/billing/hooks/use-billing";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { BillingIntervalOptions, PaymentMethodTypeOptions } from "@/config/constants/dropdowns/billing/billing.options";
+import { PaymentMethodTypeOptions } from "@/config/constants/dropdowns/billing/billing.options";
 import { formatDate, formatMoney } from "@/lib/format";
-import { InvoiceStatusBadge, PaymentStatusBadge, SubscriptionStatusBadge } from "../components/billing-badges";
-import { BillingProfileForm } from "../components/billing-profile-form";
+import { InvoiceStatusBadge, PaymentStatusBadge, SubscriptionStatusBadge } from "@/components/billing/billing-badges";
+import { BillingProfileForm } from "@/components/billing/billing-profile-form";
+import { BillingIntervalOptions } from "@/config/constants/dropdowns/shared/billing-interval.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * /billing/customers/:id — billing profile, balance, invoices, subscriptions and payment history.
@@ -30,13 +32,13 @@ export default function CustomerDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/billing/customers", label: "Customer billing" }}
+                back={{ to: Routes.billing.customers, label: "Customer billing" }}
                 title={p.legal_name}
                 description={p.company?.name !== p.legal_name ? p.company?.name : undefined}
                 actions={
                     <>
                         <Can permission="finance.billing_profiles.manage"><Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Edit</Button></Can>
-                        <Can permission="finance.invoices.create"><Button asChild><Link to={`/billing/invoices/new?customer=${p.id}`}><Plus /> New invoice</Link></Button></Can>
+                        <Can permission="finance.invoices.create"><Button asChild><Link to={`${Routes.billing.newInvoice}?customer=${p.id}`}><Plus /> New invoice</Link></Button></Can>
                     </>
                 }
             />
@@ -64,14 +66,14 @@ export default function CustomerDetailPage() {
                     <Section title="Recent invoices">
                         {p.recent_invoices.length ? (
                             <ul className="divide-y divide-border-soft rounded-lg border border-border bg-card">
-                                {p.recent_invoices.map((i) => <li key={i.id}><Link to={`/billing/invoices/${i.id}`} className="flex items-center justify-between gap-2 px-4 py-2.5 text-[13px] hover:bg-border-soft"><span>{i.status === "DRAFT" ? "Draft" : i.number} · {formatDate(i.issue_date)}</span><span className="flex items-center gap-2"><span className="tabular">{formatMoney(i.total, i.currency)}</span><InvoiceStatusBadge status={i.status} /></span></Link></li>)}
+                                {p.recent_invoices.map((i) => <li key={i.id}><Link to={Routes.billing.invoice(i.id)} className="flex items-center justify-between gap-2 px-4 py-2.5 text-[13px] hover:bg-border-soft"><span>{i.status === "DRAFT" ? "Draft" : i.number} · {formatDate(i.issue_date)}</span><span className="flex items-center gap-2"><span className="tabular">{formatMoney(i.total, i.currency)}</span><InvoiceStatusBadge status={i.status} /></span></Link></li>)}
                             </ul>
                         ) : <EmptyState compact title="No invoices yet" />}
                     </Section>
                     <Section title="Subscriptions">
                         {p.subscriptions.length ? (
                             <ul className="divide-y divide-border-soft rounded-lg border border-border bg-card">
-                                {p.subscriptions.map((s) => <li key={s.id}><Link to={`/billing/subscriptions/${s.id}`} className="flex items-center justify-between gap-2 px-4 py-2.5 text-[13px] hover:bg-border-soft"><span>{formatMoney(s.period_amount, s.currency)} / {getDropdownOptionLabel(BillingIntervalOptions, s.interval).toLowerCase()}</span><SubscriptionStatusBadge status={s.status} /></Link></li>)}
+                                {p.subscriptions.map((s) => <li key={s.id}><Link to={Routes.billing.subscription(s.id)} className="flex items-center justify-between gap-2 px-4 py-2.5 text-[13px] hover:bg-border-soft"><span>{formatMoney(s.period_amount, s.currency)} / {getDropdownOptionLabel(BillingIntervalOptions, s.interval).toLowerCase()}</span><SubscriptionStatusBadge status={s.status} /></Link></li>)}
                             </ul>
                         ) : <EmptyState compact title="No subscriptions" />}
                     </Section>
@@ -80,7 +82,7 @@ export default function CustomerDetailPage() {
                     <Section title="Payment history">
                         {p.recent_payments.length ? (
                             <ul className="divide-y divide-border-soft rounded-lg border border-border bg-card">
-                                {p.recent_payments.map((x) => <li key={x.id}><Link to={`/billing/payments/${x.id}`} className="flex items-center justify-between gap-2 px-4 py-2.5 text-[13px] hover:bg-border-soft"><span>{formatDate(x.received_at)} · {getDropdownOptionLabel(PaymentMethodTypeOptions, x.method_type)}</span><span className="flex items-center gap-2"><span className="tabular">{formatMoney(x.amount, x.currency)}</span><PaymentStatusBadge status={x.status} /></span></Link></li>)}
+                                {p.recent_payments.map((x) => <li key={x.id}><Link to={Routes.billing.payment(x.id)} className="flex items-center justify-between gap-2 px-4 py-2.5 text-[13px] hover:bg-border-soft"><span>{formatDate(x.received_at)} · {getDropdownOptionLabel(PaymentMethodTypeOptions, x.method_type)}</span><span className="flex items-center gap-2"><span className="tabular">{formatMoney(x.amount, x.currency)}</span><PaymentStatusBadge status={x.status} /></span></Link></li>)}
                             </ul>
                         ) : <EmptyState compact title="No payments yet" />}
                     </Section>

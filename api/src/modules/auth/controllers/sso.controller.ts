@@ -1,23 +1,13 @@
 import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiProperty, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { IsEmail, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
-import { SSO_STATE_COOKIE, SsoRedirect, SsoSignInService } from '../sso/sso-sign-in.service';
+import { SSO_STATE_COOKIE, SsoSignInService } from '../sso/sso-sign-in.service';
 import { SsoLogoutService } from '../sso/sso-logout.service';
 import { SIGN_IN_TTL_SECONDS } from '../sso/sso-protocols';
-
-class SsoDiscoverDto {
-    @ApiProperty({ example: 'ana@agency.com', description: 'Email address the person wants to sign in with.' }) @IsEmail() @MaxLength(320) email: string;
-    /** In-app path to open after signing in. */
-    @ApiProperty({ required: false, example: '/crm/deals', description: 'In-app path (starting with `/`) to open after signing in.' }) @IsOptional() @IsString() @MaxLength(500) next?: string;
-}
-
-class SsoExchangeDto {
-    @ApiProperty({ description: 'Single-use token from the `sso_token` URL fragment the browser lands on after the identity provider.' }) @IsString() @MaxLength(4000) token: string;
-}
-
-const meta = (req: Request) => ({ ip_address: req.ip ?? null, user_agent: (req.headers['user-agent'] as string) ?? null });
+import { sessionMeta } from '@/shared/utils/http/request-meta.utils';
+import { SsoDiscoverDto, SsoExchangeDto } from '../dto/sso.dto';
+import { SsoRedirect } from '../sso/interfaces/sso-sign-in.interface';
 
 /**
  * Public SSO sign-in endpoints (01 §6, §69). The browser is redirected here and back; the app only calls `discover` and
@@ -43,7 +33,7 @@ export class SsoAuthController {
         ].join('\n'),
     })
     discover(@Body() dto: SsoDiscoverDto, @Req() req: Request) {
-        return this.sso.discover(dto.email, dto.next ?? null, meta(req));
+        return this.sso.discover(dto.email, dto.next ?? null, sessionMeta(req));
     }
 
     @Get('start')
@@ -60,7 +50,7 @@ export class SsoAuthController {
         ].join('\n'),
     })
     async start(@Query() query: Record<string, string>, @Req() req: Request, @Res() res: Response) {
-        this.redirect(res, await this.sso.start({ config: query.config, test: query.test, next: query.next, login_hint: query.login_hint }, meta(req)));
+        this.redirect(res, await this.sso.start({ config: query.config, test: query.test, next: query.next, login_hint: query.login_hint }, sessionMeta(req)));
     }
 
     @Get('oidc/:id/callback')
@@ -74,7 +64,7 @@ export class SsoAuthController {
         ].join('\n'),
     })
     async oidcCallback(@Param('id') id: string, @Query() query: Record<string, unknown>, @Req() req: Request, @Res() res: Response) {
-        this.redirect(res, await this.sso.oidcCallback(id, query, this.stateCookie(req), meta(req)));
+        this.redirect(res, await this.sso.oidcCallback(id, query, this.stateCookie(req), sessionMeta(req)));
     }
 
     @Post('saml/:id/acs')
@@ -89,7 +79,7 @@ export class SsoAuthController {
         ].join('\n'),
     })
     async samlAcs(@Param('id') id: string, @Body() body: Record<string, unknown>, @Req() req: Request, @Res() res: Response) {
-        this.redirect(res, await this.sso.samlCallback(id, body ?? {}, this.stateCookie(req), meta(req)));
+        this.redirect(res, await this.sso.samlCallback(id, body ?? {}, this.stateCookie(req), sessionMeta(req)));
     }
 
     @Get('saml/:id/metadata')
@@ -119,7 +109,7 @@ export class SsoAuthController {
     async samlSloRedirect(@Param('id') id: string, @Req() req: Request, @Res() res: Response) {
         // The signature covers the raw, still URL-encoded query string, so it is passed as received.
         const query = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?') + 1) : '';
-        this.redirect(res, { location: await this.logout.samlSlo(id, { query }, meta(req)) });
+        this.redirect(res, { location: await this.logout.samlSlo(id, { query }, sessionMeta(req)) });
     }
 
     @Post('saml/:id/slo')
@@ -130,7 +120,7 @@ export class SsoAuthController {
         description: 'Single logout service URL for the HTTP-POST binding. Behaves like the redirect binding: a provider-initiated `LogoutRequest` revokes the person\'s matching sessions and is answered with a `LogoutResponse`; the response to an app-initiated sign-out sends the browser to the sign-in page.',
     })
     async samlSloPost(@Param('id') id: string, @Body() body: Record<string, unknown>, @Req() req: Request, @Res() res: Response) {
-        this.redirect(res, { location: await this.logout.samlSlo(id, { body: body ?? {} }, meta(req)) });
+        this.redirect(res, { location: await this.logout.samlSlo(id, { body: body ?? {} }, sessionMeta(req)) });
     }
 
     @Get('oidc/:id/logout')
@@ -154,7 +144,7 @@ export class SsoAuthController {
         ].join('\n'),
     })
     exchange(@Body() dto: SsoExchangeDto, @Req() req: Request) {
-        return this.sso.exchange(dto.token, meta(req));
+        return this.sso.exchange(dto.token, sessionMeta(req));
     }
 
     // ---------------------------------------------------------------------------------------------

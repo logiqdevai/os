@@ -10,10 +10,10 @@ import { usePermission } from "@/hooks/use-permission";
 import { cn } from "@/lib/utils";
 import { formatDateTime, personName } from "@/lib/format";
 import { useDiscardThreadOutgoing, useReplyInThread, useThread, useThreadAction, useThreadOutbox } from "@/features/communications/hooks/use-ai-threads";
-import { MessageStatusBadge } from "../../components/comm-badges";
-import { CampaignPaths } from "../../campaign-paths";
+import { MessageStatusBadge } from "@/pages/campaigns/components/comm-badges";
+import { escapeHtml } from "@/lib/escape-html";
+import { Routes } from "@/routes/routes";
 
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 /** Plain text reply → simple HTML paragraphs. */
 const toHtml = (text: string) => text.split(/\n{2,}/).map((p) => `<p>${escapeHtml(p).replace(/\n/g, "<br/>")}</p>`).join("");
 
@@ -33,7 +33,7 @@ export default function ThreadDetailPage() {
     const [text, setText] = useState("");
 
     if (thread.isPending) return <PageSkeleton />;
-    if (thread.error) return <Page><PageHeader title="Thread" back={{ to: CampaignPaths.threads, label: "Threads" }} /><ErrorState error={thread.error} onRetry={() => thread.refetch()} /></Page>;
+    if (thread.error) return <Page><PageHeader title="Thread" back={{ to: Routes.campaigns.threads, label: "Threads" }} /><ErrorState error={thread.error} onRetry={() => thread.refetch()} /></Page>;
     const t = thread.data;
     const contactName = t.contact ? [t.contact.first_name, t.contact.last_name].filter(Boolean).join(" ") : t.messages[t.messages.length - 1]?.to_name ?? t.messages[t.messages.length - 1]?.to_address;
     const email = t.channel === "EMAIL";
@@ -51,7 +51,7 @@ export default function ThreadDetailPage() {
             <PageHeader
                 title={t.subject ?? `SMS with ${contactName}`}
                 description={[contactName, t.company?.name, t.project?.name].filter(Boolean).join(" · ")}
-                back={{ to: CampaignPaths.threads, label: "Threads" }}
+                back={{ to: Routes.campaigns.threads, label: "Threads" }}
                 actions={
                     <Can permission="communications.messages.archive">
                         <Button variant="outline" size="sm" onClick={() => id && action.mutate({ id, action: t.archived_at ? "restore" : "archive" })}>
@@ -86,7 +86,7 @@ export default function ThreadDetailPage() {
                         {email && m.subject && <p className="mb-1 text-[13px] font-medium text-foreground">{m.subject}</p>}
                         <p className={cn("whitespace-pre-wrap break-words text-[13px] text-foreground", !m.body_text && "text-muted-foreground")}>{m.body_text ?? "(no text version)"}</p>
                         {m.failure_reason && <p className="mt-2 text-xs text-danger">{m.failure_reason}</p>}
-                        {!local && <Link to={CampaignPaths.message(m.id)} className="mt-2 inline-block text-xs text-primary underline-offset-2 hover:underline">Delivery details</Link>}
+                        {!local && <Link to={Routes.campaigns.message(m.id)} className="mt-2 inline-block text-xs text-primary underline-offset-2 hover:underline">Delivery details</Link>}
                     </li>
                     );
                 })}

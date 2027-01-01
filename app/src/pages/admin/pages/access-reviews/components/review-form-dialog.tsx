@@ -15,10 +15,12 @@ import { accessReviewFormSchema, type AccessReviewFormValues } from "@/features/
 import type { ModuleKey } from "@/config/apps/app.types";
 import { ModuleKeyOptions } from "@/config/constants/dropdowns/admin/module-key.options";
 import { ReviewerStrategyFormOptions, getReviewerStrategyDescription } from "@/config/constants/dropdowns/admin/access-review-form.options";
-import { ScopeFields } from "../../../components/scope-fields";
+import { ScopeFields } from "@/pages/admin/components/scope-fields";
 import { memberPickerItem } from "@/components/ui/member-avatar";
+import { Routes } from "@/routes/routes";
+import { isoDate } from "@/lib/datetime-input";
 
-const inDays = (n: number) => new Date(Date.now() + n * 86400_000).toISOString().slice(0, 10);
+const inDays = (n: number) => isoDate(new Date(Date.now() + n * 86400_000));
 const defaults = (): AccessReviewFormValues => ({ name: "", description: "", scope_type: "ORGANIZATION", scope_id: undefined, modules: [], reviewer_strategy: "BRANCH_MANAGERS", reviewer_membership_ids: [], starts_at: "", due_at: inDays(30) });
 
 /** New access review — mockup 01-admin `reviewNew`. "Create and start" snapshots every in-scope member right away. */
@@ -51,7 +53,7 @@ export function ReviewFormDialog({ open, onOpenChange }: { open: boolean; onOpen
                 {
                     onSuccess: (r) => {
                         onOpenChange(false);
-                        navigate(`/admin/access-reviews/${r.id}`);
+                        navigate(Routes.admin.accessReview(r.id));
                     },
                 }
             )

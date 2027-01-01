@@ -9,6 +9,7 @@ import type { InvoiceImportAi, LedgerImportStatus } from "@/features/expenses/in
 import { ImportStatusOptions } from "@/config/constants/dropdowns/expenses/expenses.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { cn } from "@/lib/utils";
+import { Routes } from "@/routes/routes";
 
 /** Receipts are photos or scans: AI reads PDF, PNG, JPEG, GIF and WebP; other files are stored and typed in by hand. */
 export const IMPORT_ACCEPT = "application/pdf,image/png,image/jpeg,image/gif,image/webp,image/*,.heic,.heif";
@@ -34,8 +35,8 @@ export function AiNotice({ ai }: { ai: InvoiceImportAi | undefined }) {
                 <div className="font-medium">AI reading is not available</div>
                 <div className="text-muted-foreground">
                     {!ai.enabled
-                        ? <>AI features are turned off in <Link to="/expenses/categories" className="text-info hover:underline">Categories &amp; settings</Link>. Files are still stored and you enter the values by hand.</>
-                        : <>Connect your organization's OpenAI or Anthropic key to read invoices automatically. {canIntegrations ? <Link to="/admin/integrations" className="text-info hover:underline">Open Integrations</Link> : "Ask an admin to connect one in Admin → Integrations."} Until then, files are stored and you enter the values by hand.</>}
+                        ? <>AI features are turned off in <Link to={Routes.expenses.categories} className="text-info hover:underline">Categories &amp; settings</Link>. Files are still stored and you enter the values by hand.</>
+                        : <>Connect your organization's OpenAI or Anthropic key to read invoices automatically. {canIntegrations ? <Link to={Routes.admin.integrations} className="text-info hover:underline">Open Integrations</Link> : "Ask an admin to connect one in Admin → Integrations."} Until then, files are stored and you enter the values by hand.</>}
                 </div>
             </div>
         </div>
@@ -50,7 +51,7 @@ export function ImportDropzone({ compact }: { compact?: boolean }) {
     const [over, setOver] = useState(false);
     const send = (files: File[]) => {
         if (!files.length) return;
-        files.forEach((file) => upload.mutate({ file }, { onSuccess: (imp) => { if (files.length === 1) navigate(`/expenses/imports/${imp.id}`); } }));
+        files.forEach((file) => upload.mutate({ file }, { onSuccess: (imp) => { if (files.length === 1) navigate(Routes.expenses.import(imp.id)); } }));
     };
     const onDrop = (e: DragEvent) => { e.preventDefault(); setOver(false); send(Array.from(e.dataTransfer.files ?? [])); };
     const picker = <input ref={input} type="file" accept={IMPORT_ACCEPT} multiple hidden onChange={(e) => { send(Array.from(e.target.files ?? [])); e.target.value = ""; }} />;

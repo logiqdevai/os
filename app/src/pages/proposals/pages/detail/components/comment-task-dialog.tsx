@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useCreateTaskFromComment } from "@/features/proposals/hooks/use-proposals";
 import type { ProposalComment, ProposalDetail } from "@/features/proposals/interfaces/proposals.interfaces";
 import type { MemberRef, TaskPriority } from "@/features/tasks/interfaces/tasks.interfaces";
-import { AssigneesPicker, PriorityPicker, ProjectPicker } from "@/pages/tasks/components/task-pickers";
+import { AssigneesPicker, PriorityPicker, ProjectPicker } from "@/components/tasks/task-pickers";
 import { usePermission } from "@/hooks/use-permission";
 
 const firstLine = (body: string) => {

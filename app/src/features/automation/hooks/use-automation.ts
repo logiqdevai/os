@@ -3,6 +3,7 @@ import { patchEntity, removeEntity, useEntityRemove, useOptimisticMutation } fro
 import { STALE } from "@/lib/query/stale";
 import * as service from "../services/automation.services";
 import type { ApprovalDecision, InboundWebhookStatus, JobStatus, OutboundWebhookStatus, Rule, RunDetail, RunStatus } from "../interfaces/automation.interfaces";
+import type { UnknownRecord } from "@/interfaces/api/unknown-record.interface";
 
 const KEY = ["automation"] as const;
 /**
@@ -10,8 +11,6 @@ const KEY = ["automation"] as const;
  * root, so rule / run / webhook writes under KEY (including the builder's autosave) do not refetch it.
  */
 const CONFIG = ["automation-config"] as const;
-type Params = Record<string, unknown>;
-
 /** Runs in these states change on their own (worker), so detail views poll them. */
 const LIVE_STATUSES: RunStatus[] = ["PENDING", "RUNNING", "WAITING", "AWAITING_APPROVAL", "RETRY_SCHEDULED"];
 
@@ -39,7 +38,7 @@ export const useTestNode = () => useMutation({ mutationFn: service.testNode, met
 export const useRecordWorkflows = (entityType: string, enabled = true) =>
     useQuery({ queryKey: [...KEY, "for-record", entityType], queryFn: () => service.getRecordWorkflows(entityType), enabled, staleTime: 60_000 });
 export const useRunForRecord = () => useMutation({ mutationFn: service.runForRecord, meta: { errorTitle: "Could not start the workflow" } });
-export const useRuleTemplates = (params: Params = {}) => useQuery({ queryKey: [...CONFIG, "templates", params], queryFn: () => service.getTemplates(params), staleTime: STALE.config });
+export const useRuleTemplates = (params: UnknownRecord = {}) => useQuery({ queryKey: [...CONFIG, "templates", params], queryFn: () => service.getTemplates(params), staleTime: STALE.config });
 export const useAutomationSettings = () => useQuery({ queryKey: [...CONFIG, "settings"], queryFn: service.getSettings, staleTime: STALE.config });
 /** Autosaved settings form (failures inline): the response is the new settings; usage / overview refresh. */
 export const useUpdateAutomationSettings = () => {
@@ -52,7 +51,7 @@ export const useUpdateAutomationSettings = () => {
     });
 };
 
-export const useRules = (params: Params) => useQuery({ queryKey: [...KEY, "rules", params], queryFn: () => service.getRules(params), placeholderData: keepPreviousData });
+export const useRules = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "rules", params], queryFn: () => service.getRules(params), placeholderData: keepPreviousData });
 export const useRule = (id: string | undefined) => useQuery({ queryKey: [...KEY, "rule", id], queryFn: () => service.getRule(id as string), enabled: !!id });
 export const useRuleVersions = (id: string | undefined, enabled = true) => useQuery({ queryKey: [...KEY, "rule", id, "versions"], queryFn: () => service.getRuleVersions(id as string), enabled: !!id && enabled });
 export const useCreateRule = mutation(service.createRule, "Could not create the workflow");
@@ -95,7 +94,7 @@ export const useImportRule = mutation(service.importRule, "Could not import the 
 export const useRunRule = mutation(service.runRule, "Could not run");
 export const useTestRule = mutation(service.testRule, "Could not start the test");
 
-export const useRuns = (params: Params, options: { enabled?: boolean } = {}) =>
+export const useRuns = (params: UnknownRecord, options: { enabled?: boolean } = {}) =>
     useQuery({ queryKey: [...KEY, "runs", params], queryFn: () => service.getRuns(params), placeholderData: keepPreviousData, enabled: options.enabled ?? true });
 export const useRun = (id: string | undefined) =>
     useQuery({
@@ -106,7 +105,7 @@ export const useRun = (id: string | undefined) =>
     });
 export const useRetryRun = mutation(service.retryRun, "Could not retry the run");
 export const useCancelRun = mutation(service.cancelRun, "Could not cancel the run");
-export const useApprovals = (params: Params) => useQuery({ queryKey: [...KEY, "approvals", params], queryFn: () => service.getApprovals(params), placeholderData: keepPreviousData });
+export const useApprovals = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "approvals", params], queryFn: () => service.getApprovals(params), placeholderData: keepPreviousData });
 type DecideVars = { id: string; decision: "APPROVED" | "REJECTED"; comment?: string };
 /** The decision shows at once (list row and run detail); rolled back if the API refuses (expired, already decided…). */
 export const useDecideApproval = () =>
@@ -123,11 +122,11 @@ export const useDecideApproval = () =>
         },
         meta: { errorTitle: "Could not decide" },
     });
-export const useAutomationEvents = (params: Params) => useQuery({ queryKey: [...KEY, "events", params], queryFn: () => service.getEvents(params), placeholderData: keepPreviousData });
+export const useAutomationEvents = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "events", params], queryFn: () => service.getEvents(params), placeholderData: keepPreviousData });
 export const useAutomationEvent = (id: string | null) => useQuery({ queryKey: [...KEY, "event", id], queryFn: () => service.getEvent(id as string), enabled: !!id });
 export const useReprocessEvent = mutation(service.reprocessEvent, "Could not reprocess");
 
-export const useOutboundWebhooks = (params: Params, enabled = true) => useQuery({ queryKey: [...KEY, "outbound", params], queryFn: () => service.getOutboundWebhooks(params), enabled });
+export const useOutboundWebhooks = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "outbound", params], queryFn: () => service.getOutboundWebhooks(params), enabled });
 export const useOutboundWebhook = (id: string | undefined) => useQuery({ queryKey: [...KEY, "outbound", "detail", id], queryFn: () => service.getOutboundWebhook(id as string), enabled: !!id });
 export const useCreateOutboundWebhook = mutation(service.createOutboundWebhook, "Could not create the endpoint");
 export const useUpdateOutboundWebhook = mutation(service.updateOutboundWebhook, "Could not save the endpoint");
@@ -143,7 +142,7 @@ export const useOutboundAction = () =>
         },
         meta: { errorTitle: "Could not update the endpoint" },
     });
-export const useDeliveries = (params: Params, enabled = true) => useQuery({ queryKey: [...KEY, "deliveries", params], queryFn: () => service.getDeliveries(params), placeholderData: keepPreviousData, enabled });
+export const useDeliveries = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "deliveries", params], queryFn: () => service.getDeliveries(params), placeholderData: keepPreviousData, enabled });
 export const useDelivery = (id: string | null) => useQuery({ queryKey: [...KEY, "delivery", id], queryFn: () => service.getDelivery(id as string), enabled: !!id });
 export const useRetryDelivery = mutation(service.retryDelivery, "Could not retry");
 export const useInboundWebhooks = (enabled = true) => useQuery({ queryKey: [...KEY, "inbound"], queryFn: service.getInboundWebhooks, enabled });
@@ -161,9 +160,9 @@ export const useInboundAction = () =>
         meta: { errorTitle: "Could not update the endpoint" },
     });
 
-export const useJobs = (params: Params) => useQuery({ queryKey: [...KEY, "jobs", params], queryFn: () => service.getJobs(params), placeholderData: keepPreviousData });
+export const useJobs = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "jobs", params], queryFn: () => service.getJobs(params), placeholderData: keepPreviousData });
 export const useJob = (id: string | undefined) => useQuery({ queryKey: [...KEY, "job", id], queryFn: () => service.getJob(id as string), enabled: !!id });
-export const useJobRuns = (id: string | undefined, params: Params) => useQuery({ queryKey: [...KEY, "job", id, "runs", params], queryFn: () => service.getJobRuns(id as string, params), enabled: !!id, placeholderData: keepPreviousData });
+export const useJobRuns = (id: string | undefined, params: UnknownRecord) => useQuery({ queryKey: [...KEY, "job", id, "runs", params], queryFn: () => service.getJobRuns(id as string, params), enabled: !!id, placeholderData: keepPreviousData });
 export const useJobHandlers = () => useQuery({ queryKey: [...CONFIG, "job-handlers"], queryFn: service.getJobHandlers, staleTime: STALE.config });
 export const useCreateJob = mutation(service.createJob, "Could not create the job");
 export const useUpdateJob = mutation(service.updateJob, "Could not update the job");
@@ -182,7 +181,7 @@ export const useJobAction = () =>
 export const usePreviewDateTrigger = () => useMutation({ mutationFn: service.previewDateTrigger, meta: { errorTitle: "Preview failed" } });
 export const usePreviewSchedule = () => useMutation({ mutationFn: service.previewSchedule, meta: { errorTitle: "Invalid schedule" } });
 
-export const useApprovalPolicies = (params: Params, enabled = true) => useQuery({ queryKey: [...KEY, "approval-policies", params], queryFn: () => service.getApprovalPolicies(params), placeholderData: keepPreviousData, enabled });
+export const useApprovalPolicies = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "approval-policies", params], queryFn: () => service.getApprovalPolicies(params), placeholderData: keepPreviousData, enabled });
 export const useApprovalPolicy = (id: string | null) => useQuery({ queryKey: [...KEY, "approval-policy", id], queryFn: () => service.getApprovalPolicy(id as string), enabled: !!id });
 export const useCreateApprovalPolicy = mutation(service.createApprovalPolicy, "Could not create the policy");
 export const useUpdateApprovalPolicy = mutation(service.updateApprovalPolicy, null);

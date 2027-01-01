@@ -8,8 +8,10 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { StorageService } from '@/modules/files/storage/storage.service';
+import { StorageService } from '@/shared/services/storage/storage.service';
 import { findSchemaPath, readSchema } from '@/shared/prisma-schema/schema-model';
+import { OrganizationPurgeJob } from './organization-removal.constants';
+import { OrganizationPurgeJobData, OrganizationRemoved } from './interfaces/organization-removal.interface';
 
 /** 01 §103 — days the database rows of a removed organization are kept before the purge erases them. */
 export const DELETION_GRACE_DAYS = 7;
@@ -17,26 +19,8 @@ export const DELETION_GRACE_DAYS = 7;
 /** How often the purge looks for removed organizations whose grace period has ended. */
 const SWEEP_EVERY_MS = 60 * 60 * 1000;
 
-export enum OrganizationPurgeJob {
-    /** Delete the stored files of one removed organization (right after removal). */
-    FILES = 'files',
-    /** Erase every removed organization whose `deletion_scheduled_at` has passed (repeats every hour). */
-    SWEEP = 'sweep',
-}
-
-export interface OrganizationPurgeJobData {
-    organization_id?: string;
-}
-
 /** Every storage folder an organization's files live under (documents, imports, exports, logos). */
 export const organizationStoragePrefixes = (organizationId: string) => [`org/${organizationId}/`, `organizations/${organizationId}/`];
-
-export interface OrganizationRemoved {
-    id: string;
-    status: OrganizationStatus;
-    deleted_at: Date;
-    deletion_scheduled_at: Date;
-}
 
 /**
  * Removes an organization (01 §103) for every member at once, used by "Remove organization" and by account deletion

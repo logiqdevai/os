@@ -4,8 +4,9 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { dec } from '@/modules/finance-shared/money.utils';
+import { dec } from '@/shared/utils/money/money.utils';
 import { ApprovalRuleDto, DunningPolicyDto, ProjectBillingDto } from '../dto/billing.schemas';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const M = ModuleKey.FINANCE;
 
@@ -36,7 +37,7 @@ export class BillingSetupService {
             this.events.publish(ctx, { event_key: id ? 'finance.dunning_policy.updated' : 'finance.dunning_policy.created', module: M, entity_kind: 'dunning_policy', entity_id: row.id });
             return row;
         } catch (e) {
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'A policy with this name exists', code: 'dunning_policy_conflict' });
+            if (isUniqueViolation(e)) throw new ConflictException({ message: 'A policy with this name exists', code: 'dunning_policy_conflict' });
             throw e;
         }
     }

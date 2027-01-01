@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { crmKeys } from "../../common/hooks/use-crm-invalidate";
+import { crmKeys } from "@/features/crm/common/hooks/use-crm-invalidate";
 import * as service from "../services/insights.services";
 
 export const useCrmDashboard = (params: Record<string, unknown>) =>

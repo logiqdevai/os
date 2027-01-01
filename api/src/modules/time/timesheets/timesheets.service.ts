@@ -5,19 +5,21 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { MEMBER_SELECT, TimeAccessService } from '../common/time-access.service';
+import { TimeAccessService } from '../common/time-access.service';
 import { TimeLedgerService } from '../common/time-ledger.service';
-import { isoDate, toDateOnly, todayUtc, weekPeriod } from '../common/time-dates';
+import { toDateOnly, weekPeriod } from '../common/time-dates';
 import { ENTRY_INCLUDE } from '../entries/time-entries.service';
 import { BulkTimesheetDto, TimesheetQuery, WeekQuery } from './dto/timesheet.dto';
+import { todayUtc, isoDate } from '@/shared/utils/dates/date.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const APPROVE = 'time.timesheets.approve';
 
 const SHEET_INCLUDE = {
-    membership: { select: MEMBER_SELECT },
-    approver: { select: MEMBER_SELECT },
-    approved_by: { select: MEMBER_SELECT },
-    rejected_by: { select: MEMBER_SELECT },
+    membership: { select: MEMBER_SUMMARY_SELECT },
+    approver: { select: MEMBER_SUMMARY_SELECT },
+    approved_by: { select: MEMBER_SUMMARY_SELECT },
+    rejected_by: { select: MEMBER_SUMMARY_SELECT },
 } satisfies Prisma.TimesheetInclude;
 
 /**
@@ -47,11 +49,11 @@ export class TimesheetsService {
         const [timesheet, entries, expected, member] = await Promise.all([
             this.prisma.timesheet.findUnique({
                 where: { membership_id_period_start_period_end: { membership_id: membershipId, period_start, period_end } },
-                include: { ...SHEET_INCLUDE, actions: { include: { actor: { select: MEMBER_SELECT } }, orderBy: { created_at: 'desc' } } },
+                include: { ...SHEET_INCLUDE, actions: { include: { actor: { select: MEMBER_SUMMARY_SELECT } }, orderBy: { created_at: 'desc' } } },
             }),
             this.prisma.timeEntry.findMany({ where: { membership_id: membershipId, organization_id: ctx.organization_id, deleted_at: null, date: { gte: period_start, lte: period_end } }, include: ENTRY_INCLUDE, orderBy: [{ date: 'asc' }, { created_at: 'asc' }] }),
             this.access.expectedWeeklyMinutes(ctx.organization_id, [membershipId], Number(settings.default_expected_hours_per_week)),
-            this.prisma.membership.findUnique({ where: { id: membershipId }, select: MEMBER_SELECT }),
+            this.prisma.membership.findUnique({ where: { id: membershipId }, select: MEMBER_SUMMARY_SELECT }),
         ]);
         return {
             membership: member,
@@ -89,11 +91,11 @@ export class TimesheetsService {
         const ids = await this.access.memberIds(ctx, scope);
         const members = await this.prisma.membership.findMany({
             where: { organization_id: ctx.organization_id, status: 'ACTIVE', type: 'INTERNAL', ...(ids && { id: { in: ids } }), ...(query.team_id && { teams: { some: { team_id: query.team_id, ended_at: null } } }) },
-            select: MEMBER_SELECT,
+            select: MEMBER_SUMMARY_SELECT,
         });
         const memberIds = members.map((m) => m.id);
         const [sheets, logged, expected] = await Promise.all([
-            this.prisma.timesheet.findMany({ where: { membership_id: { in: memberIds }, period_start, period_end }, include: { approver: { select: MEMBER_SELECT } } }),
+            this.prisma.timesheet.findMany({ where: { membership_id: { in: memberIds }, period_start, period_end }, include: { approver: { select: MEMBER_SUMMARY_SELECT } } }),
             this.prisma.timeEntry.groupBy({ by: ['membership_id'], where: { membership_id: { in: memberIds }, deleted_at: null, date: { gte: period_start, lte: period_end } }, _sum: { duration_minutes: true, billable_minutes: true } }),
             this.access.expectedWeeklyMinutes(ctx.organization_id, memberIds, Number(settings.default_expected_hours_per_week)),
         ]);
@@ -123,7 +125,7 @@ export class TimesheetsService {
             where: { id, organization_id: ctx.organization_id },
             include: {
                 ...SHEET_INCLUDE,
-                actions: { include: { actor: { select: MEMBER_SELECT } }, orderBy: { created_at: 'desc' } },
+                actions: { include: { actor: { select: MEMBER_SUMMARY_SELECT } }, orderBy: { created_at: 'desc' } },
                 entries: { where: { deleted_at: null }, include: ENTRY_INCLUDE, orderBy: [{ date: 'asc' }, { created_at: 'asc' }] },
             },
         });

@@ -6,6 +6,8 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { useApiReferenceNav } from "@/features/api-reference/hooks/use-api-reference";
+import { apiUrl } from "@/lib/api-url";
+import { Routes } from "@/routes/routes";
 
 const ERRORS: [string, string][] = [
     ["400", "Invalid input. `errors` lists each field and what is wrong with it."],
@@ -42,7 +44,7 @@ export default function ApiIntroductionPage() {
     const base = nav.data?.base_url ?? "";
     const first = (slug: string) => {
         const t = nav.data?.sections.find((s) => s.slug === slug)?.tags[0];
-        return t ? `/api-reference/${t.slug}` : "/api-reference";
+        return t ? Routes.apiReference.tag(t.slug) : Routes.apiReference.root;
     };
 
     return (
@@ -63,9 +65,9 @@ export default function ApiIntroductionPage() {
 
                 <H2 id="authentication">Authentication</H2>
                 <p className="mt-3 text-[14.5px] leading-relaxed text-muted-foreground">
-                    Create an API key under <Link to="/admin/api-keys" className="text-info hover:underline">Admin → API keys</Link> (keys start with <Code>lqk_</Code>) and send it as a
+                    Create an API key under <Link to={Routes.admin.apiKeys} className="text-info hover:underline">Admin → API keys</Link> (keys start with <Code>lqk_</Code>) and send it as a
                     Bearer token, or in the <Code>X-Api-Key</Code> header. A key acts with its owner's permissions (a person or a service account), narrowed by its scopes and allowed IP
-                    addresses. Keep keys on your server: never put them in browser or mobile code. <Link to="/guide/admin/create-api-keys" className="text-info hover:underline">How to create and rotate keys</Link>
+                    addresses. Keep keys on your server: never put them in browser or mobile code. <Link to={Routes.guide.createApiKeys} className="text-info hover:underline">How to create and rotate keys</Link>
                 </p>
                 <CodeBlock className="mt-4" language="bash" code={`curl "${base || "https://api.example.com"}/crm/contacts?limit=10" \\\n  -H "Authorization: Bearer $LOGIQDEV_API_KEY"`} />
 
@@ -106,24 +108,24 @@ export default function ApiIntroductionPage() {
                     Every page of this reference is also plain Markdown: add <Code>/llms.txt</Code> to its address. The OpenAPI document works with Postman, Insomnia and client generators.
                 </p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                    <a href="/api-reference/llms.txt" target="_blank" rel="noreferrer" className="rounded-lg border border-border p-3 hover:bg-accent/50">
+                    <a href={Routes.apiReference.llms} target="_blank" rel="noreferrer" className="rounded-lg border border-border p-3 hover:bg-accent/50">
                         <FileText className="size-4 text-muted-foreground" />
                         <span className="mt-2 block text-[13.5px] font-medium">llms.txt</span>
                         <span className="block text-[12.5px] text-muted-foreground">Index of every endpoint</span>
                     </a>
-                    <a href="/api-reference/llms-full.txt" target="_blank" rel="noreferrer" className="rounded-lg border border-border p-3 hover:bg-accent/50">
+                    <a href={Routes.apiReference.llmsFull} target="_blank" rel="noreferrer" className="rounded-lg border border-border p-3 hover:bg-accent/50">
                         <FileText className="size-4 text-muted-foreground" />
                         <span className="mt-2 block text-[13.5px] font-medium">llms-full.txt</span>
                         <span className="block text-[12.5px] text-muted-foreground">The whole reference in one file</span>
                     </a>
-                    <a href={`${import.meta.env.VITE_API_URL}/api-reference/openapi.json`} target="_blank" rel="noreferrer" download className="rounded-lg border border-border p-3 hover:bg-accent/50">
+                    <a href={apiUrl("/api-reference/openapi.json")} target="_blank" rel="noreferrer" download className="rounded-lg border border-border p-3 hover:bg-accent/50">
                         <Download className="size-4 text-muted-foreground" />
                         <span className="mt-2 block text-[13.5px] font-medium">openapi.json</span>
                         <span className="block text-[12.5px] text-muted-foreground">OpenAPI 3.0 document</span>
                     </a>
                 </div>
                 <p className="mt-4 flex items-center gap-1.5 text-[13px] text-muted-foreground">
-                    <BookOpen className="size-4" /> How to do things in the app itself: the <Link to="/guide" className="text-info hover:underline">Guide</Link>.
+                    <BookOpen className="size-4" /> How to do things in the app itself: the <Link to={Routes.guide.root} className="text-info hover:underline">Guide</Link>.
                 </p>
             </div>
 

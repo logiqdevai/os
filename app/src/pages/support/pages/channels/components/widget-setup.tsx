@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { widgetDemoUrl, widgetSnippet } from "@/features/support/widget-snippet";
+import { widgetDemoUrl, widgetSnippet } from "@/pages/support/utils/widget-snippet";
 import { WidgetPositionOptions } from "@/config/constants/dropdowns/support/support.options";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useFormAutosave } from "@/hooks/use-autosave";

@@ -25,10 +25,11 @@ import {
     SubmissionQuery,
     UpdateFormDto,
 } from '../dto/form.dto';
-import { MEMBER_SELECT, publicContext } from '../utils/docs.utils';
 import { toCsv } from '@/shared/utils/csv/csv.utils';
 import { TrashService } from '@/shared/trash/trash.service';
-import { TrashDb } from '@/shared/trash/trash.registry';
+import { TrashDb } from '@/shared/trash/interfaces/trash.interface';
+import { externalContext } from '@/shared/authorization/utils/system-context.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const MAX_ANSWERS_BYTES = 64 * 1024;
 
@@ -62,7 +63,7 @@ export class DocsFormsService {
                 ...skipTake(query),
                 orderBy: orderBy(query, ['name', 'created_at', 'updated_at', 'published_at'], 'updated_at'),
                 include: {
-                    owner: { select: MEMBER_SELECT },
+                    owner: { select: MEMBER_SUMMARY_SELECT },
                     space: { select: { id: true, name: true } },
                     _count: { select: { submissions: { where: { status: { not: FormSubmissionStatus.DRAFT } } }, assignments: { where: { cancelled_at: null } } } },
                 },
@@ -76,7 +77,7 @@ export class DocsFormsService {
         const form = await this.prisma.customForm.findFirst({
             where: { id, organization_id: ctx.organization_id },
             include: {
-                owner: { select: MEMBER_SELECT },
+                owner: { select: MEMBER_SUMMARY_SELECT },
                 space: { select: { id: true, name: true } },
                 versions: { select: { id: true, version_number: true, change_summary: true, created_at: true }, orderBy: { version_number: 'desc' } },
                 _count: { select: { submissions: { where: { status: { not: FormSubmissionStatus.DRAFT } } }, assignments: true } },
@@ -174,7 +175,7 @@ export class DocsFormsService {
         await this.findOne(ctx, id);
         return this.prisma.formAssignmentRecipient.findMany({
             where: { assignment: { form_id: id, organization_id: ctx.organization_id, cancelled_at: null } },
-            include: { membership: { select: MEMBER_SELECT }, assignment: { select: { id: true, due_at: true, target_type: true } } },
+            include: { membership: { select: MEMBER_SUMMARY_SELECT }, assignment: { select: { id: true, due_at: true, target_type: true } } },
             orderBy: [{ status: 'asc' }, { created_at: 'asc' }],
         });
     }
@@ -258,7 +259,7 @@ export class DocsFormsService {
     async submitPublic(id: string, answers: Record<string, unknown>, meta: { ip?: string | null; user_agent?: string | null }) {
         const form = await this.prisma.customForm.findUnique({ where: { id } });
         if (!form || !this.publicEnabled(form) || !this.isOpen(form)) throw new NotFoundException({ message: 'This form is not available', code: 'form_not_available' });
-        const ctx = publicContext(form.organization_id, meta);
+        const ctx = externalContext(form.organization_id, meta);
         const res = await this.storeSubmission(ctx, form, answers);
         return { success: true, confirmation_message: form.confirmation_message, id: res.id };
     }
@@ -273,7 +274,7 @@ export class DocsFormsService {
         const [items, total] = await Promise.all([
             this.prisma.formSubmission.findMany({
                 where, ...skipTake(query), orderBy: { submitted_at: query.order_direction ?? 'desc' },
-                include: { respondent: { select: MEMBER_SELECT }, form_version: { select: { version_number: true } } },
+                include: { respondent: { select: MEMBER_SUMMARY_SELECT }, form_version: { select: { version_number: true } } },
             }),
             this.prisma.formSubmission.count({ where }),
         ]);
@@ -328,7 +329,7 @@ export class DocsFormsService {
         const form = await this.findOne(ctx, id);
         this.assertAnonymousAccess(ctx, form);
         const fields = this.parseFields(form.fields_schema as unknown[]).filter(isQuestionField);
-        const subs = await this.prisma.formSubmission.findMany({ where: { form_id: id, status: { not: FormSubmissionStatus.DRAFT } }, include: { respondent: { select: MEMBER_SELECT } }, orderBy: { submitted_at: 'asc' } });
+        const subs = await this.prisma.formSubmission.findMany({ where: { form_id: id, status: { not: FormSubmissionStatus.DRAFT } }, include: { respondent: { select: MEMBER_SUMMARY_SELECT } }, orderBy: { submitted_at: 'asc' } });
         const header = ['submitted_at', 'status', ...(form.is_anonymous ? [] : ['respondent']), ...fields.map((f) => f.label)];
         const lines = subs.map((s) => [
             s.submitted_at?.toISOString() ?? '',

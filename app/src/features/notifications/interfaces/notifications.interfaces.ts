@@ -1,11 +1,6 @@
 import type { AvatarPerson } from "@/components/ui/member-avatar";
-import type { PaginationMeta } from "@/components/ui/data-table";
 import type { AccessChannel } from "@/interfaces/access-channel/access-channel.interface";
-
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
-}
+import type { UserSummary } from "@/interfaces/person/person.interface";
 
 export const NotificationStates = {
     UNREAD: "unread",
@@ -25,15 +20,6 @@ export type NotificationChannel = "IN_APP" | "EMAIL" | "SMS" | "PUSH" | "DESKTOP
 export type NotificationLevel = "ALL" | "IMPORTANT_ONLY" | "MENTIONS_AND_DIRECT" | "NONE";
 export type DigestFrequency = "IMMEDIATE" | "HOURLY" | "DAILY" | "WEEKLY";
 export type AnnouncementStatus = "DRAFT" | "SCHEDULED" | "LIVE" | "EXPIRED" | "WITHDRAWN";
-
-export interface MemberUser {
-    id: string;
-    email: string;
-    display_name: string | null;
-    first_name: string | null;
-    last_name: string | null;
-    profile_photo_url: string | null;
-}
 
 export interface NotificationAction {
     key: string;
@@ -65,7 +51,7 @@ export interface NotificationItem {
     snoozed_until: string | null;
     created_at: string;
     last_event_at: string;
-    actor: { id: string; user: MemberUser } | null;
+    actor: { id: string; user: UserSummary } | null;
     event_type: { id: string; key: string; name: string; description?: string | null } | null;
 }
 
@@ -159,14 +145,14 @@ export interface ActivityItem {
     project_id: string | null;
     company_id: string | null;
     occurred_at: string;
-    actor: { id: string; user: MemberUser } | null;
+    actor: { id: string; user: UserSummary } | null;
     /** Channel and credential behind the change ("via API", "via MCP (client)"). */
     channel: AccessChannel;
     mcp_client_name: string | null;
     mcp_tool_name: string | null;
     service_account: { id: string; name: string } | null;
     api_key: { id: string; name: string; key_prefix: string } | null;
-    confirmed_by: { id: string; user: MemberUser } | null;
+    confirmed_by: { id: string; user: UserSummary } | null;
     /** Set when the caller may undo this row now (registered inverse, permission held, record unchanged since). */
     undo: { label: string } | null;
 }
@@ -175,7 +161,7 @@ export interface ActivityItem {
 export interface ActivityActor {
     id: string;
     status: string;
-    user: MemberUser;
+    user: UserSummary;
 }
 
 export interface AnnouncementAudience {
@@ -203,14 +189,14 @@ export interface Announcement {
     expires_at: string | null;
     withdrawn_at: string | null;
     created_at: string;
-    created_by?: { id: string; user: MemberUser } | null;
+    created_by?: { id: string; user: UserSummary } | null;
     _count?: { acknowledgements: number };
     acknowledged_at?: string | null;
 }
 
 export interface AnnouncementDetail extends Announcement {
     audience_size: number;
-    acknowledgements: { id: string; acknowledged_at: string; membership: { id: string; user: MemberUser } | null }[];
+    acknowledgements: { id: string; acknowledged_at: string; membership: { id: string; user: UserSummary } | null }[];
 }
 
 export interface AnnouncementDto {

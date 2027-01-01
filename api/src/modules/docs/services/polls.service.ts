@@ -8,8 +8,8 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { toCsv } from '@/shared/utils/csv/csv.utils';
 import { CreatePollDto, PollOptionInputDto, PollQuery, UpdatePollDto } from '../dto/poll.dto';
-import { MEMBER_SELECT } from '../utils/docs.utils';
 import { TrashService } from '@/shared/trash/trash.service';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const P = {
     read: 'docs.polls.read',
@@ -214,7 +214,7 @@ export class DocsPollsService {
     /** CSV of the results (sensitive, audited). Named polls add one row per voter and option; anonymous polls only counts. */
     async exportCsv(ctx: OrgContext, id: string) {
         const poll = await this.load(ctx, id);
-        const votes = await this.prisma.wikiPollVote.findMany({ where: { poll_id: id }, include: { membership: { select: MEMBER_SELECT } }, orderBy: { created_at: 'asc' } });
+        const votes = await this.prisma.wikiPollVote.findMany({ where: { poll_id: id }, include: { membership: { select: MEMBER_SUMMARY_SELECT } }, orderBy: { created_at: 'asc' } });
         const counts = new Map<string, number>();
         for (const v of votes) counts.set(v.option_id, (counts.get(v.option_id) ?? 0) + 1);
         const header = poll.is_anonymous ? ['option', 'votes'] : ['option', 'votes', 'voter', 'voted_at'];
@@ -244,7 +244,7 @@ export class DocsPollsService {
             this.prisma.wikiPollVote.groupBy({ by: ['option_id'], where: { poll_id: { in: ids } }, _count: { _all: true } }),
             this.prisma.wikiPollVote.groupBy({ by: ['poll_id', 'membership_id'], where: { poll_id: { in: ids } } }),
             me ? this.prisma.wikiPollVote.findMany({ where: { poll_id: { in: ids }, membership_id: me }, select: { poll_id: true, option_id: true } }) : Promise.resolve([]),
-            this.prisma.membership.findMany({ where: { id: { in: polls.map((p) => p.owner_membership_id).filter((x): x is string => !!x) } }, select: MEMBER_SELECT }),
+            this.prisma.membership.findMany({ where: { id: { in: polls.map((p) => p.owner_membership_id).filter((x): x is string => !!x) } }, select: MEMBER_SUMMARY_SELECT }),
         ]);
         const countBy = new Map(counts.map((c) => [c.option_id, c._count._all]));
         const votersBy = new Map<string, number>();
@@ -293,7 +293,7 @@ export class DocsPollsService {
     }
 
     private async votersByOption(pollId: string) {
-        const rows = await this.prisma.wikiPollVote.findMany({ where: { poll_id: pollId }, include: { membership: { select: MEMBER_SELECT } }, orderBy: { created_at: 'asc' } });
+        const rows = await this.prisma.wikiPollVote.findMany({ where: { poll_id: pollId }, include: { membership: { select: MEMBER_SUMMARY_SELECT } }, orderBy: { created_at: 'asc' } });
         const out = new Map<string, (typeof rows)[number]['membership'][]>();
         for (const r of rows) {
             const list = out.get(r.option_id) ?? [];

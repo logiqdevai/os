@@ -2,13 +2,9 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma, TicketStatus, TicketStatusCategory } from 'generated/prisma';
 import { SlaService } from '../sla/sla.service';
 import { CLOSED_CATEGORIES } from '../common/support.constants';
+import { TransitionActor } from './interfaces/ticket-workflow.interface';
 
 type Tx = Prisma.TransactionClient;
-
-export interface TransitionActor {
-    membership_id?: string | null;
-    user_id?: string | null;
-}
 
 /**
  * Ticket status transitions (13 §2, §7): workflow rules, status history with time-in-status, lifecycle timestamps

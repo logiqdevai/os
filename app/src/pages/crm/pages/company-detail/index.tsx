@@ -24,20 +24,20 @@ import { useDeals } from "@/features/crm/deals/hooks/use-deals";
 import type { Contact } from "@/features/crm/contacts/interfaces/contacts.interfaces";
 import type { Deal } from "@/features/crm/deals/interfaces/deals.interfaces";
 import { contactName } from "@/features/crm/common/interfaces/crm-common.interfaces";
-import { CrmPaths } from "../../crm-paths";
-import { DealStatusBadge, MemberChip, Money, Panel, ToneBadge } from "../../components/crm-ui";
-import { CompanyFormDialog } from "../../components/company-form-dialog";
-import { ContactFormDialog } from "../../components/contact-form-dialog";
-import { DealFormDialog } from "../../components/deal-form-dialog";
-import { MemberSelect } from "../../components/crm-pickers";
-import { RecordActivities } from "../../components/activity-items";
-import { NotesPanel } from "../../components/notes-panel";
-import { CompanyBillingPanel } from "../../components/company-billing-panel";
-import { TagEditor } from "../../components/tag-editor";
-import { CustomFieldsPanel } from "../../components/custom-fields";
-import { CustomerBillingTab, CustomerContractsTab, CustomerProjectsTab, CustomerProposalsTab, CustomerTasksTab, CustomerTicketsTab } from "../../components/customer-records";
+import { DealStatusBadge, MemberChip, Money, Panel, ToneBadge } from "@/components/crm/crm-ui";
+import { CompanyFormDialog } from "@/pages/crm/components/company-form-dialog";
+import { ContactFormDialog } from "@/pages/crm/components/contact-form-dialog";
+import { DealFormDialog } from "@/pages/crm/components/deal-form-dialog";
+import { MemberSelect } from "@/components/crm/crm-pickers";
+import { RecordActivities } from "@/pages/crm/components/activity-items";
+import { NotesPanel } from "@/pages/crm/components/notes-panel";
+import { CompanyBillingPanel } from "@/pages/crm/components/company-billing-panel";
+import { TagEditor } from "@/components/crm/tag-editor";
+import { CustomFieldsPanel } from "@/pages/crm/components/custom-fields";
+import { CustomerBillingTab, CustomerContractsTab, CustomerProjectsTab, CustomerProposalsTab, CustomerTasksTab, CustomerTicketsTab } from "@/pages/crm/components/customer-records";
 import { IndustryOptions } from "@/config/constants/dropdowns/shared/industry.options";
-import { RunWorkflowButton } from "@/features/automation/components/run-workflow-button";
+import { RunWorkflowButton } from "@/components/automation/run-workflow-button";
+import { Routes } from "@/routes/routes";
 
 /**
  * Company page — Customer 360 (mockup `company`).
@@ -87,7 +87,7 @@ export default function CompanyDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: CrmPaths.companies, label: "Companies" }}
+                back={{ to: Routes.crm.companies, label: "Companies" }}
                 title={<InlineText value={c.name} aria-label="Company name" fit disabled={!canEdit} onSave={(name) => update.mutate({ id: c.id, name })} />}
                 documentTitle={c.name}
                 meta={<><Badge variant={c.type === "CUSTOMER" ? "success" : c.type === "PROSPECT" ? "info" : "neutral"}>{getDropdownOptionLabel(CompanyTypeFormOptions, c.type)}</Badge>{c.lifecycle_stage && <Badge>{c.lifecycle_stage.name}</Badge>}{c.archived_at && <Badge variant="warning">Archived</Badge>}</>}
@@ -141,7 +141,7 @@ export default function CompanyDetailPage() {
                                     <ul className="divide-y divide-border-soft">
                                         {deals.data.data.slice(0, 5).map((d) => (
                                             <li key={d.id} className="flex items-center justify-between gap-2 py-2 text-[13px]">
-                                                <button type="button" className="min-w-0 truncate text-left font-medium text-foreground hover:underline" onClick={() => navigate(CrmPaths.deal(d.id))}>{d.name}</button>
+                                                <button type="button" className="min-w-0 truncate text-left font-medium text-foreground hover:underline" onClick={() => navigate(Routes.crm.deal(d.id))}>{d.name}</button>
                                                 <span className="flex shrink-0 items-center gap-2"><ToneBadge tone={d.stage.color}>{d.stage.name}</ToneBadge><Money value={d.value} currency={d.currency} /></span>
                                             </li>
                                         ))}
@@ -156,10 +156,10 @@ export default function CompanyDetailPage() {
                     </TabsContent>
                     <TabsContent value="contacts" className="mt-4">
                         <div className="mb-2 flex justify-end"><Can permission="crm.contacts.create"><Button size="sm" variant="outline" onClick={() => setNewContact(true)}><Plus /> Contact</Button></Can></div>
-                        <DataTable columns={contactCols} data={contacts.data?.data} rowKey={(x) => x.id} loading={contacts.isFetching} error={contacts.error} onRetry={() => contacts.refetch()} rowHref={(x) => CrmPaths.contact(x.id)} empty={{ icon: Users, title: "No contacts yet", description: "Add the people you work with at this company." }} />
+                        <DataTable columns={contactCols} data={contacts.data?.data} rowKey={(x) => x.id} loading={contacts.isFetching} error={contacts.error} onRetry={() => contacts.refetch()} rowHref={(x) => Routes.crm.contact(x.id)} empty={{ icon: Users, title: "No contacts yet", description: "Add the people you work with at this company." }} />
                     </TabsContent>
                     <TabsContent value="deals" className="mt-4">
-                        <DataTable columns={dealCols} data={deals.data?.data} rowKey={(x) => x.id} loading={deals.isFetching} error={deals.error} onRetry={() => deals.refetch()} rowHref={(x) => CrmPaths.deal(x.id)} empty={{ icon: Handshake, title: "No deals yet" }} />
+                        <DataTable columns={dealCols} data={deals.data?.data} rowKey={(x) => x.id} loading={deals.isFetching} error={deals.error} onRetry={() => deals.refetch()} rowHref={(x) => Routes.crm.deal(x.id)} empty={{ icon: Handshake, title: "No deals yet" }} />
                     </TabsContent>
                     <TabsContent value="tasks" className="mt-4"><CustomerTasksTab link={{ entity_type: "CRM_COMPANY", entity_id: c.id }} recordName={c.name} /></TabsContent>
                     <TabsContent value="projects" className="mt-4"><CustomerProjectsTab company={{ id: c.id, name: c.name }} /></TabsContent>
@@ -219,7 +219,7 @@ export default function CompanyDetailPage() {
                 description="Only companies without deals can be deleted. You can restore it from the CRM trash until it is deleted permanently."
                 confirmText="Move to trash"
                 variant="destructive"
-                onConfirm={() => { del.mutate(c.id); navigate(CrmPaths.companies); }}
+                onConfirm={() => { del.mutate(c.id); navigate(Routes.crm.companies); }}
             />
         </Page>
     );

@@ -14,10 +14,12 @@ import { useTaskLabels, useTaskPeople, useTaskTypes, useWorkflows } from "@/feat
 import { TaskDueFilterOptions, TaskGroupByOptions, TaskPriorityFormOptions, TaskStatusCategoryFormOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
 import { PersonAvatarImage } from "@/components/ui/member-avatar";
 import { personName } from "@/lib/format";
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { cn } from "@/lib/utils";
 import type { TaskPriority, TaskStatusCategory } from "@/features/tasks/interfaces/tasks.interfaces";
 import type { TaskGroupBy } from "./task-list";
-import { LabelDot, PriorityGlyph, StatusIcon, TaskTypeIcon } from "./task-badges";
+import { LabelDot, PriorityGlyph, StatusIcon, TaskTypeIcon } from "@/components/tasks/task-badges";
+import { TaskOrderOptions, TaskPropertyOptions, TaskFilterOptions } from "@/config/constants/dropdowns/tasks/task-view.options";
 
 type FilterItem = { id: string; label: string; icon?: ReactNode };
 
@@ -26,28 +28,6 @@ const statusItems = (): FilterItem[] => TaskStatusCategoryFormOptions.map((o) =>
 const priorityItems = (): FilterItem[] => TaskPriorityFormOptions.map((o) => ({ id: o.id, label: o.label, icon: <PriorityGlyph priority={o.id as TaskPriority} /> }));
 
 export type TaskLayout = "list" | "board";
-
-/** Row / card properties that can be hidden from the display menu (`hide` URL param). */
-export const TaskProperties = [
-    { key: "priority", label: "Priority" },
-    { key: "id", label: "ID" },
-    { key: "status", label: "Status" },
-    { key: "type", label: "Type" },
-    { key: "labels", label: "Labels" },
-    { key: "project", label: "Project" },
-    { key: "due", label: "Due date" },
-    { key: "subtasks", label: "Sub-tasks" },
-    { key: "assignee", label: "Assignee" },
-] as const;
-
-export const TaskOrderOptions = [
-    { id: "priority", label: "Priority" },
-    { id: "updated_at", label: "Last updated" },
-    { id: "created_at", label: "Created" },
-    { id: "due_date", label: "Due date" },
-    { id: "number", label: "Number" },
-    { id: "title", label: "Title" },
-] as const;
 
 /** Filters that are multi-valued (comma separated in the URL) vs single-valued. */
 const MULTI = ["status_category", "priority", "label_id"] as const;
@@ -178,13 +158,12 @@ export function TaskFilterChips({ view, projectName }: { view: TaskViewState; pr
         if (key === "project_id") return projectName ?? "Project";
         return id;
     };
-    const names: Record<string, string> = { status_category: "Status", priority: "Priority", label_id: "Labels", type_id: "Type", team_id: "Team", assignee: "Assignee", due: "Due", project_id: "Project" };
     if (!view.activeFilters.length) return null;
     return (
         <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-2 md:px-6" aria-label="Active filters">
             {view.activeFilters.map((k) => (
                 <span key={k} className="inline-flex h-6 items-center gap-1 rounded-md border border-border bg-secondary pl-2 pr-0.5 text-xs">
-                    <span className="text-muted-foreground">{names[k]}</span>
+                    <span className="text-muted-foreground">{getDropdownOptionLabel(TaskFilterOptions, k)}</span>
                     <span className="text-muted-foreground">is</span>
                     {(k === "status_category" || k === "priority") && (
                         <span className="flex items-center" aria-hidden>
@@ -194,7 +173,7 @@ export function TaskFilterChips({ view, projectName }: { view: TaskViewState; pr
                     <span className="max-w-48 truncate font-medium text-foreground">{view.list(k).map((id) => label(k, id)).join(", ")}</span>
                     <button
                         type="button"
-                        aria-label={`Remove ${names[k]} filter`}
+                        aria-label={`Remove ${getDropdownOptionLabel(TaskFilterOptions, k)} filter`}
                         className="grid size-5 place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
                         onClick={() => { view.setParam(k, null); if (k === "project_id") view.setParam("project_name", null); }}
                     >
@@ -271,7 +250,7 @@ export function TaskDisplayMenu({ view }: { view: TaskViewState }) {
                 <div>
                     <div className="mb-1.5 text-xs text-muted-foreground">Properties</div>
                     <div className="flex flex-wrap gap-1.5">
-                        {TaskProperties.map((p) => {
+                        {TaskPropertyOptions.map((p) => {
                             const on = !view.hidden.has(p.key);
                             return (
                                 <button

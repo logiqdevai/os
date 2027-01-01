@@ -1,6 +1,6 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import type { TagRef } from "../../common/interfaces/crm-common.interfaces";
+import type { TagRef } from "@/features/crm/common/interfaces/crm-common.interfaces";
 import type { CreateTagDto, SetTaggingsDto, Tag } from "../interfaces/tags.interfaces";
 
 const R = () => ApiRoutes.crm.tags;

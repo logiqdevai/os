@@ -4,23 +4,14 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { ChannelsService } from '../services/channels.service';
 import { MessagesService } from '../services/messages.service';
 import { AddChannelMembersDto, ChannelPreferencesDto, CreateChannelDto, UpdateChannelDto } from '../dto/channel.dto';
 import { MarkReadDto, PostMessageDto, SaveDraftDto } from '../dto/message.dto';
 import { BrowseChannelsQuery, BrowseChannelsQuerySchema, MessageListQuery, MessageListQuerySchema } from '../dto/messaging-query.schema';
-import { boolish } from '@/shared/utils/pagination/pagination.utils';
-import { z } from 'zod';
-import { ZBody } from '@/modules/finance-shared/zod-body.pipe';
-
-const MineQuerySchema = z.object({ archived: boolish.describe('`true` also returns archived channels you are still a member of. Default: active channels only.') });
-const DraftQuerySchema = z.object({ thread_root_message_id: z.string().uuid().optional().describe('Root message of the thread the draft belongs to. Omit for the draft of the channel itself (top level).') });
-const TypingSchema = z.object({ thread_root_id: z.string().uuid().nullish().describe('Root message of the thread you are typing in. Omit or `null` when typing at the channel top level.') });
-type TypingInput = z.infer<typeof TypingSchema>;
-/** `connection_id`: the realtime stream (`realtime.ready`) of the tab that previews the channel. */
-const WatchSchema = z.object({ connection_id: z.string().uuid().describe('ID of your realtime connection, as received in the `realtime.ready` event of the stream. Must belong to you.') });
-type WatchInput = z.infer<typeof WatchSchema>;
+import { ZBody } from '@/shared/pipes/zod-body.pipe';
+import { ChannelSourcesQuery, ChannelSourcesQuerySchema, MineQuerySchema, DraftQuerySchema, TypingSchema, TypingInput, WatchSchema, WatchInput } from '../dto/channels.dto';
 
 /**
  * Channels, membership and channel-scoped message endpoints (12). Membership, visibility (private → 404) and channel roles are
@@ -85,7 +76,7 @@ export class ChannelsController {
             '`search` filters teams by name and projects by name or code.',
         ].join('\n'),
     })
-    sources(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(z.object({ search: z.string().max(100).optional().describe('Filters teams by name and projects by name or code (case-insensitive).') }))) query: { search?: string }) {
+    sources(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(ChannelSourcesQuerySchema)) query: ChannelSourcesQuery) {
         return this.channels.sources(ctx, query.search);
     }
 

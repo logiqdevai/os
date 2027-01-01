@@ -6,12 +6,9 @@ import { ListSkeleton } from "@/components/ui/states";
 import { usePermission } from "@/hooks/use-permission";
 import { useCalendarPreferences, useCalendarSources, useUpdateCalendarPreferences } from "@/features/calendar/hooks/use-calendar";
 import type { CalendarSource, CalendarSourceGroup } from "@/features/calendar/interfaces/calendar.interfaces";
-
-const GROUP_LABEL: Record<CalendarSourceGroup, string> = {
-    events: "Events",
-    reminders: "Reminders",
-    dates: "Dates from other apps (read only)",
-};
+import { CalendarSourceGroupOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { Routes } from "@/routes/routes";
 
 /**
  * Calendar settings — what shows on my calendar (19 §5, calendar sources).
@@ -43,7 +40,7 @@ export function CalendarSettingsDialog({ open, onOpenChange }: { open: boolean; 
                     <div className="space-y-5">
                         {groups.map(({ g, items }) => (
                             <section key={g}>
-                                <h3 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">{GROUP_LABEL[g]}</h3>
+                                <h3 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">{getDropdownOptionLabel(CalendarSourceGroupOptions, g)}</h3>
                                 <div className="divide-y divide-border rounded-lg border border-border">
                                     {items.map((s) => {
                                         const on = s.always_on || enabled.includes(s.key);
@@ -64,7 +61,7 @@ export function CalendarSettingsDialog({ open, onOpenChange }: { open: boolean; 
                             </section>
                         ))}
                         {canSync && (
-                            <Link to="/calendar/connections" onClick={() => onOpenChange(false)} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2.5 text-sm text-foreground hover:bg-accent">
+                            <Link to={Routes.calendar.connections} onClick={() => onOpenChange(false)} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2.5 text-sm text-foreground hover:bg-accent">
                                 <RefreshCw className="size-4 text-muted-foreground" />
                                 <span className="flex-1">Sync with Google Calendar or Microsoft 365</span>
                                 <span className="text-xs text-muted-foreground">Connected calendars →</span>

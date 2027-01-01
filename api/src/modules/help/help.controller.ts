@@ -2,9 +2,9 @@ import { Controller, Get, Header, Param, Query, UseGuards } from '@nestjs/common
 import { ApiOperation, ApiParam, ApiProduces, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { Public } from '@/shared/authorization/decorators/require-permission.decorator';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { HelpService } from './help.service';
-import { HelpSearchQuery, HelpSearchSchema } from './help.dto';
+import { HelpSearchQuery, HelpSearchSchema } from './dto/help.dto';
 
 /**
  * The Guide (21) — public product documentation (no login): the help center at `/guide` in the web app, plus Markdown,

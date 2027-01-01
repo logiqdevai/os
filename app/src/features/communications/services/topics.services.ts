@@ -1,7 +1,8 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import type { Paginated, CommConsentStatus } from "../interfaces/communications.interfaces";
+import type { CommConsentStatus } from "../interfaces/communications.interfaces";
 import type { CommTopic, CommTopicInput, ContactTopicSubscriptions } from "../interfaces/topics.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 
 const R = ApiRoutes.communications.topics;
 

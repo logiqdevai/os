@@ -3,6 +3,7 @@ import { Maximize2 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { TaskDetailView } from "./task-detail-view";
+import { Routes } from "@/routes/routes";
 
 /** Side peek of a task from any list or board. */
 export function TaskSheet({ taskKey, onClose }: { taskKey: string | null; onClose: () => void }) {
@@ -14,7 +15,7 @@ export function TaskSheet({ taskKey, onClose }: { taskKey: string | null; onClos
                     <SheetDescription className="sr-only">Task details</SheetDescription>
                     {taskKey && (
                         <Button variant="ghost" size="sm" asChild>
-                            <Link to={`/tasks/${taskKey}`}><Maximize2 /> Open</Link>
+                            <Link to={Routes.tasks.task(taskKey)}><Maximize2 /> Open</Link>
                         </Button>
                     )}
                 </SheetHeader>

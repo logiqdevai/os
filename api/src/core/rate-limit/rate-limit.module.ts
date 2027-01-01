@@ -3,7 +3,8 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule, ThrottlerOptions } from '@nestjs/throttler';
 import { RedisService } from '@/core/databases/redis/redis.service';
 import { RedisThrottlerStorage } from './rate-limit.storage';
-import { normalizePath, RateLimitTier, TIER_LIMITS, tierFor, trackerFor } from './rate-limit.tiers';
+import { normalizePath, TIER_LIMITS, tierFor, trackerFor } from './rate-limit.tiers';
+import { RateLimitTier } from './interfaces/rate-limit.interface';
 
 type HttpRequest = { url?: string; originalUrl?: string; ip?: string; headers?: Record<string, unknown> };
 

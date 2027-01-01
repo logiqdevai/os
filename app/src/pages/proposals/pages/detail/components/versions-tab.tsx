@@ -12,7 +12,7 @@ import { formatDateTime, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useCompareVersions, useCreateProposalVersion } from "@/features/proposals/hooks/use-proposals";
 import type { ProposalDetail, ProposalVersionSummary } from "@/features/proposals/interfaces/proposals.interfaces";
-import { VersionStatusBadge } from "../../../components/proposal-badges";
+import { VersionStatusBadge } from "@/components/proposals/proposal-badges";
 
 const STATUS_TONE = { added: "success", removed: "danger", changed: "warning", same: "neutral" } as const;
 

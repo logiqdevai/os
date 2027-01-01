@@ -1,9 +1,3 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
-
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
-}
 
 export type DocumentStatus = "DRAFT" | "ACTIVE" | "APPROVED" | "ARCHIVED" | "DELETED";
 export type DocumentTypeGroup = "image" | "pdf" | "document" | "spreadsheet" | "presentation" | "video" | "audio" | "archive" | "text" | "other";

@@ -15,7 +15,8 @@ import {
 } from "@/features/notifications/hooks/use-notifications";
 import type { NotificationItem, NotificationState } from "@/features/notifications/interfaces/notifications.interfaces";
 import { ModuleFilterOptions, NotificationCategoryFilterOptions, NotificationStateOptions } from "@/config/constants/dropdowns/notifications/notification.options";
-import { NotificationRow } from "../../components/notification-row";
+import { NotificationRow } from "@/components/notifications/notification-row";
+import { Routes } from "@/routes/routes";
 
 const EMPTY: Record<NotificationState, { title: string; description: string }> = {
     unread: { title: "You are all caught up", description: "New notifications about your work show up here." },
@@ -50,7 +51,7 @@ export default function InboxPage() {
     }, [counts.data?.unseen]);
 
     const onOpen = (n: NotificationItem) =>
-        open.mutate(n.id, { onSuccess: (res) => navigate(res.action_url && res.action_url.startsWith("/") ? res.action_url : `/notifications/${n.id}`) });
+        open.mutate(n.id, { onSuccess: (res) => navigate(res.action_url && res.action_url.startsWith("/") ? res.action_url : Routes.notifications.notification(n.id)) });
 
     const rows = list.data?.data ?? [];
     const pagination = list.data?.pagination;
@@ -67,7 +68,7 @@ export default function InboxPage() {
                         </Button>
                         <Can permission="notifications.preferences.manage_own">
                             <Button variant="ghost" asChild>
-                                <Link to="/notifications/preferences"><Settings /> Preferences</Link>
+                                <Link to={Routes.notifications.preferences}><Settings /> Preferences</Link>
                             </Button>
                         </Can>
                     </>

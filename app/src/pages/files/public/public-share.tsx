@@ -9,7 +9,8 @@ import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { formatDate } from "@/lib/format";
 import { useAccessPublicShare, usePublicShare } from "@/features/files/hooks/use-files";
-import { FileIcon, apiUrl, formatBytes } from "../components/files-ui";
+import { FileIcon, formatBytes } from "@/components/files/files-ui";
+import { apiUrl } from "@/lib/api-url";
 
 /**
  * /share/:token — public file / folder link (17 §9). No sign-in; password-protected links ask first.

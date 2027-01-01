@@ -9,22 +9,11 @@
  * Never copied (§149): financial records, time entries, messages, tickets, files, audit history, integrations and
  * credentials. Document templates are files, so they are not copied either.
  */
+import { CopyPart } from './interfaces/organization-copy.interface';
+
 
 export const COPY_CATEGORY_KEYS = ['settings', 'structure', 'roles', 'members', 'crm', 'projects', 'templates', 'docs', 'automation'] as const;
 export type CopyCategoryKey = (typeof COPY_CATEGORY_KEYS)[number];
-
-export interface CopyModel {
-    model: string;
-    /** Plural label for the summary, e.g. "Companies". */
-    label: string;
-}
-
-export interface CopyPart {
-    key: string;
-    /** Read keys the creator needs in the source organization (all of them). */
-    permissions: string[];
-    models: CopyModel[];
-}
 
 export interface CopyCategory {
     key: CopyCategoryKey;

@@ -3,6 +3,7 @@ import { restore, snapshot } from "@/lib/query/optimistic";
 import { STALE } from "@/lib/query/stale";
 import * as service from "../services/messaging.services";
 import type { Message, MessagePage, MessageSearchParams, MyChannel, ReactionGroup, ReplaceAttachment, ThreadResponse, UploadedAttachment } from "../interfaces/messaging.interfaces";
+import type { ErrorToastMeta } from "@/lib/query/mutation-meta";
 
 export const MESSAGING_KEY = ["messaging"] as const;
 export const messagingKeys = {
@@ -154,8 +155,6 @@ export function patchMyChannel(qc: QueryClient, channelId: string, patch: Partia
 // global MutationCache (meta.errorTitle). No success toasts. The realtime stream keeps every cache in sync afterwards.
 // ------------------------------------------------------------------------------------------------
 
-type Meta = { errorTitle?: string; errorToast?: boolean };
-
 /** Message caches touched by message-level changes: the channel's pages and every open thread. */
 const messageRoots = (channelId: string): QueryKey[] => [messagingKeys.messages(channelId), [...MESSAGING_KEY, "thread"]];
 
@@ -169,7 +168,7 @@ function useMessagingOptimistic<TVars, TData>({ mutationFn, roots, apply, onDone
     apply: (qc: QueryClient, v: TVars) => void;
     onDone?: (qc: QueryClient, data: TData, v: TVars) => void;
     refresh?: (v: TVars) => QueryKey[];
-    meta: Meta;
+    meta: ErrorToastMeta;
 }) {
     const qc = useQueryClient();
     return useMutation({
@@ -186,7 +185,7 @@ function useMessagingOptimistic<TVars, TData>({ mutationFn, roots, apply, onDone
     });
 }
 
-function useInvalidating<TVars, TData>(fn: (v: TVars) => Promise<TData>, meta: Meta, keys: (v: TVars, data?: TData) => QueryKey[] = () => [MESSAGING_KEY]) {
+function useInvalidating<TVars, TData>(fn: (v: TVars) => Promise<TData>, meta: ErrorToastMeta, keys: (v: TVars, data?: TData) => QueryKey[] = () => [MESSAGING_KEY]) {
     const qc = useQueryClient();
     return useMutation({ mutationFn: fn, meta, onSettled: (d, _e, v) => { for (const queryKey of keys(v, d)) qc.invalidateQueries({ queryKey }); } });
 }
@@ -216,7 +215,7 @@ export const useDisableEncryption = () => {
 /** Creating is explicit (dialog); the new channel opens. */
 export const useCreateChannel = () => useInvalidating(service.createChannel, { errorTitle: "Could not create the channel" });
 /** Channel name / topic / description edits show at once in the header and the sidebar. */
-const useChannelUpdate = (meta: Meta) =>
+const useChannelUpdate = (meta: ErrorToastMeta) =>
     useMessagingOptimistic({
         mutationFn: service.updateChannel,
         meta,
@@ -339,7 +338,9 @@ export const useRescheduleMessage = () => {
         mutationFn: service.rescheduleMessage,
         meta: { errorTitle: "Could not reschedule the message" },
         onSuccess: (m) => {
-            if (m.status === "SENT") (m.parent_message_id ? upsertThreadReply(qc, m) : upsertChannelMessage(qc, m));
+            if (m.status !== "SENT") return;
+            if (m.parent_message_id) upsertThreadReply(qc, m);
+            else upsertChannelMessage(qc, m);
         },
         onSettled: () => invalidateScheduled(qc),
     });

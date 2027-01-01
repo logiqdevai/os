@@ -1,19 +1,24 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { ModuleKey, Prisma, TimeEntrySource, TimeEntryStatus, TimesheetActionType, TimesheetStatus } from 'generated/prisma';
+import { ModuleKey, Prisma, TimeEntryStatus, TimesheetActionType, TimesheetStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { TrashService } from '@/shared/trash/trash.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { MEMBER_SELECT, TimeAccessService } from '../common/time-access.service';
-import { EDITABLE_STATUSES, EntryInput, TimeLedgerService } from '../common/time-ledger.service';
-import { isoDate, toDateOnly, weekPeriod } from '../common/time-dates';
+import { TimeAccessService } from '../common/time-access.service';
+import { EDITABLE_STATUSES, TimeLedgerService } from '../common/time-ledger.service';
+import { toDateOnly, weekPeriod } from '../common/time-dates';
 import { CreateTimeEntryDto, UpdateTimeEntryDto, WeekGridDto } from './dto/time-entry.dto';
 import { TimeEntryQuery } from './dto/time-entry-query.schema';
+import { EntryInput } from '../common/interfaces/time-ledger.interface';
+import { EntryOrigin } from './interfaces/time-entries.interface';
+import { INVOICEABLE_SELECT } from './time-entries.constants';
+import { isoDate } from '@/shared/utils/dates/date.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 export const ENTRY_INCLUDE = {
-    membership: { select: MEMBER_SELECT },
+    membership: { select: MEMBER_SUMMARY_SELECT },
     project: { select: { id: true, name: true, code: true, color: true, company: { select: { id: true, name: true } } } },
     task: { select: { id: true, number: true, title: true, team: { select: { task_key: true } } } },
     ticket: { select: { id: true, reference: true, subject: true } },
@@ -23,25 +28,6 @@ export const ENTRY_INCLUDE = {
 
 /** 18 §7 — entries 08 Billing may put on an invoice (approved; LOCKED kept for entries locked on approval). */
 const INVOICEABLE_STATUSES: TimeEntryStatus[] = [TimeEntryStatus.APPROVED, TimeEntryStatus.LOCKED];
-const INVOICEABLE_SELECT = {
-    id: true, date: true, status: true, is_billable: true, invoice_id: true, billable_minutes: true, billing_rate_amount: true, billing_currency: true, billable_amount: true,
-    description: true, project_id: true, activity_type_id: true,
-    project: { select: { id: true, name: true, code: true, company_id: true } },
-    activity_type: { select: { id: true, name: true } },
-    task: { select: { id: true, number: true, title: true, team: { select: { task_key: true } } } },
-    membership: { select: MEMBER_SELECT },
-} satisfies Prisma.TimeEntrySelect;
-export type InvoiceableTimeEntry = Prisma.TimeEntryGetPayload<{ select: typeof INVOICEABLE_SELECT }>;
-
-/** Where an entry came from when it was not typed in by hand (internal callers only). */
-export interface EntryOrigin {
-    source: TimeEntrySource;
-    calendar_event_id?: string | null;
-    import_job_id?: string | null;
-    external_ref?: string | null;
-    /** Runs inside the entry's transaction once the row exists; throwing rolls the entry back (accepting a suggestion claims it here). */
-    within_transaction?: (tx: Prisma.TransactionClient, entryId: string) => Promise<unknown>;
-}
 
 /** 18 §3 — time entries: scoped reads (own / team / all), validated writes, delete to the Time trash, single approvals, unlock. */
 @Injectable()
@@ -93,8 +79,8 @@ export class TimeEntriesService {
             where: { id, organization_id: ctx.organization_id, deleted_at: null },
             include: {
                 ...ENTRY_INCLUDE,
-                approved_by: { select: MEMBER_SELECT },
-                rejected_by: { select: MEMBER_SELECT },
+                approved_by: { select: MEMBER_SUMMARY_SELECT },
+                rejected_by: { select: MEMBER_SUMMARY_SELECT },
                 adjustments: { orderBy: { created_at: 'desc' } },
                 invoice: { select: { id: true, number: true } },
             },

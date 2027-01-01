@@ -11,7 +11,8 @@ import { BranchKindFormOptions, BranchStatusFormOptions } from "@/config/constan
 import { TeamKindFormOptions } from "@/config/constants/dropdowns/admin/team-kind-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
-import { PersonCell } from "../../../components/person-cell";
+import { PersonCell } from "@/pages/admin/components/person-cell";
+import { Routes } from "@/routes/routes";
 
 interface BranchDetailPanelProps {
     id: string;
@@ -65,7 +66,7 @@ export function BranchDetailPanel({ id, onEdit, onArchive, onRestore, restoring 
             {b.children.length > 0 && (
                 <Section title="Child branches">
                     <div className="flex flex-wrap gap-2">
-                        {b.children.map((c) => <Link key={c.id} to={`/admin/branches/${c.id}`}><Badge variant="outline" className="h-7 px-2.5 text-[13px] hover:bg-accent">{c.name}</Badge></Link>)}
+                        {b.children.map((c) => <Link key={c.id} to={Routes.admin.branch(c.id)}><Badge variant="outline" className="h-7 px-2.5 text-[13px] hover:bg-accent">{c.name}</Badge></Link>)}
                     </div>
                 </Section>
             )}
@@ -76,7 +77,7 @@ export function BranchDetailPanel({ id, onEdit, onArchive, onRestore, restoring 
                         {b.memberships.length === 0 && <EmptyState compact title="No members in this branch" />}
                         {b.memberships.map((m) => (
                             <div key={m.id} className="flex items-center justify-between gap-2 px-4 py-2">
-                                {canReadMembers ? <Link to={`/admin/members/${m.membership.id}`} className="min-w-0 hover:opacity-80"><PersonCell size="sm" user={m.membership.user} sub={m.membership.job_title} /></Link> : <PersonCell size="sm" user={m.membership.user} sub={m.membership.job_title} />}
+                                {canReadMembers ? <Link to={Routes.admin.member(m.membership.id)} className="min-w-0 hover:opacity-80"><PersonCell size="sm" user={m.membership.user} sub={m.membership.job_title} /></Link> : <PersonCell size="sm" user={m.membership.user} sub={m.membership.job_title} />}
                                 {m.is_primary && <Badge variant="info">Primary</Badge>}
                             </div>
                         ))}
@@ -86,7 +87,7 @@ export function BranchDetailPanel({ id, onEdit, onArchive, onRestore, restoring 
                     <div className="max-h-80 divide-y divide-border-soft overflow-y-auto rounded-lg border border-border bg-card">
                         {b.teams.length === 0 && <EmptyState compact title="No teams limited to this branch" />}
                         {b.teams.map((t) => (
-                            <Link key={t.id} to={`/admin/teams/${t.id}`} className="flex items-center justify-between gap-2 px-4 py-2 text-[13px] text-foreground hover:bg-border-soft">
+                            <Link key={t.id} to={Routes.admin.team(t.id)} className="flex items-center justify-between gap-2 px-4 py-2 text-[13px] text-foreground hover:bg-border-soft">
                                 <span className="truncate">{t.name}</span>
                                 <Badge>{getDropdownOptionLabel(TeamKindFormOptions, t.kind)}</Badge>
                             </Link>

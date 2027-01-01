@@ -16,9 +16,11 @@ import { ContractStatusFormOptions } from "@/config/constants/dropdowns/contract
 import { ContractAnalyticsPeriodOptions, ContractCycleStageOptions, ContractRiskLevelOptions } from "@/config/constants/dropdowns/contracts/contract-analytics.options";
 import { useContractAnalytics } from "@/features/contracts/hooks/use-contracts";
 import type { ContractAnalytics } from "@/features/contracts/interfaces/contracts.interfaces";
-import { ContractStatusBadge } from "../../components/contract-badges";
+import { ContractStatusBadge } from "@/components/contracts/contract-badges";
+import { chartTooltipStyle } from "@/lib/chart-tooltip";
+import { Routes } from "@/routes/routes";
+import { isoDate } from "@/lib/datetime-input";
 
-const tooltipStyle = { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12, color: "var(--popover-foreground)" };
 const daysLabel = (d: number | null) => (d === null ? "—" : `${formatNumber(d, 1)} days`);
 const RISK_TONE: Record<string, "success" | "warning" | "danger" | "default"> = { LOW: "success", MEDIUM: "warning", HIGH: "danger", CRITICAL: "danger" };
 
@@ -33,7 +35,7 @@ export default function ContractAnalyticsPage() {
     const [period, setPeriod] = useState("365");
     const to = new Date();
     const from = new Date(to.getTime() - (Number(period) - 1) * 86_400_000);
-    const q = useContractAnalytics({ from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) });
+    const q = useContractAnalytics({ from: isoDate(from), to: isoDate(to) });
     const a = q.data;
     const total = a?.by_status.reduce((s, x) => s + x.count, 0) ?? 0;
 
@@ -78,7 +80,7 @@ export default function ContractAnalyticsPage() {
                                         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
                                         <XAxis dataKey="label" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} />
                                         <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} width={40} />
-                                        <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "var(--accent)" }} />
+                                        <Tooltip contentStyle={chartTooltipStyle} cursor={{ fill: "var(--accent)" }} />
                                         <Bar dataKey="signed" name="Signed" fill="var(--chart-2)" radius={[3, 3, 0, 0]} />
                                     </BarChart>
                                 </ResponsiveContainer>
@@ -165,7 +167,7 @@ function SlowestTable({ rows }: { rows: ContractAnalytics["slowest_in_flight"] }
                     {rows.map((c) => (
                         <TableRow key={c.id}>
                             <TableCell className="min-w-0">
-                                <Link to={`/contracts/${c.id}`} className="block truncate text-foreground hover:underline">{c.title}</Link>
+                                <Link to={Routes.contracts.contract(c.id)} className="block truncate text-foreground hover:underline">{c.title}</Link>
                                 <span className="font-mono text-xs text-muted-foreground">{c.number}{c.company ? ` · ${c.company}` : ""}</span>
                                 <span className="block sm:hidden text-xs text-muted-foreground">{getDropdownOptionLabel(ContractStatusFormOptions, c.status)}</span>
                             </TableCell>

@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { CRM_RECORD_KEYS, crmKeys, useCrmMutation } from "../../common/hooks/use-crm-invalidate";
+import { CRM_RECORD_KEYS, crmKeys, useCrmMutation } from "@/features/crm/common/hooks/use-crm-invalidate";
 import { STALE } from "@/lib/query/stale";
-import { reorderById } from "../../common/hooks/reorder";
+import { reorderById } from "@/features/crm/common/hooks/reorder";
 import { useOptimisticMutation } from "@/lib/query/optimistic";
 import type { CrmSettings, SettingKind, SettingOption } from "../interfaces/settings.interfaces";
 import * as service from "../services/settings.services";
 
 const KEY = crmKeys.settings;
-const LIST: Record<SettingKind, keyof CrmSettings> = { "lead-sources": "lead_sources", "lead-statuses": "lead_statuses", "lifecycle-stages": "lifecycle_stages", "loss-reasons": "loss_reasons" };
+export const SETTING_LIST_KEY: Record<SettingKind, keyof CrmSettings> = { "lead-sources": "lead_sources", "lead-statuses": "lead_statuses", "lifecycle-stages": "lifecycle_stages", "loss-reasons": "loss_reasons" };
 
 /** Active options (pickers). `archived=true` also returns archived ones (settings screen). */
 export const useCrmSettings = (archived = false, enabled = true) =>
@@ -22,7 +22,7 @@ function useSettingsOptimistic<TVars extends { kind: SettingKind }, TData>(mutat
         alsoInvalidate: CRM_RECORD_KEYS,
         meta: { errorTitle },
         mutationFn,
-        apply: (qc, v) => qc.setQueriesData<CrmSettings>({ queryKey: KEY }, (d) => (d ? { ...d, [LIST[v.kind]]: fn(d[LIST[v.kind]], v) } : d)),
+        apply: (qc, v) => qc.setQueriesData<CrmSettings>({ queryKey: KEY }, (d) => (d ? { ...d, [SETTING_LIST_KEY[v.kind]]: fn(d[SETTING_LIST_KEY[v.kind]], v) } : d)),
     });
 }
 

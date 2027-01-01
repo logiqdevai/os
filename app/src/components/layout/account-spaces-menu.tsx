@@ -6,6 +6,7 @@ import { useSessionData, useSwitchOrganization } from "@/features/session/hooks/
 import { usePortalMemberships } from "@/features/portal/hooks/use-portal";
 import { initials } from "@/lib/format";
 import { usePortalStore } from "@/stores/portal";
+import { Routes } from "@/routes/routes";
 
 /** Where the account menu is shown: the agency workspace shell or the customer portal shell. */
 export type AccountSpace = "workspace" | "portal";
@@ -27,11 +28,11 @@ export function AccountSpacesMenuGroup({ current, workspaceActions }: { current:
 
     const openWorkspace = (organizationId: string) => {
         if (organizationId !== session.active_organization?.id) switchOrg.mutate(organizationId);
-        else if (current !== "workspace") navigate("/home");
+        else if (current !== "workspace") navigate(Routes.home.root);
     };
     const openPortal = (membershipId: string) => {
         setPortalMembership(membershipId);
-        navigate("/portal");
+        navigate(Routes.clientPortal.customerPortal);
     };
 
     return (

@@ -14,8 +14,8 @@ import { useDirectory, useMessageSearch, useMyChannels } from "@/features/messag
 import { useMessaging } from "../components/messaging-context";
 import { SearchFilterBar } from "../components/search/search-filters";
 import { SearchResultCard } from "../components/search/search-result";
-import { MessagesPaths } from "../messages-paths";
 import { EMPTY_SEARCH, applyModifiers, filtersFromParams, filtersToApi, filtersToParams, hasFilters, highlightTerms, isSearchable, type MessageSearchFilters } from "../utils/message-search";
+import { Routes } from "@/routes/routes";
 
 const PAGE_SIZE = 20;
 
@@ -115,7 +115,7 @@ export default function SearchPage() {
         <div className="flex h-full min-w-0 flex-1 flex-col">
             <header className="shrink-0 border-b border-border px-2 pb-3 pt-2 md:px-4">
                 <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-                    <Button type="button" variant="ghost" size="icon-sm" className="md:hidden" onClick={() => navigate(MessagesPaths.root)} aria-label="Back to channels"><ChevronLeft /></Button>
+                    <Button type="button" variant="ghost" size="icon-sm" className="md:hidden" onClick={() => navigate(Routes.messages.root)} aria-label="Back to channels"><ChevronLeft /></Button>
                     <div className="relative flex-1">
                         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input

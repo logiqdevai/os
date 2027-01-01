@@ -1,0 +1,21 @@
+/** Frontend paths of the customer-facing portal (07). */
+export const PortalRoutes = {
+    home: "/portal",
+    projects: "/portal/projects",
+    project: (id: string) => `/portal/projects/${id}`,
+    approvals: "/portal/approvals",
+    requests: "/portal/requests",
+    newRequest: "/portal/requests/new",
+    request: (ref: string) => `/portal/requests/${ref}`,
+    messages: "/portal/messages",
+    message: (id: string) => `/portal/messages/${id}`,
+    documents: "/portal/documents",
+    agreements: "/portal/agreements",
+    contract: (id: string) => `/portal/agreements/contracts/${id}`,
+    billing: "/portal/billing",
+    help: "/portal/help",
+    helpArticle: (slug: string) => `/portal/help/${slug}`,
+    company: "/portal/company",
+    notifications: "/portal/notifications",
+    signIn: "/auth/sign-in",
+} as const;

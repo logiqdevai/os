@@ -9,6 +9,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { cn } from "@/lib/utils";
 import { AXIS_TICK, deltaPercent, formatCompact, formatLatency, formatUsd } from "./ai-usage-format";
 import { Panel } from "./ai-usage-breakdowns";
+import { Routes } from "@/routes/routes";
 
 /** Monday-first week, Postgres dow numbers. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -113,7 +114,7 @@ export function SpendLimits({ data, canManage }: { data: AiUsageOverview; canMan
                         <li key={c.connection_id}>
                             <div className="flex items-center justify-between gap-2">
                                 <span className="flex min-w-0 items-center gap-2">
-                                    {canManage ? <Link to={`/admin/integrations/${c.connection_id}`} className="truncate text-[13px] font-medium text-foreground hover:underline">{c.name}</Link> : <span className="truncate text-[13px] font-medium text-foreground">{c.name}</span>}
+                                    {canManage ? <Link to={Routes.admin.integration(c.connection_id)} className="truncate text-[13px] font-medium text-foreground hover:underline">{c.name}</Link> : <span className="truncate text-[13px] font-medium text-foreground">{c.name}</span>}
                                     <Badge variant="neutral" className="shrink-0">{getDropdownOptionLabel(AiProviderOptions, c.provider)}</Badge>
                                     {c.is_default && <Badge variant="secondary" className="shrink-0">Default</Badge>}
                                 </span>

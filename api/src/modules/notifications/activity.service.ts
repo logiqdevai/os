@@ -4,9 +4,10 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { ActivityQuery, MyActivityQuery } from './dto/activity-query.schema';
-import { memberUserSelect } from './utils/system-context';
 import { AuditService } from '@/shared/audit/audit.service';
-import { ActivityUndoRegistry, UndoableActivity } from '@/shared/activity-undo/activity-undo.registry';
+import { ActivityUndoRegistry } from '@/shared/activity-undo/activity-undo.registry';
+import { UndoableActivity } from '@/shared/activity-undo/interfaces/activity-undo.interface';
+import { USER_SUMMARY_SELECT } from '../../shared/constants/person-select';
 
 const READ = 'notifications.activity.read';
 
@@ -85,7 +86,7 @@ export class ActivityService {
             },
             take: 50,
             orderBy: [{ user: { first_name: 'asc' } }, { user: { last_name: 'asc' } }],
-            select: { id: true, status: true, user: { select: memberUserSelect } },
+            select: { id: true, status: true, user: { select: USER_SUMMARY_SELECT } },
         });
     }
 
@@ -170,7 +171,7 @@ export class ActivityService {
         const saIds = ids((r) => r.actor_service_account_id);
         const keyIds = ids((r) => r.api_key_id);
         const [members, accounts, keys] = await Promise.all([
-            memberIds.length ? this.prisma.membership.findMany({ where: { id: { in: memberIds }, organization_id: ctx.organization_id }, select: { id: true, user: { select: memberUserSelect } } }) : [],
+            memberIds.length ? this.prisma.membership.findMany({ where: { id: { in: memberIds }, organization_id: ctx.organization_id }, select: { id: true, user: { select: USER_SUMMARY_SELECT } } }) : [],
             saIds.length ? this.prisma.serviceAccount.findMany({ where: { id: { in: saIds }, organization_id: ctx.organization_id }, select: { id: true, name: true } }) : [],
             keyIds.length ? this.prisma.apiKey.findMany({ where: { id: { in: keyIds }, organization_id: ctx.organization_id }, select: { id: true, name: true, key_prefix: true } }) : [],
         ]);

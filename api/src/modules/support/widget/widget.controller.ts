@@ -3,14 +3,15 @@ import { ConfigService } from '@nestjs/config';
 import { ApiHeader, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { Public } from '@/shared/authorization/decorators/require-permission.decorator';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { SupportWidgetService, WidgetRequestMeta } from './widget.service';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
+import { SupportWidgetService } from './widget.service';
 import { buildWidgetScript } from './widget-script';
 import { StartWidgetConversationDto, WidgetIdentityRequestDto, WidgetMessageDto, WidgetMessagesQuery, WidgetMessagesQuerySchema } from './dto/widget.dto';
+import { requestMeta } from '@/shared/utils/http/request-meta.utils';
+import { WidgetRequestMeta } from './interfaces/widget.interface';
 
 const meta = (req: Request): WidgetRequestMeta => ({
-    ip: req.ip ?? null,
-    user_agent: (req.headers['user-agent'] as string | undefined) ?? null,
+    ...requestMeta(req),
     origin: (req.headers.origin as string | undefined) ?? null,
 });
 

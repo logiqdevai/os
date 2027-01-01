@@ -10,7 +10,7 @@ import { useBoard, useMoveTask } from "@/features/tasks/hooks/use-tasks";
 import type { Task, TaskStatus } from "@/features/tasks/interfaces/tasks.interfaces";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { LabelChip, PriorityIcon, StatusIcon, TaskRepeatMarker, TaskTypeIcon } from "./task-badges";
+import { LabelChip, PriorityIcon, StatusIcon, TaskRepeatMarker, TaskTypeIcon } from "@/components/tasks/task-badges";
 import { TaskSheet } from "./task-sheet";
 import { TaskDeleteDialog, type TaskActionTarget } from "./task-actions-menu";
 import { useQuickCreate } from "./quick-create";

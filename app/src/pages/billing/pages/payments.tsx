@@ -16,9 +16,10 @@ import type { Payment } from "@/features/billing/interfaces/billing.interfaces";
 import { PaymentMethodTypeOptions, PaymentStatusFilterOptions } from "@/config/constants/dropdowns/billing/billing.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatMoney } from "@/lib/format";
-import { PaymentStatusBadge } from "../components/billing-badges";
+import { PaymentStatusBadge } from "@/components/billing/billing-badges";
 import { RecordPaymentDialog } from "../components/billing-dialogs";
 import { humanizeKey } from "@/lib/humanize";
+import { Routes } from "@/routes/routes";
 
 /**
  * /billing/payments — payments and refunds.
@@ -63,7 +64,7 @@ export default function PaymentsPage() {
                             <SelectContent>{PaymentStatusFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                         </Select>
                     </TableToolbar>
-                    <DataTable columns={columns} data={payments.data?.data} rowKey={(p) => p.id} loading={payments.isFetching} error={payments.error} onRetry={() => payments.refetch()} pagination={payments.data?.pagination} onPageChange={setPage} rowHref={(p) => `/billing/payments/${p.id}`}
+                    <DataTable columns={columns} data={payments.data?.data} rowKey={(p) => p.id} loading={payments.isFetching} error={payments.error} onRetry={() => payments.refetch()} pagination={payments.data?.pagination} onPageChange={setPage} rowHref={(p) => Routes.billing.payment(p.id)}
                         empty={{ icon: CreditCard, title: "No payments yet", description: "Payments appear here when customers pay online or when you record a bank transfer." }} />
                 </TabsContent>
                 <TabsContent value="refunds">
@@ -72,7 +73,7 @@ export default function PaymentsPage() {
                             {refunds.data.map((r) => (
                                 <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                                     <div className="min-w-0">
-                                        <Link to={`/billing/payments/${r.payment.id}`} className="text-[13px] text-foreground hover:underline">{r.payment.billing_profile?.legal_name ?? "Payment"}</Link>
+                                        <Link to={Routes.billing.payment(r.payment.id)} className="text-[13px] text-foreground hover:underline">{r.payment.billing_profile?.legal_name ?? "Payment"}</Link>
                                         <div className="text-xs text-muted-foreground">{r.reason} · {formatDate(r.created_at)}</div>
                                     </div>
                                     <div className="flex items-center gap-2">

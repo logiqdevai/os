@@ -13,6 +13,7 @@ import { useAiFeedback, useAiStatus, useGenerateAi } from "@/features/communicat
 import type { CommAiOutput, CommAiTask, CommAiTone } from "@/features/communications/interfaces/ai-threads.interfaces";
 import type { CommChannel } from "@/features/communications/interfaces/communications.interfaces";
 import { CommAiTaskOptions, CommAiToneOptions } from "@/config/constants/dropdowns/communications/campaign-ab.options";
+import { Routes } from "@/routes/routes";
 
 export interface AiApplyPatch {
     subject?: string;
@@ -74,7 +75,7 @@ export function AiAssistant({ channel, subject, body, campaignId, onApply }: { c
             ) : status.data && !status.data.configured ? (
                 <p className="text-[13px] text-muted-foreground">
                     {status.data.message}{" "}
-                    {canConnect && <Link to="/admin/integrations" className="font-medium text-primary underline-offset-2 hover:underline">Open integrations</Link>}
+                    {canConnect && <Link to={Routes.admin.integrations} className="font-medium text-primary underline-offset-2 hover:underline">Open integrations</Link>}
                 </p>
             ) : (
                 <>

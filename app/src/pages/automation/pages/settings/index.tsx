@@ -11,7 +11,7 @@ import { useAutosave } from "@/hooks/use-autosave";
 import { formatDateTime, personName } from "@/lib/format";
 import { useAutomationSettings, useAutomationUsage, useUpdateAutomationSettings } from "@/features/automation/hooks/use-automation";
 import type { UpdateAutomationSettingsDto } from "@/features/automation/interfaces/automation.interfaces";
-import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
+import { TrashRetentionCard } from "@/components/trash/trash-retention-card";
 
 type NumKey = "org_rate_limit_per_hour" | "default_rule_rate_limit_per_hour" | "max_trigger_depth" | "default_max_retries" | "default_retry_backoff_seconds" | "run_retention_days" | "event_retention_days" | "job_run_retention_days";
 

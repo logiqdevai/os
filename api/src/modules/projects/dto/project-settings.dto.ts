@@ -2,6 +2,7 @@ import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { IsArray, IsBoolean, IsEnum, IsInt, IsObject, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { ProjectStatusCategory } from 'generated/prisma';
 import { z } from 'zod';
+import { boolish } from '@/shared/utils/pagination/pagination.utils';
 
 export class CreateProjectTypeDto {
     @ApiProperty({ example: 'Website', description: 'Type name, 1 to 120 characters. A unique slug is generated from it.' })
@@ -179,3 +180,7 @@ export const SaveProjectAsTemplateSchema = z.object({
     type_id: z.string().uuid().optional(),
     include_tasks: z.boolean().optional().describe("Also copy the project's open top-level tasks as template tasks (default false: tasks are the project's own work)"),
 });
+
+export const IncludeArchivedSchema = z.object({ include_archived: boolish.describe('Set to `true` to include archived types and statuses, or deactivated templates. Default `false`.') });
+
+export type IncludeArchived = z.infer<typeof IncludeArchivedSchema>;

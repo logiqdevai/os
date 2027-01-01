@@ -25,11 +25,11 @@ import {
 import type { ExportFormat, ExportJob, LegalHold, RetentionAction, RetentionPolicy, RetentionRunResult } from "@/features/messaging/interfaces/messaging-admin.interfaces";
 import type { ChannelKind } from "@/features/messaging/interfaces/messaging.interfaces";
 import { ExportFormatOptions, RetentionActionOptions, RetentionChannelKindOptions, RetentionScopeOptions } from "@/config/constants/dropdowns/messaging/messaging-admin.options";
-import { useMessaging } from "../../components/messaging-context";
-import { apiFileUrl } from "../../components/message-attachments";
+import { useMessaging } from "@/pages/messages/components/messaging-context";
 import { AdminNav } from "./admin-nav";
 import { useChannelOptions } from "./channel-options";
 import { memberPickerItem } from "@/components/ui/member-avatar";
+import { apiUrl } from "@/lib/api-url";
 
 
 // ------------------------------------------------------------------------------------------- policies
@@ -330,7 +330,7 @@ function ExportsTab() {
         { key: "exp", header: "Available until", cell: (e) => <span className="text-muted-foreground">{e.expires_at ? formatDateTime(e.expires_at) : "—"}</span>, hideBelow: "lg" },
         {
             key: "dl", header: <span className="sr-only">Download</span>, className: "w-28",
-            cell: (e) => e.status === "COMPLETED" && <Button size="sm" variant="outline" loading={download.isPending && download.variables === e.id} onClick={() => download.mutate(e.id, { onSuccess: (r) => window.open(apiFileUrl(r.path), "_blank", "noopener") })}><Download /> Download</Button>,
+            cell: (e) => e.status === "COMPLETED" && <Button size="sm" variant="outline" loading={download.isPending && download.variables === e.id} onClick={() => download.mutate(e.id, { onSuccess: (r) => window.open(apiUrl(r.path), "_blank", "noopener") })}><Download /> Download</Button>,
         },
     ];
     return (

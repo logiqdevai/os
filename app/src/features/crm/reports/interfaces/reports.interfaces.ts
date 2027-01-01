@@ -1,4 +1,4 @@
-import type { MemberRef } from "../../common/interfaces/crm-common.interfaces";
+import type { MemberRef } from "@/interfaces/person/person.interface";
 
 export type ReportKey = "pipeline" | "win-loss" | "conversion" | "activity";
 

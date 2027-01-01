@@ -16,11 +16,13 @@ import { ErrorState, ListSkeleton } from "@/components/ui/states";
 import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { usePermission } from "@/hooks/use-permission";
 import { formatRelative } from "@/lib/format";
-import { FilesArchivedFilterOptions } from "@/config/constants/dropdowns/files/files.options";
 import {
     useArchiveDocumentTemplate, useCreateDocumentTemplate, useDocuments, useDocumentTemplate, useDocumentTemplates, useFolderTree, useGenerateFromTemplate, useRestoreDocumentTemplate,
 } from "@/features/files/hooks/use-files";
 import type { DocumentTemplate } from "@/features/files/interfaces/files.interfaces";
+import { ArchivedFilterOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
+import { todayIso } from "@/lib/datetime-input";
 
 /**
  * Document templates (17 §4): a text document (Markdown, plain text, HTML, CSV) with {{placeholders}} that generates
@@ -71,7 +73,7 @@ export function DocumentTemplatesTab() {
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${t.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                                <DropdownMenuItem onSelect={() => navigate(`/files/documents/${t.source_version.document_id}`)}><FileText /> Open source document</DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => navigate(Routes.files.document(t.source_version.document_id))}><FileText /> Open source document</DropdownMenuItem>
                                 <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => setArchiving(t)}><Archive /> Archive</DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -87,7 +89,7 @@ export function DocumentTemplatesTab() {
                 <TableToolbar className="justify-between">
                     <Select value={archived ? "archived" : "active"} onValueChange={(v) => setArchived(v === "archived")}>
                         <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
-                        <SelectContent>{FilesArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                        <SelectContent>{ArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                     </Select>
                     {!archived && <Button size="sm" onClick={() => setCreateOpen(true)}><Plus /> New document template</Button>}
                 </TableToolbar>
@@ -179,7 +181,7 @@ function GenerateDialog({ template, onClose }: { template: DocumentTemplate | nu
     const missing = vars.filter((v) => v.required && !values[v.key]?.trim() && !v.default).map((v) => v.label || v.key);
 
     const submit = () => template && generate.mutate({ id: template.id, values, title: title.trim() || undefined, folder_id: folderId ?? undefined }, {
-        onSuccess: (r) => { onClose(); navigate(`/files/documents/${r.document_id}`); },
+        onSuccess: (r) => { onClose(); navigate(Routes.files.document(r.document_id)); },
     });
 
     return (
@@ -191,7 +193,7 @@ function GenerateDialog({ template, onClose }: { template: DocumentTemplate | nu
                 </DialogHeader>
                 {detail.isPending ? <ListSkeleton /> : detail.error ? <ErrorState error={detail.error} onRetry={() => detail.refetch()} /> : (
                     <div className="space-y-4">
-                        <div className="space-y-1.5"><Label htmlFor="gen-title">Document title</Label><Input id="gen-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`${template?.name} ${new Date().toISOString().slice(0, 10)}`} /></div>
+                        <div className="space-y-1.5"><Label htmlFor="gen-title">Document title</Label><Input id="gen-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`${template?.name} ${todayIso()}`} /></div>
                         {!vars.length && <p className="text-xs text-muted-foreground">This template has no fields; the document is a copy of it.</p>}
                         {vars.map((v) => (
                             <div key={v.key} className="space-y-1.5">

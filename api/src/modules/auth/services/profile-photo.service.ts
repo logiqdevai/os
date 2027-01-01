@@ -3,8 +3,8 @@ import { randomUUID } from 'crypto';
 import { Readable } from 'stream';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
-import { StorageService } from '@/modules/files/storage/storage.service';
-import type { IncomingFile } from '@/modules/files/services/documents.service';
+import { StorageService } from '@/shared/services/storage/storage.service';
+import type { IncomingFile } from '@/modules/files/interfaces/documents.interface';
 import { PROFILE_PHOTO_KEY_RE, profilePhotoUrl } from '@/shared/media/media-urls';
 
 export const PROFILE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;

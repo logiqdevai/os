@@ -6,6 +6,7 @@ import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { useGuideCategories } from "@/features/guide/hooks/use-guide";
 import { GuideSearch } from "../components/guide-search";
 import { guideIcon } from "../components/guide-icons";
+import { Routes } from "@/routes/routes";
 
 /**
  * /guide — Guide home (public): search and every category with its first articles.
@@ -46,7 +47,7 @@ export default function GuideHome() {
                         const Icon = guideIcon(c.icon);
                         return (
                             <section key={c.slug} className="flex flex-col rounded-2xl border border-border bg-card p-5 transition-colors hover:border-border-strong">
-                                <Link to={`/guide/${c.slug}`} className="flex items-start gap-3">
+                                <Link to={Routes.guide.article(c.slug)} className="flex items-start gap-3">
                                     <span className="grid size-9 flex-none place-items-center rounded-lg bg-secondary text-foreground"><Icon className="size-[18px]" /></span>
                                     <span className="min-w-0">
                                         <span className="block font-semibold">{c.title}</span>
@@ -58,7 +59,7 @@ export default function GuideHome() {
                                         <li key={a.slug}><Link to={a.path} className="line-clamp-1 text-[13.5px] text-foreground/90 hover:text-info hover:underline">{a.title}</Link></li>
                                     ))}
                                 </ul>
-                                <Link to={`/guide/${c.slug}`} className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-info hover:underline">
+                                <Link to={Routes.guide.article(c.slug)} className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-info hover:underline">
                                     All {c.article_count} articles <ArrowRight className="size-3.5" />
                                 </Link>
                             </section>

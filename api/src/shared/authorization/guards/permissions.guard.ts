@@ -1,10 +1,11 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthorizationService } from '../authorization.service';
-import { PERMISSIONS_METADATA, PUBLIC_METADATA, PermissionRequirement } from '../decorators/require-permission.decorator';
+import { PERMISSIONS_METADATA, PUBLIC_METADATA } from '../decorators/require-permission.decorator';
 import { AccessChannel, RequestPrincipal, WEB_APP_CLIENT_HEADER, WEB_APP_CLIENT_VALUE } from '../interfaces/org-context.interface';
 import { AuditService } from '@/shared/audit/audit.service';
 import { MfaRequirementService } from '../mfa-requirement.service';
+import { PermissionRequirement } from '../interfaces/require-permission.interface';
 
 /**
  * Organization permission guard. Order: JwtGuard → PermissionsGuard.

@@ -5,7 +5,8 @@ import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { formatRelative } from "@/lib/format";
 import { useFavoriteFiles, useRecentFiles } from "@/features/files/hooks/use-files";
 import type { DocumentRow } from "@/features/files/interfaces/files.interfaces";
-import { FileIcon, formatBytes } from "../../components/files-ui";
+import { FileIcon, formatBytes } from "@/components/files/files-ui";
+import { Routes } from "@/routes/routes";
 
 /**
  * /files/recent — recently opened files and favorites (17 §11)
@@ -24,7 +25,7 @@ export default function RecentFilesPage() {
                         <div className="rounded-lg border border-border bg-card"><EmptyState compact icon={Star} title="No favorites" description="Star files and folders to keep them here." /></div>
                     ) : (
                         <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
-                            {favorites.data.folders.map((f) => <li key={f.id}><Link to={`/files?folder=${f.id}`} className="flex items-center gap-3 px-3 py-2.5 text-[13px] hover:bg-secondary"><Folder className="size-4 text-muted-foreground" /><span className="truncate">{f.name}</span></Link></li>)}
+                            {favorites.data.folders.map((f) => <li key={f.id}><Link to={`${Routes.files.root}?folder=${f.id}`} className="flex items-center gap-3 px-3 py-2.5 text-[13px] hover:bg-secondary"><Folder className="size-4 text-muted-foreground" /><span className="truncate">{f.name}</span></Link></li>)}
                             {favorites.data.documents.map((d) => <Row key={d.id} d={d} />)}
                         </ul>
                     )}
@@ -46,7 +47,7 @@ export default function RecentFilesPage() {
 function Row({ d, when }: { d: DocumentRow; when?: string }) {
     return (
         <li>
-            <Link to={`/files/documents/${d.id}`} className="flex items-center gap-3 px-3 py-2.5 hover:bg-secondary">
+            <Link to={Routes.files.document(d.id)} className="flex items-center gap-3 px-3 py-2.5 hover:bg-secondary">
                 <FileIcon type={d.type_group} />
                 <div className="min-w-0 flex-1">
                     <div className="truncate text-[13px] font-medium text-foreground">{d.title}</div>

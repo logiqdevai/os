@@ -4,17 +4,15 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { ContractVersionsService } from './versions.service';
 import {
     ApprovalDecisionDto, CommentsQuery, CommentsQuerySchema, CompareQuery, CompareQuerySchema, CreateCommentDto, CreateVersionDto, RequestReviewDto, ResolveCommentDto, ReviewDecisionDto,
     SubmitApprovalDto, UpdateSectionsDto, UpdateVersionDto,
 } from './dto/version.dto';
+import { CONTRACT_PARAM, VERSION_PARAM } from '../shared/contracts.params';
 
 const READ = 'contracts.contracts.read';
-
-const CONTRACT_PARAM = { name: 'id', description: 'ID of the contract (UUID).' };
-const VERSION_PARAM = { name: 'vid', description: 'ID of the contract version (UUID). It must belong to the contract.' };
 
 @ApiTags('Contracts · Versions, review & approval')
 @ApiBearerAuth()

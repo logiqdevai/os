@@ -1,10 +1,12 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ModuleKey, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { EventsService, PublishedEvent } from '@/shared/events/events.service';
-import { TrashDb, TrashRegistry } from '@/shared/trash/trash.registry';
+import { EventsService } from '@/shared/events/events.service';
+import { TrashRegistry } from '@/shared/trash/trash.registry';
 import { SUPPORT_PERMS } from './common/support.constants';
 import { ticketScopeWhere } from './common/support-scope.utils';
+import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
+import { TrashDb } from '@/shared/trash/interfaces/trash.interface';
 
 /** An incident's ticket counter counts the tickets that are not in the trash. */
 export async function refreshIncidentTicketCount(db: TrashDb, incidentId: string | null | undefined) {

@@ -154,12 +154,6 @@ export const WikiAccessModeOptions: DropdownOption<"ORGANIZATION" | "RESTRICTED"
     { id: "RESTRICTED", label: "Only the people and groups below" },
 ];
 
-export const DocsAnalyticsPeriodOptions: DropdownOption<string>[] = [
-    { id: "7", label: "Last 7 days" },
-    { id: "30", label: "Last 30 days" },
-    { id: "90", label: "Last 90 days" },
-];
-
 export const DocsExportScopeOptions: DropdownOption<"PAGE" | "SUBTREE" | "SPACE">[] = [
     { id: "PAGE", label: "This page only" },
     { id: "SUBTREE", label: "This page and its sub-pages" },
@@ -178,8 +172,3 @@ export const WikiPollStatusFilterOptions: DropdownOption<"all" | "OPEN" | "CLOSE
     { id: "CLOSED", label: "Closed" },
 ];
 
-/** Active / Archived toggle on the spaces, templates, checklists and polls lists (`?archived=true`). */
-export const DocsArchivedFilterOptions: DropdownOption<"active" | "archived">[] = [
-    { id: "active", label: "Active" },
-    { id: "archived", label: "Archived" },
-];

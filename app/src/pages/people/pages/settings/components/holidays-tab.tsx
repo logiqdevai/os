@@ -15,7 +15,7 @@ import type { CompanyHoliday, HolidayDto } from "@/features/people/leave/interfa
 import { HolidayKindFormOptions } from "@/config/constants/dropdowns/people/leave-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate } from "@/lib/format";
-import { Panel } from "../../../components/person";
+import { Panel } from "@/components/people/person";
 import { Field, Toggle } from "./general-tab";
 
 

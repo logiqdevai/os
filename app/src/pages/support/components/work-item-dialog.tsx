@@ -7,8 +7,8 @@ import { toast } from "@/hooks/use-toast";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useAcceptAiSuggestion, useCreateWorkItem, useDraftWorkItem } from "@/features/support/hooks/use-support";
 import type { AiSuggestion, CreatedWorkItem, TicketType, WorkFields, WorkKind, WorkPriority } from "@/features/support/interfaces/support.interfaces";
-import { WorkItemForm, type WorkItemPrefill } from "./work-item-form";
-import { workItemPath } from "../support-paths";
+import { WorkItemForm, type WorkItemPrefill } from "@/components/support/work-item-form";
+import { workItemPath } from "@/routes/work-item-path";
 
 export type WorkItemSource = { type: "message"; messageId: string; kind: WorkKind } | { type: "suggestion"; suggestion: AiSuggestion };
 

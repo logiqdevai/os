@@ -14,7 +14,7 @@ import { BoardVersionsService } from './services/board-versions.service';
 import { BoardSpacesService } from './services/board-spaces.service';
 import { BoardTransferService } from './services/board-transfer.service';
 import { BoardLinksService } from './services/board-links.service';
-import { BoardsController, BoardSpacesController } from './boards.controller';
+import { BoardsController } from './boards.controller';
 import { BoardsMcp } from './boards.mcp';
 import { BoardsLifecycle } from './boards.lifecycle';
 import { BoardsTrash } from './boards.trash';
@@ -34,6 +34,7 @@ import { BoardCollabController } from './board-collab.controller';
 import { BoardCollabMcp } from './board-collab.mcp';
 import { BoardCollabService } from './services/board-collab.service';
 import { BoardLibraryEngine } from './engine/board-library-engine';
+import { BoardSpacesController } from './board-spaces.controller';
 
 @Module({
     imports: [NotificationsModule, FilesModule, AiIntegrationModule],

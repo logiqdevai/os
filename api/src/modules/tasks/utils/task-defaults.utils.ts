@@ -1,4 +1,5 @@
 import { Prisma, TaskStatusCategory } from 'generated/prisma';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 /** PrismaService or a transaction client. */
 type Client = Prisma.TransactionClient;
@@ -33,7 +34,7 @@ export async function ensureTaskStatuses(client: Client, organizationId: string,
         try {
             await client.taskStatus.create({ data: { ...s, organization_id: organizationId, team_id: teamId, sort_order: i, is_default: !!s.is_default } });
         } catch (error) {
-            if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
+            if (!isUniqueViolation(error)) throw error;
         }
     }
     statuses = await client.taskStatus.findMany({ where: { ...where, archived_at: null }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] });

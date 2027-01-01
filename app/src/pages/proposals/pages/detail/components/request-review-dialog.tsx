@@ -7,8 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useReviewPreview, useSubmitForReview } from "@/features/proposals/hooks/use-proposals";
 import type { ProposalDetail } from "@/features/proposals/interfaces/proposals.interfaces";
-import { MemberChip } from "../../../components/proposal-badges";
-import { LookupPicker } from "../../../components/lookup-picker";
+import { MemberChip } from "@/components/proposals/proposal-badges";
+import { LookupPicker } from "@/pages/proposals/components/lookup-picker";
 
 /** Submit the current draft version: shows which approval rules match and lets the owner add approvers. */
 export function RequestReviewDialog({ proposal, open, onOpenChange }: { proposal: ProposalDetail; open: boolean; onOpenChange: (o: boolean) => void }) {

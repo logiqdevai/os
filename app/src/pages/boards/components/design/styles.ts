@@ -6,7 +6,7 @@
 import { createDefaultSourceMetadata } from "@open-pencil/scene-graph/node-defaults";
 import { getSharedStyles, internalCanvas, newSharedStyleId, sharedStyleDetachPatch, sharedStyleLayers, sharedStylePatch, SHARED_STYLE_FIELDS } from "@open-pencil/scene-graph/shared-styles";
 import type { SceneGraph, SharedStyleKind } from "@open-pencil/scene-graph";
-import type { BoardLive } from "../../engine/board-live";
+import type { BoardLive } from "@/pages/boards/engine/board-live";
 import { recordEdit, type Node } from "./design-utils";
 
 export type StyleKind = Extract<SharedStyleKind, "fill" | "text" | "effect">;

@@ -4,10 +4,11 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ComposioClient, ComposioError } from '@/integrations/composio/composio.client';
+import { ComposioClient } from '@/integrations/composio/composio.client';
 import { CalendarSourcesService } from '../sources/calendar-sources.service';
 import { CalendarSyncService, composioUserId } from './calendar-sync.service';
 import { ConnectCalendarDto, UpdateConnectionCalendarDto, UpdateConnectionDto } from './dto/calendar-connection.dto';
+import { ComposioError } from '@/integrations/composio/composio.errors';
 
 const OWN = 'calendar.sync.manage_own';
 const ORG = 'calendar.sync.manage';

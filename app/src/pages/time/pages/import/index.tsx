@@ -14,7 +14,7 @@ import { TimeImportStatusFormOptions, TimeImportStatusTone } from "@/config/cons
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatDateTime, formatMinutes, personName } from "@/lib/format";
 import { toast } from "@/hooks/use-toast";
-import { Panel } from "@/pages/people/components/person";
+import { Panel } from "@/components/people/person";
 
 const IGNORE = "__ignore__";
 

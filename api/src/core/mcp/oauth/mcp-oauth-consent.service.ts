@@ -3,7 +3,8 @@ import { MembershipStatus } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { AuditService } from '@/shared/audit/audit.service';
-import { McpOAuthProvider, PendingAuthorization } from './mcp-oauth.provider';
+import { McpOAuthProvider } from './mcp-oauth.provider';
+import { PendingAuthorization } from './interfaces/mcp-oauth.interface';
 
 /**
  * Consent screen backend (app route /oauth/authorize?request=…). The signed-in member sees which MCP client asks for

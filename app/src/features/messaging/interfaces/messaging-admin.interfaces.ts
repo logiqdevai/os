@@ -1,4 +1,4 @@
-import type { ChannelKind } from "./messaging.interfaces";
+import type { ChannelKind, EncryptableKind } from "./messaging.interfaces";
 
 /** Person as returned by the messaging API (MEMBERSHIP_PERSON_SELECT). */
 export interface MessagingPerson {
@@ -286,8 +286,6 @@ export interface MessagingSettings {
     encryption_allowed_kinds: EncryptableKind[];
     updated_at?: string;
 }
-
-export type EncryptableKind = "PRIVATE" | "PROJECT" | "DIRECT" | "GROUP_DIRECT";
 
 /** 12 §56 — who has set up encryption (GET /messaging/encryption/status). */
 export interface EncryptionStatus {

@@ -4,13 +4,14 @@ import { Settings, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDragReorder } from "@/hooks/use-drag-reorder";
 import { useSessionData } from "@/features/session/hooks/use-session";
-import { useActiveApp, useVisibleApps } from "./use-visible-apps";
-import { useAppFavorites } from "./use-app-favorites";
-import { useAppHref } from "./use-last-app-path";
+import { useActiveApp, useVisibleApps } from "@/hooks/use-visible-apps";
+import { useAppFavorites } from "@/hooks/use-app-favorites";
+import { useAppHref } from "@/hooks/use-last-app-path";
 import { UserMenu } from "./user-menu";
 import { BrandMark } from "./brand-mark";
-import { useAppBadges } from "./use-app-badges";
+import { useAppBadges } from "@/hooks/use-app-badges";
 import { CountBadge } from "@/components/ui/count-badge";
+import { Routes } from "@/routes/routes";
 
 /** Width of the rail at rest and when it is expanded on hover. */
 const RAIL_W = "w-[72px]";
@@ -131,7 +132,7 @@ export function Rail() {
                     expanded ? cn(RAIL_EXPANDED_W, "shadow-2xl") : RAIL_W
                 )}
             >
-                <Link to="/home" className="mb-4 flex h-9 flex-none items-center gap-3 rounded-[10px] outline-none focus-visible:ring-1 focus-visible:ring-white/50" aria-label="Home">
+                <Link to={Routes.home.root} className="mb-4 flex h-9 flex-none items-center gap-3 rounded-[10px] outline-none focus-visible:ring-1 focus-visible:ring-white/50" aria-label="Home">
                     <span className="grid size-9 flex-none place-items-center">
                         <BrandMark onDark className="size-6 rounded-md text-[11px]" />
                     </span>
@@ -171,7 +172,7 @@ export function Rail() {
                             <Shield />
                         </RailButton>
                     ) : (
-                        <RailButton to="/settings/profile" label="Settings" expanded={expanded}>
+                        <RailButton to={Routes.settings.profile} label="Settings" expanded={expanded}>
                             <Settings />
                         </RailButton>
                     )}

@@ -1,4 +1,6 @@
-import type { MemberUser, NotificationCategory, NotificationChannel, NotificationLevel, NotificationPriority, DigestFrequency, Paginated } from "./notifications.interfaces";
+import type { NotificationCategory, NotificationChannel, NotificationLevel, NotificationPriority, DigestFrequency } from "./notifications.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
+import type { UserSummary } from "@/interfaces/person/person.interface";
 
 /** 14 administration (event catalog, templates, defaults, delivery rules, delivery log, settings). */
 
@@ -130,7 +132,7 @@ export interface DeliveryRow {
     digest_id: string | null;
     comm_message_id: string | null;
     created_at: string;
-    notification: { id: string; title: string; event_key: string; module: string; recipient_membership: { id: string; user: MemberUser } | null };
+    notification: { id: string; title: string; event_key: string; module: string; recipient_membership: { id: string; user: UserSummary } | null };
 }
 
 export interface DeliveryList extends Paginated<DeliveryRow> {
@@ -160,7 +162,7 @@ export interface EventLogRow {
     error: string | null;
     received_at: string;
     processed_at: string | null;
-    actor: { id: string; user: MemberUser } | null;
+    actor: { id: string; user: UserSummary } | null;
 }
 
 export interface DigestRow {
@@ -173,7 +175,7 @@ export interface DigestRow {
     scheduled_for: string;
     sent_at: string | null;
     failure_reason: string | null;
-    membership: { id: string; user: MemberUser } | null;
+    membership: { id: string; user: UserSummary } | null;
 }
 
 export interface OrgSettings {

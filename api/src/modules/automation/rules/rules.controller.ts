@@ -1,21 +1,14 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { ModuleKey, RecordEntityType } from 'generated/prisma';
 import { z } from 'zod';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { RulesService } from './rules.service';
 import { CreateRuleDto, CreateTemplateDto, DatePreviewDto, ImportRuleDto, PublishRuleDto, RuleQuery, RuleQuerySchema, RunForRecordDto, RunRuleDto, TestNodeDto, TestRuleDto, UpdateRuleDto } from './dto/rule.dto';
-
-const ForRecordQuerySchema = z.object({ entity_type: z.nativeEnum(RecordEntityType).describe('Record type of the page, e.g. `CRM_DEAL`, `CRM_COMPANY` or `TICKET`.') });
-const TemplateQuerySchema = z.object({
-    module: z.nativeEnum(ModuleKey).optional().describe('Only templates of this module.'),
-    category: z.string().optional().describe('Only templates in this category (exact match).'),
-    search: z.string().optional().describe('Case-insensitive text matched against the template name and description.'),
-});
+import { ForRecordQuerySchema, TemplateQuerySchema } from './dto/rules-query.schema';
 
 const RULE_ID = { name: 'id', description: 'ID of the workflow (UUID).' };
 

@@ -6,6 +6,7 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { slugify } from '@/modules/auth/services/organization-setup.service';
 import { CreateCategoryDto, UpdateCategoryDto, UpdateDocumentSettingsDto } from '../dto/settings.dto';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 /** System categories seeded per organization on first use (17 §4). */
 const SYSTEM_CATEGORIES: { name: string; is_sensitive?: boolean; color: string }[] = [
@@ -84,7 +85,7 @@ export class FileSettingsService {
             await this.audit.record(ctx, 'documents.category_created', { resource_type: 'document_category', resource_id: category.id, metadata: { after: dto } });
             return category;
         } catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException({ message: 'A category with this name already exists', code: 'category_conflict' });
+            if (isUniqueViolation(error)) throw new ConflictException({ message: 'A category with this name already exists', code: 'category_conflict' });
             throw error;
         }
     }

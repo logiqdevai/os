@@ -1,25 +1,11 @@
 import { CanActivate, ExecutionContext, Injectable, Logger } from '@nestjs/common';
-import type { Request, Response } from 'express';
-import { AccessChannel, ApiCallStatus, Prisma, SsoConfiguration } from 'generated/prisma';
+import type { Response } from 'express';
+import { AccessChannel, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { cleanClientName, summarizeInput } from '@/core/api-calls/api-call.utils';
-import { sha256 } from '@/shared/authorization/credentials.service';
-import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { cleanClientName, summarizeInput, statusOf } from '@/core/api-calls/api-call.utils';
+import { sha256 } from '@/shared/utils/crypto/hash.utils';
 import { SCIM_CONTENT_TYPE, ScimError, isScimId } from './scim.utils';
-
-/** The authenticated SCIM caller: one token of one identity provider of one organization. */
-export interface ScimCaller {
-    token_id: string;
-    token_name: string;
-    organization_id: string;
-    sso_configuration: SsoConfiguration;
-    /** Audit-only context (actor SYSTEM, channel api). Holds no permissions; SCIM never calls permission-checked services. */
-    ctx: OrgContext;
-}
-
-export type ScimRequest = Request & { scim?: ScimCaller; scimResource?: { type: string; id: string | null } };
-
-const statusOf = (http: number): ApiCallStatus => (http < 400 ? ApiCallStatus.SUCCEEDED : http === 401 || http === 403 ? ApiCallStatus.DENIED : ApiCallStatus.FAILED);
+import { ScimRequest } from './interfaces/scim-auth.interface';
 
 /**
  * Bearer-token authentication for /scim/v2 (01 §68). The token (shown once in Admin → Single sign-on) is looked up by its

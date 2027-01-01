@@ -6,13 +6,14 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { StorageService } from '../storage/storage.service';
+import { StorageService } from '@/shared/services/storage/storage.service';
 import { DocumentsService } from './documents.service';
 import { FoldersService } from './folders.service';
 import {
     ApplyFolderTemplateInput, CreateDocumentTemplateInput, CreateFolderTemplateInput, FolderTemplateNode, GenerateDocumentInput, TemplateQuery, TemplateVariable,
     UpdateDocumentTemplateInput, UpdateFolderTemplateInput,
 } from '../dto/templates.dto';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 /** Text bodies a template can hold (DOCX / PDF filling needs a renderer and is not offered). */
 const TEXT_MIME = /^(text\/|application\/(json|xml|x-yaml|yaml|markdown))/;
@@ -225,7 +226,7 @@ export class FileTemplatesService {
         const output = body.replace(PLACEHOLDER, (_all, key: string, fallback?: string) => values[key] ?? dto.values[key] ?? fallback ?? '');
 
         const ext = (t.source_version.filename.match(/\.[^.]+$/)?.[0] ?? '.txt').toLowerCase();
-        const title = dto.title ?? `${t.name} ${new Date().toISOString().slice(0, 10)}`;
+        const title = dto.title ?? `${t.name} ${isoDate(new Date())}`;
         const filename = `${title.replace(/[\\/:*?"<>|]+/g, '-').slice(0, 120)}${ext}`;
         const doc = await this.documents.upload(
             ctx,

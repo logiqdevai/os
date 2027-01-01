@@ -1,6 +1,7 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { patchEntity, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
 import * as service from "../services/service-accounts.services";
+import { useInvalidateKeys } from "@/lib/query/use-invalidate-keys";
 
 const KEY = ["admin", "service-accounts"] as const;
 
@@ -9,13 +10,7 @@ export const useServiceAccounts = (params: Record<string, unknown>, enabled = tr
 
 export const useServiceAccount = (id: string | undefined) => useQuery({ queryKey: [...KEY, "detail", id], queryFn: () => service.getServiceAccount(id as string), enabled: !!id });
 
-function useInvalidate() {
-    const qc = useQueryClient();
-    return () => {
-        qc.invalidateQueries({ queryKey: KEY });
-        qc.invalidateQueries({ queryKey: ["admin", "api-keys"] });
-    };
-}
+const useInvalidate = () => useInvalidateKeys(KEY, ["admin", "api-keys"]);
 
 export const useCreateServiceAccount = () => {
     const invalidate = useInvalidate();

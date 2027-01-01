@@ -20,6 +20,7 @@ import type { ChecklistPhase, ProjectChecklist, ProjectChecklistItem } from "@/f
 import { ChecklistPhaseFormOptions } from "@/config/constants/dropdowns/projects/project-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { cn } from "@/lib/utils";
+import { Routes } from "@/routes/routes";
 
 /**
  * Phase checklists (05 §92). Required items that are still open block project completion.
@@ -120,7 +121,7 @@ export function ChecklistsSection({ projectId, readOnly }: { projectId: string; 
                                             />
                                             <label htmlFor={`ci-${i.id}`} className={cn("min-w-0 flex-1 text-[13px]", i.is_completed ? "text-muted-foreground line-through" : "text-foreground")}>{i.title}</label>
                                             {i.is_required && <Badge variant={i.is_completed ? "neutral" : "warning"}>Required</Badge>}
-                                            {i.task && <Link to={`/tasks/${i.task.identifier}`} className="font-mono text-xs text-info hover:underline">{i.task.identifier}</Link>}
+                                            {i.task && <Link to={Routes.tasks.task(i.task.identifier)} className="font-mono text-xs text-info hover:underline">{i.task.identifier}</Link>}
                                             {(canEdit || (canTask && !i.task_id)) && !i.id.startsWith("temp-") && (
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${i.title}`}><MoreHorizontal /></Button></DropdownMenuTrigger>

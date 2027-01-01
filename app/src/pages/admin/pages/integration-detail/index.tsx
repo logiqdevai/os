@@ -15,11 +15,12 @@ import { IntegrationCategoryFormOptions, IntegrationModeFormOptions } from "@/co
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatDateTime, formatMoney, formatNumber } from "@/lib/format";
 import { toast } from "@/hooks/use-toast";
-import { IntegrationStatusBadge } from "../../components/status-badges";
-import { CopyField } from "../../components/copy-field";
+import { IntegrationStatusBadge } from "@/pages/admin/components/status-badges";
+import { CopyField } from "@/components/ui/copy-field";
 import { IntegrationSettings } from "./components/integration-settings";
 import { IntegrationUsageLimits } from "./components/integration-usage-limits";
 import { humanizeKey } from "@/lib/humanize";
+import { Routes } from "@/routes/routes";
 
 /**
  * Integration detail — /admin/integrations/:id
@@ -49,7 +50,7 @@ export default function IntegrationDetailPage() {
         });
 
     if (row.isPending) return <PageSkeleton />;
-    if (row.error) return <Page><PageHeader title="Integration" back={{ to: "/admin/integrations", label: "Integrations" }} /><ErrorState error={row.error} onRetry={() => row.refetch()} /></Page>;
+    if (row.error) return <Page><PageHeader title="Integration" back={{ to: Routes.admin.integrations, label: "Integrations" }} /><ErrorState error={row.error} onRetry={() => row.refetch()} /></Page>;
     const c = row.data;
     const spec = providers.data?.find((p) => p.provider === c.provider);
     const disconnected = c.status === "DISCONNECTED";
@@ -60,7 +61,7 @@ export default function IntegrationDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/admin/integrations", label: "Integrations" }}
+                back={{ to: Routes.admin.integrations, label: "Integrations" }}
                 title={<span className="flex items-center gap-3"><ProviderLogo provider={c.provider} size="lg" />{c.name}</span>}
                 documentTitle={c.name}
                 meta={<><IntegrationStatusBadge status={c.status} />{c.is_default && <Badge variant="violet"><Star className="size-3" /> Default</Badge>}</>}
@@ -136,7 +137,7 @@ export default function IntegrationDetailPage() {
                 confirmText="Disconnect"
                 variant="destructive"
                 isLoading={disconnect.isPending}
-                onConfirm={() => disconnect.mutate(c.id, { onSuccess: () => { setDisconnecting(false); navigate("/admin/integrations"); } })}
+                onConfirm={() => disconnect.mutate(c.id, { onSuccess: () => { setDisconnecting(false); navigate(Routes.admin.integrations); } })}
             />
         </Page>
     );

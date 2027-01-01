@@ -19,7 +19,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { SignatureEventTypeOptions, SigningOrderOptions } from "@/config/constants/dropdowns/contracts/signature.options";
 import { useCancelSignature, useDownloadCertificatePdf, useReissueLink, useResendSignature, useSendForSignature, useSignatureCertificate, useSignatureRequests } from "@/features/contracts/hooks/use-contracts";
 import type { ContractDetail, ContractVersionDetail, SignatureRequest, SigningLink, SigningOrder } from "@/features/contracts/interfaces/contracts.interfaces";
-import { SignatureStatusBadge, SignerStatusBadge } from "../../../components/contract-badges";
+import { SignatureStatusBadge, SignerStatusBadge } from "@/components/contracts/contract-badges";
 
 const ACTIVE = ["NOT_SENT", "SENT", "DELIVERED", "VIEWED", "PARTIALLY_SIGNED"];
 

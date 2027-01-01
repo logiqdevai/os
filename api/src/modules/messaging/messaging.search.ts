@@ -3,6 +3,7 @@ import { MessageKind, ModuleKey } from 'generated/prisma';
 import { SearchRegistry } from '@/shared/search/search.registry';
 import { MessagingAccessService } from './services/messaging-access.service';
 import { UNSENT_STATUSES } from './utils/message-status.utils';
+import { isoDate } from '@/shared/utils/dates/date.utils';
 
 const DM_KINDS = ['DIRECT', 'GROUP_DIRECT'];
 const person = (u: { display_name?: string | null; first_name?: string | null; last_name?: string | null } | null | undefined) =>
@@ -34,7 +35,7 @@ export class MessagingSearch implements OnModuleInit {
                     author: { select: { user: { select: { display_name: true, first_name: true, last_name: true } } } },
                     channel: { select: { kind: true, name: true, display_name: true } },
                 },
-                display: (r) => ({ title: person(r.author?.user) ?? r.integration_source ?? 'Message', subtitle: `${where(r.channel)} · ${new Date(r.created_at).toISOString().slice(0, 10)}` }),
+                display: (r) => ({ title: person(r.author?.user) ?? r.integration_source ?? 'Message', subtitle: `${where(r.channel)} · ${isoDate(new Date(r.created_at))}` }),
                 snippet_fields: ['body_plain'],
                 scope: (ctx) => ({ channel: this.access.readableWhere(ctx) }),
                 order_by: { created_at: 'desc' },

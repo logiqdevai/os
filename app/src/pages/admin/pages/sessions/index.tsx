@@ -15,8 +15,8 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { useAdminSessions, useRevokeAllSessions, useRevokeSession } from "@/features/admin/sessions/hooks/use-admin-sessions";
 import type { AdminSessionRow } from "@/features/admin/sessions/interfaces/sessions.interfaces";
 import { formatDate, formatDateTime, formatRelative, personName } from "@/lib/format";
-import { MemberPicker } from "../../components/member-picker";
-import { PersonCell } from "../../components/person-cell";
+import { MemberPicker } from "@/pages/admin/components/member-picker";
+import { PersonCell } from "@/pages/admin/components/person-cell";
 
 /** Best-effort browser + OS label from the stored columns or the user agent (display only). */
 function describe(s: AdminSessionRow) {

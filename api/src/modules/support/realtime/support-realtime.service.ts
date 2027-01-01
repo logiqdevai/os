@@ -1,7 +1,8 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import type { Namespace } from 'socket.io';
-import { EventsService, PublishedEvent } from '@/shared/events/events.service';
+import { EventsService } from '@/shared/events/events.service';
 import { withMediaUrls } from '@/shared/media/media-urls';
+import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
 
 export const supportOrgRoom = (organizationId: string) => `support:org:${organizationId}`;
 export const supportConversationRoom = (conversationId: string) => `support:conv:${conversationId}`;

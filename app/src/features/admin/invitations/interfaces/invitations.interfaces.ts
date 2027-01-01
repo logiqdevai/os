@@ -1,7 +1,7 @@
 import type { ModuleKey } from "@/config/apps/app.types";
-import type { MembershipType, ScopeType, UserSummary } from "@/features/admin/members/interfaces/members.interfaces";
-
-export type InvitationStatus = "PENDING" | "ACCEPTED" | "EXPIRED" | "CANCELLED" | "REJECTED";
+import type { MembershipType, ScopeType } from "@/features/admin/members/interfaces/members.interfaces";
+import type { UserSummary } from "@/interfaces/person/person.interface";
+import type { InvitationStatus } from "@/interfaces/invitation/invitation.interface";
 
 export interface Invitation {
     id: string;

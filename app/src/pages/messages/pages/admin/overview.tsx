@@ -10,9 +10,9 @@ import { formatDate, formatNumber } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { useMessagingOverview } from "@/features/messaging/hooks/use-messaging-admin";
 import { OverviewRangeOptions, RetentionChannelKindOptions } from "@/config/constants/dropdowns/messaging/messaging-admin.options";
-import { formatBytes } from "../../components/pending-attachments";
-import { MessagesPaths } from "../../messages-paths";
+import { formatBytes } from "@/pages/messages/components/pending-attachments";
 import { AdminNav } from "./admin-nav";
+import { Routes } from "@/routes/routes";
 
 /**
  * /messages/admin — usage overview (aggregates only; no per-person productivity scores, 12 §53).
@@ -45,8 +45,8 @@ export default function MessagingAdminOverviewPage() {
                         <StatCard label="Huddles & calls" icon={Headphones} value={formatNumber(o.totals.calls)} hint={`${formatNumber(o.totals.reactions)} reactions`} />
                     </StatGrid>
                     <StatGrid>
-                        <StatCard label="Guests & external" icon={UserRoundPlus} value={formatNumber(o.totals.guests)} hint={<Link to={MessagesPaths.adminGuests} className="underline-offset-2 hover:underline">Review access</Link>} />
-                        <StatCard label="Open reports" icon={Flag} tone={o.totals.open_reports ? "warning" : "default"} value={formatNumber(o.totals.open_reports)} hint={<Link to={MessagesPaths.adminModeration} className="underline-offset-2 hover:underline">{formatNumber(o.totals.active_restrictions)} active restrictions</Link>} />
+                        <StatCard label="Guests & external" icon={UserRoundPlus} value={formatNumber(o.totals.guests)} hint={<Link to={Routes.messages.adminGuests} className="underline-offset-2 hover:underline">Review access</Link>} />
+                        <StatCard label="Open reports" icon={Flag} tone={o.totals.open_reports ? "warning" : "default"} value={formatNumber(o.totals.open_reports)} hint={<Link to={Routes.messages.adminModeration} className="underline-offset-2 hover:underline">{formatNumber(o.totals.active_restrictions)} active restrictions</Link>} />
                         <StatCard label="Stored files" icon={HardDrive} value={formatNumber(o.totals.stored_files)} hint={formatBytes(o.totals.storage_bytes)} />
                         <StatCard label="Archived channels" value={formatNumber(o.totals.archived_channels)} hint={Object.entries(o.channels_by_kind).map(([k, n]) => `${n} ${getDropdownOptionLabel(RetentionChannelKindOptions, k).toLowerCase()}`).join(" · ") || undefined} />
                     </StatGrid>
@@ -70,7 +70,7 @@ export default function MessagingAdminOverviewPage() {
                             <ul className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                                 {o.top_channels.map((t) => (
                                     <li key={t.channel_id} className="flex items-center gap-3 px-3 py-2.5 text-[13px]">
-                                        <Link to={MessagesPaths.channel(t.channel_id)} className="min-w-0 flex-1 truncate font-medium text-foreground hover:underline">#{t.name}</Link>
+                                        <Link to={Routes.messages.channel(t.channel_id)} className="min-w-0 flex-1 truncate font-medium text-foreground hover:underline">#{t.name}</Link>
                                         <span className="text-xs text-muted-foreground tabular">{formatNumber(t.messages)} messages</span>
                                     </li>
                                 ))}

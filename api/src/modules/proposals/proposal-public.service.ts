@@ -8,17 +8,14 @@ import { LIVE_STATUSES, ProposalsService } from './proposals.service';
 import { ProposalMailer } from './proposal-mailer.service';
 import { ProposalPdfService } from './proposal-pdf.service';
 import { PublicCommentDto, PublicDecisionDto, PublicEngagementDto } from './dto/proposal.dto';
-import { computeTotals, dateOnly, hashToken, maskEmail, newCode, num, renderVariables } from './utils/proposal.utils';
-import { externalContext, RateLimiter } from './utils/system-context.utils';
+import { computeTotals, maskEmail, num, renderVariables } from './utils/proposal.utils';
+import { RateLimiter } from '../../shared/utils/rate-limiter/rate-limiter';
 import { organizationLogoUrl } from '@/shared/media/media-urls';
 import { documentLabels } from '@/shared/i18n/document-labels';
-
-export interface PublicRequestMeta {
-    ip?: string | null;
-    user_agent?: string | null;
-    /** Verified access id for EMAIL_VERIFIED links (header X-Proposal-Access). */
-    access?: string | null;
-}
+import { externalContext } from '../../shared/authorization/utils/system-context.utils';
+import { PublicRequestMeta } from './interfaces/proposal-public.interface';
+import { sha256, newVerificationCode } from '../../shared/utils/crypto/hash.utils';
+import { startOfUtcDay } from '../../shared/utils/dates/date.utils';
 
 const ACCESS_TTL_MS = 24 * 3_600_000;
 const CODE_TTL_MS = 10 * 60_000;
@@ -50,7 +47,7 @@ export class ProposalPublicService {
     private async load(token: string) {
         if (!token || token.length < 20) throw new NotFoundException({ message: 'This link is not valid', code: 'proposal_link_invalid' });
         const link = await this.prisma.proposalAccessToken.findUnique({
-            where: { token_hash: hashToken(token) },
+            where: { token_hash: sha256(token) },
             include: {
                 proposal: {
                     include: {
@@ -64,7 +61,7 @@ export class ProposalPublicService {
         const p = link && !link.revoked_at ? link.proposal : null;
         if (!p || !p.sent_version_id) throw new NotFoundException({ message: 'This link is not valid', code: 'proposal_link_invalid' });
         // Lazy expiry (the hourly job does the same for proposals nobody opens).
-        if (LIVE_STATUSES.includes(p.status) && p.valid_until && p.valid_until < dateOnly(new Date())) {
+        if (LIVE_STATUSES.includes(p.status) && p.valid_until && p.valid_until < startOfUtcDay(new Date())) {
             await this.prisma.proposal.update({ where: { id: p.id }, data: { status: ProposalStatus.EXPIRED, expired_at: new Date() } });
             await this.prisma.proposalEvent.create({ data: { proposal_id: p.id, type: ProposalEventType.EXPIRED, metadata: { by: 'system' } } });
             p.status = ProposalStatus.EXPIRED;
@@ -321,9 +318,9 @@ export class ProposalPublicService {
         // Same answer whether or not the address is a recipient (no enumeration).
         const response: { sent: true; expires_in_seconds: number; dev_code?: string } = { sent: true, expires_in_seconds: CODE_TTL_MS / 1000 };
         if (!allowed.has(normalized)) return response;
-        const code = newCode();
+        const code = newVerificationCode();
         await this.prisma.verificationCode.create({
-            data: { organization_id: p.organization_id, purpose: VerificationPurpose.PROPOSAL_ACCESS, channel: VerificationChannel.EMAIL, proposal_id: p.id, recipient: normalized, code_hash: hashToken(`${p.id}:${code}`), expires_at: new Date(Date.now() + CODE_TTL_MS), ip_address: meta.ip ?? null },
+            data: { organization_id: p.organization_id, purpose: VerificationPurpose.PROPOSAL_ACCESS, channel: VerificationChannel.EMAIL, proposal_id: p.id, recipient: normalized, code_hash: sha256(`${p.id}:${code}`), expires_at: new Date(Date.now() + CODE_TTL_MS), ip_address: meta.ip ?? null },
         });
         if (await this.mailer.enabled(p.organization_id, p.branch_id)) {
             try {
@@ -343,7 +340,7 @@ export class ProposalPublicService {
         const row = await this.prisma.verificationCode.findFirst({ where: { proposal_id: p.id, purpose: VerificationPurpose.PROPOSAL_ACCESS, verified_at: null }, orderBy: { created_at: 'desc' } });
         if (!row || row.expires_at < new Date()) throw new BadRequestException({ message: 'The code expired. Request a new one.', code: 'code_expired' });
         if (row.locked_until && row.locked_until > new Date()) throw new HttpException({ message: 'Too many wrong attempts. Request a new code later.', code: 'code_locked' }, HttpStatus.TOO_MANY_REQUESTS);
-        if (row.code_hash !== hashToken(`${p.id}:${code.trim()}`)) {
+        if (row.code_hash !== sha256(`${p.id}:${code.trim()}`)) {
             const attempts = row.attempts + 1;
             await this.prisma.verificationCode.update({ where: { id: row.id }, data: { attempts, ...(attempts >= row.max_attempts && { locked_until: new Date(Date.now() + 15 * 60_000) }) } });
             throw new BadRequestException({ message: 'That code is not correct', code: 'code_invalid', attempts_left: Math.max(0, row.max_attempts - attempts) });

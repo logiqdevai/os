@@ -1,26 +1,20 @@
-import type { IncomingFile } from '../services/documents.service';
+import type { IncomingFile } from '../interfaces/documents.interface';
 import {
     Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Post, Query, StreamableFile, UploadedFile, UseGuards, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { z } from 'zod';
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { DocumentsService } from '../services/documents.service';
-import { BulkDocumentsDto, DocumentQuery, DocumentQuerySchema, LegalHoldDto, MoveDocumentDto, RestoreVersionDto, UpdateDocumentDto, UploadFields, UploadFieldsSchema } from '../dto/documents.dto';
+import { BulkDocumentsDto, DocumentQuery, DocumentQuerySchema, LegalHoldDto, MoveDocumentDto, RestoreVersionDto, UpdateDocumentDto, UploadFields, UploadFieldsSchema, VersionQuerySchema, VersionQuery } from '../dto/documents.dto';
 import { MAX_UPLOAD_BYTES } from '../utils/file-policy.utils';
 import { BigIntInterceptor } from '../utils/serialize.utils';
 import { streamable } from '../utils/streamable.utils';
-
-const VersionQuerySchema = z.object({
-    version_id: z.string().uuid().optional().describe('ID of a specific version of the document (UUID). Defaults to the current version.'),
-    disposition: z.enum(['inline', 'attachment']).optional().describe('`attachment` (default) makes the browser download the file; `inline` displays it in the browser where the file type allows it.'),
-});
-type VersionQuery = z.infer<typeof VersionQuerySchema>;
+import { withUtf8Name } from '@/shared/utils/files/upload-filename.utils';
 
 const DOCUMENT_ID = { name: 'id', description: 'ID of the document (UUID).' };
 
@@ -80,8 +74,7 @@ export class DocumentsController {
         ].join('\n'),
     })
     upload(@CurrentOrg() ctx: OrgContext, @UploadedFile() file: IncomingFile, @Body(new ZodValidationPipe(UploadFieldsSchema)) fields: UploadFields) {
-        // Multer decodes header values as latin1; restore UTF-8 file names.
-        if (file?.originalname) file.originalname = Buffer.from(file.originalname, 'latin1').toString('utf8');
+        withUtf8Name(file);
         return this.documents.upload(ctx, file, fields);
     }
 

@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { useSessionData } from "@/features/session/hooks/use-session";
 import { useCalendarTeamMembers, useCalendarTeams, useFreeBusy, useSuggestions } from "@/features/calendar/hooks/use-calendar";
 import { cn } from "@/lib/utils";
-import { PeoplePicker } from "../../components/people-picker";
+import { PeoplePicker } from "@/pages/calendar/components/people-picker";
 
 const START_H = 7;
 const END_H = 20;

@@ -1,7 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OrgMailService } from '@/modules/communications/delivery/org-mail.service';
-import { escapeHtml } from './utils/proposal.utils';
+import { escapeHtml } from '../../shared/utils/html/escape-html.utils';
+import { appBaseUrl } from '@/shared/config/app-urls';
 
 /**
  * Customer-facing proposal emails, sent through the organization's own email connection (Resend or SMTP, Admin → Integrations)
@@ -22,7 +23,7 @@ export class ProposalMailer {
     }
 
     appUrl(path: string) {
-        const base = (this.config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/$/, '');
+        const base = appBaseUrl(this.config);
         return `${base}${path}`;
     }
 

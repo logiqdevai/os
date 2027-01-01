@@ -20,9 +20,11 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { CustomFormFieldTypeOptions, CustomFormKindFormOptions, FormSubmissionStatusOptions } from "@/config/constants/dropdowns/docs/docs.options";
 import { useCreateForm, useCreateFormAssignment, useDeleteForm, useForm, useFormAction, useFormAssignments, useFormResponses, useFormSummary, useReviewResponse, useUpdateForm } from "@/features/docs/hooks/use-docs";
 import type { CustomFormKind, FormField, FormSubmission } from "@/features/docs/interfaces/docs.interfaces";
-import { DocsMemberPicker, DocsStatusBadge } from "../../components/docs-ui";
-import { FormRenderer } from "../../components/form-renderer";
+import { DocsMemberPicker, DocsStatusBadge } from "@/components/docs/docs-ui";
+import { FormRenderer } from "@/pages/docs/components/form-renderer";
 import { CHOICE, FormBuilder, LAYOUT } from "./form-builder";
+import { Routes } from "@/routes/routes";
+import { sameJson } from "@/lib/utils";
 
 type FormDto = { name: string; description?: string; kind: CustomFormKind; is_anonymous: boolean; allow_multiple_submissions: boolean; requires_review: boolean; confirmation_message?: string; fields_schema: FormField[] };
 /** First problem that blocks saving, shown inline (no toast). */
@@ -38,8 +40,6 @@ const formProblem = (d: FormDto): string | null => {
     return null;
 };
 const uniqueKey = (base: string, taken: string[]) => { let k = base, n = 2; while (taken.includes(k)) k = `${base}_${n++}`; return k; };
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(\d)/, "f_$1").slice(0, 60) || "field";
 
 /**
@@ -90,7 +90,7 @@ export default function FormDetailPage() {
         return s ? { name: s.name.trim(), description: s.description || undefined, kind: s.kind, is_anonymous: s.is_anonymous, allow_multiple_submissions: s.allow_multiple_submissions, requires_review: s.requires_review, confirmation_message: s.confirmation_message || undefined, fields_schema: s.fields_schema ?? [] } : null;
     }, [form.data]);
     const problem = formProblem(dto);
-    const changed = !!serverDto && loadedId.current === id && !same(dto, serverDto);
+    const changed = !!serverDto && loadedId.current === id && !sameJson(dto, serverDto);
     const autosave = useAutosave({ value: dto, enabled: !!id && p.can("docs.forms.update") && form.data?.status !== "ARCHIVED" && changed && !problem, save: (v) => update.mutateAsync({ id: id as string, ...v }) });
 
     if (!(id ? p.can("docs.forms.read") : p.can("docs.forms.create"))) return <Page><NoAccessState /></Page>;
@@ -117,7 +117,7 @@ export default function FormDetailPage() {
     const createForm = () => {
         showBuilderProblem();
         if (problem) return;
-        create.mutate(dto, { onSuccess: (c) => navigate(`/docs/forms/${c.id}`) });
+        create.mutate(dto, { onSuccess: (c) => navigate(Routes.docs.form(c.id)) });
     };
     /** Publish is explicit (outward): save any unsaved change first, then publish it as a new version. */
     const publish = async () => {
@@ -135,7 +135,7 @@ export default function FormDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/docs/forms", label: "Forms" }}
+                back={{ to: Routes.docs.forms, label: "Forms" }}
                 title={name.trim() || (id ? f?.name : "") || "Untitled form"}
                 meta={<>{f ? <DocsStatusBadge status={f.status} /> : <Badge variant="outline">Draft</Badge>}{f && f.current_version_number > 0 && <Badge variant="outline">v{f.current_version_number}</Badge>}<span className="text-xs text-muted-foreground">{questionCount} {questionCount === 1 ? "question" : "questions"} · {f?._count?.submissions ?? 0} responses</span></>}
                 actions={!f ? (canEdit && <Button onClick={createForm} loading={create.isPending}><Save /> Create form</Button>) : (
@@ -211,7 +211,7 @@ export default function FormDetailPage() {
                     </TabsContent>
                 )}
             </Tabs>
-            <ConfirmationDialog isOpen={deleting} onClose={() => setDeleting(false)} title="Move this form to the trash?" description="The form stops accepting responses and moves to the Docs trash with its versions and responses. You can restore it from the Docs trash until the trash period ends." confirmText="Delete" variant="destructive" onConfirm={() => { if (id) remove.mutate(id); navigate("/docs/forms"); }} />
+            <ConfirmationDialog isOpen={deleting} onClose={() => setDeleting(false)} title="Move this form to the trash?" description="The form stops accepting responses and moves to the Docs trash with its versions and responses. You can restore it from the Docs trash until the trash period ends." confirmText="Delete" variant="destructive" onConfirm={() => { if (id) remove.mutate(id); navigate(Routes.docs.forms); }} />
         </Page>
     );
 }

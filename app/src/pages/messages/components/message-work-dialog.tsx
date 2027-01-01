@@ -8,8 +8,8 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { useCreateMessageWorkItem, useDraftMessageWorkItem, useMessageWorkItems } from "@/features/messaging/hooks/use-messaging";
 import type { MessageWorkDraft, MessageWorkItem, MessageWorkKind } from "@/features/messaging/interfaces/messaging.interfaces";
 import type { TicketType, WorkFields } from "@/features/support/interfaces/support.interfaces";
-import { WorkItemForm, type WorkItemPrefill } from "@/pages/support/components/work-item-form";
-import { workItemPath } from "@/pages/support/support-paths";
+import { WorkItemForm, type WorkItemPrefill } from "@/components/support/work-item-form";
+import { workItemPath } from "@/routes/work-item-path";
 
 /** First line of the text as a title (encrypted messages: the browser fills the dialog, nothing goes to the AI). */
 function localTitle(text: string) {

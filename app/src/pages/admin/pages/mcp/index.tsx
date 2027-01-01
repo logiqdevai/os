@@ -3,7 +3,8 @@ import { Activity, ShieldCheck } from "lucide-react";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { usePermission } from "@/hooks/use-permission";
-import { McpOverview } from "./components/mcp-overview";
+import { McpOverview } from "@/components/mcp/mcp-overview";
+import { Routes } from "@/routes/routes";
 
 /**
  * MCP — /admin/mcp (Admin → Developers). Every member's MCP connections in the organization, plus how to connect and
@@ -21,8 +22,8 @@ export default function McpPage() {
                 description="Connect AI assistants such as Claude, ChatGPT or Cursor through the Model Context Protocol. They sign in with OAuth and act as the member who connects them, with that member's permissions."
                 actions={(canSeeActivity || canManagePolicy) && (
                     <>
-                        {canManagePolicy && <Button variant="outline" asChild><Link to="/admin/mcp/tool-permissions"><ShieldCheck /> Tool permissions</Link></Button>}
-                        {canSeeActivity && <Button variant="outline" asChild><Link to="/admin/api-activity?channel=MCP"><Activity /> MCP activity</Link></Button>}
+                        {canManagePolicy && <Button variant="outline" asChild><Link to={Routes.admin.mcpToolPermissions}><ShieldCheck /> Tool permissions</Link></Button>}
+                        {canSeeActivity && <Button variant="outline" asChild><Link to={`${Routes.admin.apiActivity}?channel=MCP`}><Activity /> MCP activity</Link></Button>}
                     </>
                 )}
             />

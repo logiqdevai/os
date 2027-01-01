@@ -1,7 +1,8 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { SESSION_QUERY_KEY } from "@/features/session/hooks/use-session";
 import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import * as service from "../services/delegations.services";
+import { useInvalidateKeys } from "@/lib/query/use-invalidate-keys";
 
 const KEY = ["admin", "delegations"] as const;
 
@@ -9,13 +10,7 @@ export const useDelegations = (params: Record<string, unknown>) =>
     useQuery({ queryKey: [...KEY, "list", params], queryFn: () => service.getDelegations(params), placeholderData: keepPreviousData });
 
 /** Delegations change effective permissions: refresh the list and the session (the caller may be the delegate). */
-function useInvalidate() {
-    const qc = useQueryClient();
-    return () => {
-        qc.invalidateQueries({ queryKey: KEY });
-        qc.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
-    };
-}
+const useInvalidate = () => useInvalidateKeys(KEY, SESSION_QUERY_KEY);
 
 export const useCreateDelegation = () => {
     const invalidate = useInvalidate();

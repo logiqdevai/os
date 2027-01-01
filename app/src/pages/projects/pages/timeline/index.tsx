@@ -13,10 +13,11 @@ import { useListParams } from "@/hooks/use-list-params";
 import { usePortfolioTimeline } from "@/features/projects/hooks/use-projects";
 import { TimelineGroupOptions, TimelineZoomOptions } from "@/config/constants/dropdowns/projects/project-form.options";
 import { personName } from "@/lib/format";
-import { Gantt, GanttMobileList, type GanttItem, type GanttSection } from "../../components/gantt/gantt";
-import { dependencyLinks, ganttId, healthTone, milestoneTone, useTimelineReschedule, workstreamItem, type TimelineRef } from "../../components/gantt/timeline-items";
-import type { GanttZoom } from "../../components/gantt/gantt.utils";
-import { TimelineLegend } from "../../components/gantt/timeline-legend";
+import { Gantt, GanttMobileList, type GanttItem, type GanttSection } from "@/pages/projects/components/gantt/gantt";
+import { dependencyLinks, ganttId, healthTone, milestoneTone, useTimelineReschedule, workstreamItem, type TimelineRef } from "@/pages/projects/components/gantt/timeline-items";
+import type { GanttZoom } from "@/pages/projects/components/gantt/gantt.utils";
+import { TimelineLegend } from "@/pages/projects/components/gantt/timeline-legend";
+import { Routes } from "@/routes/routes";
 
 /**
  * /projects/timeline?zoom=&group=customer|owner|status&workstreams=1&closed=1&q= — portfolio Gantt (05 §24–26, §76).
@@ -53,7 +54,7 @@ export default function ProjectTimelinePage() {
             const item: GanttItem = {
                 id: ganttId("project", project.id), shape: "bar", label: project.name,
                 sublabel: [project.code, project.company?.name ?? "Internal", project.status?.name].filter(Boolean).join(" · "),
-                href: `/projects/${project.id}?tab=timeline`, start, end: project.target_completion ?? project.actual_completion,
+                href: `${Routes.projects.project(project.id)}?tab=timeline`, start, end: project.target_completion ?? project.actual_completion,
                 tone: healthTone(project.health), progress: project.progress_percent, editable: canProject,
                 markers: milestones.map((m) => ({ id: ganttId("milestone", m.id), label: m.name, date: m.planned_date, tone: milestoneTone(m), editable: canMilestone })),
             };
@@ -112,7 +113,7 @@ export default function ProjectTimelinePage() {
                         icon={CalendarRange}
                         title={filtered ? "No projects match" : "No projects on the timeline"}
                         description={filtered ? "Try another search or show completed projects." : "Give projects a planned start and target completion to see them here."}
-                        action={p.can("projects.projects.create") && !filtered ? <Button asChild size="sm" variant="outline"><Link to="/projects/new">New project</Link></Button> : undefined}
+                        action={p.can("projects.projects.create") && !filtered ? <Button asChild size="sm" variant="outline"><Link to={Routes.projects.newProject}>New project</Link></Button> : undefined}
                     />
                 </div>
             ) : (

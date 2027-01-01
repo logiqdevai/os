@@ -26,9 +26,9 @@ import type { AudienceMember, CommChannel, SegmentDefinition, SegmentRule } from
 import { segmentFormSchema, type SegmentFormValues } from "@/features/communications/validation-schemas/communications.schema";
 import { SegmentEntityTypeFormOptions } from "@/config/constants/dropdowns/communications/comm-compliance.options";
 import { CommChannelFormOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
-import { CampaignStatusBadge } from "../../components/comm-badges";
-import { CampaignPaths } from "../../campaign-paths";
+import { CampaignStatusBadge } from "@/pages/campaigns/components/comm-badges";
 import { RuleRow } from "./components/rule-row";
+import { Routes } from "@/routes/routes";
 
 const isRule = (n: unknown): n is SegmentRule => !!n && typeof n === "object" && "field" in (n as object);
 
@@ -123,13 +123,13 @@ export default function SegmentBuilderPage() {
 
     const submit = form.handleSubmit(() => {
         if (id) return autosave.flush();
-        create.mutate(draft.dto, { onSuccess: (s) => navigate(CampaignPaths.segment(s.id), { replace: true }) });
+        create.mutate(draft.dto, { onSuccess: (s) => navigate(Routes.campaigns.segment(s.id), { replace: true }) });
     });
 
     const p = preview.data;
     return (
         <Page width="wide">
-            <PageHeader back={{ to: CampaignPaths.segments, label: "Segments" }} title={id ? segment.data?.name ?? "Segment" : "New segment"} meta={id ? <><SaveStatus state={autosave} />{segment.data?.archived_at && <Badge variant="warning">Archived</Badge>}</> : undefined}
+            <PageHeader back={{ to: Routes.campaigns.segments, label: "Segments" }} title={id ? segment.data?.name ?? "Segment" : "New segment"} meta={id ? <><SaveStatus state={autosave} />{segment.data?.archived_at && <Badge variant="warning">Archived</Badge>}</> : undefined}
                 actions={segment.data?.archived_at && canArchive ? <Button variant="outline" onClick={() => action.mutate({ id: id as string, action: "restore" })} loading={action.isPending}><ArchiveRestore /> Restore</Button> : undefined}
                 description="People are matched again every time a campaign that uses this segment sends." />
             <Form {...form}>
@@ -237,7 +237,7 @@ export default function SegmentBuilderPage() {
                                 <ul className="space-y-1.5">
                                     {segment.data.audiences.map((a) => (
                                         <li key={a.id} className="flex items-center justify-between gap-2 text-[13px]">
-                                            <button type="button" className="truncate text-left text-foreground hover:underline" onClick={() => navigate(CampaignPaths.detail(a.campaign.id))}>{a.campaign.name}</button>
+                                            <button type="button" className="truncate text-left text-foreground hover:underline" onClick={() => navigate(Routes.campaigns.detail(a.campaign.id))}>{a.campaign.name}</button>
                                             <CampaignStatusBadge status={a.campaign.status} />
                                         </li>
                                     ))}

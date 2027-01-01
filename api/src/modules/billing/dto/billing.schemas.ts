@@ -1,15 +1,15 @@
 import { z } from 'zod';
 import {
     BillingInterval, BillingModel, CollectionMethod, CouponDuration, DiscountType, DunningAction, FinanceApprovalEntityType, InvoiceStatus, LedgerRecordType,
-    PaymentLinkStatus, PaymentMethodType, PaymentProvider, PaymentStatus, PriceType, ProductType, SubscriptionStatus, TaxBehavior,
+    PaymentLinkStatus, PaymentMethodType, PaymentProvider, PaymentStatus, PriceType, ProductType, RefundStatus, SubscriptionStatus, TaxBehavior,
 } from 'generated/prisma';
 import { BaseListQuerySchema, boolish, csv } from '@/shared/utils/pagination/pagination.utils';
 import { currency, dateStr, money, moneyPos, percent } from '@/modules/ledger/dto/ledger.schemas';
+import { optionalText } from '@/shared/utils/zod/zod-fields.utils';
 
 /** 08 Billing schemas — one per action, used by REST (ZodBodyPipe) and MCP tools alike. */
 const uuid = z.string().uuid();
 const optUuid = uuid.nullable().optional();
-const optText = (max = 2000) => z.string().max(max).nullable().optional();
 const address = z.object({
     line1: z.string().max(200).optional().describe('Street and number.'),
     line2: z.string().max(200).optional().describe('Additional address line (floor, suite…).'),
@@ -21,7 +21,7 @@ const address = z.object({
 
 // --- Catalog -------------------------------------------------------------------------------------------
 export const PriceSchema = z.object({
-    name: optText(120).describe('Optional label of the price, e.g. "Annual plan".'),
+    name: optionalText(120).describe('Optional label of the price, e.g. "Annual plan".'),
     currency: currency.meta({ description: 'ISO 4217 currency code of the price (upper-cased).', example: 'EUR' }),
     unit_amount: moneyPos.meta({ description: 'Price per unit as a decimal (number or string, up to 4 decimals), in `currency`. Tax is applied on top or extracted depending on the tax rate behavior.', example: '120.00' }),
     type: z.nativeEnum(PriceType).optional().describe('`ONE_TIME` or `RECURRING`. A price with an `interval` is always recurring. Default: `ONE_TIME`.'),
@@ -35,8 +35,8 @@ export type PriceDto = z.infer<typeof PriceSchema>;
 export const CreateProductSchema = z.object({
     name: z.string().trim().min(1).max(160).describe('Product or service name.'),
     type: z.nativeEnum(ProductType).optional().describe('Kind of product, used for grouping and reporting.'),
-    description: optText(2000).describe('Description shown when the product is picked.'),
-    unit: optText(40).describe('Unit of measure shown on invoice lines, e.g. `h`, `month`, `license`.'),
+    description: optionalText(2000).describe('Description shown when the product is picked.'),
+    unit: optionalText(40).describe('Unit of measure shown on invoice lines, e.g. `h`, `month`, `license`.'),
     default_tax_rate_id: optUuid.describe('Tax rate applied to invoice lines of this product when the line sets no rate or percentage.'),
     is_active: z.boolean().optional().describe('Whether the product can be picked. Default: `true`.'),
     prices: z.array(PriceSchema).max(20).optional().describe('Prices to create with the product (up to 20). Only on create; manage prices later with the price endpoints.'),
@@ -55,13 +55,13 @@ export const CreateTaxRateSchema = z.object({
     name: z.string().trim().min(1).max(120).describe('Name shown on invoices and in pickers, e.g. "VAT 24%".'),
     percentage: percent.meta({ description: 'Tax percentage between 0 and 100. Stored as 0 when `is_reverse_charge` is true.', example: '24' }),
     country: z.string().max(2).nullable().optional().describe('ISO 3166-1 alpha-2 country the rate belongs to.'),
-    region: optText(120).describe('Region or state the rate belongs to.'),
+    region: optionalText(120).describe('Region or state the rate belongs to.'),
     behavior: z.nativeEnum(TaxBehavior).optional().describe('`EXCLUSIVE`: the tax is added on top of line amounts. `INCLUSIVE`: line amounts already include the tax, which is extracted.'),
     is_default: z.boolean().optional().describe('Make this the organization default rate. Clears the flag on every other rate.'),
     is_active: z.boolean().optional().describe('Whether the rate can be chosen. Default: `true`.'),
     is_reverse_charge: z.boolean().optional().describe('Reverse-charge rate: the buyer accounts for the VAT, so the percentage is 0.'),
-    tax_category: optText(40).describe('Free-form tax category code for your accountant or tax filing.'),
-    invoice_note: optText(500).describe('Note printed on invoices that use this rate, e.g. an exemption article.'),
+    tax_category: optionalText(40).describe('Free-form tax category code for your accountant or tax filing.'),
+    invoice_note: optionalText(500).describe('Note printed on invoices that use this rate, e.g. an exemption article.'),
 });
 export const UpdateTaxRateSchema = CreateTaxRateSchema.partial();
 export type CreateTaxRateDto = z.infer<typeof CreateTaxRateSchema>;
@@ -91,8 +91,8 @@ export const CreateBillingProfileSchema = z.object({
     billing_contact_ids: z.array(uuid).max(20).optional().describe('IDs of CRM contacts who receive billing communication (up to 20).'),
     billing_address: address.describe('Address printed in the bill-to block of invoices.'),
     shipping_address: address.describe('Shipping address, when it differs from the billing address.'),
-    tax_id: optText(40).describe('Tax identification number of the customer.'),
-    vat_number: optText(40).describe('VAT number of the customer. Default on create: the VAT number of the CRM company. Changing it resets its validation status.'),
+    tax_id: optionalText(40).describe('Tax identification number of the customer.'),
+    vat_number: optionalText(40).describe('VAT number of the customer. Default on create: the VAT number of the CRM company. Changing it resets its validation status.'),
     tax_exempt: z.boolean().optional().describe('Customer is exempt from tax: invoice lines get 0% tax.'),
     reverse_charge: z.boolean().optional().describe('Reverse charge applies: invoice lines get 0% tax and the PDF carries a reverse-charge note.'),
     currency: currency.optional().meta({ description: 'Default invoice currency. Default on create: company currency, else organization default, else `EUR`.', example: 'EUR' }),
@@ -100,7 +100,7 @@ export const CreateBillingProfileSchema = z.object({
     dunning_policy_id: optUuid.describe('Dunning policy for unpaid invoices of this customer. `null` uses the organization default policy.'),
     preferred_provider_connection_id: optUuid.describe('Payment provider connection to use first for online payments of this customer.'),
     custom_pricing: z.record(z.string(), z.union([z.number(), z.string()])).nullable().optional().describe('Customer-specific prices as a free-form map (e.g. product or price ID to amount), for reference.'),
-    notes: optText(5000).describe('Internal notes about billing this customer.'),
+    notes: optionalText(5000).describe('Internal notes about billing this customer.'),
 });
 export const UpdateBillingProfileSchema = CreateBillingProfileSchema.partial().omit({ company_id: true });
 export type CreateBillingProfileDto = z.infer<typeof CreateBillingProfileSchema>;
@@ -116,7 +116,7 @@ export const InvoiceLineSchema = z.object({
     price_id: optUuid.describe('Catalog price the line was taken from (for reference; `unit_amount` is what is billed).'),
     description: z.string().trim().min(1).max(1000).describe('Line description printed on the invoice.'),
     quantity: money.refine((v) => Number(v) > 0, 'must be more than zero').meta({ description: 'Quantity, more than zero (decimal, up to 4 decimals).', example: '2.5' }),
-    unit: optText(40).describe('Unit of measure printed after the quantity, e.g. `h`.'),
+    unit: optionalText(40).describe('Unit of measure printed after the quantity, e.g. `h`.'),
     unit_amount: money.meta({ description: 'Price per unit as a decimal in the invoice currency (may be negative for a discount line).', example: '80.00' }),
     discount_amount: moneyPos.optional().meta({ description: 'Amount deducted from the line before tax. Default: 0.', example: '0' }),
     tax_rate_id: optUuid.describe('Tax rate of the line. Overrides `tax_percent` and the product default rate.'),
@@ -124,7 +124,7 @@ export const InvoiceLineSchema = z.object({
     tax_percent: percent.nullable().optional().meta({ description: 'Tax percentage when no `tax_rate_id` is chosen (tax-exclusive). Default: the product default rate, else 0.', example: '24' }),
     milestone_id: optUuid.describe('Project milestone this line bills.'),
     adjustment_amount: money.optional().meta({ description: 'Write-off (negative) or write-up (positive) added to the line before tax. A non-zero or changed value needs `finance.adjustments.manage`.', example: '-40.00' }),
-    adjustment_reason: optText(500).describe('Why the adjustment was made.'),
+    adjustment_reason: optionalText(500).describe('Why the adjustment was made.'),
     period_start: dateStr.nullable().optional().meta({ description: 'First day of the service period of the line (YYYY-MM-DD).', example: '2026-11-01' }),
     period_end: dateStr.nullable().optional().meta({ description: 'Last day of the service period of the line (YYYY-MM-DD).', example: '2026-11-30' }),
 });
@@ -148,9 +148,9 @@ export const CreateInvoiceSchema = z.object({
     coupon_id: optUuid.describe('Coupon to apply. It must be active, valid today, have redemptions left and match the currency for fixed discounts.'),
     collection_method: z.nativeEnum(CollectionMethod).optional().describe('`SEND_INVOICE`: the customer pays the sent invoice. `CHARGE_AUTOMATICALLY`: charge a saved payment method.'),
     accepted_methods: z.array(z.nativeEnum(PaymentMethodType)).max(7).optional().describe('Payment methods offered to the customer.'),
-    notes: optText(5000).describe('Notes printed on the invoice (Markdown). Default: from the invoice template.'),
-    payment_instructions: optText(2000).describe('Payment instructions printed under "How to pay" (Markdown), e.g. bank details. Default: from the invoice template.'),
-    footer: optText(2000).describe('Footer printed at the bottom of the invoice. Default: from the invoice template.'),
+    notes: optionalText(5000).describe('Notes printed on the invoice (Markdown). Default: from the invoice template.'),
+    payment_instructions: optionalText(2000).describe('Payment instructions printed under "How to pay" (Markdown), e.g. bank details. Default: from the invoice template.'),
+    footer: optionalText(2000).describe('Footer printed at the bottom of the invoice. Default: from the invoice template.'),
     template_id: optUuid.describe('Invoice template providing defaults. Default: the organization default template.'),
     provider_connection_id: optUuid.describe('Payment provider connection to use for online payment of this invoice.'),
     scheduled_send_at: z.string().datetime().nullable().optional().meta({ description: 'ISO 8601 date-time. When it is in the future at finalization, the invoice becomes `SCHEDULED` and opens at that time.', example: '2026-12-01T08:00:00Z' }),
@@ -193,15 +193,15 @@ export const ProposalSourcesQuerySchema = z.object({ billing_profile_id: uuid.de
 
 export const SendInvoiceSchema = z.object({
     to: z.array(z.string().email()).max(10).optional().describe('Recipient e-mail addresses (up to 10). Default: the billing e-mail of the profile.'),
-    message: optText(5000).describe('Personal message added to the e-mail.'),
+    message: optionalText(5000).describe('Personal message added to the e-mail.'),
     create_payment_link: z.boolean().optional().describe('Accepted but currently not used; create an online payment link with the invoice checkout endpoint.'),
 });
 export type SendInvoiceDto = z.infer<typeof SendInvoiceSchema>;
-export const ApproveSchema = z.object({ comment: optText(1000).describe('Optional comment stored with the approval.') });
+export const ApproveSchema = z.object({ comment: optionalText(1000).describe('Optional comment stored with the approval.') });
 export const ReasonSchema = z.object({ reason: z.string().trim().min(1).max(1000).describe('Reason, stored in the audit trail.') });
 export const WriteOffSchema = z.object({ reason: z.string().trim().min(1).max(1000).describe('Reason for the write-off.'), amount: moneyPos.optional().describe('Amount to write off. Default: the full amount due.') });
 export type WriteOffDto = z.infer<typeof WriteOffSchema>;
-export const RemindSchema = z.object({ message: optText(5000).describe('Personal message added to the reminder e-mail.') });
+export const RemindSchema = z.object({ message: optionalText(5000).describe('Personal message added to the reminder e-mail.') });
 
 // --- Payments --------------------------------------------------------------------------------------------------------
 export const AllocationSchema = z.object({
@@ -217,10 +217,10 @@ export const RecordPaymentSchema = z.object({
     fee_amount: moneyPos.optional().meta({ description: 'Bank or processing fee deducted from the amount. Default: 0.', example: '0' }),
     tax_amount: moneyPos.optional().describe('VAT share of the payment booked in the ledger. Default: the tax share of the allocated invoices.'),
     received_at: dateStr.optional().meta({ description: 'Date the money was received (YYYY-MM-DD). Default: now.', example: '2026-12-15' }),
-    reference: optText(200).describe('Bank reference or receipt number.'),
+    reference: optionalText(200).describe('Bank reference or receipt number.'),
     kind: z.enum(['deposit', 'milestone', 'invoice', 'subscription', 'one_time']).nullable().optional().describe('What the payment is for. Default: `invoice` with allocations, else `one_time`.'),
     allocations: z.array(AllocationSchema).max(50).optional().describe('Invoices the payment pays, with the amount for each (up to 50). The total cannot exceed `amount`.'),
-    notes: optText(2000).describe('Internal notes, stored in the payment metadata.'),
+    notes: optionalText(2000).describe('Internal notes, stored in the payment metadata.'),
 });
 export type RecordPaymentDto = z.infer<typeof RecordPaymentSchema>;
 /** Shortcut on an invoice: amount defaults to the amount due. */
@@ -228,7 +228,7 @@ export const InvoicePaymentSchema = z.object({
     amount: moneyPos.optional().meta({ description: 'Amount received. Default: the full amount due of the invoice.', example: '500.00' }),
     method_type: z.nativeEnum(PaymentMethodType).optional().describe('How the money was paid. Default: `BANK_TRANSFER`.'),
     received_at: dateStr.optional().describe('Date the money was received (YYYY-MM-DD). Default: now.'),
-    reference: optText(200).describe('Bank reference or receipt number.'),
+    reference: optionalText(200).describe('Bank reference or receipt number.'),
     fee_amount: moneyPos.optional().describe('Bank or processing fee deducted from the amount. Default: 0.'),
 });
 export type InvoicePaymentDto = z.infer<typeof InvoicePaymentSchema>;
@@ -273,7 +273,7 @@ export type CreditNoteQuery = z.infer<typeof CreditNoteQuerySchema>;
 export const SubscriptionItemSchema = z.object({
     product_id: optUuid.describe('Catalog product. Its name is the default description.'),
     price_id: optUuid.describe('Catalog price, in the subscription currency. Provides the amount, interval, trial and setup fee defaults.'),
-    description: optText(500).describe('Line description on the invoices. Default: the product name.'),
+    description: optionalText(500).describe('Line description on the invoices. Default: the product name.'),
     quantity: money.optional().describe('Quantity per period. Default: 1.'),
     unit_amount: moneyPos.optional().meta({ description: 'Amount per unit and period. Default: the price `unit_amount`. Required when no `price_id` is given.', example: '99.00' }),
 });
@@ -302,7 +302,7 @@ export type ChangePlanDto = z.infer<typeof ChangePlanSchema>;
 export const CancelSubscriptionSchema = z.object({
     at: z.enum(['now', 'period_end', 'date']).optional().describe('When to cancel: `now`, at the end of the current period (`period_end`, default), or on `date`.'),
     date: dateStr.optional().meta({ description: 'Cancellation date (YYYY-MM-DD) when `at` is `date`.', example: '2027-03-31' }),
-    reason: optText(1000).describe('Why the customer cancels.'),
+    reason: optionalText(1000).describe('Why the customer cancels.'),
 });
 export type CancelSubscriptionDto = z.infer<typeof CancelSubscriptionSchema>;
 export const PauseSubscriptionSchema = z.object({ resume_at: dateStr.nullable().optional().meta({ description: 'Date (YYYY-MM-DD) the daily billing job resumes the subscription. Omit to pause until resumed by hand.', example: '2027-02-01' }) });
@@ -316,7 +316,7 @@ export type SubscriptionQuery = z.infer<typeof SubscriptionQuerySchema>;
 // --- Payment links, dunning, approvals ------------------------------------------------------------------------------
 export const CreatePaymentLinkSchema = z.object({
     title: z.string().trim().min(1).max(160).describe('Title shown on the payment page. Ignored with `invoice_id` ("Invoice <number>" is used).'),
-    description: optText(1000).describe('Description shown on the payment page.'),
+    description: optionalText(1000).describe('Description shown on the payment page.'),
     invoice_id: optUuid.describe('Create a single-use checkout for the amount due of this invoice. The other amount fields are then ignored.'),
     price_id: optUuid.describe('Catalog price whose amount and currency are used when `amount` / `currency` are omitted.'),
     billing_profile_id: optUuid.describe('Customer the link is for; payments through it are recorded for this profile.'),
@@ -425,3 +425,14 @@ export const ProjectBillingSchema = z.object({
     budget_alert_percent: z.number().int().min(1).max(200).nullable().optional().describe('Percentage of the budget at which an alert is raised.'),
 });
 export type ProjectBillingDto = z.infer<typeof ProjectBillingSchema>;
+
+export const AllocatePaymentSchema = z.object({ allocations: z.array(AllocationSchema).min(1).max(50).describe('Invoices to allocate to, with the amount for each (1 to 50).') });
+export type AllocatePaymentDto = z.infer<typeof AllocatePaymentSchema>;
+export const RefundQuerySchema = z.object({ status: z.nativeEnum(RefundStatus).optional().describe('Only refunds with this status.') });
+export type RefundQuery = z.infer<typeof RefundQuerySchema>;
+
+// Path parameter `:action`
+export const CouponActionSchema = z.enum(['activate', 'deactivate']);
+export type CouponAction = z.infer<typeof CouponActionSchema>;
+export const CreditNoteActionSchema = z.enum(['issue', 'apply', 'void']);
+export type CreditNoteAction = z.infer<typeof CreditNoteActionSchema>;

@@ -11,12 +11,12 @@ import { ContractVersionsController } from './versions/versions.controller';
 import { ContractVersionsService } from './versions/versions.service';
 import { ContractObligationsController } from './obligations/obligations.controller';
 import { ContractObligationsService } from './obligations/obligations.service';
-import { PublicSigningController, SignaturesController } from './signatures/signatures.controller';
+import { SignaturesController } from './signatures/signatures.controller';
 import { SignaturesService } from './signatures/signatures.service';
 import { ContractMailerService } from './shared/contract-mailer.service';
 import { ContractsMcp } from './contracts.mcp';
 import { ContractPdfService } from './shared/contract-pdf.service';
-import { PdfModule } from '../pdf/pdf.module';
+import { PdfModule } from '../../shared/services/pdf/pdf.module';
 import { CommunicationsModule } from '../communications/communications.module';
 import { SignatureRemindersService } from './signatures/signature-reminders.service';
 import { ContractAnalyticsService } from './contracts/contract-analytics.service';
@@ -26,6 +26,7 @@ import { ContractAiController } from './ai/contract-ai.controller';
 import { ContractsStarterData } from './contracts.starter-data';
 import { ContractsTrash } from './contracts.trash';
 import { ContractsSearch } from './contracts.search';
+import { PublicSigningController } from './signatures/public-signing.controller';
 
 /** 04 Contracts — records, library, versions/review/approval, obligations, in-house e-signature (also usable by 03). */
 @Module({

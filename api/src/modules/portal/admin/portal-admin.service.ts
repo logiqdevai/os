@@ -23,13 +23,13 @@ import {
     UpdatePortalSettingsDto,
     UpdatePortalUserDto,
 } from './dto/portal-admin.dto';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
+import { AWAITING_CUSTOMER_STATUSES } from '../common/portal.constants';
 
 const M = ModuleKey.CUSTOMER_PORTAL;
 /** Permission needed to apply an approved profile change to its record (02 CRM / 08 billing). */
 const APPLY_PERMISSION: Record<PortalProfileChangeTarget, string> = { COMPANY: 'crm.companies.update', CONTACT: 'crm.contacts.update', BILLING_PROFILE: 'finance.billing_profiles.manage' };
 const USER_SELECT = { id: true, email: true, display_name: true, first_name: true, last_name: true, profile_photo_key: true, last_login_at: true } as const;
-const AWAITING: DeliverableStatus[] = ['READY_FOR_REVIEW', 'SUBMITTED'];
-
 const cleanFeatures = (raw?: Record<string, boolean>) =>
     raw ? Object.fromEntries(Object.entries(raw).filter(([k, v]) => (PORTAL_FEATURES as readonly string[]).includes(k) && typeof v === 'boolean')) : undefined;
 
@@ -68,7 +68,7 @@ export class PortalAdminService {
                 ? this.prisma.ticket.count({ where: { organization_id: org, source: 'PORTAL', archived_at: null, status: { category: { in: ['NEW', 'OPEN', 'PENDING_CUSTOMER', 'ON_HOLD'] } } } })
                 : Promise.resolve(null),
             ctx.can('projects.projects.read')
-                ? this.prisma.projectDeliverable.count({ where: { customer_visible: true, status: { in: AWAITING }, project: { organization_id: org, visibility: 'CUSTOMER_VISIBLE' } } })
+                ? this.prisma.projectDeliverable.count({ where: { customer_visible: true, status: { in: AWAITING_CUSTOMER_STATUSES }, project: { organization_id: org, visibility: 'CUSTOMER_VISIBLE' } } })
                 : Promise.resolve(null),
         ]);
         const activity = ctx.can('portal.activity.read') ? (await this.activity(ctx, { page: 1, limit: 8, order_direction: 'desc' })).data : null;
@@ -118,7 +118,7 @@ export class PortalAdminService {
                 },
             });
         } catch (e) {
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException({ message: 'This domain is already used', code: 'portal_domain_taken' });
+            if (isUniqueViolation(e)) throw new ConflictException({ message: 'This domain is already used', code: 'portal_domain_taken' });
             throw e;
         }
         await this.audit.record(ctx, 'portal.settings.updated', { resource_type: 'customer_portal_settings', resource_id: ctx.organization_id, metadata: { before: { enabled: before.enabled, features: before.features, default_role_slug: before.default_role_slug }, after: dto } });
@@ -446,7 +446,7 @@ export class PortalAdminService {
     }
 
     async approvals(ctx: OrgContext, q: PortalApprovalQuery) {
-        const statuses: DeliverableStatus[] = q.state === 'awaiting' ? AWAITING : q.state === 'changes_requested' ? ['CHANGES_REQUESTED'] : q.state === 'decided' ? ['ACCEPTED', 'REJECTED'] : [...AWAITING, 'CHANGES_REQUESTED', 'ACCEPTED', 'REJECTED'];
+        const statuses: DeliverableStatus[] = q.state === 'awaiting' ? AWAITING_CUSTOMER_STATUSES : q.state === 'changes_requested' ? ['CHANGES_REQUESTED'] : q.state === 'decided' ? ['ACCEPTED', 'REJECTED'] : [...AWAITING_CUSTOMER_STATUSES, 'CHANGES_REQUESTED', 'ACCEPTED', 'REJECTED'];
         const where: Prisma.ProjectDeliverableWhereInput = {
             customer_visible: true,
             status: { in: statuses },

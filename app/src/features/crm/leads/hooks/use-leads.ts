@@ -1,8 +1,9 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import { CRM_RECORD_KEYS, crmKeys, useCrmArchive, useCrmMutation, useCrmPatchById, useCrmRemove, useCrmUpdate, type CrmMutationMeta } from "../../common/hooks/use-crm-invalidate";
+import { CRM_RECORD_KEYS, crmKeys, useCrmArchive, useCrmMutation, useCrmPatchById, useCrmRemove, useCrmUpdate } from "@/features/crm/common/hooks/use-crm-invalidate";
 import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import type { LeadStatusRef } from "../interfaces/leads.interfaces";
 import * as service from "../services/leads.services";
+import type { ErrorToastMeta } from "@/lib/query/mutation-meta";
 
 const KEY = crmKeys.leads;
 
@@ -15,9 +16,9 @@ export const useLead = (id: string | undefined) => useQuery({ queryKey: [...KEY,
 export const useConvertPreview = (id: string | undefined, enabled: boolean) =>
     useQuery({ queryKey: [...KEY, "convert-preview", id], queryFn: () => service.getConvertPreview(id as string), enabled: !!id && enabled, staleTime: 0 });
 
-export const useCreateLead = (meta: CrmMutationMeta = { errorTitle: "Could not create lead" }) => useCrmMutation(service.createLead, meta);
+export const useCreateLead = (meta: ErrorToastMeta = { errorTitle: "Could not create lead" }) => useCrmMutation(service.createLead, meta);
 /** Optimistic; pass display objects through `optimistic` (e.g. `{ owner }`). */
-export const useUpdateLead = (meta: CrmMutationMeta = { errorTitle: "Could not update lead" }) => useCrmUpdate(KEY, service.updateLead, meta);
+export const useUpdateLead = (meta: ErrorToastMeta = { errorTitle: "Could not update lead" }) => useCrmUpdate(KEY, service.updateLead, meta);
 type StatusVars = Parameters<typeof service.setLeadStatus>[0] & { /** Display object of the new status (never sent). */ status?: LeadStatusRef };
 /** Optimistic: the status badge changes at once. */
 export const useSetLeadStatus = () =>

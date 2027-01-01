@@ -20,7 +20,7 @@ import type { FeedbackRequest } from "@/features/people/performance/interfaces/p
 import { FeedbackRequestBoxOptions, FeedbackRequestStatusFormOptions, FeedbackRequestStatusTone } from "@/config/constants/dropdowns/people/performance-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, personName } from "@/lib/format";
-import { PersonCell } from "../../../components/person";
+import { PersonCell } from "@/components/people/person";
 
 
 /**

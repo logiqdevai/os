@@ -14,7 +14,9 @@ import {
 } from "@/config/constants/dropdowns/contracts/contract-terms.options";
 import { useAmendContract, useRenewContract, useRenewalDecision, useTerminateContract, useUpdateContract } from "@/features/contracts/hooks/use-contracts";
 import type { ContractDetail, ContractRenewalType } from "@/features/contracts/interfaces/contracts.interfaces";
-import { ContractLookupPicker } from "../../../components/contract-badges";
+import { ContractLookupPicker } from "@/components/contracts/contract-badges";
+import { Routes } from "@/routes/routes";
+import { todayIso, isoDate } from "@/lib/datetime-input";
 
 interface P { contract: ContractDetail; open: boolean; onOpenChange: (o: boolean) => void }
 const NONE = "__none";
@@ -95,7 +97,7 @@ export function RenewDialog({ contract, open, onOpenChange }: P) {
     const [value, setValue] = useState("");
     useEffect(() => {
         if (!open) return;
-        const next = contract.end_date ? new Date(new Date(contract.end_date).getTime() + 86_400_000).toISOString().slice(0, 10) : "";
+        const next = contract.end_date ? isoDate(new Date(new Date(contract.end_date).getTime() + 86_400_000)) : "";
         setEffective(next); setTerm(String(contract.renewal_term_months ?? 12)); setDecision("RENEW"); setReason(""); setChange("none"); setValue("");
     }, [open, contract]);
     const pending = decide.isPending || renew.isPending;
@@ -107,7 +109,7 @@ export function RenewDialog({ contract, open, onOpenChange }: P) {
         decide.mutate({ id: contract.id, decision, reason: reason || undefined }, {
             onSuccess: () => renew.mutate(
                 { id: contract.id, term_months: Number(term) || undefined, effective_date: effective || undefined, value_change_type: change, value_change: change === "none" ? undefined : Number(value) || 0 },
-                { onSuccess: (c) => { onOpenChange(false); navigate(`/contracts/${c.id}`); } } // opens the drafted renewal
+                { onSuccess: (c) => { onOpenChange(false); navigate(Routes.contracts.contract(c.id)); } } // opens the drafted renewal
             ),
         });
     };
@@ -161,7 +163,7 @@ export function AmendDialog({ contract, open, onOpenChange }: P) {
                 </div>
                 <DialogFooter>
                     <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={amend.isPending}>Cancel</Button>
-                    <Button loading={amend.isPending} onClick={() => amend.mutate({ id: contract.id, kind, title: title || undefined, reason: reason || undefined, effective_date: effective || undefined, value_delta: delta ? Number(delta) : undefined }, { onSuccess: (c) => { onOpenChange(false); navigate(`/contracts/${c.id}`); } })}>Create draft</Button>
+                    <Button loading={amend.isPending} onClick={() => amend.mutate({ id: contract.id, kind, title: title || undefined, reason: reason || undefined, effective_date: effective || undefined, value_delta: delta ? Number(delta) : undefined }, { onSuccess: (c) => { onOpenChange(false); navigate(Routes.contracts.contract(c.id)); } })}>Create draft</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -172,7 +174,7 @@ export function AmendDialog({ contract, open, onOpenChange }: P) {
 export function TerminateDialog({ contract, open, onOpenChange }: P) {
     const terminate = useTerminateContract();
     const [type, setType] = useState("FOR_CONVENIENCE");
-    const [effective, setEffective] = useState(new Date().toISOString().slice(0, 10));
+    const [effective, setEffective] = useState(todayIso());
     const [notice, setNotice] = useState("");
     const [reason, setReason] = useState("");
     const [obligations, setObligations] = useState<"keep" | "waive" | "cancel">("cancel");

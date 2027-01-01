@@ -8,8 +8,8 @@ import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLeaveCalendar } from "@/features/people/leave/hooks/use-leave";
 import { cn } from "@/lib/utils";
-import { PersonCell } from "../../components/person";
-import { PeoplePaths } from "../../paths";
+import { PersonCell } from "@/components/people/person";
+import { Routes } from "@/routes/routes";
 
 /** Semantic tone per leave type color token (styling only). */
 const TONE: Record<string, string> = {
@@ -42,7 +42,7 @@ export default function LeaveCalendarPage() {
         <Page>
             <PageHeader
                 title="Leave calendar"
-                back={{ to: PeoplePaths.leave, label: "Leave" }}
+                back={{ to: Routes.people.leave, label: "Leave" }}
                 actions={
                     <div className="flex items-center gap-1">
                         <Button variant="outline" size="icon" aria-label="Previous month" onClick={() => go(-1)}><ChevronLeft /></Button>

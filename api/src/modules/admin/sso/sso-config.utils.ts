@@ -7,31 +7,6 @@ export const SECRET_HINTS = 'secret_hints';
 
 export type StoredSsoConfig = Record<string, unknown> & { [SECRET_CIPHERTEXT]?: string; [SECRET_HINTS]?: Record<string, string> };
 
-export interface SsoAttributeMapping {
-    email?: string;
-    first_name?: string;
-    last_name?: string;
-    groups?: string;
-}
-
-export interface SamlSettings {
-    idp_entity_id: string;
-    sso_url: string;
-    certificate: string;
-    /** IdP single logout endpoint (HTTP-Redirect). Without it sign-out ends only the Logiqdev session. */
-    slo_url?: string;
-    metadata_url?: string;
-    attribute_mapping?: SsoAttributeMapping;
-}
-
-export interface OidcSettings {
-    issuer: string;
-    client_id: string;
-    discovery_url?: string;
-    scopes?: string[];
-    attribute_mapping?: SsoAttributeMapping;
-}
-
 /** Public settings of a stored configuration (the encrypted blob and the hints removed). */
 export function publicSsoSettings(stored: StoredSsoConfig): Record<string, unknown> {
     const { [SECRET_CIPHERTEXT]: _c, [SECRET_HINTS]: _h, ...rest } = stored;

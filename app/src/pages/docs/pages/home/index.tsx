@@ -9,13 +9,10 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { formatRelative, personName } from "@/lib/format";
 import { useDocsHome } from "@/features/docs/hooks/use-docs";
 import type { WikiPageListItem } from "@/features/docs/interfaces/docs.interfaces";
-import { DocIcon, SpaceFormDialog } from "../../components/docs-ui";
-import { DocsSearchButton, DocsSearchDialog } from "../../components/docs-search-dialog";
-
-function greeting() {
-    const h = new Date().getHours();
-    return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-}
+import { DocIcon, SpaceFormDialog } from "@/components/docs/docs-ui";
+import { DocsSearchButton, DocsSearchDialog } from "@/pages/docs/components/docs-search-dialog";
+import { greeting } from "@/lib/greeting";
+import { Routes } from "@/routes/routes";
 
 /**
  * /docs — Notion-style home: greeting, "Recently visited" cards, then required reading, favorites, reviews due and
@@ -36,7 +33,7 @@ export default function DocsHomePage() {
             <h1 className="text-center text-[32px] font-bold tracking-tight text-foreground">{greeting()}{me?.first_name ? `, ${me.first_name}` : ""}</h1>
             <div className="mx-auto mt-6 flex max-w-xl items-center gap-2">
                 <DocsSearchButton onClick={() => setSearchOpen(true)} />
-                <Can permission="docs.pages.create"><Button asChild><Link to="/docs/pages/new"><Plus /> New page</Link></Button></Can>
+                <Can permission="docs.pages.create"><Button asChild><Link to={Routes.docs.newPage}><Plus /> New page</Link></Button></Can>
             </div>
 
             {home.isPending ? <div className="mt-10"><PageSkeleton /></div> : home.error ? <div className="mt-10"><ErrorState error={home.error} onRetry={() => home.refetch()} /></div> : (
@@ -45,7 +42,7 @@ export default function DocsHomePage() {
                         {home.data.recent.length ? (
                             <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2">
                                 {home.data.recent.map((p) => (
-                                    <Link key={p.id} to={`/docs/pages/${p.id}`} className="group flex h-36 w-40 flex-none snap-start flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:bg-accent">
+                                    <Link key={p.id} to={Routes.docs.page(p.id)} className="group flex h-36 w-40 flex-none snap-start flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:bg-accent">
                                         <div className="relative h-12 flex-none bg-secondary">
                                             <span className="absolute -bottom-3 left-3 flex size-8 items-center justify-center rounded-md bg-card"><DocIcon icon={p.icon} className="size-5 text-foreground" /></span>
                                         </div>
@@ -73,7 +70,7 @@ export default function DocsHomePage() {
                 </div>
             )}
             <DocsSearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
-            <SpaceFormDialog open={spaceOpen} onOpenChange={setSpaceOpen} onCreated={(s) => navigate(`/docs/spaces/${s.id}`)} />
+            <SpaceFormDialog open={spaceOpen} onOpenChange={setSpaceOpen} onCreated={(s) => navigate(Routes.docs.space(s.id))} />
         </div>
     );
 }
@@ -92,7 +89,7 @@ function PageRows({ pages, showOwner }: { pages: WikiPageListItem[]; showOwner?:
         <ul className="space-y-0.5">
             {pages.slice(0, 8).map((p) => (
                 <li key={p.id}>
-                    <Link to={`/docs/pages/${p.id}`} className="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 hover:bg-accent">
+                    <Link to={Routes.docs.page(p.id)} className="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 hover:bg-accent">
                         <DocIcon icon={p.icon} />
                         <span className="min-w-0 flex-1 truncate text-[14px] text-foreground">{p.title || "Untitled"}</span>
                         <span className="hidden truncate text-xs text-muted-foreground sm:inline">{p.space.name}{showOwner && p.owner ? ` · ${personName(p.owner.user)}` : ""}</span>

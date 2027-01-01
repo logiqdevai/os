@@ -1,4 +1,5 @@
-import type { ChannelKind, ChannelMemberRole, CreatableChannelKind, PresenceState } from "@/features/messaging/interfaces/messaging.interfaces";
+import type { ChannelKind, ChannelMemberRole, CreatableChannelKind, MessageSearchHas, PresenceState } from "@/features/messaging/interfaces/messaging.interfaces";
+import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 
 export const ChannelKindFormOptions: { id: ChannelKind; label: string }[] = [
     { id: "PUBLIC", label: "Public channel" },
@@ -44,8 +45,11 @@ export const QuickReactionOptions: { id: string; label: string }[] = [
     { id: "🔥", label: "Fire" },
 ];
 
-/** Active / Archived toggle of the channel browser (`archived` query param; "all" = active channels). */
-export const ChannelArchivedFilterOptions: { id: "all" | "true"; label: string }[] = [
-    { id: "all", label: "Active" },
-    { id: "true", label: "Archived" },
+/** "Has…" filters of the message search. */
+export const MessageSearchHasOptions: DropdownOption<MessageSearchHas>[] = [
+    { id: "link", label: "Has a link" },
+    { id: "file", label: "Has a file" },
+    { id: "reaction", label: "Has a reaction" },
+    { id: "pin", label: "Pinned" },
+    { id: "record", label: "Has a shared record" },
 ];

@@ -1,7 +1,8 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { patchEntity, useEntityUpdate, useOptimisticMutation } from "@/lib/query/optimistic";
 import { SESSION_QUERY_KEY } from "@/features/session/hooks/use-session";
 import * as service from "../services/branches.services";
+import { useInvalidateKeys } from "@/lib/query/use-invalidate-keys";
 
 const KEY = ["admin", "branches"] as const;
 
@@ -10,13 +11,7 @@ export const useBranches = (params: Record<string, unknown> = { limit: 500 }, op
 
 export const useBranch = (id: string | undefined) => useQuery({ queryKey: [...KEY, "detail", id], queryFn: () => service.getBranch(id as string), enabled: !!id });
 
-function useInvalidate() {
-    const qc = useQueryClient();
-    return () => {
-        qc.invalidateQueries({ queryKey: KEY });
-        qc.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
-    };
-}
+const useInvalidate = () => useInvalidateKeys(KEY, SESSION_QUERY_KEY);
 
 export const useCreateBranch = () => {
     const invalidate = useInvalidate();

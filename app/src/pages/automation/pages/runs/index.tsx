@@ -9,7 +9,8 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { RunModeFilterOptions, RunModeFormOptions, RunStatusFilterOptions } from "@/config/constants/dropdowns/automation/automation.options";
 import { useRuns } from "@/features/automation/hooks/use-automation";
 import type { RunListItem } from "@/features/automation/interfaces/automation.interfaces";
-import { StatusBadge, formatDuration } from "../../components/automation-ui";
+import { StatusBadge, formatDuration } from "@/components/automation/automation-ui";
+import { Routes } from "@/routes/routes";
 
 /**
  * /automation/runs — run history (20 §8)
@@ -61,7 +62,7 @@ export default function RunsPage() {
                 onRetry={() => runs.refetch()}
                 pagination={runs.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(r) => `/automation/runs/${r.id}`}
+                rowHref={(r) => Routes.automation.run(r.id)}
                 empty={{ icon: Activity, title: search || Object.keys(filters).length ? "No runs match" : "No runs yet", description: "Runs appear when enabled workflows are triggered." }}
             />
         </Page>

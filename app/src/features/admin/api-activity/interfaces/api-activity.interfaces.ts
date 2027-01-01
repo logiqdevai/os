@@ -1,4 +1,4 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
+import type { PaginationMeta } from "@/interfaces/pagination/pagination.interface";
 
 export type ApiCallStatus = "SUCCEEDED" | "FAILED" | "DENIED" | "AWAITING_CONFIRMATION" | "REJECTED" | "EXPIRED";
 /** Calls are logged only from outside the web app. */

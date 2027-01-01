@@ -22,6 +22,7 @@ import { useAiStatus, useChannelAutomation, useSetChannelAiAgent, useSetChannelO
 import { useWorkflows } from "@/features/tasks/hooks/use-tasks";
 import { channelAiFormSchema, officeHoursFormSchema, workDetectionFormSchema, type ChannelAiFormValues, type OfficeHoursFormValues, type WorkDetectionFormValues } from "@/features/support/validation-schemas/support.schema";
 import type { ChannelAutomation, SupportChannel, WeekdayKey } from "@/features/support/interfaces/support.interfaces";
+import { Routes } from "@/routes/routes";
 
 /** Channel types the AI assistant can answer on (13 §3). */
 const AI_TYPES = new Set(["WIDGET", "LIVE_CHAT", "EMAIL", "PORTAL"]);
@@ -103,7 +104,7 @@ function AiAgentDialog({ channel, automation, open, onOpenChange }: { channel: S
                         </DialogHeader>
                         {ai.data && !ai.data.configured && (
                             <div className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-[13px] text-foreground">
-                                No AI provider is connected, so the assistant will not answer (each conversation records why). <Link className="font-medium text-info underline" to="/admin/integrations">Connect your OpenAI key</Link>.
+                                No AI provider is connected, so the assistant will not answer (each conversation records why). <Link className="font-medium text-info underline" to={Routes.admin.integrations}>Connect your OpenAI key</Link>.
                             </div>
                         )}
                         <FormField control={form.control} name="mode" render={({ field }) => (
@@ -190,9 +191,9 @@ function WorkDetectionDialog({ channel, automation, open, onOpenChange }: { chan
                                     {ai.detector === "TYPESAFE" ? (
                                         <>Messages are checked with TypeSafe Jev (fast, very low cost). {ai.drafts ? "Titles and descriptions come from your text AI's low-cost model." : "No text AI is connected, so the message itself becomes the description."}</>
                                     ) : ai.detector === "TEXT_AI" ? (
-                                        <>No TypeSafe key, so messages are checked with your text AI's low-cost model. <Link className="font-medium text-info underline" to="/admin/integrations?category=AI">Connect TypeSafe</Link> to make this cheaper and faster.</>
+                                        <>No TypeSafe key, so messages are checked with your text AI's low-cost model. <Link className="font-medium text-info underline" to={`${Routes.admin.integrations}?category=AI`}>Connect TypeSafe</Link> to make this cheaper and faster.</>
                                     ) : (
-                                        <>No AI is connected, so nothing will be detected. <Link className="font-medium text-info underline" to="/admin/integrations?category=AI">Connect TypeSafe and an OpenAI or Anthropic key</Link>.</>
+                                        <>No AI is connected, so nothing will be detected. <Link className="font-medium text-info underline" to={`${Routes.admin.integrations}?category=AI`}>Connect TypeSafe and an OpenAI or Anthropic key</Link>.</>
                                     )}
                                 </div>
                                 <div className="grid gap-3 sm:grid-cols-2">

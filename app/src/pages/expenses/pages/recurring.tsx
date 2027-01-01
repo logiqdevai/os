@@ -19,11 +19,13 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { useCreateRecurring, usePaymentMethods, useRecurring, useRecurringAction, useUpdateRecurring } from "@/features/expenses/hooks/use-expenses";
 import type { RecurringExpense } from "@/features/expenses/interfaces/expenses.interfaces";
 import { recurringFormSchema, type RecurringFormValues } from "@/features/expenses/validation-schemas/expenses.schema";
-import { IntervalOptions, RecurringStatusFilterOptions } from "@/config/constants/dropdowns/expenses/expenses.options";
+import { RecurringStatusFilterOptions } from "@/config/constants/dropdowns/expenses/expenses.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatMoney } from "@/lib/format";
 import { CategoryPicker, CompanyPicker, RecurringStatusBadge } from "../components/ledger-ui";
-import { todayIso } from "../utils/ranges";
+import { BillingIntervalOptions } from "@/config/constants/dropdowns/shared/billing-interval.options";
+import { Routes } from "@/routes/routes";
+import { todayIso } from "@/lib/datetime-input";
 
 const NONE = "__none";
 
@@ -43,7 +45,7 @@ export default function RecurringPage() {
     const cur = list.data?.data[0]?.currency ?? "EUR";
     const columns: DataTableColumn<RecurringExpense>[] = [
         { key: "name", header: "Expense", cell: (r) => <div className="min-w-0"><div className="truncate font-medium text-foreground">{r.name}</div><div className="truncate text-xs text-muted-foreground">{[r.company?.name, r.category?.name].filter(Boolean).join(" · ")}</div></div> },
-        { key: "every", header: "Every", cell: (r) => `${r.interval_count > 1 ? `${r.interval_count} × ` : ""}${getDropdownOptionLabel(IntervalOptions, r.interval)}`, hideBelow: "md" },
+        { key: "every", header: "Every", cell: (r) => `${r.interval_count > 1 ? `${r.interval_count} × ` : ""}${getDropdownOptionLabel(BillingIntervalOptions, r.interval)}`, hideBelow: "md" },
         { key: "next", header: "Next", cell: (r) => formatDate(r.next_occurrence_date), hideBelow: "sm" },
         { key: "status", header: "Status", cell: (r) => <RecurringStatusBadge status={r.status} /> },
         { key: "amount", header: "Gross", cell: (r) => <span className="tabular font-medium">{formatMoney(r.expected_gross_amount, r.currency)}</span>, className: "text-right", headerClassName: "text-right" },
@@ -73,7 +75,7 @@ export default function RecurringPage() {
                 </Select>
             </TableToolbar>
             <DataTable columns={columns} data={list.data?.data} rowKey={(r) => r.id} loading={list.isFetching} error={list.error} onRetry={() => list.refetch()} pagination={list.data?.pagination} onPageChange={setPage}
-                rowHref={(r) => `/expenses/ledger?recurring_expense_id=${r.id}`} empty={{ icon: Repeat, title: "No recurring expenses", description: "Set up rent, subscriptions and hosting once; records are created on schedule.", action: manage && <Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New recurring expense</Button> }} />
+                rowHref={(r) => `${Routes.expenses.ledger}?recurring_expense_id=${r.id}`} empty={{ icon: Repeat, title: "No recurring expenses", description: "Set up rent, subscriptions and hosting once; records are created on schedule.", action: manage && <Button size="sm" onClick={() => { setEditing(null); setOpen(true); }}><Plus /> New recurring expense</Button> }} />
             <RecurringDialog open={open} onOpenChange={setOpen} item={editing} />
         </Page>
     );
@@ -116,7 +118,7 @@ function RecurringDialog({ open, onOpenChange, item }: { open: boolean; onOpenCh
                             <FormField control={form.control} name="category_id" render={({ field }) => (<FormItem><FormLabel>Category</FormLabel><CategoryPicker kind="EXPENSE" value={field.value} onChange={(v) => field.onChange(v ?? undefined)} /></FormItem>)} />
                             <FormField control={form.control} name="expected_net_amount" render={({ field }) => (<FormItem><FormLabel>Net amount</FormLabel><FormControl><Input inputMode="decimal" {...field} /></FormControl><FormMessage /></FormItem>)} />
                             <FormField control={form.control} name="vat_percent" render={({ field }) => (<FormItem><FormLabel>VAT %</FormLabel><FormControl><Input inputMode="decimal" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                            <FormField control={form.control} name="interval" render={({ field }) => (<FormItem><FormLabel>Repeats</FormLabel><Select value={field.value} onValueChange={field.onChange}><FormControl><SelectTrigger aria-label="Repeats"><SelectValue /></SelectTrigger></FormControl><SelectContent>{IntervalOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                            <FormField control={form.control} name="interval" render={({ field }) => (<FormItem><FormLabel>Repeats</FormLabel><Select value={field.value} onValueChange={field.onChange}><FormControl><SelectTrigger aria-label="Repeats"><SelectValue /></SelectTrigger></FormControl><SelectContent>{BillingIntervalOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent></Select></FormItem>)} />
                             <FormField control={form.control} name="interval_count" render={({ field }) => (<FormItem><FormLabel>Every</FormLabel><FormControl><Input inputMode="numeric" {...field} /></FormControl><FormMessage /></FormItem>)} />
                             <FormField control={form.control} name="start_date" render={({ field }) => (<FormItem><FormLabel>Start</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>)} />
                             <FormField control={form.control} name="end_date" render={({ field }) => (<FormItem><FormLabel>End (optional)</FormLabel><FormControl><Input type="date" {...field} /></FormControl></FormItem>)} />

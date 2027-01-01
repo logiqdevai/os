@@ -3,22 +3,18 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { ModuleKey, Prisma, WikiAiIndexStatus, WikiAiSourceType, WikiSearchMode } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
-import { EventsService, PublishedEvent } from '@/shared/events/events.service';
+import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { cosineSimilarity, OrgAiService } from '@/integrations/ai/services/org-ai.service';
 import { DocsAccessService } from '../docs-access.service';
 import { markdownToText } from '../utils/docs.utils';
+import { DocChunk } from '../interfaces/docs-ai.interface';
+import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
 
 const CHUNK_CHARS = 1200;
 const MAX_CANDIDATES = 4000;
 const TOP_K = 6;
 const STOP = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'what', 'when', 'where', 'which', 'how', 'who', 'why', 'does', 'from', 'have', 'are', 'was', 'our', 'your', 'can', 'there', 'about', 'into', 'than', 'then', 'they', 'them', 'will', 'should', 'would', 'could', 'is', 'do', 'we', 'a', 'an', 'of', 'to', 'in', 'on', 'it', 'be', 'or', 'as', 'at', 'by', 'if', 'i']);
-
-export interface DocChunk {
-    chunk_index: number;
-    heading_path: string | null;
-    content_text: string;
-}
 
 /** Split markdown at headings (keeping the heading path) and then into ~1200-character chunks on paragraph breaks. */
 export function chunkMarkdown(title: string, md: string | null): DocChunk[] {

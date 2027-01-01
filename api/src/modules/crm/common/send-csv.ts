@@ -1,5 +1,5 @@
 import type { Response } from 'express';
-import { CsvExport } from './csv.utils';
+import { CsvExport } from './interfaces/csv.interface';
 
 /** Write a CSV export as a download (UTF-8 BOM so spreadsheets detect the encoding). */
 export function sendCsv(res: Response, file: CsvExport) {

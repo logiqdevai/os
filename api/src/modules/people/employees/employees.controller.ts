@@ -4,7 +4,7 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequireAnyPermission, RequireOrgMember, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { P } from '../common/people.utils';
 import { EmployeesService } from './employees.service';
 import { EmployeeRecordsService } from './employee-records.service';
@@ -18,11 +18,10 @@ import {
     CompensationDto, EmergencyContactDto, EmployeeDocumentDto, EquipmentDto, HrNoteDto, LanguageDto, UpdateEmergencyContactDto, UpdateEmployeeDocumentDto,
     UpdateEquipmentDto, UpdateHrNoteDto, WorkScheduleDto,
 } from './dto/employee-records.dto';
+import { EMPLOYEE_ID } from '../common/people.params';
 
 type Id = string;
 const uuid = new ParseUUIDPipe();
-
-const EMPLOYEE_ID = { name: 'id', description: 'ID of the employee (UUID).' };
 
 @ApiTags('People · Employees')
 @ApiBearerAuth()

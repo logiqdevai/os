@@ -10,6 +10,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { BoardKindFormOptions, BoardVisibilityOptions } from "@/config/constants/dropdowns/boards/boards.options";
 import type { BoardSummary } from "@/features/boards/interfaces/boards.interfaces";
 import { BoardKindIcon, BoardPreview } from "./board-kind-icon";
+import { Routes } from "@/routes/routes";
 
 const VISIBILITY_ICONS = { private: Lock, shared: Users, organization: Building2 } as const;
 
@@ -48,7 +49,7 @@ export function BoardCard({ board, onFavorite, onDuplicate, onTrash, onRestore, 
     );
     return (
         <div className="group relative flex flex-col rounded-xl border bg-card text-card-foreground shadow-xs transition hover:border-primary/40 hover:shadow-sm">
-            {trashed ? <div className="opacity-70">{body}</div> : <Link to={`/boards/${board.id}`} className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{body}</Link>}
+            {trashed ? <div className="opacity-70">{body}</div> : <Link to={Routes.boards.board(board.id)} className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{body}</Link>}
             <div className="flex items-center gap-2 px-3 pb-3">
                 {board.owner && <MemberAvatar person={board.owner.user} size="xs" />}
                 <Tooltip>
@@ -76,7 +77,7 @@ export function BoardCard({ board, onFavorite, onDuplicate, onTrash, onRestore, 
                                 </>
                             ) : (
                                 <>
-                                    <DropdownMenuItem asChild><Link to={`/boards/${board.id}`}>Open</Link></DropdownMenuItem>
+                                    <DropdownMenuItem asChild><Link to={Routes.boards.board(board.id)}>Open</Link></DropdownMenuItem>
                                     {onDuplicate && <DropdownMenuItem onClick={() => onDuplicate(board)}><Copy className="size-4" />Duplicate</DropdownMenuItem>}
                                     {onTrash && isOwner && (
                                         <>

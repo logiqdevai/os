@@ -4,8 +4,8 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
-import { systemContext } from '@/modules/notifications/utils/system-context';
 import { integrationUsageEvents, monthToDateUsage } from './integration-usage.utils';
+import { backgroundContext } from '@/shared/authorization/utils/system-context.utils';
 
 /** Who is told: the people who can change the limit (Admin → Integrations). */
 const MANAGE_PERMISSION = 'organizations.integrations.manage';
@@ -81,7 +81,7 @@ export class IntegrationSpendAlertsService implements OnModuleInit, OnModuleDest
         const body = reached
             ? `${conn.name} has spent an estimated ${spent} of its ${cap} monthly limit. AI features that use it are paused until the 1st of next month (UTC) or until you raise or remove the limit.`
             : `${conn.name} has spent an estimated ${spent} of its ${cap} monthly limit. AI features pause when it reaches 100%.`;
-        const ctx = systemContext(conn.organization_id);
+        const ctx = backgroundContext(conn.organization_id);
         const payload = {
             provider: conn.provider,
             name: conn.name,

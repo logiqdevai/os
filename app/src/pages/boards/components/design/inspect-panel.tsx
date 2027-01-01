@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BoardCodeFormatOptions, BoardFrameDevStatusOptions } from "@/config/constants/dropdowns/boards/boards-design.options";
 import { useBoardFrameStatuses, useSetFrameStatus } from "@/features/boards/hooks/use-board-collab";
 import type { BoardFrameDevStatus } from "@/features/boards/interfaces/board-collab.interfaces";
-import type { BoardLive } from "../../engine/board-live";
+import type { BoardLive } from "@/pages/boards/engine/board-live";
 import { graphOf, isFrameLike, rgbToHex, round, selectedNodes, useLiveVersion, type Node } from "./design-utils";
 import { Section } from "./fields";
 

@@ -36,8 +36,8 @@ import {
 } from "@/features/support/hooks/use-support";
 import { articleFormSchema, type ArticleFormValues } from "@/features/support/validation-schemas/support.schema";
 import type { ArticleDetail } from "@/features/support/interfaces/support.interfaces";
-import { SUPPORT_PATHS } from "../../support-paths";
-import { TicketProjectPicker } from "../../components/support-pickers";
+import { TicketProjectPicker } from "@/components/support/support-pickers";
+import { Routes } from "@/routes/routes";
 
 const NONE = "__none";
 
@@ -118,13 +118,13 @@ function Editor({ article }: { article: ArticleDetail | null }) {
 
     const save = form.handleSubmit((v) => {
         if (article) return autosave.flush();
-        create.mutate(toArticleDto(v), { onSuccess: (a) => navigate(SUPPORT_PATHS.article(a.id), { replace: true }) });
+        create.mutate(toArticleDto(v), { onSuccess: (a) => navigate(Routes.support.article(a.id), { replace: true }) });
     });
 
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: SUPPORT_PATHS.knowledge, label: "Help center" }}
+                back={{ to: Routes.support.knowledge, label: "Help center" }}
                 title={article ? article.title : "New article"}
                 meta={article && <><Badge variant={KnowledgeStatusTone[article.status]}>{getDropdownOptionLabel(KnowledgeStatusOptions, article.status)}</Badge><SaveStatus state={autosave} /></>}
                 description={article ? `Version ${article.current_version} · updated ${formatDateTime(article.updated_at)}` : "Drafts are visible only to your team until published."}
@@ -147,7 +147,7 @@ function Editor({ article }: { article: ArticleDetail | null }) {
                             <Can permission="support.knowledge.archive">
                                 {article.status === "ARCHIVED"
                                     ? <Button variant="outline" size="sm" onClick={() => unarchive.mutate(article.id)}><ArchiveRestore /> Restore</Button>
-                                    : <Button variant="ghost" size="icon-sm" aria-label="Archive" onClick={() => { autosave.flush(); archive.mutate(article.id); navigate(SUPPORT_PATHS.knowledge); }}><Archive /></Button>}
+                                    : <Button variant="ghost" size="icon-sm" aria-label="Archive" onClick={() => { autosave.flush(); archive.mutate(article.id); navigate(Routes.support.knowledge); }}><Archive /></Button>}
                             </Can>
                             <Can permission="support.knowledge.delete">
                                 <Button variant="ghost" size="icon-sm" aria-label="Move to trash" onClick={() => setDeleting(true)}><Trash2 /></Button>
@@ -246,7 +246,7 @@ function Editor({ article }: { article: ArticleDetail | null }) {
                     description="It leaves the help center at once. You can restore it from the Support trash; after the trash period it is deleted permanently with all its versions."
                     confirmText="Move to trash"
                     variant="destructive"
-                    onConfirm={() => { remove.mutate(article.id); navigate(SUPPORT_PATHS.knowledge); }}
+                    onConfirm={() => { remove.mutate(article.id); navigate(Routes.support.knowledge); }}
                 />
             )}
         </Page>

@@ -4,6 +4,7 @@ import { Type } from 'class-transformer';
 import { TaskCommentVisibility, TaskDependencyType, TaskPriority } from 'generated/prisma';
 import { z } from 'zod';
 import { CRM_TASK_LINK_TYPES, type CrmTaskLinkType } from '../utils/task-crm-links.utils';
+import { dateString } from '@/shared/utils/zod/zod-fields.utils';
 
 /** A CRM record the task serves (TaskLink, relation `related`). */
 export class TaskRecordLinkDto {
@@ -339,8 +340,6 @@ export class WatcherDto {
 
 // --- Zod twins for MCP ------------------------------------------------------------------------------
 
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'YYYY-MM-DD');
-
 export const CreateTaskSchema = z.object({
     title: z.string().min(1).max(300),
     description: z.string().max(50000).optional(),
@@ -355,7 +354,7 @@ export const CreateTaskSchema = z.object({
     assignee_ids: z.array(z.string().uuid()).max(20).optional().describe('Membership ids of the assignees (not user ids)'),
     label_ids: z.array(z.string().uuid()).max(30).optional(),
     estimate_points: z.number().min(0).max(1000).nullable().optional(),
-    due_date: date.nullable().optional(),
+    due_date: dateString.nullable().optional(),
     customer_visible: z.boolean().optional(),
     checklist: z.array(z.string().max(500)).max(50).optional(),
     links: z.array(z.object({ entity_type: z.enum(CRM_TASK_LINK_TYPES), entity_id: z.string().uuid() })).max(10).optional()
@@ -389,7 +388,7 @@ export const BulkTaskSchema = z.object({
         assignee_ids: z.array(z.string().uuid()).max(20).optional(),
         cycle_id: z.string().uuid().nullable().optional(),
         project_id: z.string().uuid().nullable().optional(),
-        due_date: date.nullable().optional(),
+        due_date: dateString.nullable().optional(),
     }).optional(),
     action: z.enum(['archive', 'restore', 'delete', 'add_labels', 'remove_labels']).optional(),
     label_ids: z.array(z.string().uuid()).optional(),

@@ -5,10 +5,13 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { BaseListQuery, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { StorageService } from '@/modules/files/storage/storage.service';
-import { parseCsv } from '@/modules/crm/common/csv.utils';
+import { StorageService } from '@/shared/services/storage/storage.service';
+import { parseCsv } from '@/shared/utils/csv/csv-parse.utils';
 import { EmployeesService } from '../employees/employees.service';
 import { P } from '../common/people.utils';
+import { Lookups, Planned } from './interfaces/employee-import.interface';
+import { readStoredCsv } from '@/shared/utils/csv/stored-csv.utils';
+import { RowError } from '@/shared/utils/csv/interfaces/csv.interface';
 
 /** Employee fields a CSV column can map to (EmployeeImportJob.mapping.columns: { "<header>": "<field>" }). */
 export const IMPORT_FIELDS = [
@@ -33,16 +36,6 @@ type FieldKey = (typeof IMPORT_FIELDS)[number]['key'];
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_ROWS = 5000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-export interface RowError { row: number; field?: string; message: string }
-interface Lookups {
-    teams: Map<string, string>;
-    branches: Map<string, string>;
-    /** lower-case email → employee id (work email or member email). */
-    employees: Map<string, string>;
-    numbers: Map<string, string>;
-}
-interface Planned { row: number; action: 'create' | 'update' | 'skip'; employee_id?: string; data: Record<string, unknown>; email: string; first_name?: string; last_name?: string; manager_email?: string }
 
 /**
  * 10 "Employee Directory" — CSV import: upload (file kept in storage), column mapping, dry-run preview with per-row
@@ -253,12 +246,8 @@ export class EmployeeImportService {
         };
     }
 
-    private async rows(job: { id: string; organization_id: string }) {
-        const stream = await this.storage.getStream(this.key(job.organization_id, job.id)).catch(() => null);
-        if (!stream) throw new NotFoundException({ message: 'The uploaded file is no longer available. Upload it again.', code: 'import_file_missing' });
-        const chunks: Buffer[] = [];
-        for await (const c of stream) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
-        return parseCsv(Buffer.concat(chunks).toString('utf8'));
+    private rows(job: { id: string; organization_id: string }) {
+        return readStoredCsv(this.storage, this.key(job.organization_id, job.id));
     }
 
     private key(orgId: string, jobId: string) {

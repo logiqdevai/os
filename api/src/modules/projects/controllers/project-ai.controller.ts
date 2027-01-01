@@ -4,8 +4,9 @@ import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { ZodValidationPipe } from '@/shared/pipes/zod.validation.pipe';
-import { DraftStatusUpdateInput, DraftStatusUpdateSchema, ProjectAiService } from '../services/project-ai.service';
+import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
+import { ProjectAiService } from '../services/project-ai.service';
+import { DraftStatusUpdateInput, DraftStatusUpdateSchema } from '../dto/project-ai.dto';
 
 /** 05 §39–40 — AI-assisted status updates (BYOK). A draft is never published automatically. */
 @ApiTags('Projects · AI')

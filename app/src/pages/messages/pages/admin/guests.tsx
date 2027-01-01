@@ -14,9 +14,9 @@ import { usePermission } from "@/hooks/use-permission";
 import { formatDate, formatRelative } from "@/lib/format";
 import { useGuests, useRemoveGuest, useRevokeInvitation, useUpdateGuest } from "@/features/messaging/hooks/use-messaging-admin";
 import type { GuestPerson } from "@/features/messaging/interfaces/messaging-admin.interfaces";
-import { MessagesPaths } from "../../messages-paths";
 import { AdminNav } from "./admin-nav";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { Routes } from "@/routes/routes";
 
 type Membership = GuestPerson["memberships"][number];
 
@@ -45,7 +45,7 @@ export default function GuestsPage() {
             <AdminNav />
             {g && !g.guest_access_enabled && !g.external_access_enabled && (
                 <div className="mb-4 rounded-lg border border-warning/40 bg-warning-soft p-3 text-[13px] text-warning">
-                    Guests and external participants are turned off.{canSettings && <> <Link to={MessagesPaths.adminSettings} className="font-medium underline">Change in settings</Link>.</>}
+                    Guests and external participants are turned off.{canSettings && <> <Link to={Routes.messages.adminSettings} className="font-medium underline">Change in settings</Link>.</>}
                 </div>
             )}
             <TableToolbar search={search} onSearch={setSearch} placeholder="Search name, email or company…">
@@ -75,7 +75,7 @@ export default function GuestsPage() {
                                     const expired = m.access_expires_at && new Date(m.access_expires_at) < new Date();
                                     return (
                                         <li key={m.id} className="flex flex-wrap items-center gap-2 px-3 py-2 text-[13px]">
-                                            <Link to={MessagesPaths.channel(m.channel.id)} className="min-w-0 flex-1 truncate text-foreground hover:underline">#{m.channel.name ?? "conversation"}</Link>
+                                            <Link to={Routes.messages.channel(m.channel.id)} className="min-w-0 flex-1 truncate text-foreground hover:underline">#{m.channel.name ?? "conversation"}</Link>
                                             <span className={expired ? "text-xs text-danger" : "text-xs text-muted-foreground"}>
                                                 {m.access_expires_at ? `${expired ? "Expired" : "Until"} ${formatDate(m.access_expires_at)}` : "No expiry"} · {m.last_viewed_at ? `seen ${formatRelative(m.last_viewed_at)}` : "never opened"}
                                             </span>

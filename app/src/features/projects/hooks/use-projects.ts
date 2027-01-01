@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { insertEntity, patchEntity, removeEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import { STALE } from "@/lib/query/stale";
 import { taskKeys } from "@/features/tasks/hooks/query-keys";
@@ -10,6 +10,8 @@ import { memberOptionsKey } from "@/features/admin/members/hooks/use-members";
 import { PROJECTS_KEY, projectKeys } from "./query-keys";
 import * as service from "../services/projects.services";
 import type { ProjectChildKind, ProjectDetail } from "../interfaces/projects.interfaces";
+import type { UnknownRecord } from "@/interfaces/api/unknown-record.interface";
+import { useRefreshMutation } from "@/lib/query/use-refresh-mutation";
 
 export { PROJECTS_KEY, projectKeys };
 
@@ -23,24 +25,22 @@ const RECORDS: QueryKey[] = [...projectKeys.records, ...taskKeys.records];
 const linked = (): QueryKey[] => [...RECORDS, TIME_KEY, [...BILLING_KEY, "project-lookup"], [...BILLING_KEY, "invoices"], [...BILLING_KEY, "invoice"], CONTRACTS_KEY, crmKeys.companies];
 /** Setup writes (types, statuses, templates) refresh the whole area: records show their names. */
 const ALL: QueryKey[] = [PROJECTS_KEY, ...taskKeys.records];
-type Params = Record<string, unknown>;
-
-export const useProjects = (params: Params, enabled = true) =>
+export const useProjects = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: [...PROJECTS_KEY, "list", params], queryFn: () => service.getProjects(params), placeholderData: keepPreviousData, enabled });
 export const useProject = (id: string | undefined) => useQuery({ queryKey: [...PROJECTS_KEY, "detail", id], queryFn: () => service.getProject(id as string), enabled: !!id });
-export const useProjectLookup = (params: Params, enabled = true) =>
+export const useProjectLookup = (params: UnknownRecord, enabled = true) =>
     useQuery({ queryKey: [...PROJECTS_KEY, "lookup", params], queryFn: () => service.lookupProjects(params), enabled, staleTime: STALE.options });
 export const useProjectPeople = (search: string, enabled = true) =>
     useQuery({ queryKey: memberOptionsKey("projects", search), queryFn: () => service.getProjectPeople({ search: search || undefined }), enabled, staleTime: STALE.options });
 export const useFavoriteProjects = () => useQuery({ queryKey: [...PROJECTS_KEY, "favorites"], queryFn: service.getFavoriteProjects });
 export const usePortfolio = () => useQuery({ queryKey: [...PROJECTS_KEY, "portfolio"], queryFn: service.getPortfolio });
-export const useMilestonesAcross = (params: Params) =>
+export const useMilestonesAcross = (params: UnknownRecord) =>
     useQuery({ queryKey: [...PROJECTS_KEY, "milestones", params], queryFn: () => service.getMilestonesAcross(params), placeholderData: keepPreviousData });
-export const useRaid = <T,>(params: Params) => useQuery({ queryKey: [...PROJECTS_KEY, "raid", params], queryFn: () => service.getRaid<T>(params), placeholderData: keepPreviousData });
-export const useProjectWorkload = (params: Params) => useQuery({ queryKey: [...PROJECTS_KEY, "workload", params], queryFn: () => service.getProjectWorkload(params) });
-export const usePortfolioTimeline = (params: Params) =>
+export const useRaid = <T,>(params: UnknownRecord) => useQuery({ queryKey: [...PROJECTS_KEY, "raid", params], queryFn: () => service.getRaid<T>(params), placeholderData: keepPreviousData });
+export const useProjectWorkload = (params: UnknownRecord) => useQuery({ queryKey: [...PROJECTS_KEY, "workload", params], queryFn: () => service.getProjectWorkload(params) });
+export const usePortfolioTimeline = (params: UnknownRecord) =>
     useQuery({ queryKey: [...PROJECTS_KEY, "timeline", params], queryFn: () => service.getPortfolioTimeline(params), placeholderData: keepPreviousData });
-export const useProjectTimeline = (id: string | undefined, params: Params = {}) =>
+export const useProjectTimeline = (id: string | undefined, params: UnknownRecord = {}) =>
     useQuery({ queryKey: [...PROJECTS_KEY, "timeline", id, params], queryFn: () => service.getProjectTimeline(id as string, params), enabled: !!id, placeholderData: keepPreviousData });
 /** Governance & closeout reads: gates | reviews | checklists | handovers | closeout. */
 export const useGovernance = <T,>(id: string | undefined, path: "gates" | "reviews" | "checklists" | "handovers" | "closeout") =>
@@ -60,14 +60,7 @@ export const useProjectTemplates = (includeInactive = false) =>
  * default) when it settles. No success toast (the UI shows the result); a failure is toasted once globally with `errorTitle`.
  */
 function useProjectMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, errorTitle: string, errorToast = true, keys: QueryKey[] = RECORDS) {
-    const qc = useQueryClient();
-    return useMutation({
-        mutationFn: fn,
-        meta: { errorTitle, errorToast },
-        onSettled: () => {
-            for (const queryKey of keys) qc.invalidateQueries({ queryKey });
-        },
-    });
+    return useRefreshMutation(fn, { errorTitle, errorToast, keys });
 }
 
 /**
@@ -89,7 +82,7 @@ export const useCreateProject = () => useProjectMutation(service.createProject, 
  */
 export const useUpdateProject = ({ inline = false }: { inline?: boolean } = {}) =>
     useProjectOptimistic(
-        ({ optimistic: _o, ...body }: Parameters<typeof service.updateProject>[0] & { optimistic?: Params }) => service.updateProject(body as Parameters<typeof service.updateProject>[0]),
+        ({ optimistic: _o, ...body }: Parameters<typeof service.updateProject>[0] & { optimistic?: UnknownRecord }) => service.updateProject(body as Parameters<typeof service.updateProject>[0]),
         "Could not update project",
         (qc, { id, optimistic, ...body }) => patchEntity(qc, PROJECTS_KEY, id, { ...body, ...(optimistic ?? {}) }),
         !inline,
@@ -121,7 +114,7 @@ export const useRemoveProjectMember = () =>
 
 /** Child records (milestones, deliverables, RAID, updates…). Creation is not optimistic; dialogs close on success. */
 export const useCreateProjectChild = (label: string) => useProjectMutation(service.createProjectChild, `Could not add ${label.toLowerCase()}`);
-type ChildUpdateVars = Parameters<typeof service.updateProjectChild>[0] & { optimistic?: Params };
+type ChildUpdateVars = Parameters<typeof service.updateProjectChild>[0] & { optimistic?: UnknownRecord };
 /**
  * Optimistic: the row (in every list, timeline and detail) shows `dto` + `optimistic` display objects at once.
  * `inline: true` for autosaving edit dialogs that show failures in <SaveStatus /> instead of a toast.
@@ -132,7 +125,7 @@ export const useUpdateProjectChild = (label: string, { inline = false }: { inlin
     );
 export const useDeleteProjectChild = (label: string) =>
     useProjectOptimistic(service.deleteProjectChild, `Could not delete ${label.toLowerCase()}`, (qc, { itemId }) => removeEntity(qc, PROJECTS_KEY, itemId));
-type ChildActionVars = Parameters<typeof service.projectChildAction>[0] & { optimistic?: Params };
+type ChildActionVars = Parameters<typeof service.projectChildAction>[0] & { optimistic?: UnknownRecord };
 /** Workflow actions (complete, submit, review, publish…). Pass `optimistic` (e.g. `{ status: "COMPLETED" }`) to show the result at once. */
 export const useProjectChildAction = (errorTitle = "Could not complete the action") =>
     useProjectOptimistic((v: ChildActionVars) => service.projectChildAction(v), errorTitle, (qc, { itemId, optimistic }) => {
@@ -171,12 +164,12 @@ export const useUpdateProjectTemplate = () =>
  *   - `insert: { root, entity }` prepends a temporary entity to a cached list.
  */
 type GovernanceHints = {
-    patch?: { id: string; value: Params | ((e: never) => unknown) };
+    patch?: { id: string; value: UnknownRecord | ((e: never) => unknown) };
     removeId?: string;
     insert?: { root: readonly unknown[]; entity: { id: string } };
 };
 function applyGovernance(qc: QueryClient, h: GovernanceHints) {
-    if (h.patch) patchEntity(qc, PROJECTS_KEY, h.patch.id, h.patch.value as Params);
+    if (h.patch) patchEntity(qc, PROJECTS_KEY, h.patch.id, h.patch.value as UnknownRecord);
     if (h.removeId) removeEntity(qc, PROJECTS_KEY, h.removeId);
     if (h.insert) insertEntity(qc, h.insert.root, h.insert.entity);
 }

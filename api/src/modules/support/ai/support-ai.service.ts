@@ -1,45 +1,22 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { ModuleKey, Prisma, SupportAiSuggestionKind, SupportAiSuggestionStatus } from 'generated/prisma';
-import { z } from 'zod';
+import { ModuleKey, Prisma, SupportAiSuggestionKind } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { BaseListQuerySchema, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
+import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { OrgAiService } from '@/integrations/ai/services/org-ai.service';
 import { supportAiModel } from '../common/support-ai-model.utils';
 import { ConversationsService } from '../conversations/conversations.service';
 import { SupportWorkService } from './support-work.service';
-import { draftFields, WorkTaskFieldsSchema, WorkTicketFieldsSchema } from './work-item.schemas';
+import { draftFields } from './dto/work-item.dto';
 import { conversationScopeWhere, ticketScopeWhere } from '../common/support-scope.utils';
-import { MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
+import { SUPPORT_PERMS } from '../common/support.constants';
 import { replyLanguageInstruction } from '../common/reply-language.utils';
+import { SuggestionQuery, AcceptSuggestionSchema, AcceptSuggestionInput } from './dto/support-ai.dto';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const STOP = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'have', 'from', 'your', 'you', 'are', 'was', 'not', 'but', 'can', 'our', 'how', 'what', 'when', 'please', 'thanks', 'hello', 'hi']);
-
-export const SuggestionQuerySchema = BaseListQuerySchema.extend({
-    status: z.nativeEnum(SupportAiSuggestionStatus).optional().default('PENDING').describe('Only suggestions in this review state. Default: `PENDING`.'),
-    kind: z.nativeEnum(SupportAiSuggestionKind).optional().describe('Only suggestions of this kind.'),
-    conversation_id: z.string().uuid().optional().describe('Only suggestions on this support conversation.'),
-    ticket_id: z.string().uuid().optional().describe('Only suggestions on this ticket.'),
-});
-export type SuggestionQuery = z.infer<typeof SuggestionQuerySchema>;
-
-export const AcceptSuggestionSchema = z.object({
-    /** Edited reply text (REPLY / REWRITE / TRANSLATION); defaults to the suggested text. */
-    body: z.string().trim().min(1).max(50000).optional(),
-    /** REPLY: send as a public reply (default) or keep it as an internal note. */
-    as: z.enum(['AGENT', 'INTERNAL_NOTE']).optional(),
-    note: z.string().max(1000).optional(),
-    /** TICKET_CREATION / TASK_CREATION: fields edited before creating (default: the proposal's). */
-    work: z.object({
-        task: WorkTaskFieldsSchema.partial().optional().describe('TASK_CREATION: task fields edited before creating, as for `POST /tasks`.'),
-        ticket: WorkTicketFieldsSchema.partial().optional().describe('TICKET_CREATION: ticket fields edited before creating, as for `POST /support/tickets`.'),
-    }).optional().describe('TICKET_CREATION / TASK_CREATION: fields edited before creating (default: the proposal\'s).'),
-});
-export type AcceptSuggestionInput = z.infer<typeof AcceptSuggestionSchema>;
-
-export const RejectSuggestionSchema = z.object({ note: z.string().max(1000).optional() });
 
 /** Kinds whose acceptance posts a message on the conversation. */
 const MESSAGE_KINDS: SupportAiSuggestionKind[] = ['REPLY', 'REWRITE', 'TRANSLATION', 'FOLLOW_UP_QUESTION', 'TROUBLESHOOTING'];
@@ -179,7 +156,7 @@ export class SupportAiService {
                 include: {
                     conversation: { select: { id: true, subject: true, customer_name: true, customer_email: true, channel_type: true, status: true } },
                     ticket: { select: { id: true, reference: true, subject: true } },
-                    reviewed_by: { select: MEMBER_SELECT },
+                    reviewed_by: { select: MEMBER_SUMMARY_SELECT },
                 },
             }),
             this.prisma.supportAiSuggestion.count({ where }),

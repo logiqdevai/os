@@ -2,14 +2,12 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma, TimeNonBillableCategory, TimeRateKind, TimeTrackingSettings } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { TimeScope } from './interfaces/time-access.interface';
 
 export const TIME_READ_OWN = 'time.entries.read_own';
 export const TIME_READ_TEAM = 'time.entries.read_team';
 export const TIME_READ_ALL = 'time.entries.read_all';
 export const TIME_RATES_READ = 'time.rates.read';
-
-export type TimeScope = 'mine' | 'team' | 'all';
 
 /** Default activity types created lazily for a new organization (18 §3). */
 const DEFAULT_ACTIVITY_TYPES: { name: string; slug: string; color: string; default_billable: boolean | null; default_non_billable_category?: TimeNonBillableCategory; is_default?: boolean }[] = [
@@ -20,9 +18,6 @@ const DEFAULT_ACTIVITY_TYPES: { name: string; slug: string; color: string; defau
     { name: 'Support', slug: 'support', color: 'red', default_billable: null },
     { name: 'Internal / admin', slug: 'internal-admin', color: 'gray', default_billable: false, default_non_billable_category: TimeNonBillableCategory.ADMIN },
 ];
-
-/** Minimal person shape returned with entries, timesheets and rates. */
-export const MEMBER_SELECT = MEMBER_SUMMARY_SELECT;
 
 /** Amount fields that need time.rates.read (field-level, 18 §12). */
 const AMOUNT_FIELDS = ['billing_rate_id', 'billing_rate_amount', 'billable_amount', 'cost_rate_id', 'cost_rate_amount', 'cost_currency', 'cost_amount'] as const;

@@ -1,6 +1,6 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import type { Paginated } from "@/features/people/employees/interfaces/employees.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 import type { Certification, EmployeeSkill, Skill, SkillCategory, SkillMatch, SkillProficiency } from "../interfaces/skills.interfaces";
 
 const R = ApiRoutes.people.skills;

@@ -12,13 +12,7 @@ import { compactJson } from '@/shared/utils/tool-results/compact-json';
 import { McpToolPermissionsService, memberModesApply } from './mcp-tool-permissions.service';
 import { withMediaUrls } from '@/shared/media/media-urls';
 import { summarizeInput } from '@/core/api-calls/api-call.utils';
-
-interface JsonRpcRequest {
-    jsonrpc: '2.0';
-    id?: string | number | null;
-    method: string;
-    params?: Record<string, any>;
-}
+import { JsonRpcRequest } from './interfaces/mcp.interface';
 
 /** Protocol revisions this server speaks; the client's requested one is echoed when supported, else the latest. */
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];

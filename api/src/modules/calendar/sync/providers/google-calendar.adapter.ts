@@ -2,8 +2,9 @@ import { randomUUID } from 'crypto';
 import { Injectable } from '@nestjs/common';
 import { CalendarProvider } from 'generated/prisma';
 import { DateTime } from 'luxon';
-import { ComposioClient, ComposioError } from '@/integrations/composio/composio.client';
-import { CalendarProviderAdapter, RemoteCalendar, RemoteChanges, RemoteEvent, RemoteEventInput, RemoteReminder } from './provider.types';
+import { ComposioClient } from '@/integrations/composio/composio.client';
+import { CalendarProviderAdapter, RemoteCalendar, RemoteChanges, RemoteEvent, RemoteEventInput, RemoteReminder } from './interfaces/provider.interface';
+import { ComposioError } from '@/integrations/composio/composio.errors';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type GEvent = Record<string, any>;

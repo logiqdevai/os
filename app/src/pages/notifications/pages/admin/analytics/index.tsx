@@ -9,9 +9,11 @@ import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { formatDate, formatMinutes, formatNumber, formatPercent } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import {
-    AnalyticsPeriodOptions, ModuleFilterOptions, ModuleLabelOptions, NotificationChannelOptions, SkipReasonOptions,
+    ModuleFilterOptions, ModuleLabelOptions, NotificationChannelOptions, SkipReasonOptions,
 } from "@/config/constants/dropdowns/notifications/notification.options";
 import { useNotificationAnalytics } from "@/features/notifications/hooks/use-notification-keywords";
+import { LastDaysOptions } from "@/config/constants/dropdowns/shared/period.options";
+import { isoDate } from "@/lib/datetime-input";
 
 /** Two series, fixed order: chart-1 = created, chart-2 = read (theme tokens, selected per light / dark theme). */
 const SERIES = [
@@ -32,7 +34,7 @@ export default function NotificationAnalyticsPage() {
     const params = useMemo(() => {
         const to = new Date();
         const from = new Date(to.getTime() - (Number(days) - 1) * 86_400_000);
-        return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10), ...(module !== "all" && { module }) };
+        return { from: isoDate(from), to: isoDate(to), ...(module !== "all" && { module }) };
     }, [days, module]);
     const q = useNotificationAnalytics(params);
 
@@ -40,7 +42,7 @@ export default function NotificationAnalyticsPage() {
         <div className="flex flex-wrap items-center gap-2">
             <Select value={days} onValueChange={setDays}>
                 <SelectTrigger className="w-40" aria-label="Period"><SelectValue /></SelectTrigger>
-                <SelectContent>{AnalyticsPeriodOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                <SelectContent>{LastDaysOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
             </Select>
             <Select value={module} onValueChange={setModule}>
                 <SelectTrigger className="w-44" aria-label="Module"><SelectValue /></SelectTrigger>

@@ -5,19 +5,18 @@ import { STALE } from "@/lib/query/stale";
 import { usePendingIds } from "@/lib/query/pending";
 import { CRM_KEY } from "@/features/crm/common/hooks/use-crm-invalidate";
 import type { PortalClientDetail, PortalClientStatus } from "../interfaces/client-portal.interfaces";
+import type { ErrorToastMeta } from "@/lib/query/mutation-meta";
 
 const KEY = ["client-portal"] as const;
 const k = (...parts: unknown[]) => [...KEY, ...parts];
 
-type Meta = { errorTitle?: string; errorToast?: boolean };
-
 /** No optimistic change (invitations): refresh every portal-admin query when it settles; failures toast once globally. */
-function useAdminMutation<TVars, TData>(fn: (vars: TVars) => Promise<TData>, meta: Meta) {
+function useAdminMutation<TVars, TData>(fn: (vars: TVars) => Promise<TData>, meta: ErrorToastMeta) {
     const qc = useQueryClient();
     return useMutation({ mutationFn: fn, meta, onSettled: () => qc.invalidateQueries({ queryKey: KEY }) });
 }
 /** Optimistic patch of one row by id in every cached portal-admin list / detail. */
-const useAdminPatch = <TVars, TData>(mutationFn: (v: TVars) => Promise<TData>, idOf: (v: TVars) => string, patch: (v: TVars) => object, meta: Meta, alsoInvalidate: QueryKey[] = []) =>
+const useAdminPatch = <TVars, TData>(mutationFn: (v: TVars) => Promise<TData>, idOf: (v: TVars) => string, patch: (v: TVars) => object, meta: ErrorToastMeta, alsoInvalidate: QueryKey[] = []) =>
     useOptimisticMutation<TData, TVars>({ roots: [KEY], alsoInvalidate, meta, mutationFn, apply: (qc, v) => patchEntity(qc, KEY, idOf(v), patch(v)) });
 
 /** A client's portal status shows at once on the clients list and the client page (the detail has no top-level id). */

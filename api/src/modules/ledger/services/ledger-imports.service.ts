@@ -1,7 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { createHash, randomUUID } from 'crypto';
 import { Readable } from 'stream';
-import { z } from 'zod';
 import {
     LedgerAttachmentKind, LedgerCategoryKind, LedgerImportStatus, LedgerInvoiceImport, LedgerRecordSource, LedgerRecordStatus, LedgerRecordType, ModuleKey, Prisma, RecordEntityType,
 } from 'generated/prisma';
@@ -11,13 +10,15 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
-import { dec, isZero, round2, sum } from '@/modules/finance-shared/money.utils';
-import { DocumentsService, type IncomingFile } from '@/modules/files/services/documents.service';
-import { StorageService } from '@/modules/files/storage/storage.service';
+import { dec, isZero, round2, sum } from '@/shared/utils/money/money.utils';
+import { DocumentsService } from '@/modules/files/services/documents.service';
+import { StorageService } from '@/shared/services/storage/storage.service';
 import { generateOrgAiObject, isOrgAiFileType, orgAiConfigured } from '@/integrations/ai/utils/org-ai-structured.utils';
 import { LedgerConfigService } from './ledger-config.service';
 import { LedgerRecordsService, recordKey } from './ledger-records.service';
+import { Extraction, ExtractionSchema } from '../dto/ledger-ai-output.schema';
 import { ApproveImportDto, CreateImportDto, CreateLedgerRecordDto, ImportQuery, MarkDuplicateDto, UpdateImportDto } from '../dto/ledger.schemas';
+import { IncomingFile } from '@/modules/files/interfaces/documents.interface';
 
 export const IMPORT_REVIEW = 'finance.invoice_imports.review';
 
@@ -29,45 +30,6 @@ const STALE_PROCESSING_MS = 10 * 60 * 1000;
 const MAX_AI_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_AI_PDF_BYTES = 30 * 1024 * 1024;
 const MAX_STORED_READ_BYTES = 32 * 1024 * 1024;
-
-const nullableNum = z.number().nullable();
-const nullableText = z.string().nullable();
-/** What the model returns. Every value is nullable: the model leaves out what the document does not show. */
-const ExtractionSchema = z.object({
-    document_kind: z.enum(['invoice', 'receipt', 'credit_note', 'other']).describe('What the document is.'),
-    supplier_name: nullableText.describe('Seller / issuer of the document.'),
-    supplier_vat_number: nullableText.describe('Seller VAT or tax id exactly as printed, including the country prefix.'),
-    customer_name: nullableText.describe('Buyer named on the document, if any.'),
-    invoice_number: nullableText.describe('Invoice or receipt number.'),
-    invoice_date: nullableText.describe('Issue date, YYYY-MM-DD.'),
-    due_date: nullableText.describe('Payment due date, YYYY-MM-DD; compute it from the payment terms when only terms are printed.'),
-    description: nullableText.describe('Short description of what was bought (max 120 characters), e.g. "Cloud hosting October 2026".'),
-    currency: nullableText.describe('ISO 4217 code, e.g. EUR.'),
-    net_amount: nullableNum.describe('Total before VAT.'),
-    vat_percent: nullableNum.describe('VAT rate in percent when one rate applies to the whole document (0 for reverse charge or exempt).'),
-    vat_amount: nullableNum.describe('Total VAT.'),
-    gross_amount: nullableNum.describe('Total payable including VAT.'),
-    payment_info: z.object({
-        iban: nullableText, bank: nullableText, reference: nullableText, terms: nullableText, method: nullableText.describe('e.g. bank transfer, card, cash, direct debit'),
-    }).nullable(),
-    lines: z.array(z.object({
-        description: z.string(),
-        quantity: nullableNum,
-        unit_price: nullableNum,
-        net_amount: nullableNum,
-        vat_percent: nullableNum,
-        vat_amount: nullableNum,
-        gross_amount: nullableNum,
-        confidence: nullableNum.describe('0-100'),
-    })).describe('Line items as printed (empty when the document has none).'),
-    suggested_category_id: nullableText.describe('id of the best matching expense category from the list, or null.'),
-    confidence: z.number().describe('Overall confidence 0-100 that the values are read correctly.'),
-    field_confidence: z.object({
-        supplier_name: nullableNum, invoice_number: nullableNum, invoice_date: nullableNum, due_date: nullableNum, currency: nullableNum,
-        net_amount: nullableNum, vat_amount: nullableNum, gross_amount: nullableNum,
-    }).describe('Confidence 0-100 per field (null when the field is empty).'),
-});
-type Extraction = z.infer<typeof ExtractionSchema>;
 
 const SYSTEM = [
     'You read supplier invoices, bills and receipts for the bookkeeping of a business and return their values as JSON.',

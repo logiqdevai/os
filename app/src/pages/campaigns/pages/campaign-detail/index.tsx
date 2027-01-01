@@ -22,14 +22,14 @@ import { useCampaign, useCampaignAction, useCampaignRecipients, useCampaignStats
 import type { CampaignDetail, CampaignRecipient } from "@/features/communications/interfaces/communications.interfaces";
 import type { CampaignAction } from "@/features/communications/services/communications.services";
 import { AudienceExclusionReasonOptions, CommRecipientStatusFilterOptions } from "@/config/constants/dropdowns/communications/comm-message-status-filter.options";
-import { CampaignStatusBadge, ChannelBadge, RecipientStatusBadge, pct } from "../../components/comm-badges";
-import { DailySendsChart } from "../../components/daily-sends-chart";
-import { ContentPreview } from "../../components/content-preview";
-import { CampaignPaths } from "../../campaign-paths";
+import { CampaignStatusBadge, ChannelBadge, RecipientStatusBadge, pct } from "@/pages/campaigns/components/comm-badges";
+import { DailySendsChart } from "@/pages/campaigns/components/daily-sends-chart";
+import { ContentPreview } from "@/pages/campaigns/components/content-preview";
 import { AbResults } from "./components/ab-results";
 import { describeRepeat } from "./components/describe-repeat";
 import { humanizeKey } from "@/lib/humanize";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { Routes } from "@/routes/routes";
 
 function RecipientsTab({ campaign }: { campaign: CampaignDetail }) {
     const { params, setPage, search, setSearch, filters, setFilter } = useListParams();
@@ -75,7 +75,7 @@ function RecipientsTab({ campaign }: { campaign: CampaignDetail }) {
                 onRetry={() => recipients.refetch()}
                 pagination={recipients.data?.pagination}
                 onPageChange={setPage}
-                rowHref={(r) => (r.message ? CampaignPaths.message(r.message.id) : "")}
+                rowHref={(r) => (r.message ? Routes.campaigns.message(r.message.id) : "")}
                 empty={{ icon: Users, title: "No recipients yet", description: "Recipients are resolved from the audience when the campaign starts sending." }}
             />
         </>
@@ -108,7 +108,7 @@ export default function CampaignDetailPage() {
 
     // Status changes show at once (the badge and actions update); duplicate opens the copy when it exists.
     const run = (a: CampaignAction, body?: Record<string, unknown>) => {
-        action.mutate({ id: c.id, action: a, body }, { onSuccess: (res) => { if (a === "duplicate") navigate(CampaignPaths.edit(res.id)); } });
+        action.mutate({ id: c.id, action: a, body }, { onSuccess: (res) => { if (a === "duplicate") navigate(Routes.campaigns.edit(res.id)); } });
         setConfirm(null);
         setDecision(null);
         setComment("");
@@ -127,15 +127,15 @@ export default function CampaignDetailPage() {
     return (
         <Page>
             <PageHeader
-                back={{ to: CampaignPaths.root, label: "Campaigns" }}
+                back={{ to: Routes.campaigns.root, label: "Campaigns" }}
                 title={c.name}
                 meta={<><CampaignStatusBadge status={c.status} /><ChannelBadge channel={c.channel} />{c.archived_at && <Badge variant="warning">Archived</Badge>}</>}
                 description={c.status === "SCHEDULED" ? `Scheduled for ${formatDateTime(c.scheduled_at)}` : c.status === "COMPLETED" ? `Sent ${formatDateTime(c.completed_at)}` : c.description ?? undefined}
                 actions={
                     <>
-                        {editable && can("communications.campaigns.update") && <Button variant="outline" onClick={() => navigate(CampaignPaths.edit(c.id))}><Pencil /> Edit</Button>}
+                        {editable && can("communications.campaigns.update") && <Button variant="outline" onClick={() => navigate(Routes.campaigns.edit(c.id))}><Pencil /> Edit</Button>}
                         {(c.status === "DRAFT" || c.status === "APPROVED") && can("communications.campaigns.send") && (
-                            <Button onClick={() => navigate(`${CampaignPaths.edit(c.id)}?step=3`)}><Send /> Review & send</Button>
+                            <Button onClick={() => navigate(`${Routes.campaigns.edit(c.id)}?step=3`)}><Send /> Review & send</Button>
                         )}
                         {c.status === "PENDING_APPROVAL" && can("communications.campaigns.approve") && (
                             <>

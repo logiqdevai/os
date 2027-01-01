@@ -5,10 +5,11 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { TrashService } from '@/shared/trash/trash.service';
-import { CRM_PRIVATE_NOTES, MEMBER_SELECT } from '../common/crm.constants';
+import { CRM_PRIVATE_NOTES } from '../common/crm.constants';
 import { companyScopeWhere, contactScopeWhere, dealScopeWhere, leadScopeWhere } from '../common/crm-scope.utils';
 import { CrmRefsService } from '../common/crm-refs.service';
 import { CreateNoteDto, NoteEntityType, NoteQuery, UpdateNoteDto } from './dto/note.dto';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const RESOURCE: Record<NoteEntityType, string> = { CRM_COMPANY: 'companies', CRM_CONTACT: 'contacts', CRM_LEAD: 'leads', CRM_DEAL: 'deals' };
 
@@ -52,7 +53,7 @@ export class CrmNotesService {
         await this.assertParent(ctx, query.entity_type, query.entity_id, 'read');
         const notes = await this.prisma.crmNote.findMany({
             where: { organization_id: ctx.organization_id, entity_type: query.entity_type as RecordEntityType, entity_id: query.entity_id, ...this.visibility(ctx) },
-            include: { author: { select: MEMBER_SELECT } },
+            include: { author: { select: MEMBER_SUMMARY_SELECT } },
             orderBy: [{ pinned: 'desc' }, { created_at: 'desc' }],
             take: 200,
         });
@@ -68,7 +69,7 @@ export class CrmNotesService {
                     organization_id: ctx.organization_id, entity_type: dto.entity_type as RecordEntityType, entity_id: dto.entity_id,
                     author_membership_id: ctx.membership_id, body: dto.body, is_private: !!dto.is_private, pinned: !!dto.pinned, mentions: dto.mentions ?? [],
                 },
-                include: { author: { select: MEMBER_SELECT } },
+                include: { author: { select: MEMBER_SUMMARY_SELECT } },
             });
             await this.audit.record(ctx, 'crm.note.created', { resource_type: 'crm_note', resource_id: n.id, metadata: { entity_type: dto.entity_type, entity_id: dto.entity_id, is_private: n.is_private } }, tx);
             return n;
@@ -96,7 +97,7 @@ export class CrmNotesService {
                 ...dto,
                 ...(bodyChanged && { edited_at: new Date(), edit_history: [...history, { body: before.body, edited_at: (before.edited_at ?? before.created_at).toISOString() }] as Prisma.InputJsonValue }),
             },
-            include: { author: { select: MEMBER_SELECT } },
+            include: { author: { select: MEMBER_SUMMARY_SELECT } },
         });
         await this.audit.record(ctx, 'crm.note.updated', { resource_type: 'crm_note', resource_id: id, metadata: { before: { is_private: before.is_private, pinned: before.pinned }, after: { is_private: note.is_private, pinned: note.pinned, body_changed: bodyChanged } } });
         const newMentions = (dto.mentions ?? []).filter((m) => !before.mentions.includes(m));

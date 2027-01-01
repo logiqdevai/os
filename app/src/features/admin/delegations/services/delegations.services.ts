@@ -1,6 +1,6 @@
 import axiosInstance from "@/config/api/axios";
 import { ApiRoutes } from "@/config/api/routes";
-import type { Paginated } from "@/features/admin/teams/interfaces/teams.interfaces";
+import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 import type { CreateDelegationDto, Delegation } from "../interfaces/delegations.interfaces";
 
 export const getDelegations = async (params: Record<string, unknown>): Promise<Paginated<Delegation>> => (await axiosInstance.get(ApiRoutes.admin.delegations.list, { params })).data;

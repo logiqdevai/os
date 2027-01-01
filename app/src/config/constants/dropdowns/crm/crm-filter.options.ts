@@ -16,8 +16,3 @@ export const LeadStateFilterOptions: DropdownOption<LeadState>[] = [
     { id: "all", label: "All" },
 ];
 
-/** Archived toggle on lists. */
-export const ArchivedFilterOptions: DropdownOption<"active" | "archived">[] = [
-    { id: "active", label: "Active" },
-    { id: "archived", label: "Archived" },
-];

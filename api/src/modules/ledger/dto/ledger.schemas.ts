@@ -5,6 +5,7 @@ import {
     LedgerRecordType, LedgerReportBasis, LedgerSettlementKind, LedgerVatTreatment, PaymentMethodType, RecurringExpenseStatus, TaxBehavior,
 } from 'generated/prisma';
 import { BaseListQuerySchema, boolish, csv } from '@/shared/utils/pagination/pagination.utils';
+import { optionalText } from '@/shared/utils/zod/zod-fields.utils';
 
 /** One schema per action, shared by REST bodies (ZodBodyPipe) and MCP tools (roles-and-permissions rule §5). */
 export const money = z.union([z.number(), z.string().regex(/^-?\d+(\.\d{1,4})?$/, 'must be a decimal amount')]).transform((v) => String(v));
@@ -14,8 +15,6 @@ export const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'must be a date (Y
 export const currency = z.string().length(3).transform((v) => v.toUpperCase());
 const uuid = z.string().uuid();
 const optUuid = uuid.nullable().optional();
-const optText = (max = 2000) => z.string().max(max).nullable().optional();
-
 // --- Settings ----------------------------------------------------------------------------
 export const UpdateLedgerSettingsSchema = z.object({
     reporting_currency: currency.nullable().optional().meta({ description: 'Currency all ledger reports are shown in. `null` uses the organization currency.', example: 'EUR' }),
@@ -43,7 +42,7 @@ export const CreateLedgerCategorySchema = z.object({
     kind: z.nativeEnum(LedgerCategoryKind).describe('`INCOME` or `EXPENSE`. Cannot change later.'),
     name: z.string().trim().min(1).max(120).describe('Category name.'),
     parent_category_id: optUuid.describe('Parent category, to create a subcategory. Categories have at most two levels.'),
-    description: optText(500).describe('Description shown in pickers.'),
+    description: optionalText(500).describe('Description shown in pickers.'),
     color: z.string().max(32).nullable().optional().describe('Display color, e.g. a hex code.'),
     pl_line: z.nativeEnum(LedgerPlLine).nullable().optional().describe('Line of the profit and loss report the category belongs to.'),
     default_tax_rate_id: optUuid.describe('Tax rate prefilled on new records in this category.'),
@@ -85,7 +84,7 @@ const RecordFields = {
     description: z.string().trim().min(1).max(500).describe('What the income or expense is for.'),
     category_id: optUuid.describe('Category of the record (of the same kind as the record type).'),
     subcategory_id: optUuid.describe('Subcategory; must be a child of `category_id`.'),
-    reference_number: optText(120).describe('Supplier invoice number, receipt number or other reference.'),
+    reference_number: optionalText(120).describe('Supplier invoice number, receipt number or other reference.'),
     transaction_date: dateStr.meta({ description: 'Date of the transaction (YYYY-MM-DD). Decides the period and accrual reporting.', example: '2026-12-15' }),
     due_date: dateStr.nullable().optional().describe('Payment due date (YYYY-MM-DD). Default: from the supplier payment terms, when set.'),
     payment_date: dateStr.nullable().optional().describe('Payment date (YYYY-MM-DD), used with `mark_paid`.'),
@@ -103,13 +102,13 @@ const RecordFields = {
     pricing_mode: z.nativeEnum(TaxBehavior).optional().describe('Whether the entered amount is net (`EXCLUSIVE`) or gross (`INCLUSIVE`). Default: from the amounts sent, else the settings.'),
     payment_method_id: optUuid.describe('Payment method (bank account, cash box) used.'),
     company_id: optUuid.describe('CRM company: the customer of an income record or the supplier of an expense.'),
-    counterparty_name: optText(200).describe('Name of the counterparty when there is no CRM company.'),
+    counterparty_name: optionalText(200).describe('Name of the counterparty when there is no CRM company.'),
     project_id: optUuid.describe('Project the record belongs to.'),
     contract_id: optUuid.describe('Contract the record belongs to.'),
     employee_id: optUuid.describe('Employee the record belongs to, e.g. for payroll costs.'),
     department_id: optUuid.describe('Department the record belongs to.'),
     branch_id: optUuid.describe('Branch the record belongs to.'),
-    notes: optText(5000).describe('Internal notes.'),
+    notes: optionalText(5000).describe('Internal notes.'),
     line_items: z.array(LedgerLineItemSchema).max(200).nullable().optional().describe('Optional breakdown of the document into lines (up to 200), for reference.'),
 };
 
@@ -145,7 +144,7 @@ export const LedgerRecordQuerySchema = BaseListQuerySchema.extend({
 });
 export type LedgerRecordQuery = z.infer<typeof LedgerRecordQuerySchema>;
 
-export const PostLedgerRecordSchema = z.object({ comment: optText(1000).describe('Optional comment stored with the approval.') });
+export const PostLedgerRecordSchema = z.object({ comment: optionalText(1000).describe('Optional comment stored with the approval.') });
 export const RejectSchema = z.object({ reason: z.string().trim().min(1).max(1000).describe('Reason, stored in the audit trail and shown to the submitter.') });
 export const VoidSchema = z.object({ reason: z.string().trim().min(1).max(1000).describe('Why the record is voided, stored on the record and in the audit trail.') });
 
@@ -154,23 +153,23 @@ export const CreateSettlementSchema = z.object({
     amount: moneyPos.refine((v) => Number(v) > 0, 'must be more than zero').meta({ description: 'Amount in the record currency, more than zero. A payment cannot exceed the remaining amount.', example: '50.00' }),
     settled_on: dateStr.meta({ description: 'Date the money moved (YYYY-MM-DD).', example: '2026-12-20' }),
     payment_method_id: optUuid.describe('Payment method (bank account, cash box) used.'),
-    reference: optText(200).describe('Bank or payment reference.'),
+    reference: optionalText(200).describe('Bank or payment reference.'),
     document_id: optUuid.describe('Proof of payment stored in Files.'),
-    notes: optText(1000).describe('Internal notes.'),
+    notes: optionalText(1000).describe('Internal notes.'),
 });
 export type CreateSettlementDto = z.infer<typeof CreateSettlementSchema>;
 
 export const CreateAttachmentSchema = z.object({
     document_id: uuid.describe('ID of a file already stored in Files.'),
     kind: z.nativeEnum(LedgerAttachmentKind).optional().describe('What the file is.'),
-    title: optText(200).describe('Title shown in the attachment list. Default: the file name.'),
+    title: optionalText(200).describe('Title shown in the attachment list. Default: the file name.'),
     is_original: z.boolean().optional().describe('Marks the file as the original source document of the record.'),
 });
 export type CreateAttachmentDto = z.infer<typeof CreateAttachmentSchema>;
 /** Multipart fields sent next to the `file` part of `POST /ledger/records/:id/attachments/upload` (default kind RECEIPT). */
 export const UploadAttachmentSchema = z.object({
     kind: z.nativeEnum(LedgerAttachmentKind).optional().describe('What the file is. Default: `RECEIPT`.'),
-    title: optText(200).describe('Title shown in the attachment list. Default: the file name.'),
+    title: optionalText(200).describe('Title shown in the attachment list. Default: the file name.'),
 });
 export type UploadAttachmentDto = z.infer<typeof UploadAttachmentSchema>;
 export const AttachmentUrlQuerySchema = z.object({ disposition: z.enum(['inline', 'attachment']).optional().describe('`inline` to preview the file in a browser, `attachment` to download it. Default: `attachment`.') });
@@ -183,9 +182,9 @@ export const SupplierProfileSchema = z.object({
     default_pricing_mode: z.nativeEnum(TaxBehavior).nullable().optional().describe('Whether amounts from this supplier are usually net or gross.'),
     payment_terms_days: z.number().int().min(0).max(365).nullable().optional().describe('Days from the transaction date to the due date on new expenses.'),
     matching_aliases: z.array(z.string().max(200)).max(20).optional().describe('Other names the supplier appears under on invoices, used to match imports (up to 20).'),
-    vat_number: optText(40).describe('VAT number of the supplier.'),
+    vat_number: optionalText(40).describe('VAT number of the supplier.'),
     bank_details: z.object({ iban: z.string().max(40).optional().describe('IBAN of the supplier account.'), bank: z.string().max(120).optional().describe('Bank name.'), bic: z.string().max(20).optional().describe('BIC / SWIFT code.') }).nullable().optional().describe('Bank account of the supplier. Write-only: stored encrypted and only ever returned masked.'),
-    notes: optText(2000).describe('Internal notes.'),
+    notes: optionalText(2000).describe('Internal notes.'),
 });
 export type SupplierProfileDto = z.infer<typeof SupplierProfileSchema>;
 export const SupplierQuerySchema = BaseListQuerySchema.extend({ category_id: z.string().uuid().optional().describe('Only suppliers whose profile has this default category.') });
@@ -194,7 +193,7 @@ export type SupplierQuery = z.infer<typeof SupplierQuerySchema>;
 // --- Recurring expenses ---------------------------------------------------------------------
 export const CreateRecurringExpenseSchema = z.object({
     name: z.string().trim().min(1).max(160).describe('Name, e.g. "Office rent".'),
-    description: optText(1000).describe('Description copied to generated records.'),
+    description: optionalText(1000).describe('Description copied to generated records.'),
     category_id: optUuid.describe('Expense category of generated records.'),
     subcategory_id: optUuid.describe('Subcategory; must be a child of `category_id`.'),
     company_id: optUuid.describe('Supplier (CRM company).'),
@@ -216,7 +215,7 @@ export const CreateRecurringExpenseSchema = z.object({
     due_days: z.number().int().min(0).max(180).nullable().optional().describe('Days from the occurrence to the due date of generated records.'),
     auto_generate: z.boolean().optional().describe('Create a posted expense record automatically on each occurrence.'),
     reminder_days_before: z.number().int().min(0).max(60).nullable().optional().describe('Days before an occurrence to remind about it.'),
-    notes: optText(2000).describe('Internal notes.'),
+    notes: optionalText(2000).describe('Internal notes.'),
 });
 export const UpdateRecurringExpenseSchema = CreateRecurringExpenseSchema.partial();
 export type CreateRecurringExpenseDto = z.infer<typeof CreateRecurringExpenseSchema>;
@@ -230,7 +229,7 @@ export const ClaimLineSchema = z.object({
     category_id: optUuid.describe('Expense category.'),
     project_id: optUuid.describe('Project the expense was for.'),
     description: z.string().trim().min(1).max(500).describe('What was bought.'),
-    merchant: optText(200).describe('Where it was bought.'),
+    merchant: optionalText(200).describe('Where it was bought.'),
     gross_amount: moneyPos.refine((v) => Number(v) > 0, 'must be more than zero').meta({ description: 'Amount paid including VAT, more than zero, in the claim currency.', example: '42.50' }),
     vat_amount: moneyPos.optional().describe('VAT included in `gross_amount`. Default: 0.'),
     document_id: optUuid.describe('Receipt already stored in Files.'),
@@ -238,7 +237,7 @@ export const ClaimLineSchema = z.object({
 export const CreateExpenseClaimSchema = z.object({
     title: z.string().trim().min(1).max(200).describe('Claim title, e.g. "Client visit Athens".'),
     currency: currency.optional().describe('Currency of all lines. Default: the reporting currency.'),
-    notes: optText(2000).describe('Notes for the approver.'),
+    notes: optionalText(2000).describe('Notes for the approver.'),
     /** Claimant membership when filing for someone else — only finance users (finance.expense_claims.approve). Default: yourself. */
     membership_id: optUuid.describe('Member the claim is for, when filing for someone else (needs approval rights). Default: yourself.'),
     lines: z.array(ClaimLineSchema).min(1).max(100).describe('Expense lines (1 to 100). On update they replace all lines.'),
@@ -275,27 +274,27 @@ export const ImportLineSchema = z.object({
     gross_amount: money.optional().describe('Gross amount of the line.'),
 });
 export const PaymentInfoSchema = z.object({
-    iban: optText(64).describe('IBAN to pay to, as printed on the invoice.'), bank: optText(200).describe('Bank name.'), reference: optText(200).describe('Payment reference to use.'), terms: optText(200).describe('Payment terms as printed, e.g. "30 days net".'), method: optText(100).describe('Payment method as printed, e.g. "Bank transfer".'),
+    iban: optionalText(64).describe('IBAN to pay to, as printed on the invoice.'), bank: optionalText(200).describe('Bank name.'), reference: optionalText(200).describe('Payment reference to use.'), terms: optionalText(200).describe('Payment terms as printed, e.g. "30 days net".'), method: optionalText(100).describe('Payment method as printed, e.g. "Bank transfer".'),
 });
 /** Reviewer edits of the extracted values (every field is editable; `lines` replaces all lines). */
 export const UpdateImportSchema = z.object({
     record_type: z.nativeEnum(LedgerRecordType).optional().describe('Kind of record the document becomes.'),
-    supplier_name: optText(200).describe('Supplier name as printed.'),
-    supplier_vat_number: optText(64).describe('Supplier VAT number as printed.'),
-    customer_name: optText(200).describe('Customer name as printed.'),
+    supplier_name: optionalText(200).describe('Supplier name as printed.'),
+    supplier_vat_number: optionalText(64).describe('Supplier VAT number as printed.'),
+    customer_name: optionalText(200).describe('Customer name as printed.'),
     matched_company_id: optUuid.describe('CRM company the document is matched to.'),
     suggested_category_id: optUuid.describe('Category to use for the record.'),
-    invoice_number: optText(120).describe('Invoice number as printed.'),
+    invoice_number: optionalText(120).describe('Invoice number as printed.'),
     invoice_date: dateStr.nullable().optional().describe('Invoice date (YYYY-MM-DD). Required to approve.'),
     due_date: dateStr.nullable().optional().describe('Due date (YYYY-MM-DD).'),
-    description: optText(500).describe('Description of the record to create.'),
+    description: optionalText(500).describe('Description of the record to create.'),
     currency: currency.nullable().optional().describe('Currency of the amounts.'),
     net_amount: money.nullable().optional().describe('Net amount.'),
     vat_percent: percent.nullable().optional().describe('VAT percentage.'),
     vat_amount: money.nullable().optional().describe('VAT amount.'),
     gross_amount: money.nullable().optional().describe('Gross amount. Net plus VAT must equal it to approve.'),
     payment_info: PaymentInfoSchema.nullable().optional().describe('Payment details printed on the document.'),
-    review_notes: optText(2000).describe('Reviewer notes.'),
+    review_notes: optionalText(2000).describe('Reviewer notes.'),
     lines: z.array(ImportLineSchema).max(200).optional().describe('Invoice lines (up to 200). Replaces all extracted lines.'),
 });
 export type UpdateImportDto = z.infer<typeof UpdateImportSchema>;
@@ -322,9 +321,9 @@ export const ApproveImportSchema = UpdateImportSchema.extend({
 });
 export type ApproveImportDto = z.infer<typeof ApproveImportSchema>;
 export const RejectImportSchema = z.object({ review_notes: z.string().trim().min(1).max(2000).describe('Why the import is rejected.') });
-export const MarkDuplicateSchema = z.object({ duplicate_of_record_id: optUuid.describe('Ledger record this import duplicates.'), duplicate_of_import_id: optUuid.describe('Other import this import duplicates.'), review_notes: optText(2000).describe('Optional note.') });
+export const MarkDuplicateSchema = z.object({ duplicate_of_record_id: optUuid.describe('Ledger record this import duplicates.'), duplicate_of_import_id: optUuid.describe('Other import this import duplicates.'), review_notes: optionalText(2000).describe('Optional note.') });
 export type MarkDuplicateDto = z.infer<typeof MarkDuplicateSchema>;
-export const PayClaimSchema = z.object({ payment_method_id: optUuid.describe('Payment method (bank account, cash box) the reimbursement was paid from.'), paid_on: dateStr.optional().meta({ description: 'Payment date (YYYY-MM-DD). Default: today.', example: '2026-12-31' }), reference: optText(200).describe('Payment reference. Default: the claim number.') });
+export const PayClaimSchema = z.object({ payment_method_id: optUuid.describe('Payment method (bank account, cash box) the reimbursement was paid from.'), paid_on: dateStr.optional().meta({ description: 'Payment date (YYYY-MM-DD). Default: today.', example: '2026-12-31' }), reference: optionalText(200).describe('Payment reference. Default: the claim number.') });
 
 // --- Budgets ---------------------------------------------------------------------------------------
 export const BudgetLineSchema = z.object({
@@ -342,7 +341,7 @@ export const CreateBudgetSchema = z.object({
     currency: currency.optional().describe('Currency. Default: the reporting currency.'),
     status: z.nativeEnum(LedgerBudgetStatus).optional().describe('Budget status.'),
     warn_percent: z.number().int().min(1).max(200).optional().describe('Usage percentage at which a subject is flagged.'),
-    notes: optText(2000).describe('Internal notes.'),
+    notes: optionalText(2000).describe('Internal notes.'),
     lines: z.array(BudgetLineSchema).max(2000).optional().describe('Planned amounts (up to 2000). On update they replace all lines.'),
 });
 export const UpdateBudgetSchema = CreateBudgetSchema.partial();
@@ -357,7 +356,7 @@ export const CreatePeriodSchema = z.object({
     fiscal_year: z.number().int().nullable().optional().describe('Fiscal year. Default: the year of `start_date`.'),
     start_date: dateStr.meta({ description: 'First day (YYYY-MM-DD).', example: '2027-01-01' }),
     end_date: dateStr.meta({ description: 'Last day (YYYY-MM-DD).', example: '2027-03-31' }),
-    notes: optText(1000).describe('Internal notes.'),
+    notes: optionalText(1000).describe('Internal notes.'),
 });
 export const GeneratePeriodsSchema = z.object({ fiscal_year: z.number().int().min(2000).max(2100).meta({ description: 'Fiscal year to generate (the year it starts in).', example: 2027 }), type: z.enum(['MONTH', 'QUARTER', 'YEAR']).optional().describe('Period length. Default: `MONTH`.') });
 export const PeriodQuerySchema = z.object({ year: z.coerce.number().int().optional().describe('Only periods of this fiscal year.'), type: z.nativeEnum(FinancialPeriodType).optional().describe('Only periods of this type.'), status: z.nativeEnum(FinancialPeriodStatus).optional().describe('Only periods with this status.') });
@@ -385,3 +384,27 @@ export const InsightQuerySchema = BaseListQuerySchema.extend({ status: z.nativeE
 export type InsightQuery = z.infer<typeof InsightQuerySchema>;
 
 export const IdSchema = z.object({ id: uuid.describe('ID (UUID).') });
+
+export const CreateVatReturnSchema = z.object({
+    period_id: z.string().uuid().describe('Closed or locked financial period to prepare the return for.'),
+    basis: z.nativeEnum(LedgerReportBasis).optional().describe('Reporting basis of the return. Default: `ACCRUAL`.'),
+});
+export type CreateVatReturnDto = z.infer<typeof CreateVatReturnSchema>;
+export const VatReturnActionBodySchema = z.object({
+    authority_reference: z.string().max(120).nullable().optional().describe('Only for `file`: reference or receipt number given by the tax authority.'),
+    document_id: z.string().uuid().nullable().optional().describe('Only for `file`: ID of the filing confirmation stored in Files.'),
+    notes: z.string().max(2000).nullable().optional().describe('Only for `file`: notes about the filing. Default: the existing notes.'),
+});
+export type VatReturnActionDto = z.infer<typeof VatReturnActionBodySchema>;
+
+// Path parameters
+export const AgingTypeSchema = z.preprocess((v) => (typeof v === 'string' ? v.toLowerCase() : v), z.enum(['income', 'expense']));
+export type AgingType = z.infer<typeof AgingTypeSchema>;
+export const RecurringActionSchema = z.enum(['pause', 'resume', 'end', 'generate-now']);
+export type RecurringAction = z.infer<typeof RecurringActionSchema>;
+export const PeriodActionSchema = z.enum(['close', 'reopen', 'lock']);
+export type PeriodAction = z.infer<typeof PeriodActionSchema>;
+export const VatReturnActionSchema = z.enum(['file', 'paid']);
+export type VatReturnAction = z.infer<typeof VatReturnActionSchema>;
+export const InsightActionSchema = z.enum(['accept', 'dismiss']);
+export type InsightAction = z.infer<typeof InsightActionSchema>;

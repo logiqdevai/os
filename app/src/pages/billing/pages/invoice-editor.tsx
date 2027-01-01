@@ -19,14 +19,15 @@ import { invoiceFormSchema, type InvoiceFormValues } from "@/features/billing/va
 import type { Coupon, InvoiceDetail, InvoiceInput, InvoiceProposalSource, TaxRate } from "@/features/billing/interfaces/billing.interfaces";
 import { usePermission, usePermissions } from "@/hooks/use-permission";
 import { formatMoney } from "@/lib/format";
-import { BillingProfilePicker, ProjectPicker } from "../components/billing-pickers";
+import { BillingProfilePicker, ProjectPicker } from "@/components/billing/billing-pickers";
 import { ProposalSourceSelect } from "../components/proposal-source-select";
 import { AddTimeToInvoiceDialog } from "../components/add-time-dialog";
+import { Routes } from "@/routes/routes";
+import { todayIso } from "@/lib/datetime-input";
 
 const NONE = "__none";
 const NO_RATES: TaxRate[] = [];
 const NO_COUPONS: Coupon[] = [];
-const today = () => new Date().toISOString().slice(0, 10);
 const emptyLine = { product_id: null, price_id: null, description: "", quantity: "1", unit_amount: "0", discount_amount: "", tax_rate_id: null };
 
 /** Client preview of the totals (the API recomputes them with Decimal math and is authoritative). */
@@ -76,7 +77,7 @@ export default function InvoiceEditorPage() {
     const update = useUpdateInvoice();
     const form = useForm<InvoiceFormValues>({
         resolver: zodResolver(invoiceFormSchema),
-        defaultValues: { billing_profile_id: sp.get("customer") ?? "", project_id: sp.get("project"), issue_date: today(), due_date: "", coupon_id: NONE, notes: "", payment_instructions: "", lines: [{ ...emptyLine, tax_rate_id: null }] },
+        defaultValues: { billing_profile_id: sp.get("customer") ?? "", project_id: sp.get("project"), issue_date: todayIso(), due_date: "", coupon_id: NONE, notes: "", payment_instructions: "", lines: [{ ...emptyLine, tax_rate_id: null }] },
     });
     const lines = useFieldArray({ control: form.control, name: "lines" });
     const watched = useWatch({ control: form.control });
@@ -163,8 +164,8 @@ export default function InvoiceEditorPage() {
     const timeAdded = (inv: InvoiceDetail) => form.reset(toForm(inv));
 
     const submit = form.handleSubmit((v) => {
-        if (id) { autosave.flush(); navigate(`/billing/invoices/${id}`); return; }
-        create.mutate(toDto(v), { onSuccess: (inv) => navigate(`/billing/invoices/${inv.id}`) });
+        if (id) { autosave.flush(); navigate(Routes.billing.invoice(id)); return; }
+        create.mutate(toDto(v), { onSuccess: (inv) => navigate(Routes.billing.invoice(inv.id)) });
     });
 
     if (id && existing.isPending) return <PageSkeleton />;
@@ -175,7 +176,7 @@ export default function InvoiceEditorPage() {
 
     return (
         <Page width="wide">
-            <PageHeader title={id ? "Edit draft invoice" : "New invoice"} back={{ to: id ? `/billing/invoices/${id}` : "/billing/invoices", label: id ? "Invoice" : "Invoices" }} description={id ? "Changes save automatically. Drafts get their number when they are approved or sent." : "Drafts get their number when they are approved or sent."} meta={id ? <SaveStatus state={autosave} /> : undefined} />
+            <PageHeader title={id ? "Edit draft invoice" : "New invoice"} back={{ to: id ? Routes.billing.invoice(id) : Routes.billing.invoices, label: id ? "Invoice" : "Invoices" }} description={id ? "Changes save automatically. Drafts get their number when they are approved or sent." : "Drafts get their number when they are approved or sent."} meta={id ? <SaveStatus state={autosave} /> : undefined} />
             <Form {...form}>
                 <form onSubmit={submit} className="space-y-6">
                     <Section title="Customer">

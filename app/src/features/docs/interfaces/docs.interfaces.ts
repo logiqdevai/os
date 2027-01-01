@@ -1,9 +1,5 @@
-import type { PaginationMeta } from "@/components/ui/data-table";
+import type { MemberRef } from "@/interfaces/person/person.interface";
 
-export interface Paginated<T> {
-    data: T[];
-    pagination: PaginationMeta & { has_next: boolean; has_prev: boolean };
-}
 
 export const WikiSpaceKinds = { DEPARTMENT: "DEPARTMENT", TEAM: "TEAM", BRANCH: "BRANCH", PROJECT: "PROJECT", TOPIC: "TOPIC" } as const;
 export type WikiSpaceKind = (typeof WikiSpaceKinds)[keyof typeof WikiSpaceKinds];
@@ -27,12 +23,6 @@ export type FormAssignmentTargetType = "MEMBERSHIP" | "TEAM" | "DEPARTMENT" | "B
 export type FormAssignmentRecipientStatus = "PENDING" | "IN_PROGRESS" | "SUBMITTED" | "OVERDUE" | "CANCELLED";
 export type FormSubmissionStatus = "DRAFT" | "SUBMITTED" | "UNDER_REVIEW" | "REVIEWED" | "REJECTED";
 export type DocsLevel = "NONE" | WikiPermissionLevel;
-
-export interface MemberRef {
-    id: string;
-    job_title: string | null;
-    user: { id: string; email: string; display_name: string | null; first_name: string | null; last_name: string | null; profile_photo_url: string | null };
-}
 
 export interface WikiSpace {
     id: string;

@@ -6,9 +6,11 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { isUniqueError, normalizeAddress, notFound } from '../common/comm.utils';
-import { CommProviderService, ProviderError } from '../delivery/comm-provider.service';
+import { normalizeAddress, notFound } from '../common/comm.utils';
+import { CommProviderService } from '../delivery/comm-provider.service';
+import { ProviderError } from '@/integrations/notifications/email/email-delivery';
 import { CreateSenderDomainDto, CreateSenderIdentityDto, UpdateSenderDomainDto, UpdateSenderIdentityDto } from './dto/sender.dto';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 /** Sending domains (SPF / DKIM / DMARC) and sender identities (from addresses, SMS sender ids) — 11 "Email Management". */
 @Injectable()
@@ -99,7 +101,7 @@ export class SendersService {
             this.events.publish(ctx, { event_key: 'communications.sender_domain.created', module: ModuleKey.COMMUNICATION, entity_kind: 'comm_sender_domain', entity_id: row.id, payload: { domain } });
             return row;
         } catch (error) {
-            if (isUniqueError(error)) throw new ConflictException({ message: 'This domain is already added', code: 'sender_domain_exists' });
+            if (isUniqueViolation(error)) throw new ConflictException({ message: 'This domain is already added', code: 'sender_domain_exists' });
             throw error;
         }
     }
@@ -248,7 +250,7 @@ export class SendersService {
             this.events.publish(ctx, { event_key: 'communications.sender_identity.created', module: ModuleKey.COMMUNICATION, entity_kind: 'comm_sender_identity', entity_id: row.id, payload: { channel: row.channel, address: row.address } });
             return row;
         } catch (error) {
-            if (isUniqueError(error)) throw new ConflictException({ message: 'This sender already exists', code: 'sender_identity_exists' });
+            if (isUniqueViolation(error)) throw new ConflictException({ message: 'This sender already exists', code: 'sender_identity_exists' });
             throw error;
         }
     }
@@ -273,7 +275,7 @@ export class SendersService {
                 },
             });
         }).catch((error) => {
-            if (isUniqueError(error)) throw new ConflictException({ message: 'This sender already exists', code: 'sender_identity_exists' });
+            if (isUniqueViolation(error)) throw new ConflictException({ message: 'This sender already exists', code: 'sender_identity_exists' });
             throw error;
         });
         await this.audit.record(ctx, 'communications.sender_identity.updated', { resource_type: 'comm_sender_identity', resource_id: id, metadata: { before: { address: before.address, display_name: before.display_name }, after: dto } });

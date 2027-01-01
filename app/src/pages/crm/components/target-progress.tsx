@@ -9,8 +9,8 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { TargetMetricOptions, TargetPeriodOptions } from "@/config/constants/dropdowns/crm/crm-rules.options";
 import { useTargetAttainment } from "@/features/crm/rules/hooks/use-rules";
 import type { SalesTarget } from "@/features/crm/rules/interfaces/rules.interfaces";
-import { CrmPaths } from "../crm-paths";
-import { memberLabel, Panel } from "./crm-ui";
+import { memberLabel, Panel } from "@/components/crm/crm-ui";
+import { Routes } from "@/routes/routes";
 
 export const targetLabel = (t: SalesTarget) => (t.owner ? memberLabel(t.owner) : t.team ? t.team.name : "Organization");
 
@@ -59,9 +59,9 @@ export function TargetRow({ t, actions }: { t: SalesTarget; actions?: React.Reac
 export function TargetsPanel({ owner }: { owner?: string }) {
     const q = useTargetAttainment({ owner: owner === "me" ? "me" : undefined });
     return (
-        <Panel title="Targets" actions={<Button variant="ghost" size="sm" asChild><Link to={CrmPaths.targets}>All targets</Link></Button>} bodyClassName="py-1">
+        <Panel title="Targets" actions={<Button variant="ghost" size="sm" asChild><Link to={Routes.crm.targets}>All targets</Link></Button>} bodyClassName="py-1">
             {q.isPending ? <ListSkeleton rows={3} className="p-0" /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data.targets.length ? (
-                <EmptyState compact icon={Target} title="No targets for this period" action={<Can permission="crm.targets.manage"><Button size="sm" variant="outline" asChild><Link to={CrmPaths.targets}>Set targets</Link></Button></Can>} />
+                <EmptyState compact icon={Target} title="No targets for this period" action={<Can permission="crm.targets.manage"><Button size="sm" variant="outline" asChild><Link to={Routes.crm.targets}>Set targets</Link></Button></Can>} />
             ) : (
                 <div className="divide-y divide-border-soft">{q.data.targets.slice(0, 6).map((t) => <TargetRow key={t.id} t={t} />)}</div>
             )}

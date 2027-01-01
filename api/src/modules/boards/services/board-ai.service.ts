@@ -1,43 +1,32 @@
-import { AiCallTrack } from '@/integrations/ai/ai-usage-tracking';
+import { AiCallTrack } from '@/integrations/ai/interfaces/ai-usage-tracking.interface';
 import { BadGatewayException, BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { AI_KEY_UNREADABLE_MESSAGE, OrgAiService, OrgAiUnavailableReason } from '@/integrations/ai/services/org-ai.service';
+import { AI_KEY_UNREADABLE_MESSAGE, OrgAiService } from '@/integrations/ai/services/org-ai.service';
 import { generateOrgAiObject } from '@/integrations/ai/utils/org-ai-structured.utils';
-import { BoardSession, describeGraph, HeadlessBoardEngine } from '../engine/headless-board-engine';
+import { describeGraph, HeadlessBoardEngine } from '../engine/headless-board-engine';
 import { addSticky } from '../engine/board-templates';
-import { BOARD_PERMS, BoardsAccessService, BoardWithAccess } from './boards-access.service';
+import { BOARD_PERMS, BoardsAccessService } from './boards-access.service';
 import { BoardDocumentService } from './board-document.service';
-import { memberName, membersById } from '../utils/boards.utils';
+import { callerName } from '../utils/boards.utils';
+import { StickiesOutputSchema, SummaryOutputSchema } from '../dto/board-ai-output.schema';
 import { AiAskDto, AiGenerateDto, AiLintDto, AiLintFixDto, AiSummarizeDto } from '../dto/board-ai.dto';
 import { jsxFromTree, parseDesignJsx } from '../utils/board-ai-jsx.utils';
-import type { LintFixResult } from '../engine/board-tool-results';
+import type { LintFixResult } from '../engine/interfaces/board-tool-results.interface';
+import { OrgAiUnavailableReason } from '@/integrations/ai/interfaces/org-ai.interface';
+import { BoardSession } from '../engine/interfaces/headless-board-engine.interface';
+import { BoardWithAccess } from '../interfaces/boards-access.interface';
 
 /** Name prefix of every root layer AI adds (21 §14: "AI-generated" until a person edits or renames it). */
 export const AI_PREFIX = 'AI · ';
 const NOT_CONNECTED = 'No AI provider is connected. Connect OpenAI or Anthropic in Admin → Integrations.';
 /** Most text of a board sent to the model (outline / sticky notes). */
 const MAX_BOARD_TEXT = 40_000;
-const STICKY_COLORS = ['yellow', 'blue', 'green', 'pink', 'orange', 'purple', 'gray'] as const;
 
 /** Totals of one board AI action; `track` names its AI feature, person and board (AiUsageEvent). */
 type Usage = { model: string | null; input_tokens: number; output_tokens: number; cost: number | null; attempts: number; track: AiCallTrack };
-
-const StickiesOut = z.object({
-    title: z.string().min(1).max(120).describe('Short topic of the brainstorm'),
-    ideas: z.array(z.object({ text: z.string().min(1).max(300), color: z.enum(STICKY_COLORS).optional() })).min(1).max(40),
-});
-const SummaryOut = z.object({
-    summary: z.string().min(1).max(4000).describe('Overall summary, 3-6 sentences'),
-    themes: z.array(z.object({
-        title: z.string().min(1).max(120).describe('Theme title'),
-        sticky_ids: z.array(z.string()).max(400).describe('Ids of the notes in this theme, copied from the input'),
-        summary: z.string().min(1).max(1500).describe('One paragraph about this theme'),
-    })).max(15).describe('2-8 theme objects'),
-    proposed_tasks: z.array(z.object({ title: z.string().min(1).max(200), description: z.string().max(1500) })).max(15),
-});
 
 const DIAGRAM_SYSTEM = [
     'You draw diagrams for a collaborative whiteboard. The board imports ONLY Mermaid flowchart syntax and lays it out automatically.',
@@ -142,11 +131,6 @@ export class BoardAiService {
         const res = await this.viewer(ctx, id);
         this.access.assert(res.caps, 'can_edit', 'Your board role cannot edit content', 'board_read_only');
         return res;
-    }
-
-    private async userName(ctx: OrgContext) {
-        if (!ctx.membership_id) return ctx.service_account_id ? 'Service account' : 'API';
-        return memberName((await membersById(this.prisma, [ctx.membership_id])).get(ctx.membership_id));
     }
 
     // --- AI calls ------------------------------------------------------------------------------------------------
@@ -293,7 +277,7 @@ export class BoardAiService {
     /** 21 §14 — generate a diagram (Mermaid → shapes), a wireframe (design JSX → frames) or brainstorm sticky notes. */
     async generate(ctx: OrgContext, id: string, dto: AiGenerateDto) {
         const { board, caps } = await this.editor(ctx, id);
-        const userName = await this.userName(ctx);
+        const userName = await callerName(this.prisma, ctx);
         const feature = dto.kind === 'diagram' ? 'boards.diagram' : dto.kind === 'wireframe' ? 'boards.wireframe' : 'boards.stickies';
         const usage: Usage = { model: null, input_tokens: 0, output_tokens: 0, cost: null, attempts: 0, track: { feature, ctx, record: { type: 'board', id: board.id } } };
         const material = dto.source_text?.trim() ? `\n\nMaterial to generate from:\n"""\n${dto.source_text.trim()}\n"""` : '';
@@ -372,7 +356,7 @@ export class BoardAiService {
 
     private async generateStickies(ctx: OrgContext, board: BoardWithAccess['board'], caps: BoardWithAccess['caps'], dto: AiGenerateDto, request: string, usage: Usage, userName: string) {
         const count = dto.count ?? 12;
-        const draft = await this.object(ctx, usage, StickiesOut, STICKIES_SYSTEM, `${request}\n\nWrite exactly ${count} ideas.`, 4000);
+        const draft = await this.object(ctx, usage, StickiesOutputSchema, STICKIES_SYSTEM, `${request}\n\nWrite exactly ${count} ideas.`, 4000);
         const ideas = draft.ideas.slice(0, Math.max(count, 1));
         const title = draft.title.trim().slice(0, 100);
         const cols = Math.min(4, ideas.length);
@@ -410,7 +394,7 @@ export class BoardAiService {
             text += line;
         }
         const usage: Usage = { model: null, input_tokens: 0, output_tokens: 0, cost: null, attempts: 0, track: { feature: 'boards.summarize', ctx, record: { type: 'board', id: board.id } } };
-        const result = await this.object(ctx, usage, SummaryOut, SUMMARY_SYSTEM, `Board: ${board.title}\n\nNotes (one per line, id in brackets):\n${text}`, 6000);
+        const result = await this.object(ctx, usage, SummaryOutputSchema, SUMMARY_SYSTEM, `Board: ${board.title}\n\nNotes (one per line, id in brackets):\n${text}`, 6000);
         const known = new Set(notes.map((n) => n.id));
         const themes = result.themes.map((t) => ({ title: t.title, summary: t.summary, sticky_ids: [...new Set(t.sticky_ids.filter((sid) => known.has(sid)))] }));
         const summary = result.summary.trim();
@@ -418,7 +402,7 @@ export class BoardAiService {
         let nodeId: string | null = null;
         if (dto.write_to_board) {
             const jsx = summaryJsx(board.title, summary, themes, result.proposed_tasks);
-            const userName = await this.userName(ctx);
+            const userName = await callerName(this.prisma, ctx);
             nodeId = await this.docs.edit(ctx, board, caps, async (s) => {
                 const at = this.placement(s, pageId);
                 const rendered = await this.tool(s, 'render', { jsx, parent_id: pageId, x: at.x, y: at.y }, pageId);
@@ -474,7 +458,7 @@ export class BoardAiService {
     /** Apply lint fixes through the engine's lint_fix (EDITOR). */
     async lintFix(ctx: OrgContext, id: string, dto: AiLintFixDto): Promise<LintFixResult & { page: string; result?: unknown }> {
         const { board, caps } = await this.editor(ctx, id);
-        const userName = await this.userName(ctx);
+        const userName = await callerName(this.prisma, ctx);
         const result = await this.docs.edit(ctx, board, caps, async (s) => {
             const pageId = this.pageId(s, dto.page);
             const ids = (dto.ids ?? []).filter((n) => s.graph.getNode(n));

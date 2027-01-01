@@ -13,9 +13,10 @@ import type { TeamMemberRow } from "@/features/admin/teams/interfaces/teams.inte
 import { TeamKindFormOptions } from "@/config/constants/dropdowns/admin/team-kind-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, personName } from "@/lib/format";
-import { PersonCell } from "../../components/person-cell";
-import { MemberPicker } from "../../components/member-picker";
+import { PersonCell } from "@/pages/admin/components/person-cell";
+import { MemberPicker } from "@/pages/admin/components/member-picker";
 import { TeamFormDialog } from "../teams/components/team-form-dialog";
+import { Routes } from "@/routes/routes";
 
 /**
  * Team detail — /admin/teams/:id
@@ -35,7 +36,7 @@ export default function TeamDetailPage() {
     const [removing, setRemoving] = useState<TeamMemberRow | null>(null);
 
     if (team.isPending) return <PageSkeleton />;
-    if (team.error) return <Page><PageHeader title="Team" back={{ to: "/admin/teams", label: "Teams" }} /><ErrorState error={team.error} onRetry={() => team.refetch()} /></Page>;
+    if (team.error) return <Page><PageHeader title="Team" back={{ to: Routes.admin.teams, label: "Teams" }} /><ErrorState error={team.error} onRetry={() => team.refetch()} /></Page>;
     const t = team.data;
 
     const addMember = () =>
@@ -47,7 +48,7 @@ export default function TeamDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/admin/teams", label: "Teams" }}
+                back={{ to: Routes.admin.teams, label: "Teams" }}
                 title={t.name}
                 meta={<><Badge>{getDropdownOptionLabel(TeamKindFormOptions, t.kind)}</Badge>{t.task_key && <Badge variant="secondary"><code>{t.task_key}</code></Badge>}{t.archived_at && <Badge variant="warning">Archived</Badge>}</>}
                 description={t.description ?? undefined}
@@ -62,8 +63,8 @@ export default function TeamDetailPage() {
                 <Section title="Details" className="lg:col-span-1">
                     <div className="rounded-lg border border-border bg-card p-4">
                         <KeyValueList columns={1} items={[
-                            { label: "Branch", value: t.branch ? <Link className="hover:underline" to={`/admin/branches/${t.branch.id}`}>{t.branch.name}</Link> : "Whole organization" },
-                            { label: "Parent team", value: t.parent ? <Link className="hover:underline" to={`/admin/teams/${t.parent.id}`}>{t.parent.name}</Link> : null },
+                            { label: "Branch", value: t.branch ? <Link className="hover:underline" to={Routes.admin.branch(t.branch.id)}>{t.branch.name}</Link> : "Whole organization" },
+                            { label: "Parent team", value: t.parent ? <Link className="hover:underline" to={Routes.admin.team(t.parent.id)}>{t.parent.name}</Link> : null },
                             { label: "Task ids", value: t.task_key ? `${t.task_key}-123` : null },
                             { label: "Created", value: formatDate(t.created_at) },
                         ]} />
@@ -81,7 +82,7 @@ export default function TeamDetailPage() {
                         {t.members.map((m) => (
                             <div key={m.id} className="flex items-center justify-between gap-2 px-4 py-2.5">
                                 {canReadMembers ? (
-                                    <Link to={`/admin/members/${m.membership.id}`} className="min-w-0 hover:opacity-80">
+                                    <Link to={Routes.admin.member(m.membership.id)} className="min-w-0 hover:opacity-80">
                                         <PersonCell user={m.membership.user} sub={[m.membership.job_title, m.team_role].filter(Boolean).join(" · ") || m.membership.user.email} />
                                     </Link>
                                 ) : (

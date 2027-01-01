@@ -10,22 +10,16 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { NumberingService } from '@/modules/numbering/numbering.service';
 import { TrashService } from '@/shared/trash/trash.service';
-import { CONTRACT_READ, MEMBER_SELECT, contractScopeWhere, addDays, addMonths, resolveVariables, sectionsHash, stripConfidential, today } from '../shared/contracts.utils';
+import { CONTRACT_READ, contractScopeWhere, addMonths, resolveVariables, sectionsHash, stripConfidential } from '../shared/contracts.utils';
 import {
     AmendContractDto, ContractQuery, CreateContractDto, LinkProjectDto, PartyDto, RenewContractDto, RenewalDecisionDto, RenewalsQuery, SetPartiesDto, TerminateContractDto, UpdateContractDto,
 } from './dto/contract.dto';
-import { withServiceAccountNames } from '@/shared/audit/audit-actors.util';
+import { withServiceAccountNames } from '@/shared/audit/audit-actors.utils';
 import { documentLabels, fillLabel } from '@/shared/i18n/document-labels';
-import { pdfMoney } from '@/shared/utils/pdf/pdf-format.utils';
-
-export interface SectionSeed {
-    key: string;
-    title: string;
-    body: string | null;
-    clause_version_id?: string | null;
-    is_appendix?: boolean;
-    sort_order: number;
-}
+import { pdfMoney } from '@/shared/services/pdf/utils/pdf-format.utils';
+import { SectionSeed } from './interfaces/contracts.interface';
+import { addDays, todayUtc, isoDateOrNull } from '@/shared/utils/dates/date.utils';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Standard sections of a contract without template, worded in the contract's language. */
 const defaultSections = (language: string | null | undefined): SectionSeed[] => {
@@ -43,12 +37,11 @@ const defaultSections = (language: string | null | undefined): SectionSeed[] => 
 const LIST_INCLUDE = {
     type: { select: { id: true, name: true } },
     primary_company: { select: { id: true, name: true } },
-    owner: { select: MEMBER_SELECT },
+    owner: { select: MEMBER_SUMMARY_SELECT },
     current_version: { select: { id: true, label: true, version_number: true, status: true } },
     _count: { select: { obligations: true, signature_requests: true, children: true } },
 } satisfies Prisma.ContractInclude;
 
-const fmtDate = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : null);
 
 /** Values for `{{…}}` placeholders in contract templates and clauses. */
 export function contractVariables(
@@ -58,7 +51,7 @@ export function contractVariables(
 ): Record<string, string | null | undefined> {
     return {
         'contract.title': c.title, 'contract.number': c.number, 'contract.currency': c.currency,
-        'contract.start_date': fmtDate(c.start_date), 'contract.end_date': fmtDate(c.end_date), 'contract.effective_date': fmtDate(c.effective_date),
+        'contract.start_date': isoDateOrNull(c.start_date), 'contract.end_date': isoDateOrNull(c.end_date), 'contract.effective_date': isoDateOrNull(c.effective_date),
         'contract.payment_terms': c.payment_terms, 'contract.total_value': c.total_value?.toString(),
         'agency.name': org.display_name, 'agency.legal_name': org.legal_name,
         'customer.name': company?.name, 'customer.legal_name': company?.legal_name || company?.name,
@@ -131,7 +124,7 @@ export class ContractsService {
             ...(query.relation_kind && { relation_kind: query.relation_kind }),
             ...(query.parent_contract_id && { parent_contract_id: query.parent_contract_id }),
             ...(query.proposal_id && { proposal_id: query.proposal_id }),
-            ...(query.expiring_within_days && { end_date: { gte: today(), lte: addDays(today(), query.expiring_within_days) } }),
+            ...(query.expiring_within_days && { end_date: { gte: todayUtc(), lte: addDays(todayUtc(), query.expiring_within_days) } }),
             // Scope and search are both OR groups: combine them so the search never widens the scope.
             AND: [
                 this.scopeWhere(ctx),
@@ -227,7 +220,7 @@ export class ContractsService {
                     proposal_version_id: dto.proposal_version_id,
                     currency: dto.currency ?? company?.currency ?? org.default_currency,
                     language,
-                    draft_date: today(),
+                    draft_date: todayUtc(),
                     effective_date: toDate(dto.effective_date), start_date: toDate(dto.start_date), end_date: toDate(dto.end_date),
                     expiration_date: toDate(dto.expiration_date), renewal_date: toDate(dto.renewal_date), notice_deadline: toDate(dto.notice_deadline) ?? this.noticeDeadline(dto.end_date, dto.notice_days ?? type?.default_notice_days ?? undefined),
                     renewal_type: dto.renewal_type ?? type?.default_renewal_type,
@@ -283,7 +276,7 @@ export class ContractsService {
             ...dto,
             effective_date: toDate(dto.effective_date), start_date: toDate(dto.start_date), end_date: toDate(dto.end_date),
             expiration_date: toDate(dto.expiration_date), renewal_date: toDate(dto.renewal_date),
-            notice_deadline: toDate(dto.notice_deadline) ?? (dto.end_date || dto.notice_days !== undefined ? this.noticeDeadline(dto.end_date ?? fmtDate(before.end_date) ?? undefined, dto.notice_days ?? before.notice_days ?? undefined) : undefined),
+            notice_deadline: toDate(dto.notice_deadline) ?? (dto.end_date || dto.notice_days !== undefined ? this.noticeDeadline(dto.end_date ?? isoDateOrNull(before.end_date) ?? undefined, dto.notice_days ?? before.notice_days ?? undefined) : undefined),
             total_value: dec(dto.total_value), one_time_value: dec(dto.one_time_value), recurring_value: dec(dto.recurring_value),
         };
         // A new end / notice date starts its reminder windows (04 §52) from scratch.
@@ -388,7 +381,7 @@ export class ContractsService {
 
     async dashboard(ctx: OrgContext) {
         const base: Prisma.ContractWhereInput = { organization_id: ctx.organization_id, archived_at: null, ...this.scopeWhere(ctx) };
-        const now = today();
+        const now = todayUtc();
         const live: Prisma.ContractWhereInput = { ...base, status: { in: [ContractStatus.ACTIVE, ContractStatus.EXPIRING, ContractStatus.FULLY_SIGNED] } };
         const window = (days: number) => this.prisma.contract.count({ where: { ...live, end_date: { gte: now, lte: addDays(now, days) } } });
         const [byStatus, exp30, exp60, exp90, pendingSignature, overdueObligations, openObligations, value, recent, noticeSoon] = await Promise.all([
@@ -415,7 +408,7 @@ export class ContractsService {
     }
 
     async renewals(ctx: OrgContext, query: RenewalsQuery) {
-        const now = today();
+        const now = todayUtc();
         const until = addDays(now, query.within_days);
         const inWindow = { gte: addDays(now, -30), lte: until };
         const where: Prisma.ContractWhereInput = {
@@ -459,7 +452,7 @@ export class ContractsService {
             throw new ConflictException({ message: 'Only signed, active or expiring contracts can be renewed', code: 'contract_not_renewable' });
         }
         const term = dto.term_months ?? parent.renewal_term_months ?? 12;
-        const start = dto.effective_date ? new Date(dto.effective_date) : parent.end_date ? addDays(parent.end_date, 1) : today();
+        const start = dto.effective_date ? new Date(dto.effective_date) : parent.end_date ? addDays(parent.end_date, 1) : todayUtc();
         const end = addDays(addMonths(start, term), -1);
         const raw = await this.prisma.contract.findUniqueOrThrow({ where: { id } });
         const value = raw.total_value ? Number(raw.total_value) : undefined;
@@ -525,7 +518,7 @@ export class ContractsService {
             if (!p) throw new BadRequestException({ message: 'Requesting party is not a party of this contract', code: 'party_not_found' });
         }
         const effective = new Date(dto.effective_date);
-        const immediate = effective.getTime() <= today().getTime();
+        const immediate = effective.getTime() <= todayUtc().getTime();
         const close = dto.close_obligations ?? 'keep';
         await this.prisma.$transaction(async (tx) => {
             await tx.contractTermination.create({
@@ -568,7 +561,7 @@ export class ContractsService {
                     organization_id: org, status: 'ACTIVE',
                     ...(q && { user: { OR: [{ email: { contains: q, mode: 'insensitive' } }, { display_name: { contains: q, mode: 'insensitive' } }, { first_name: { contains: q, mode: 'insensitive' } }, { last_name: { contains: q, mode: 'insensitive' } }] } }),
                 },
-                take, select: MEMBER_SELECT, orderBy: { joined_at: 'asc' },
+                take, select: MEMBER_SUMMARY_SELECT, orderBy: { joined_at: 'asc' },
             });
             return { data: rows.map((m) => ({ id: m.id, label: m.user ? m.user.display_name || [m.user.first_name, m.user.last_name].filter(Boolean).join(' ') || m.user.email : 'Member', email: m.user?.email ?? null, sub: m.job_title })) };
         }

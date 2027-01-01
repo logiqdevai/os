@@ -9,7 +9,8 @@ import { ModuleLabelOptions } from "@/config/constants/dropdowns/notifications/n
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatRelative } from "@/lib/format";
 import { entityLink } from "@/lib/entity-link";
-import { Widget, WidgetRow } from "../../components/widget";
+import { Widget, WidgetRow } from "@/pages/home/components/widget";
+import { Routes } from "@/routes/routes";
 
 /**
  * /home/favorites — pinned items owned by their modules (ProjectFavorite 05) and my recent actions (ActivityEvent, own rows only).
@@ -29,7 +30,7 @@ export default function FavoritesPage() {
             <div className="grid gap-4 lg:grid-cols-2">
                 {showProjects && (
                     <Widget title="Favorite projects" icon={Star} loading={favorites.isLoading} error={favorites.error} empty={!favorites.data?.length} emptyTitle="No favorites yet" emptyDescription="Star a project to pin it here.">
-                        {(favorites.data ?? []).map((pr) => <WidgetRow key={pr.id} to={`/projects/${pr.id}`} title={pr.name} meta={pr.company?.name ?? "Internal"} />)}
+                        {(favorites.data ?? []).map((pr) => <WidgetRow key={pr.id} to={Routes.projects.project(pr.id)} title={pr.name} meta={pr.company?.name ?? "Internal"} />)}
                     </Widget>
                 )}
                 <Widget title="Recent" icon={Activity} loading={recent.isLoading} error={recent.error} empty={!recent.data?.data.length} emptyTitle="No recent activity" emptyDescription="Records you create or change show up here." className={showProjects ? undefined : "lg:col-span-2"}>

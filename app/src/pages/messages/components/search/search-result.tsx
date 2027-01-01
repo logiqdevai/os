@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 import type { Message, MessageWithChannel } from "@/features/messaging/interfaces/messaging.interfaces";
 import { MessageContent } from "../encryption/encrypted-content";
 import { PersonAvatar } from "../person-avatar";
-import { MessagesPaths } from "../../messages-paths";
-import { useSearchHighlight } from "../../utils/use-search-highlight";
+import { useSearchHighlight } from "@/pages/messages/utils/use-search-highlight";
+import { Routes } from "@/routes/routes";
 
 const DM_KINDS = ["DIRECT", "GROUP_DIRECT"];
 
@@ -44,7 +44,7 @@ export function SearchResultCard({ message: m, terms, channelLabel, compact, loc
     useSearchHighlight(ref, terms);
     return (
         <Link
-            to={MessagesPaths.message(m.channel_id, m.id, m.parent_message_id)}
+            to={Routes.messages.message(m.channel_id, m.id, m.parent_message_id)}
             onClick={onOpen}
             className={cn("flex gap-3 rounded-lg border border-border bg-card px-3 py-2.5 transition-colors hover:border-border-strong hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", compact && "py-2")}
         >

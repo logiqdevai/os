@@ -15,7 +15,7 @@ import { useCreateBookingLink, useUpdateBookingLink } from "@/features/calendar/
 import { bookingLinkFormSchema, type BookingLinkFormValues } from "@/features/calendar/validation-schemas/calendar.schema";
 import type { BookingLink } from "@/features/calendar/interfaces/calendar.interfaces";
 import { BookingLinkStatusFormOptions, HostAssignmentFormOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
-import { PeoplePicker } from "../../../components/people-picker";
+import { PeoplePicker } from "@/pages/calendar/components/people-picker";
 import { browserTimezoneOrUtc } from "@/lib/timezone";
 
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);

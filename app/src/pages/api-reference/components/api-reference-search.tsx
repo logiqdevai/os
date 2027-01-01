@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useApiReferenceNav } from "@/features/api-reference/hooks/use-api-reference";
 import { MethodBadge } from "./method-badge";
 import { matchesEndpoint, queryWords } from "./match-endpoint";
+import { Routes } from "@/routes/routes";
 
 /** Top-bar search (⌘K / Ctrl K): jump to any endpoint by summary, path or tag. */
 export function ApiReferenceSearch({ className }: { className?: string }) {
@@ -33,7 +34,7 @@ export function ApiReferenceSearch({ className }: { className?: string }) {
         for (const s of nav.data.sections) for (const t of s.tags) {
             const items = t.operations
                 .filter((o) => matchesEndpoint(words, o, t.name))
-                .map((o) => ({ key: `${t.slug}/${o.slug}`, to: `/api-reference/${t.slug}/${o.slug}`, method: o.method, summary: o.summary, path: o.path }));
+                .map((o) => ({ key: `${t.slug}/${o.slug}`, to: Routes.apiReference.operation(t.slug, o.slug), method: o.method, summary: o.summary, path: o.path }));
             if (!items.length || total >= 60) continue;
             const kept = items.slice(0, 60 - total);
             total += kept.length;

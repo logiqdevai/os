@@ -13,8 +13,9 @@ import { useAddMemberBranch, useAssignRole, useRemoveMemberBranch, useRemoveRole
 import { useAddTeamMember, useRemoveTeamMember, useTeams } from "@/features/admin/teams/hooks/use-teams";
 import type { MemberDetail } from "@/features/admin/members/interfaces/members.interfaces";
 import { formatDate } from "@/lib/format";
-import { AssignRoleDialog } from "../../../components/assign-role-dialog";
-import { useScopeLabel } from "../../../components/use-scope-label";
+import { AssignRoleDialog } from "@/pages/admin/components/assign-role-dialog";
+import { useScopeLabel } from "@/pages/admin/components/use-scope-label";
+import { Routes } from "@/routes/routes";
 
 type Removal = { kind: "role"; id: string; label: string } | { kind: "branch"; id: string; label: string } | { kind: "team"; id: string; label: string } | null;
 
@@ -65,7 +66,7 @@ export function MemberAccessTab({ member }: { member: MemberDetail }) {
                             <div key={a.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div className="min-w-0">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <Link to={`/admin/roles/${a.role.id}`} className="font-medium text-foreground hover:underline">{a.role.name}</Link>
+                                        <Link to={Routes.admin.role(a.role.id)} className="font-medium text-foreground hover:underline">{a.role.name}</Link>
                                         {a.role.organization_id === null ? <Badge variant="secondary">Template</Badge> : <Badge variant="info">Custom</Badge>}
                                         {a.valid_until && <Badge variant={expired ? "neutral" : "warning"}>{expired ? "Ended" : "Until"} {formatDate(a.valid_until)}</Badge>}
                                     </div>
@@ -97,7 +98,7 @@ export function MemberAccessTab({ member }: { member: MemberDetail }) {
                         {member.branches.map((b) => (
                             <div key={b.id} className="flex items-center justify-between gap-2 px-4 py-2.5">
                                 <div className="flex min-w-0 items-center gap-2">
-                                    <Link to={`/admin/branches/${b.branch.id}`} className="truncate text-[13px] text-foreground hover:underline">{b.branch.name}</Link>
+                                    <Link to={Routes.admin.branch(b.branch.id)} className="truncate text-[13px] text-foreground hover:underline">{b.branch.name}</Link>
                                     {b.is_primary && <Badge variant="info"><Star className="size-3" /> Primary</Badge>}
                                     {b.include_children && <Badge variant="secondary">+ children</Badge>}
                                 </div>
@@ -128,7 +129,7 @@ export function MemberAccessTab({ member }: { member: MemberDetail }) {
                         {member.teams.map((t) => (
                             <div key={t.id} className="flex items-center justify-between gap-2 px-4 py-2.5">
                                 <div className="flex min-w-0 items-center gap-2">
-                                    <Link to={`/admin/teams/${t.team.id}`} className="truncate text-[13px] text-foreground hover:underline">{t.team.name}</Link>
+                                    <Link to={Routes.admin.team(t.team.id)} className="truncate text-[13px] text-foreground hover:underline">{t.team.name}</Link>
                                     {t.is_lead && <Badge variant="violet">Lead</Badge>}
                                     {t.team_role && <span className="text-xs text-muted-foreground">{t.team_role}</span>}
                                 </div>

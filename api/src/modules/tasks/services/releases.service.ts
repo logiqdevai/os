@@ -5,11 +5,12 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { compact, toDate } from '@/modules/projects/utils/projects.utils';
+import { toDate } from '@/modules/projects/utils/projects.utils';
 import { CreateDeploymentDto, CreateReleaseDto, ReleaseTasksDto, UpdateReleaseDto } from '../dto/task-config.dto';
 import { ReleaseQuery } from '../dto/task-query.schema';
 import { serializeTask, TASK_LIST_INCLUDE } from '../utils/task-serialize.utils';
 import { TasksService } from './tasks.service';
+import { defined } from '@/shared/utils/objects/defined.utils';
 
 /** Releases and deployments (06 §9). Changes need tasks.releases.manage. */
 @Injectable()
@@ -83,7 +84,7 @@ export class ReleasesService {
         const before = await this.find(ctx, id);
         await this.assertRefs(ctx, dto);
         const released = dto.status === ReleaseStatus.RELEASED && before.status !== ReleaseStatus.RELEASED;
-        const data = compact({ ...dto, target_date: toDate(dto.target_date) }) as Prisma.ReleaseUncheckedUpdateInput;
+        const data = defined({ ...dto, target_date: toDate(dto.target_date) }) as Prisma.ReleaseUncheckedUpdateInput;
         if (released) data.released_at = new Date();
         if (dto.status && dto.status !== ReleaseStatus.RELEASED) data.released_at = null;
         // Editing the notes outside "Publish" turns them back into a draft until someone publishes again.

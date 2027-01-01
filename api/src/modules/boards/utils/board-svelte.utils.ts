@@ -1,9 +1,4 @@
-/** A file of the engine's `export_code` result: text as it is, binary as Base64. */
-export interface BoardCodeFile {
-    path: string;
-    content: string;
-    encoding?: 'base64';
-}
+import { BoardCodeFile } from '../interfaces/board-svelte.interface';
 
 /** A layer name as a Svelte component name (PascalCase, starts with a letter). */
 export function svelteComponentName(name: string | null | undefined): string {

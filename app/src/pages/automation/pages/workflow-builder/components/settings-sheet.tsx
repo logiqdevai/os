@@ -13,7 +13,7 @@ import { useServiceAccounts } from "@/features/admin/service-accounts/hooks/use-
 import { useScopeOptions } from "@/features/automation/hooks/use-automation";
 import type { RuleDefinitionFields, RuleScopeType } from "@/features/automation/interfaces/automation.interfaces";
 import { ModuleKeyOptions, RuleScopeFormOptions } from "@/config/constants/dropdowns/automation/automation.options";
-import { MemberPicker } from "../../../components/automation-ui";
+import { MemberPicker } from "@/components/automation/automation-ui";
 
 const NONE = "__none";
 

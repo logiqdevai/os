@@ -14,7 +14,7 @@ import { useCreateList, useUpdateList } from "@/features/communications/hooks/us
 import type { CommChannel, RecipientList } from "@/features/communications/interfaces/communications.interfaces";
 import { listFormSchema, type ListFormValues } from "@/features/communications/validation-schemas/communications.schema";
 import { CommChannelFormOptions } from "@/config/constants/dropdowns/communications/comm-channel-form.options";
-import { CampaignPaths } from "../campaign-paths";
+import { Routes } from "@/routes/routes";
 
 /** Create / rename a recipient list. */
 export function ListFormDialog({ open, onOpenChange, list }: { open: boolean; onOpenChange: (o: boolean) => void; list?: RecipientList | null }) {
@@ -34,7 +34,7 @@ export function ListFormDialog({ open, onOpenChange, list }: { open: boolean; on
     const submit = form.handleSubmit((v) => {
         if (list) return close();
         create.mutate({ name: v.name, description: v.description || undefined, channel: v.channel === "ANY" ? undefined : (v.channel as CommChannel) }, {
-            onSuccess: (l) => { onOpenChange(false); navigate(CampaignPaths.list(l.id)); },
+            onSuccess: (l) => { onOpenChange(false); navigate(Routes.campaigns.list(l.id)); },
         });
     });
 

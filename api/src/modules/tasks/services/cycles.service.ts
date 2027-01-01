@@ -5,11 +5,14 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { addDays, compact, startOfDay, toDate } from '@/modules/projects/utils/projects.utils';
+import { toDate } from '@/modules/projects/utils/projects.utils';
 import { CompleteCycleDto, CreateCycleDto, UpdateCycleDto } from '../dto/task-config.dto';
 import { CycleQuery } from '../dto/task-query.schema';
 import { serializeTask, TASK_LIST_INCLUDE } from '../utils/task-serialize.utils';
 import { TasksService } from './tasks.service';
+import { addDays, startOfUtcDay } from '@/shared/utils/dates/date.utils';
+import { defined } from '@/shared/utils/objects/defined.utils';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const OPEN: TaskStatusCategory[] = [TaskStatusCategory.BACKLOG, TaskStatusCategory.TODO, TaskStatusCategory.IN_PROGRESS, TaskStatusCategory.IN_REVIEW, TaskStatusCategory.BLOCKED];
 
@@ -53,9 +56,9 @@ export class CyclesService {
         });
         const progress = (await this.progressFor(ctx, [id])).get(id) ?? this.emptyProgress();
         // Burndown: remaining open scope at the end of each day (06 §4); computed from completed_at, never stored.
-        const start = startOfDay(cycle.starts_at);
-        const end = startOfDay(cycle.ends_at);
-        const today = startOfDay();
+        const start = startOfUtcDay(cycle.starts_at);
+        const end = startOfUtcDay(cycle.ends_at);
+        const today = startOfUtcDay();
         const scoped = tasks.filter((t) => t.status?.category !== TaskStatusCategory.CANCELLED);
         const burndown: { date: Date; remaining: number; ideal: number }[] = [];
         const days = Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000));
@@ -83,12 +86,12 @@ export class CyclesService {
                         data: {
                             organization_id: ctx.organization_id, team_id: dto.team_id ?? null, project_id: dto.project_id ?? null, number,
                             name: dto.name || `Cycle ${number}`, goal: dto.goal, starts_at: starts, ends_at: ends,
-                            status: starts <= startOfDay() && ends >= startOfDay() ? CycleStatus.ACTIVE : CycleStatus.PLANNED,
+                            status: starts <= startOfUtcDay() && ends >= startOfUtcDay() ? CycleStatus.ACTIVE : CycleStatus.PLANNED,
                         },
                     });
                 });
             } catch (error) {
-                if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') || attempt === 2) throw error;
+                if (!isUniqueViolation(error) || attempt === 2) throw error;
             }
         }
         await this.audit.record(ctx, 'cycle.created', { resource_type: 'cycle', resource_id: cycle.id, metadata: { after: dto, number: cycle.number } });
@@ -99,7 +102,7 @@ export class CyclesService {
     async update(ctx: OrgContext, id: string, dto: UpdateCycleDto) {
         const before = await this.findCycle(ctx, id);
         if (before.status === CycleStatus.COMPLETED) throw new ConflictException({ message: 'Completed cycles cannot be changed', code: 'cycle_completed' });
-        const data = compact({ ...dto, starts_at: toDate(dto.starts_at) ?? undefined, ends_at: toDate(dto.ends_at) ?? undefined }) as Prisma.CycleUpdateInput;
+        const data = defined({ ...dto, starts_at: toDate(dto.starts_at) ?? undefined, ends_at: toDate(dto.ends_at) ?? undefined }) as Prisma.CycleUpdateInput;
         const starts = (data.starts_at as Date) ?? before.starts_at;
         const ends = (data.ends_at as Date) ?? before.ends_at;
         if (ends < starts) throw new BadRequestException({ message: 'The cycle must end after it starts', code: 'cycle_dates_invalid' });
@@ -133,7 +136,7 @@ export class CyclesService {
         const unfinished = await this.prisma.task.findMany({ where: { cycle_id: id, archived_at: null, OR: [{ status_id: null }, { status: { category: { in: OPEN } } }] }, select: { id: true } });
         const updated = await this.prisma.$transaction(async (tx) => {
             if (unfinished.length) await tx.task.updateMany({ where: { id: { in: unfinished.map((t) => t.id) } }, data: { cycle_id: next?.id ?? null } });
-            if (next) await tx.cycle.updateMany({ where: { id: next.id, status: CycleStatus.PLANNED, starts_at: { lte: addDays(startOfDay(), 1) } }, data: { status: CycleStatus.ACTIVE } });
+            if (next) await tx.cycle.updateMany({ where: { id: next.id, status: CycleStatus.PLANNED, starts_at: { lte: addDays(startOfUtcDay(), 1) } }, data: { status: CycleStatus.ACTIVE } });
             return tx.cycle.update({ where: { id }, data: { status: CycleStatus.COMPLETED, completed_at: new Date() } });
         });
         await this.audit.record(ctx, 'cycle.completed', { resource_type: 'cycle', resource_id: id, metadata: { carry_over: dto.carry_over, moved_task_ids: unfinished.map((t) => t.id), next_cycle_id: next?.id ?? null } });

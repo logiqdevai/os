@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { toDateTimeInput } from "@/lib/datetime-input";
 
 /**
  * 12 §11 — scheduled sending and self-destructing messages: the composer's timer and schedule menus, the custom date-time
@@ -42,12 +43,6 @@ export function formatDuration(seconds: number) {
 
 export const describeExpiry = (e: ExpiryChoice) => ("after" in e ? `Disappears ${formatDuration(e.after)} after sending` : `Disappears ${formatDateTime(e.at)}`);
 
-/** Value for `<input type="datetime-local">` (local time). */
-const toLocalInput = (d: Date) => {
-    const p = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-};
-
 /** Quick send-later times: in 1 hour, tomorrow 9:00, next Monday 9:00. */
 export function schedulePresets(now = new Date()) {
     const inHour = new Date(now.getTime() + HOUR * 1000);
@@ -81,7 +76,7 @@ interface DateTimeDialogProps {
 export function DateTimeDialog({ open, onOpenChange, title, description, confirmText, initial, minLeadSeconds = MINUTE, onConfirm }: DateTimeDialogProps) {
     const [value, setValue] = useState("");
     useEffect(() => {
-        if (open) setValue(toLocalInput(initial ?? new Date(Date.now() + HOUR * 1000)));
+        if (open) setValue(toDateTimeInput(initial ?? new Date(Date.now() + HOUR * 1000)));
     }, [open, initial]);
     const at = value ? new Date(value) : null;
     const now = Date.now();

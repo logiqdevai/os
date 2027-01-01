@@ -6,9 +6,10 @@ import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { TrashService } from '@/shared/trash/trash.service';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { MEMBER_SELECT, SUPPORT_PERMS } from '../common/support.constants';
+import { SUPPORT_PERMS } from '../common/support.constants';
 import { ticketScopeWhere } from '../common/support-scope.utils';
 import { CreateIncidentDto, IncidentQuery, IncidentUpdateDto, UpdateIncidentDto } from './dto/incident.dto';
+import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Grouped incidents across tickets with a status-page style timeline (13 §3, §5, §9). */
 @Injectable()
@@ -43,7 +44,7 @@ export class IncidentsService {
         const inc = await this.prisma.supportIncident.findFirst({
             where: { id, organization_id: ctx.organization_id },
             include: {
-                updates: { orderBy: { created_at: 'desc' }, include: { author: { select: MEMBER_SELECT } } },
+                updates: { orderBy: { created_at: 'desc' }, include: { author: { select: MEMBER_SUMMARY_SELECT } } },
                 tickets: {
                     where: ticketScopeWhere(ctx, SUPPORT_PERMS.ticketsRead),
                     select: { id: true, reference: true, subject: true, priority: true, created_at: true, company: { select: { id: true, name: true } }, status: { select: { name: true, category: true, color: true } } },
@@ -52,7 +53,7 @@ export class IncidentsService {
             },
         });
         if (!inc) throw new NotFoundException({ message: 'Incident not found', code: 'incident_not_found' });
-        const owner = inc.owner_membership_id ? await this.prisma.membership.findUnique({ where: { id: inc.owner_membership_id }, select: MEMBER_SELECT }) : null;
+        const owner = inc.owner_membership_id ? await this.prisma.membership.findUnique({ where: { id: inc.owner_membership_id }, select: MEMBER_SUMMARY_SELECT }) : null;
         return { ...inc, owner };
     }
 

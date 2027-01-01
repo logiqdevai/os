@@ -4,14 +4,15 @@ import { KeyRound, MonitorSmartphone, Palette, ShieldCheck, Sparkles, UserRound 
 import { Page, PageHeader } from "@/components/ui/page";
 import { PageSkeleton } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
+import { Routes } from "@/routes/routes";
 
 const NAV = [
-    { to: "/settings/profile", label: "Profile", icon: UserRound },
-    { to: "/settings/password", label: "Password", icon: KeyRound },
-    { to: "/settings/security", label: "Two-step verification", icon: ShieldCheck },
-    { to: "/settings/appearance", label: "Appearance", icon: Palette },
-    { to: "/settings/sessions", label: "Sessions", icon: MonitorSmartphone },
-    { to: "/settings/mcp", label: "MCP clients", icon: Sparkles },
+    { to: Routes.settings.profile, label: "Profile", icon: UserRound },
+    { to: Routes.settings.password, label: "Password", icon: KeyRound },
+    { to: Routes.settings.security, label: "Two-step verification", icon: ShieldCheck },
+    { to: Routes.settings.appearance, label: "Appearance", icon: Palette },
+    { to: Routes.settings.sessions, label: "Sessions", icon: MonitorSmartphone },
+    { to: Routes.settings.mcp, label: "MCP clients", icon: Sparkles },
 ];
 
 /** Personal settings shell: horizontal tabs on phones, a side list on desktop. */

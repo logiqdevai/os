@@ -1,11 +1,13 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, Req, UseFilters, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiBearerAuth, ApiBody, ApiExcludeController, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { ScimAuthGuard, ScimCaller, ScimRequest } from './scim-auth.guard';
+import { ScimAuthGuard } from './scim-auth.guard';
 import { ScimExceptionFilter } from './scim-exception.filter';
 import { resourceTypes, schemas, serviceProviderConfig } from './scim-discovery';
 import { ScimService } from './scim.service';
 import { listResponse, ScimError } from './scim.utils';
+import { ScimCaller, ScimRequest } from './interfaces/scim-auth.interface';
+import { appBaseUrl } from '@/shared/config/app-urls';
 
 type Q = Record<string, unknown>;
 type B = Record<string, unknown>;
@@ -47,7 +49,7 @@ export class ScimController {
     })
     @Get('ServiceProviderConfig')
     serviceProviderConfig() {
-        const app = (this.config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '');
+        const app = appBaseUrl(this.config);
         return serviceProviderConfig(this.scim.base(), `${app}/guide/admin/provision-members-with-scim`);
     }
 

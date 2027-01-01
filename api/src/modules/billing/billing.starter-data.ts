@@ -2,7 +2,7 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ModuleKey, Prisma, TaxBehavior } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { StarterDataRegistry } from '@/shared/starter-data/starter-data.registry';
-import { dec } from '@/modules/finance-shared/money.utils';
+import { dec } from '@/shared/utils/money/money.utils';
 import { EUROPEAN_VAT_RATES } from './constants/vat-rates.constants';
 
 const REVERSE_CHARGE_NOTE = 'Reverse charge: VAT to be accounted for by the recipient (Article 196, Council Directive 2006/112/EC).';

@@ -20,10 +20,10 @@ import type { Skill, SkillCategory, SkillProficiency } from "@/features/people/s
 import {
     SkillCategoryFilterOptions, SkillCategoryFormOptions, SkillProficiencyFilterOptions, SkillProficiencyFormOptions,
 } from "@/config/constants/dropdowns/people/performance-form.options";
-import { PeopleArchivedFilterOptions } from "@/config/constants/dropdowns/people/employee-form.options";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { AvailabilityBadge, PersonCell } from "../../components/person";
-import { PeoplePaths } from "../../paths";
+import { AvailabilityBadge, PersonCell } from "@/components/people/person";
+import { ArchivedStateOptions } from "@/config/constants/dropdowns/shared/archived-filter.options";
+import { Routes } from "@/routes/routes";
 
 /**
  * /people/skills — skill catalogue (employees.skills.read / manage) and "Find people" staffing search.
@@ -87,7 +87,7 @@ export default function SkillsPage() {
                         </Select>
                         <Select value={filters.archived ?? "all"} onValueChange={(v) => setFilter("archived", v)}>
                             <SelectTrigger className="h-8 w-full sm:w-28" aria-label="Archived"><SelectValue /></SelectTrigger>
-                            <SelectContent>{PeopleArchivedFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
+                            <SelectContent>{ArchivedStateOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                         </Select>
                     </TableToolbar>
                     <DataTable columns={columns} data={skills.data?.data} rowKey={(s) => s.id} loading={skills.isFetching} error={skills.error} onRetry={() => skills.refetch()} pagination={skills.data?.pagination} onPageChange={setPage}
@@ -127,7 +127,7 @@ function FindPeople() {
                         return (
                             <div key={m.id} className="rounded-lg border border-border bg-card p-4">
                                 <div className="flex items-start justify-between gap-2">
-                                    <PersonCell name={m.name} photoUrl={m.photo_url} subtitle={m.job_title} to={PeoplePaths.employee(m.id, "skills")} size="md" />
+                                    <PersonCell name={m.name} photoUrl={m.photo_url} subtitle={m.job_title} to={Routes.people.employee(m.id, "skills")} size="md" />
                                     <AvailabilityBadge status={m.availability_status} />
                                 </div>
                                 {match && (

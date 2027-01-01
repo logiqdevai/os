@@ -9,9 +9,10 @@ import { isLoggedIn, useAuthStore } from "@/stores/auth";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { MfaRequiredReasonOptions } from "@/config/constants/dropdowns/admin/security-form.options";
-import { MfaEnrollment } from "../../components/mfa/mfa-enrollment";
+import { MfaEnrollment } from "@/pages/settings/components/mfa/mfa-enrollment";
+import { Routes } from "@/routes/routes";
 
-const safeNext = (next: string | null) => (next && next.startsWith("/") && !next.startsWith("/mfa-setup") ? next : "/home");
+const safeNext = (next: string | null) => (next && next.startsWith("/") && !next.startsWith("/mfa-setup") ? next : Routes.home.root);
 
 /**
  * Forced enrolment — /mfa-setup (01 §74). Shown instead of the app when the organization's security policy requires
@@ -28,7 +29,7 @@ export default function MfaSetupPage() {
     const logout = useLogout();
     const next = safeNext(params.get("next"));
 
-    if (!isLoggedIn(auth)) return <Navigate to={`/auth/sign-in?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+    if (!isLoggedIn(auth)) return <Navigate to={`${Routes.auth.signIn}?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
     if (session.isPending) return <PageSkeleton />;
     if (session.error) return <ErrorState error={session.error} onRetry={() => session.refetch()} className="h-dvh" />;
     if (!session.data.mfa.enrollment_required) return <Navigate to={next} replace />;

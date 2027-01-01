@@ -11,7 +11,8 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ContractPartyTypeFormOptions } from "@/config/constants/dropdowns/contracts/contract-terms.options";
 import { useLinkProject, useSetParties, useUnlinkProject } from "@/features/contracts/hooks/use-contracts";
 import type { ContractDetail, ContractPartyType, PartyInput } from "@/features/contracts/interfaces/contracts.interfaces";
-import { ContractLookupPicker } from "../../../components/contract-badges";
+import { ContractLookupPicker } from "@/components/contracts/contract-badges";
+import { Routes } from "@/routes/routes";
 
 const LOCKED = ["PARTIALLY_SIGNED", "FULLY_SIGNED", "ACTIVE", "EXPIRING", "RENEWED", "SUPERSEDED", "TERMINATED", "EXPIRED", "CANCELLED", "ARCHIVED"];
 
@@ -61,7 +62,7 @@ export function PartiesTab({ contract }: { contract: ContractDetail }) {
                     {contract.projects.map((p) => (
                         <li key={p.project_id} className="flex items-center gap-2 px-3 py-2 text-[13px]">
                             <FolderKanban className="size-4 text-muted-foreground" />
-                            <Link to={`/projects/${p.project.id}`} className="min-w-0 flex-1 truncate text-foreground hover:underline">{p.project.code ? `${p.project.code} · ` : ""}{p.project.name}</Link>
+                            <Link to={Routes.projects.project(p.project.id)} className="min-w-0 flex-1 truncate text-foreground hover:underline">{p.project.code ? `${p.project.code} · ` : ""}{p.project.name}</Link>
                             {canUpdate && <Button variant="ghost" size="icon-sm" aria-label="Unlink project" onClick={() => unlink.mutate({ id: contract.id, project_id: p.project_id })}><X /></Button>}
                         </li>
                     ))}
@@ -70,7 +71,7 @@ export function PartiesTab({ contract }: { contract: ContractDetail }) {
                     <div className="flex gap-2 border-t border-border p-3">
                         {/* Picking a project links it right away; it then appears in the list above. */}
                         <div className="min-w-0 flex-1"><ContractLookupPicker kind="projects" ariaLabel="Link a project" value={project} companyId={contract.primary_company_id} placeholder={link.isPending ? "Linking…" : "Link a project"} disabled={link.isPending} onChange={(id) => { if (!id) return; setProject(id); link.mutate({ id: contract.id, project_id: id }, { onSettled: () => setProject(null) }); }} /></div>
-                        {canCreateProject && <Button asChild size="sm" variant="outline" className="h-9"><Link to={`/projects/new?${new URLSearchParams({ contract: contract.id, ...(contract.proposal?.deal_id && { deal: contract.proposal.deal_id }) })}`}><FolderPlus /> New</Link></Button>}
+                        {canCreateProject && <Button asChild size="sm" variant="outline" className="h-9"><Link to={`${Routes.projects.newProject}?${new URLSearchParams({ contract: contract.id, ...(contract.proposal?.deal_id && { deal: contract.proposal.deal_id }) })}`}><FolderPlus /> New</Link></Button>}
                     </div>
                 )}
             </div>

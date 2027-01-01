@@ -1,7 +1,8 @@
-import type { CompanyRef, ContactRef, MemberRef, Money, TagRef } from "../../common/interfaces/crm-common.interfaces";
-import type { CreateCompanyDto } from "../../companies/interfaces/companies.interfaces";
-import type { CreateContactDto } from "../../contacts/interfaces/contacts.interfaces";
-import type { CustomFieldValues } from "../../custom-fields/interfaces/custom-fields.interfaces";
+import type { CompanyRef, ContactRef, Money, TagRef } from "@/features/crm/common/interfaces/crm-common.interfaces";
+import type { CreateCompanyDto } from "@/features/crm/companies/interfaces/companies.interfaces";
+import type { CreateContactDto } from "@/features/crm/contacts/interfaces/contacts.interfaces";
+import type { CustomFieldValues } from "@/features/crm/custom-fields/interfaces/custom-fields.interfaces";
+import type { MemberRef } from "@/interfaces/person/person.interface";
 
 export const LeadStates = { OPEN: "open", CONVERTED: "converted", LOST: "lost", ALL: "all" } as const;
 export type LeadState = (typeof LeadStates)[keyof typeof LeadStates];

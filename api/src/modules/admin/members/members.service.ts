@@ -10,14 +10,10 @@ import { AdminAccessService, USER_SELECT } from '../shared/admin-access.service'
 import { MfaService } from '../../auth/mfa/mfa.service';
 import { AssignRoleDto, MemberBranchDto, OffboardMemberDto, UpdateMemberDto } from './dto/member.dto';
 import { MemberQuery } from './dto/member-query.schema';
+import { activeWindow } from '@/shared/authorization/utils/active-window.utils';
 
 const READ = 'users.members.read';
 const MODULE = ModuleKey.ADMINISTRATION;
-
-const activeWindow = () => {
-    const now = new Date();
-    return { revoked_at: null, valid_from: { lte: now }, OR: [{ valid_until: null }, { valid_until: { gt: now } }] };
-};
 
 /**
  * Members (01 §24, §106–108, §131): list, detail, access (roles with scope + expiry, branches, module access),

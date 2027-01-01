@@ -1,36 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { MembershipStatus, OrganizationStatus, ScopeType } from 'generated/prisma';
+import { MembershipStatus, ScopeType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { organizationLogoUrl } from '@/shared/media/media-urls';
-import { CopyCategoryKey } from './copy/organization-copy.categories';
-import { CopyJobView, OrganizationCopyService } from './copy/organization-copy.service';
-
-export interface MyOrganization {
-    id: string;
-    display_name: string;
-    legal_name: string;
-    slug: string;
-    status: OrganizationStatus;
-    logo_url: string | null;
-    logo_dark_url: string | null;
-    created_at: Date;
-    membership_id: string;
-    job_title: string | null;
-    /** Names of the user's organization-wide roles. */
-    roles: string[];
-    active_members: number;
-    /** The user's default organization (where new sessions open). */
-    is_default: boolean;
-    /** Holds `organizations.organization.delete` here and has another organization to keep (the last one cannot be removed). */
-    can_delete: boolean;
-    /** Holds `organizations.organization.copy` here: a new organization can start from this one. */
-    can_copy: boolean;
-    /** Categories the user may copy from here (01 §149); empty unless `can_copy`. */
-    copy_categories: CopyCategoryKey[];
-    /** The latest copy into this organization the user started, when it was created from another one. */
-    copy: CopyJobView | null;
-}
+import { OrganizationCopyService } from './copy/organization-copy.service';
+import { MyOrganization } from './interfaces/organizations.interface';
 
 /** The signed-in user's organizations (01 §25–26), for the Organizations page and the "copy from" picker. */
 @Injectable()

@@ -4,7 +4,7 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import type { BoardLive } from "../../engine/board-live";
+import type { BoardLive } from "@/pages/boards/engine/board-live";
 import { graphOf, useLiveVersion, type Node } from "./design-utils";
 
 const ICONS: Record<string, typeof Square> = {

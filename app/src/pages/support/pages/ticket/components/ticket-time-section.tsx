@@ -8,8 +8,8 @@ import { usePermissions } from "@/hooks/use-permission";
 import { isTempTimer, useCurrentTimer, useDiscardTimer, usePauseTimer, useResumeTimer, useStartTimer, useStopTimer } from "@/features/time/timers/hooks/use-timer";
 import { useTimeEntries } from "@/features/time/entries/hooks/use-time-entries";
 import type { TicketDetail } from "@/features/support/interfaces/support.interfaces";
-import { clock, useElapsedSeconds } from "@/pages/time/components/timer-widget";
-import { EntryFormDialog } from "@/pages/time/components/entry-form-dialog";
+import { clock, useElapsedSeconds } from "@/components/time/timer-widget";
+import { EntryFormDialog } from "@/components/time/entry-form-dialog";
 import { formatDate, formatMinutes } from "@/lib/format";
 
 /**

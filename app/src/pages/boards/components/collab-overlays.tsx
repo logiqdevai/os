@@ -6,6 +6,7 @@ import { useCastVote } from "@/features/boards/hooks/use-board-collab";
 import type { BoardFacilitation, BoardVoteSession } from "@/features/boards/interfaces/board-collab.interfaces";
 import type { BoardLive } from "../engine/board-live";
 import { graphOf, useLiveVersion } from "./design/design-utils";
+import { mmss } from "@/lib/format";
 
 /** Seconds left on the shared timer (server time corrected), ticking every second. */
 export function useTimerLeft(f: BoardFacilitation | undefined) {
@@ -21,8 +22,6 @@ export function useTimerLeft(f: BoardFacilitation | undefined) {
     if (f.timer.paused_left_s !== null) return f.timer.paused_left_s;
     return Math.max(0, Math.round((Date.parse(f.timer.ends_at ?? "") - (now + skew)) / 1000));
 }
-export const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-
 /**
  * Everything facilitation shows on the canvas (21 §5): live cursors of the others (unless hidden), the shared timer,
  * the spotlight banner (everyone follows the presenter), the lock notice, private-mode covers over other people's

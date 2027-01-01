@@ -4,9 +4,9 @@ import type { AppDefinition, AppNavItem } from "@/config/apps/app.types";
 import { Button } from "@/components/ui/button";
 import { useDragReorder } from "@/hooks/use-drag-reorder";
 import { cn } from "@/lib/utils";
-import { useVisibleApps } from "./use-visible-apps";
-import { useNavFavorites } from "./use-nav-favorites";
-import { useAppFavorites } from "./use-app-favorites";
+import { useVisibleApps } from "@/hooks/use-visible-apps";
+import { useNavFavorites } from "@/hooks/use-nav-favorites";
+import { useAppFavorites } from "@/hooks/use-app-favorites";
 
 const SECTION_LABEL = "px-3 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-ash";
 

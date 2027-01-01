@@ -30,3 +30,9 @@ export interface OrganizationStarterDataProvider {
     description: string;
     seed(ctx: StarterDataContext): Promise<StarterDataOutcome | void>;
 }
+
+export interface StarterDataApplyResult {
+    applied: string[];
+    deferred: string[];
+    failed: { key: string; error: string }[];
+}

@@ -14,9 +14,10 @@ import { BillingEventLabelOptions, PaymentMethodTypeOptions } from "@/config/con
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { eventLabel } from "@/lib/event-label";
 import { formatDate, formatDateTime, formatMoney, personName } from "@/lib/format";
-import { InvoiceStatusBadge, PaymentStatusBadge } from "../components/billing-badges";
+import { InvoiceStatusBadge, PaymentStatusBadge } from "@/components/billing/billing-badges";
 import { ReasonDialog } from "../components/billing-dialogs";
 import { humanizeKey } from "@/lib/humanize";
+import { Routes } from "@/routes/routes";
 
 /**
  * /billing/payments/:id — payment with allocations and refunds.
@@ -38,10 +39,10 @@ export default function PaymentDetailPage() {
     return (
         <Page width="wide">
             <PageHeader
-                back={{ to: "/billing/payments", label: "Payments" }}
+                back={{ to: Routes.billing.payments, label: "Payments" }}
                 title={formatMoney(p.amount, p.currency)}
                 meta={<PaymentStatusBadge status={p.status} />}
-                description={p.billing_profile ? <Link className="hover:underline" to={`/billing/customers/${p.billing_profile.id}`}>{p.billing_profile.legal_name}</Link> : "Not linked to a customer"}
+                description={p.billing_profile ? <Link className="hover:underline" to={Routes.billing.customer(p.billing_profile.id)}>{p.billing_profile.legal_name}</Link> : "Not linked to a customer"}
                 actions={canRefund && refundable > 0 && ["SUCCEEDED", "PARTIALLY_REFUNDED"].includes(p.status) && <Button variant="outline" onClick={() => { setAmount(String(refundable)); setOpen(true); }}><Undo2 /> Refund</Button>}
             />
             <div className="space-y-4">
@@ -62,7 +63,7 @@ export default function PaymentDetailPage() {
                     {p.allocations.length ? (
                         <div className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                             {p.allocations.map((a) => (
-                                <Link key={a.id} to={`/billing/invoices/${a.invoice.id}`} className="flex items-center justify-between gap-2 px-4 py-3 hover:bg-border-soft">
+                                <Link key={a.id} to={Routes.billing.invoice(a.invoice.id)} className="flex items-center justify-between gap-2 px-4 py-3 hover:bg-border-soft">
                                     <span className="text-[13px] text-foreground">{a.invoice.number}</span>
                                     <span className="flex items-center gap-2"><span className="tabular text-[13px]">{formatMoney(a.amount, p.currency)}</span>{a.invoice.status && <InvoiceStatusBadge status={a.invoice.status} />}</span>
                                 </Link>

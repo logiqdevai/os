@@ -1,12 +1,10 @@
 import { Injectable, Logger, NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
-import { AccessChannel as DbAccessChannel, ApiCallStatus, Prisma } from 'generated/prisma';
+import { AccessChannel as DbAccessChannel, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import type { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { cleanClientName, isUuid, summarizeInput } from './api-call.utils';
-
-const statusOf = (http: number): ApiCallStatus =>
-    http < 400 ? ApiCallStatus.SUCCEEDED : http === 401 || http === 403 ? ApiCallStatus.DENIED : ApiCallStatus.FAILED;
+import { cleanClientName, summarizeInput, statusOf } from './api-call.utils';
+import { isUuid } from '../../shared/utils/uuid/uuid.utils';
 
 /**
  * Logs every REST request made outside the web app (OrgContext channel `api`: API keys, service account keys, user

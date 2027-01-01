@@ -11,13 +11,14 @@ import { ContextPanel } from "./context-panel";
 import { AppBar } from "./app-bar";
 import { MobileNav } from "./mobile-nav";
 import { CommandPalette } from "./command-palette";
-import { useActiveApp, useVisibleApps } from "./use-visible-apps";
+import { useActiveApp, useVisibleApps } from "@/hooks/use-visible-apps";
 import { NoOrganization } from "./no-organization";
-import { useTrackLastAppPath } from "./use-last-app-path";
+import { useTrackLastAppPath } from "@/hooks/use-last-app-path";
 import { useNotificationsRealtime } from "@/features/notifications/hooks/use-notifications-realtime";
 import { RealtimeProvider } from "@/components/providers/realtime-provider";
 import { AssistantPanel } from "@/components/assistant/assistant-panel";
 import { usePermissions } from "@/hooks/use-permission";
+import { Routes } from "@/routes/routes";
 
 const PANEL_KEY = "lq.panel-collapsed";
 
@@ -58,7 +59,7 @@ export default function AppShell() {
     }, [location.pathname]);
 
     if (!isLoggedIn(auth)) {
-        return <Navigate to={`/auth/sign-in?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+        return <Navigate to={`${Routes.auth.signIn}?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
     }
 
     if (session.isLoading) {
@@ -84,7 +85,7 @@ export default function AppShell() {
 
     if (session.data && !session.data.active_organization) {
         // Customer portal users (01 §79) have no agency membership: send them to their own shell.
-        if (session.data.customer_memberships.some((m) => m.status === "ACTIVE")) return <Navigate to="/portal" replace />;
+        if (session.data.customer_memberships.some((m) => m.status === "ACTIVE")) return <Navigate to={Routes.clientPortal.customerPortal} replace />;
         return <NoOrganization />;
     }
 

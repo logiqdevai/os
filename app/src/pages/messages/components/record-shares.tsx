@@ -12,8 +12,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { cn } from "@/lib/utils";
 import type { RecordShare, ShareableRecordType } from "@/features/messaging/interfaces/messaging.interfaces";
-import { DocIcon } from "@/pages/docs/components/doc-icons";
-import { PollById } from "@/pages/docs/components/poll-card";
+import { DocIcon } from "@/components/docs/doc-icons";
+import { PollById } from "@/components/docs/poll-card";
 import { SHARE_TYPES, recordDetailsKey, useShareableTypes, type RecordSearchRow } from "./record-share-types";
 
 /** A record picked in the composer, with its title for the chip (the message itself stores only the reference). */

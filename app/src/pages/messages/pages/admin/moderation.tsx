@@ -19,7 +19,7 @@ import { useDecideReport, useLiftRestriction, useReport, useReports, useRestrict
 import type { MessageReport, MessageReportStatus, ModerationAction, Restriction } from "@/features/messaging/interfaces/messaging-admin.interfaces";
 import { ModerationActionOptions, ReportReasonOptions, ReportStatusOptions, RestrictionDurationOptions } from "@/config/constants/dropdowns/messaging/messaging-admin.options";
 import { AdminNav } from "./admin-nav";
-import { tokensToText } from "../../utils/message-body";
+import { tokensToText } from "@/pages/messages/utils/message-body";
 import { humanizeKey } from "@/lib/humanize";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 

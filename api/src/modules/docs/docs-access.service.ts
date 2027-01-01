@@ -1,22 +1,13 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, WikiPermissionLevel, WikiPrincipalType, WikiVisibility } from 'generated/prisma';
+import { Prisma, WikiPrincipalType, WikiVisibility } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-
-export type DocsLevel = 'NONE' | WikiPermissionLevel;
+import { DocsLevel, DocsPrincipals } from './interfaces/docs-access.interface';
 
 const RANK: Record<DocsLevel, number> = { NONE: 0, VIEW: 1, COMMENT: 2, EDIT: 3, MANAGE: 4 };
 
 export const maxLevel = (...levels: DocsLevel[]): DocsLevel => levels.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), 'NONE' as DocsLevel);
 export const atLeast = (level: DocsLevel, needed: DocsLevel) => RANK[level] >= RANK[needed];
-
-/** The caller's principals used to match space members and page grants (15 §2, §8). */
-export interface DocsPrincipals {
-    membership_id: string | null;
-    team_ids: string[];
-    branch_ids: string[];
-    role_ids: string[];
-}
 
 const READ = 'docs.pages.read';
 const MANAGE = 'docs.spaces.manage';

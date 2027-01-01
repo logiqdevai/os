@@ -23,7 +23,8 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, formatMoney, personName } from "@/lib/format";
 import { useAutosave } from "@/hooks/use-autosave";
 import { SaveStatus } from "@/components/ui/save-status";
-import { ActivitySelect, ProjectSelect } from "../../components/pickers";
+import { ActivitySelect, ProjectSelect } from "@/components/time/pickers";
+import { todayIso } from "@/lib/datetime-input";
 
 /**
  * /time/rates — billing and cost rate cards. Resolution: member on project > project > member > organization.
@@ -115,14 +116,14 @@ function RateDialog({ open, rate, defaultKind, onOpenChange }: { open: boolean; 
     const [name, setName] = useState("");
     const [amount, setAmount] = useState("");
     const [currency, setCurrency] = useState("EUR");
-    const [from, setFrom] = useState(new Date().toISOString().slice(0, 10));
+    const [from, setFrom] = useState(todayIso());
     const [to, setTo] = useState("");
 
     useEffect(() => {
         if (!open) return;
         setKind(rate?.kind ?? defaultKind); setScope(rate?.scope ?? "ORGANIZATION"); setProjectId(rate?.project_id ?? null); setMemberId(rate?.membership_id ?? ""); setProductId(rate?.product_id ?? "");
         setActivityId(rate?.activity_type_id ?? null); setName(rate?.name ?? ""); setAmount(rate?.hourly_rate ?? ""); setCurrency(rate?.currency ?? "EUR");
-        setFrom(rate?.effective_from.slice(0, 10) ?? new Date().toISOString().slice(0, 10)); setTo(rate?.effective_to?.slice(0, 10) ?? "");
+        setFrom(rate?.effective_from.slice(0, 10) ?? todayIso()); setTo(rate?.effective_to?.slice(0, 10) ?? "");
         setDirty(false);
     }, [open, rate, defaultKind]);
 

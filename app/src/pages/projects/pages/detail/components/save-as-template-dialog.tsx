@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useSaveProjectAsTemplate } from "@/features/projects/hooks/use-projects";
 import type { ProjectDetail } from "@/features/projects/interfaces/projects.interfaces";
+import { Routes } from "@/routes/routes";
 
 /**
  * "Make this a template" (05 §37): copies the project's milestones, checklists, deliverables and workstreams into a new
@@ -35,7 +36,7 @@ export function SaveAsTemplateDialog({ open, onOpenChange, project }: { open: bo
                     onSubmit={(e) => {
                         e.preventDefault();
                         if (!name.trim()) return;
-                        save.mutate({ id: project.id, name: name.trim(), include_tasks: includeTasks }, { onSuccess: () => { onOpenChange(false); navigate("/projects/settings?tab=templates"); } });
+                        save.mutate({ id: project.id, name: name.trim(), include_tasks: includeTasks }, { onSuccess: () => { onOpenChange(false); navigate(`${Routes.projects.settings}?tab=templates`); } });
                     }}
                 >
                     <DialogHeader>

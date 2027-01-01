@@ -8,7 +8,7 @@ import {
     ListImagesResponse,
     DownloadImageRequest,
     DownloadImageResponse
-} from './interfaces/gcs.interfaces';
+} from './interfaces/gcs.interface';
 import { GcsConfig } from './config/gcs.config';
 import { DEFAULT_GCS_FOLDER } from './config/gcs-folders.config';
 

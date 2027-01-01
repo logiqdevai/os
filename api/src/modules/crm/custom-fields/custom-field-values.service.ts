@@ -3,14 +3,7 @@ import { CustomFieldDefinition, CustomFieldType, Prisma, RecordEntityType } from
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { CustomFieldValuesInput, OPTION_TYPES } from './dto/custom-field.dto';
-
-export interface PreparedValues {
-    upserts: { definition_id: string; value: Prisma.InputJsonValue; value_text: string | null }[];
-    deletes: string[];
-}
-
-interface FieldOption { value: string; label: string }
-interface FieldValidation { min?: number; max?: number; max_length?: number; pattern?: string }
+import { PreparedValues, FieldOption, FieldValidation } from './interfaces/custom-field-values.interface';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

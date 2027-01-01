@@ -15,8 +15,9 @@ import { BoardKindFilterOptions, BoardSharedAccessOptions, BoardSortOptions, Boa
 import { useBoards, useDuplicateBoard, usePurgeBoard, useRestoreBoard, useToggleFavorite, useTrashBoard } from "@/features/boards/hooks/use-boards";
 import type { BoardKind, BoardSharedAccess, BoardSummary, BoardTab } from "@/features/boards/interfaces/boards.interfaces";
 import { useBoardsTrashPeriod } from "@/features/boards/hooks/use-boards-trash-period";
-import { BoardCard } from "../../components/board-card";
-import { NewBoardDialog } from "../../components/new-board-dialog";
+import { BoardCard } from "@/pages/boards/components/board-card";
+import { NewBoardDialog } from "@/pages/boards/components/new-board-dialog";
+import { Routes } from "@/routes/routes";
 
 const GRID = "grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4";
 
@@ -117,7 +118,7 @@ export default function BoardsListPage({ tab }: { tab: BoardTab }) {
                                 key={b.id}
                                 board={b}
                                 onFavorite={(x) => favorite.mutate({ id: x.id, favorite: !x.is_favorite })}
-                                onDuplicate={canCreate ? async (x) => { const d = await duplicate.mutateAsync({ id: x.id }); navigate(`/boards/${d.id}`); } : undefined}
+                                onDuplicate={canCreate ? async (x) => { const d = await duplicate.mutateAsync({ id: x.id }); navigate(Routes.boards.board(d.id)); } : undefined}
                                 onTrash={(x) => setTrashing(x)}
                                 onRestore={(x) => restore.mutate(x.id)}
                                 onPurge={(x) => setPurging(x)}

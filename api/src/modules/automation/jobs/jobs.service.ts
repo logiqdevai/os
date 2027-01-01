@@ -9,6 +9,7 @@ import { CreateJobDto, JobQuery, JobRunQuery, PreviewScheduleDto, UpdateJobDto }
 import { JobHandlerRegistry } from './job-handler.registry';
 import { SchedulerService } from './scheduler.service';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 
 const READ = 'automation.jobs.read';
 
@@ -97,7 +98,7 @@ export class JobsService {
             this.events.publish(ctx, { event_key: 'automation.job.created', module: ModuleKey.AUTOMATION, entity_type: 'SCHEDULED_JOB', entity_id: job.id, payload: { name: job.name, key: job.key } });
             return this.findOne(ctx, job.id);
         } catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException({ message: 'A job with this key already exists', code: 'job_key_taken' });
+            if (isUniqueViolation(error)) throw new ConflictException({ message: 'A job with this key already exists', code: 'job_key_taken' });
             throw error;
         }
     }

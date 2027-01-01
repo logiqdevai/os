@@ -6,8 +6,9 @@ import { usePermissions } from "@/hooks/use-permission";
 import { useTheme } from "@/hooks/use-theme";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useGlobalSearch } from "@/features/search/hooks/use-search";
-import { appIconFor } from "@/features/search/app-icon";
-import { useVisibleApps } from "./use-visible-apps";
+import { appIconFor } from "@/config/apps/app-icon";
+import { useVisibleApps } from "@/hooks/use-visible-apps";
+import { Routes } from "@/routes/routes";
 
 
 const matches = (q: string, ...texts: string[]) => {
@@ -88,7 +89,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                                 </CommandItem>
                             ))}
                             {g.has_more && (
-                                <CommandItem value={`more:${g.module}`} onSelect={() => go(`/search?q=${encodeURIComponent(q)}&app=${g.module}`)} className="text-xs text-primary">
+                                <CommandItem value={`more:${g.module}`} onSelect={() => go(`${Routes.search.root}?q=${encodeURIComponent(q)}&app=${g.module}`)} className="text-xs text-primary">
                                     <ArrowRight /> More in {g.label}
                                 </CommandItem>
                             )}
@@ -97,7 +98,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                 })}
                 {serverReady && groups.length > 0 && (
                     <CommandGroup>
-                        <CommandItem value="all-results" onSelect={() => go(`/search?q=${encodeURIComponent(q)}`)}>
+                        <CommandItem value="all-results" onSelect={() => go(`${Routes.search.root}?q=${encodeURIComponent(q)}`)}>
                             <Search /> See all results for “{q}”
                         </CommandItem>
                     </CommandGroup>

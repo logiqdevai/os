@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { crmKeys, useCrmMutation } from "../../common/hooks/use-crm-invalidate";
+import { crmKeys, useCrmMutation } from "@/features/crm/common/hooks/use-crm-invalidate";
 import { useOptimisticMutation } from "@/lib/query/optimistic";
 import type { DuplicateEntity, DuplicatesResult, MergeEntity } from "../interfaces/merge.interfaces";
 import * as service from "../services/merge.services";

@@ -14,9 +14,11 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { PortalContactStateOptions, PortalContactStateTone } from "@/config/constants/dropdowns/portal/portal.options";
 import { useCustomerRoles, useInvitePortalUsers, usePortalClientContacts, usePortalClients } from "@/features/client-portal/hooks/use-client-portal";
-import type { InviteResult, PortalClientContact } from "@/features/client-portal/interfaces/client-portal.interfaces";
+import type { PortalClientContact } from "@/features/client-portal/interfaces/client-portal.interfaces";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { InviteResults } from "@/pages/admin/components/invite-results";
+import { InviteResults } from "@/components/invitations/invite-results";
+import type { InviteSendResult } from "@/interfaces/invitation/invitation.interface";
+import { Routes } from "@/routes/routes";
 
 const DEFAULT = "__default";
 
@@ -46,7 +48,7 @@ export function InviteDialog({ open, onOpenChange, company }: InviteDialogProps)
     /** contact id → role id (DEFAULT = the client's default portal role) for every ticked contact. */
     const [picked, setPicked] = useState<Record<string, string>>({});
     const [message, setMessage] = useState("");
-    const [results, setResults] = useState<InviteResult[] | null>(null);
+    const [results, setResults] = useState<InviteSendResult[] | null>(null);
 
     useEffect(() => {
         if (open) {
@@ -120,7 +122,7 @@ export function InviteDialog({ open, onOpenChange, company }: InviteDialogProps)
                                         icon={Users}
                                         title="This client has no contacts"
                                         description="Add the people you want to invite as contacts of the company in the CRM."
-                                        action={<Button size="sm" variant="outline" asChild><Link to={`/crm/companies/${companyId}`}>Open company</Link></Button>}
+                                        action={<Button size="sm" variant="outline" asChild><Link to={Routes.crm.company(companyId)}>Open company</Link></Button>}
                                     />
                                 ) : (
                                     <ul className="divide-y divide-border-soft rounded-md border border-border">

@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import { DomainVerificationStatus } from 'generated/prisma';
 import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
-
-const DOMAIN = /^(?=.{3,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+import { DOMAIN_NAME } from '../../shared/domain-name.pattern';
 
 /** Accepts "https://www.Agency.com/path" style input and keeps only the host name. */
 const domainField = z
@@ -10,7 +9,7 @@ const domainField = z
     .trim()
     .toLowerCase()
     .transform((v) => v.replace(/^[a-z]+:\/\//, '').replace(/\/.*$/, '').replace(/^@/, '').replace(/\.$/, ''))
-    .refine((v) => DOMAIN.test(v), 'Enter a domain like agency.com (no protocol or path)');
+    .refine((v) => DOMAIN_NAME.test(v), 'Enter a domain like agency.com (no protocol or path)');
 
 export const CreateDomainSchema = z.object({
     domain: domainField.meta({ description: 'The email domain to add. A protocol, path, leading `@` or trailing dot is stripped and the value is lowercased.', example: 'agency.com' }),

@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useListParams } from "@/hooks/use-list-params";
 import { ObligationStatusFilterOptions, ObligationTypeFilterOptions, ObligationViewOptions } from "@/config/constants/dropdowns/contracts/contract-obligation.options";
 import { useObligations } from "@/features/contracts/hooks/use-contracts";
-import { ObligationsTable } from "../../components/obligations-table";
+import { ObligationsTable } from "@/pages/contracts/components/obligations-table";
 
 /**
  * /contracts/obligations — obligations across all contracts in scope (views: all, overdue, due in 30 days, mine).

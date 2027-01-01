@@ -1,7 +1,8 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { patchEntity, useOptimisticMutation } from "@/lib/query/optimistic";
 import { STALE } from "@/lib/query/stale";
 import * as service from "../services/integrations.services";
+import { useInvalidateKeys } from "@/lib/query/use-invalidate-keys";
 
 const KEY = ["admin", "integrations"] as const;
 
@@ -12,13 +13,7 @@ export const useIntegrations = (params: Record<string, unknown>) =>
 
 export const useIntegration = (id: string | undefined) => useQuery({ queryKey: [...KEY, "detail", id], queryFn: () => service.getIntegration(id as string), enabled: !!id });
 
-function useInvalidate() {
-    const qc = useQueryClient();
-    return () => {
-        qc.invalidateQueries({ queryKey: KEY });
-        qc.invalidateQueries({ queryKey: ["admin", "overview"] });
-    };
-}
+const useInvalidate = () => useInvalidateKeys(KEY, ["admin", "overview"]);
 
 /** Integration mutation: no success toast; failures are toasted once globally with `errorTitle` (unless shown inline). */
 const make = <TArgs, TResult>(fn: (args: TArgs) => Promise<TResult>, errorTitle: string, errorToast = true) => () => {

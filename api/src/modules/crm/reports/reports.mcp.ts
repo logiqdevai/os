@@ -2,7 +2,8 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
 import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
-import { CrmReportsService, REPORT_KEYS, ReportQuerySchema } from './reports.service';
+import { CrmReportsService } from './reports.service';
+import { REPORT_KEYS, ReportQuerySchema } from './dto/reports-query.schema';
 
 /** MCP tool for CRM reports (same service as REST). */
 @Injectable()

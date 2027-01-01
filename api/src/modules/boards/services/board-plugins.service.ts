@@ -4,12 +4,13 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { AuditService } from '@/shared/audit/audit.service';
 import { BOARD_PERMS, BoardsAccessService } from './boards-access.service';
-import { BoardScriptsService, ScriptRunResponse } from './board-scripts.service';
+import { BoardScriptsService } from './board-scripts.service';
 import { codeHash } from '../engine/script-runner';
 import { PLUGIN_STARTERS, starterByKey } from '../engine/plugin-starters';
 import {
     CreatePluginDto, CreatePluginSchema, InstallStarterDto, PluginInputSpec, PluginInputSpecSchema, PluginListQuery, PluginRunDto, PluginUpsertDto, UpdatePluginDto,
 } from '../dto/board-extensions.dto';
+import { ScriptRunResponse } from '../interfaces/board-scripts.interface';
 
 /** Managing plugins: publish libraries / tools for the organization (21 §18). */
 export const PLUGINS_MANAGE_PERM = 'boards.libraries.manage';

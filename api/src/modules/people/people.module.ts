@@ -14,7 +14,7 @@ import { SkillsController } from './skills/skills.controller';
 import { SkillsService } from './skills/skills.service';
 import { PerformanceController } from './performance/performance.controller';
 import { PerformanceService } from './performance/performance.service';
-import { HrSettingsController, HrSettingsService } from './settings/hr-settings.controller';
+import { HrSettingsController } from './settings/hr-settings.controller';
 import { PeopleReportsController } from './reports/people-reports.controller';
 import { PeopleReportsService } from './reports/people-reports.service';
 import { PeopleMcp } from './people.mcp';
@@ -30,6 +30,7 @@ import { PeopleStarterData } from './people.starter-data';
 import { PeopleTrash } from './people.trash';
 import { PeopleSearch } from './people.search';
 import { PeopleJobs } from './people.jobs';
+import { HrSettingsService } from './settings/hr-settings.service';
 
 /** 10 Employee Management (People / HR) — docs/features/10-employee-management-system.md. REST under /people/*. */
 @Module({

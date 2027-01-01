@@ -11,8 +11,8 @@ import type { ChannelDetail, Message } from "@/features/messaging/interfaces/mes
 import { useE2EE } from "../encryption/e2ee-context";
 import { FilterChip } from "./search-filters";
 import { SearchResultCard } from "./search-result";
-import { MessagesPaths } from "../../messages-paths";
-import { EMPTY_SEARCH, filtersToApi, highlightTerms, isSearchable, matchesText, searchUrl, type MessageSearchFilters } from "../../utils/message-search";
+import { EMPTY_SEARCH, filtersToApi, highlightTerms, isSearchable, matchesText, searchUrl, type MessageSearchFilters } from "@/pages/messages/utils/message-search";
+import { Routes } from "@/routes/routes";
 
 const PREVIEW = 5;
 /** Encrypted messages decrypted on this device and searched locally (newest loaded first). */
@@ -106,7 +106,7 @@ export function ConversationSearch({ channel, messages, myMembershipId }: { chan
 
     const close = () => setOpen(false);
     const showAll = () => { close(); navigate(searchUrl(fullFilters)); };
-    const openResult = (m: Message) => { close(); navigate(MessagesPaths.message(m.channel_id, m.id, m.parent_message_id)); };
+    const openResult = (m: Message) => { close(); navigate(Routes.messages.message(m.channel_id, m.id, m.parent_message_id)); };
     // Row 0 is "Show all results"; rows 1… are the previews.
     const onKeyDown = (e: React.KeyboardEvent) => {
         if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, results.length)); }

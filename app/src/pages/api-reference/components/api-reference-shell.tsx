@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { isLoggedIn, useAuthStore } from "@/stores/auth";
 import { ApiReferenceNav } from "./api-reference-nav";
 import { ApiReferenceSearch } from "./api-reference-search";
+import { Routes } from "@/routes/routes";
 
 /**
  * Public API reference shell (no login): top bar (home, search, Guide, theme, open app / sign in), the endpoint sidebar
@@ -31,15 +32,15 @@ export default function ApiReferenceShell() {
                                 <ApiReferenceNav onNavigate={() => setDrawer(false)} />
                             </SheetContent>
                         </Sheet>
-                        <Link to="/api-reference" className="flex flex-none items-center gap-2 font-semibold">
+                        <Link to={Routes.apiReference.root} className="flex flex-none items-center gap-2 font-semibold">
                             <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground"><Braces className="size-4" /></span>
                             <span className="hidden sm:inline">Logiqdev OS API</span>
                         </Link>
                         <ApiReferenceSearch className="mx-auto max-w-md" />
-                        <Link to="/guide" className="hidden text-[13px] text-muted-foreground hover:text-foreground md:inline">Guide</Link>
+                        <Link to={Routes.guide.root} className="hidden text-[13px] text-muted-foreground hover:text-foreground md:inline">Guide</Link>
                         <ThemeToggle />
                         <Button asChild size="sm" variant={signedIn ? "default" : "outline"} className="flex-none rounded-full">
-                            <Link to={signedIn ? "/" : "/auth/sign-in"}>{signedIn ? "Open app" : "Sign in"}</Link>
+                            <Link to={signedIn ? "/" : Routes.auth.signIn}>{signedIn ? "Open app" : "Sign in"}</Link>
                         </Button>
                     </div>
                 </header>

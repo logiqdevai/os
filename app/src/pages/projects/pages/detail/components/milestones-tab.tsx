@@ -12,8 +12,8 @@ import { useDeleteProjectChild, useProjectChildAction, useProjectChildren } from
 import type { Milestone } from "@/features/projects/interfaces/projects.interfaces";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { ItemStatusBadge } from "../../../components/project-badges";
-import { MilestoneDialog } from "../../../components/milestone-dialog";
+import { ItemStatusBadge } from "@/components/projects/project-badges";
+import { MilestoneDialog } from "@/pages/projects/components/milestone-dialog";
 
 /** @perm VIEW projects.projects.read · manage projects.milestones.manage · @api /projects/:id/milestones */
 export function MilestonesTab({ projectId }: { projectId: string }) {

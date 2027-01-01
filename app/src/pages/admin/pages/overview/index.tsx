@@ -12,7 +12,8 @@ import { eventLabel } from "@/lib/event-label";
 import { ModuleKeyOptions } from "@/config/constants/dropdowns/admin/module-key.options";
 import { AuditActorTypeFormOptions } from "@/config/constants/dropdowns/admin/developer-form.options";
 import { formatRelative, personName } from "@/lib/format";
-import { AuditOutcomeBadge } from "../../components/status-badges";
+import { AuditOutcomeBadge } from "@/pages/admin/components/status-badges";
+import { Routes } from "@/routes/routes";
 
 /**
  * Admin overview — /admin
@@ -27,11 +28,11 @@ export default function AdminOverviewPage() {
     if (overview.error) return <Page><ErrorState error={overview.error} onRetry={() => overview.refetch()} /></Page>;
     const o = overview.data;
     const steps = [
-        { done: o.onboarding.invited_someone, label: "Invite your team", to: "/admin/invitations/new" },
-        { done: o.onboarding.has_teams, label: "Create teams", to: "/admin/teams" },
-        { done: o.onboarding.has_branches, label: "Add branches (offices, regions)", to: "/admin/branches" },
-        { done: o.onboarding.has_integration, label: "Connect an integration (AI, email, payments)", to: "/admin/integrations" },
-        { done: o.onboarding.has_branding, label: "Add your logo and colors", to: "/admin/branding" },
+        { done: o.onboarding.invited_someone, label: "Invite your team", to: Routes.admin.newInvitation },
+        { done: o.onboarding.has_teams, label: "Create teams", to: Routes.admin.teams },
+        { done: o.onboarding.has_branches, label: "Add branches (offices, regions)", to: Routes.admin.branches },
+        { done: o.onboarding.has_integration, label: "Connect an integration (AI, email, payments)", to: Routes.admin.integrations },
+        { done: o.onboarding.has_branding, label: "Add your logo and colors", to: Routes.admin.branding },
     ];
     const pendingSteps = steps.filter((s) => !s.done).length;
 
@@ -48,7 +49,7 @@ export default function AdminOverviewPage() {
                     {o.developers?.api_keys !== null && o.developers?.api_keys !== undefined && <StatCard label="Active API keys" value={o.developers.api_keys} icon={KeyRound} />}
                     {o.developers?.service_accounts !== null && o.developers?.service_accounts !== undefined && <StatCard label="Service accounts" value={o.developers.service_accounts} icon={Bot} />}
                     {o.developers?.mcp_awaiting !== null && o.developers?.mcp_awaiting !== undefined && (
-                        <Link to="/admin/api-activity?status=AWAITING_CONFIRMATION" className="block">
+                        <Link to={`${Routes.admin.apiActivity}?status=AWAITING_CONFIRMATION`} className="block">
                             <StatCard label="Agent calls to confirm" value={o.developers.mcp_awaiting} icon={Sparkles} tone={o.developers.mcp_awaiting ? "warning" : "default"} hint={o.developers.mcp_awaiting ? "Review now" : "Nothing waiting"} className="h-full transition-colors hover:border-border-strong" />
                         </Link>
                     )}
@@ -95,7 +96,7 @@ export default function AdminOverviewPage() {
                 </div>
 
                 {o.recent_sensitive_events && (
-                    <Section title="Recent sensitive changes" actions={<Link to="/admin/audit" className="text-[13px] text-muted-foreground hover:text-foreground">Open audit log</Link>}>
+                    <Section title="Recent sensitive changes" actions={<Link to={Routes.admin.audit} className="text-[13px] text-muted-foreground hover:text-foreground">Open audit log</Link>}>
                         <div className="divide-y divide-border-soft rounded-lg border border-border bg-card">
                             {o.recent_sensitive_events.length === 0 && <EmptyState compact title="No sensitive changes yet" />}
                             {o.recent_sensitive_events.map((e) => (

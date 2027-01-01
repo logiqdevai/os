@@ -10,7 +10,7 @@ import { formatDate, formatMoney, formatNumber, formatRelative } from "@/lib/for
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ProjectPriorityFormOptions, ProjectVisibilityFormOptions } from "@/config/constants/dropdowns/projects/project-form.options";
 import { Markdown } from "@/components/ui/markdown";
-import { HealthBadge, ProgressBar, ProjectStatusBadge } from "../../../components/project-badges";
+import { HealthBadge, ProgressBar, ProjectStatusBadge } from "@/components/projects/project-badges";
 
 export function OverviewTab({ project: d, onTab }: { project: ProjectDetail; onTab: (tab: string) => void }) {
     const canMoney = usePermission("projects.finance.read");

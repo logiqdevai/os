@@ -19,9 +19,10 @@ import { useTeamOptions } from "@/features/crm/saved-views/hooks/use-saved-views
 import { useCrmMembers } from "@/features/crm/settings/hooks/use-crm-settings";
 import { usePipelines } from "@/features/crm/pipelines/hooks/use-pipelines";
 import type { SalesTarget, TargetMetric, TargetPeriod } from "@/features/crm/rules/interfaces/rules.interfaces";
-import { Panel } from "../../components/crm-ui";
-import { TargetRow } from "../../components/target-progress";
+import { Panel } from "@/components/crm/crm-ui";
+import { TargetRow } from "@/pages/crm/components/target-progress";
 import { MemberAvatar } from "@/components/ui/member-avatar";
+import { todayIso } from "@/lib/datetime-input";
 
 const ALL = "all";
 const NONE = "__none";
@@ -54,7 +55,7 @@ export default function TargetsPage() {
         return [...map.entries()];
     }, [targets.data]);
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
 
     return (
         <Page width="wide">
@@ -141,7 +142,7 @@ function TargetDialog({ open, target, onOpenChange }: { open: boolean; target: S
         setTeamId(target?.team_id ?? "");
         setPipelineId(target?.pipeline_id ?? NONE);
         setPeriod(target?.period ?? "QUARTER");
-        setStart(target?.period_start ?? new Date().toISOString().slice(0, 10));
+        setStart(target?.period_start ?? todayIso());
         setMetric(target?.metric ?? "REVENUE_WON");
         setAmount(target?.amount != null ? String(target.amount) : "");
         setError(null);

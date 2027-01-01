@@ -1,5 +1,6 @@
 import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
 import type { AiOperation, AiProvider, AiUsageStatus } from "@/features/admin/ai-usage/interfaces/ai-usage.interfaces";
+import { Routes } from "@/routes/routes";
 
 /** AiUsageEvent.status (01 §157). */
 export const AiUsageStatusFormOptions: DropdownOption<AiUsageStatus>[] = [
@@ -54,19 +55,19 @@ export const AiUsageActorKindOptions: DropdownOption<"member" | "service_account
 
 /** Record types an AI call can be about: label and the app page that opens one (null = no page). */
 export const AiUsageRecordTypeOptions: (DropdownOption & { path: ((id: string) => string) | null })[] = [
-    { id: "proposal", label: "Proposal", path: (id) => `/proposals/${id}` },
-    { id: "contract", label: "Contract", path: (id) => `/contracts/${id}` },
-    { id: "project", label: "Project", path: (id) => `/projects/${id}` },
-    { id: "board", label: "Board", path: (id) => `/boards/${id}` },
-    { id: "support_conversation", label: "Support conversation", path: (id) => `/support/c/${id}` },
+    { id: "proposal", label: "Proposal", path: (id) => Routes.proposals.proposal(id) },
+    { id: "contract", label: "Contract", path: (id) => Routes.contracts.contract(id) },
+    { id: "project", label: "Project", path: (id) => Routes.projects.project(id) },
+    { id: "board", label: "Board", path: (id) => Routes.boards.board(id) },
+    { id: "support_conversation", label: "Support conversation", path: (id) => Routes.support.conversation(id) },
     { id: "assistant_conversation", label: "Assistant chat", path: null },
-    { id: "release", label: "Release", path: (id) => `/tasks/releases/${id}` },
-    { id: "campaign", label: "Campaign", path: (id) => `/campaigns/${id}` },
-    { id: "comm_template", label: "Email template", path: (id) => `/campaigns/templates/${id}` },
-    { id: "automation_rule", label: "Workflow", path: (id) => `/automation/workflows/${id}` },
-    { id: "wiki_page", label: "Docs page", path: (id) => `/docs/pages/${id}` },
-    { id: "invoice_import", label: "Invoice import", path: (id) => `/expenses/imports/${id}` },
-    { id: "channel", label: "Messages channel", path: (id) => `/messages/c/${id}` },
+    { id: "release", label: "Release", path: (id) => Routes.tasks.release(id) },
+    { id: "campaign", label: "Campaign", path: (id) => Routes.campaigns.detail(id) },
+    { id: "comm_template", label: "Email template", path: (id) => Routes.campaigns.template(id) },
+    { id: "automation_rule", label: "Workflow", path: (id) => Routes.automation.workflow(id) },
+    { id: "wiki_page", label: "Docs page", path: (id) => Routes.docs.page(id) },
+    { id: "invoice_import", label: "Invoice import", path: (id) => Routes.expenses.import(id) },
+    { id: "channel", label: "Messages channel", path: (id) => Routes.messages.channel(id) },
 ];
 
 /** Weekday labels of the heatmap, index = Postgres `dow` (0 = Sunday). */

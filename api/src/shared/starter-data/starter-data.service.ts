@@ -1,13 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
-import { StarterDataContext } from './interfaces/starter-data.interface';
+import { StarterDataContext, StarterDataApplyResult } from './interfaces/starter-data.interface';
 import { StarterDataRegistry } from './starter-data.registry';
-
-export interface StarterDataApplyResult {
-    applied: string[];
-    deferred: string[];
-    failed: { key: string; error: string }[];
-}
 
 /**
  * Applies every registered starter-data provider that has not run for the organization yet

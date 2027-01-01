@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
+import type { PaginationMeta } from "@/interfaces/pagination/pagination.interface";
 
 export interface DataTableColumn<T> {
     key: string;
@@ -16,13 +17,6 @@ export interface DataTableColumn<T> {
     headerClassName?: string;
     /** Hide the column below this breakpoint (keeps tables usable on phones). */
     hideBelow?: "sm" | "md" | "lg" | "xl";
-}
-
-export interface PaginationMeta {
-    total: number;
-    page: number;
-    limit: number;
-    total_pages: number;
 }
 
 interface DataTableProps<T> {

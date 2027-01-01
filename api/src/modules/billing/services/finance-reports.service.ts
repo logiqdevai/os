@@ -3,17 +3,16 @@ import { InvoiceStatus, PaymentStatus, Prisma, RefundStatus, SubscriptionStatus 
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { monthlyEquivalent, num, round2, sum, todayUtc, toDateOnly } from '@/modules/finance-shared/money.utils';
+import { monthlyEquivalent, num, round2, sum, toDateOnly } from '@/shared/utils/money/money.utils';
 import { InvoicesService, OPEN_STATUSES } from './invoices.service';
 import { PaymentsService } from './payments.service';
 import { SubscriptionsService } from './subscriptions.service';
 import { FinanceRange } from '../dto/billing.schemas';
 import { toCsv } from '@/shared/utils/csv/csv.utils';
+import { todayUtc, monthKey, isoDate } from '@/shared/utils/dates/date.utils';
+import { roundTo2 } from '@/shared/utils/numbers/round.utils';
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
-const monthKey = (d: Date) => d.toISOString().slice(0, 7);
-export const FINANCE_REPORTS = ['revenue', 'invoices', 'outstanding', 'tax', 'customers', 'payments', 'subscriptions'] as const;
-export type FinanceReportKey = (typeof FINANCE_REPORTS)[number];
+const FINANCE_REPORTS = ['revenue', 'invoices', 'outstanding', 'tax', 'customers', 'payments', 'subscriptions'] as const;
 
 /**
  * 08 "Financial Dashboard" and "Financial Reporting" — billing KPIs in the organization's default currency (other currencies
@@ -88,11 +87,11 @@ export class FinanceReportsService {
                 overdue: num(overdue._sum.amount_due), overdue_count: overdue._count._all,
                 mrr: num(mrr), arr: num(mrr.times(12)), active_subscriptions: subs.filter((s) => s.status !== 'TRIALING').length, trialing_subscriptions: subs.filter((s) => s.status === 'TRIALING').length,
                 collected_this_month: canMoney ? num(paidThisMonth._sum.amount) : null, fees_this_month: canMoney ? num(paidThisMonth._sum.fee_amount) : null, payments_this_month: paidThisMonth._count._all,
-                revenue_ytd: r2(revenueYtd), arpu_ytd: customersYtd ? r2(revenueYtd / customersYtd) : null, refunds_ytd: canMoney ? num(refundsMonth._sum.amount) : null,
-                payment_success_rate: succeeded + failed ? r2((succeeded / (succeeded + failed)) * 100) : null,
+                revenue_ytd: roundTo2(revenueYtd), arpu_ytd: customersYtd ? roundTo2(revenueYtd / customersYtd) : null, refunds_ytd: canMoney ? num(refundsMonth._sum.amount) : null,
+                payment_success_rate: succeeded + failed ? roundTo2((succeeded / (succeeded + failed)) * 100) : null,
             },
-            monthly: months.map((m) => ({ ...m, invoiced: r2(m.invoiced), collected: canMoney ? r2(m.collected) : 0 })),
-            aging: Object.entries(buckets).map(([bucket, amount]) => ({ bucket, amount: r2(amount) })),
+            monthly: months.map((m) => ({ ...m, invoiced: roundTo2(m.invoiced), collected: canMoney ? roundTo2(m.collected) : 0 })),
+            aging: Object.entries(buckets).map(([bucket, amount]) => ({ bucket, amount: roundTo2(amount) })),
             status_counts: statusCounts.map((s) => ({ status: s.status, count: s._count._all })),
             top_customers: topCustomers.map((t) => ({ company_id: t.company_id, name: names.find((n) => n.id === t.company_id)?.name ?? 'Unknown', invoiced: num(t._sum.total), paid: canMoney ? num(t._sum.amount_paid) : null })),
             other_currencies: otherCurrencies.map((o) => ({ currency: o.currency, outstanding: num(o._sum.amount_due), count: o._count._all })),
@@ -117,10 +116,10 @@ export class FinanceReportsService {
                 const k = `${monthKey(i.issue_date!)}|${i.currency}`;
                 const r = (map.get(k) ?? { month: monthKey(i.issue_date!), currency: i.currency, invoices: 0, net: 0, tax: 0, total: 0, paid: 0 }) as Record<string, number | string>;
                 r.invoices = (r.invoices as number) + 1;
-                r.net = r2((r.net as number) + Number(i.subtotal) - Number(i.discount_total));
-                r.tax = r2((r.tax as number) + Number(i.tax_total));
-                r.total = r2((r.total as number) + Number(i.total));
-                r.paid = r2((r.paid as number) + Number(i.amount_paid));
+                r.net = roundTo2((r.net as number) + Number(i.subtotal) - Number(i.discount_total));
+                r.tax = roundTo2((r.tax as number) + Number(i.tax_total));
+                r.total = roundTo2((r.total as number) + Number(i.total));
+                r.paid = roundTo2((r.paid as number) + Number(i.amount_paid));
                 map.set(k, r);
             }
             columns = [{ key: 'month', label: 'Month' }, { key: 'currency', label: 'Currency' }, { key: 'invoices', label: 'Invoices', type: 'number' }, { key: 'net', label: 'Net revenue', type: 'money' }, { key: 'tax', label: 'Tax', type: 'money' }, { key: 'total', label: 'Total', type: 'money' }, { key: 'paid', label: 'Paid', type: 'money' }];
@@ -139,8 +138,8 @@ export class FinanceReportsService {
             for (const l of lines) {
                 const k = `${l.tax_rate?.name ?? `${l.tax_percent ?? 0}%`}|${l.invoice.currency}`;
                 const r = map.get(k) ?? { rate: l.tax_rate?.name ?? `${Number(l.tax_percent ?? 0)}%`, percent: Number(l.tax_percent ?? 0), currency: l.invoice.currency, net: 0, tax: 0 };
-                r.net = r2((r.net as number) + Number(l.net_amount));
-                r.tax = r2((r.tax as number) + Number(l.tax_amount));
+                r.net = roundTo2((r.net as number) + Number(l.net_amount));
+                r.tax = roundTo2((r.tax as number) + Number(l.tax_amount));
                 map.set(k, r);
             }
             columns = [{ key: 'rate', label: 'Tax rate' }, { key: 'percent', label: '%', type: 'number' }, { key: 'currency', label: 'Currency' }, { key: 'net', label: 'Taxable amount', type: 'money' }, { key: 'tax', label: 'Tax', type: 'money' }];
@@ -159,7 +158,7 @@ export class FinanceReportsService {
             columns = [{ key: 'customer', label: 'Customer' }, { key: 'status', label: 'Status' }, { key: 'interval', label: 'Billing' }, { key: 'currency', label: 'Currency' }, { key: 'period_amount', label: 'Per period', type: 'money' }, { key: 'mrr', label: 'MRR', type: 'money' }, { key: 'started', label: 'Started', type: 'date' }, { key: 'cancelled', label: 'Cancelled', type: 'date' }];
             rows = list.map((s) => ({ customer: s.company?.name ?? '', status: s.status, interval: `${s.interval_count > 1 ? `${s.interval_count} × ` : ''}${s.interval}`, currency: s.currency, period_amount: num(s.period_amount), mrr: ['ACTIVE', 'PAST_DUE'].includes(s.status) ? num(monthlyEquivalent(s.period_amount, s.interval, s.interval_count)) : 0, started: s.started_at?.toISOString().slice(0, 10) ?? null, cancelled: s.cancelled_at?.toISOString().slice(0, 10) ?? null }));
         }
-        return { report: key, from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10), columns, rows };
+        return { report: key, from: isoDate(from), to: isoDate(to), columns, rows };
     }
 
     async exportCsv(ctx: OrgContext, key: string, q: FinanceRange) {

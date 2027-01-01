@@ -5,16 +5,18 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { displayName, memberUserSelect } from '@/modules/notifications/utils/system-context';
+import { displayName } from '@/shared/utils/people/display-name.utils';
 import { CalendarAccessService } from './calendar-access.service';
 import { BookingSlotsService } from './booking-slots.service';
 import { BookingLinkQuery, BookingQuery, CreateBookingLinkDto, UpdateBookingLinkDto } from './dto/booking.dto';
 import { isValidZone } from './utils/availability.utils';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
+import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 const linkInclude = {
-    hosts: { orderBy: { priority: 'asc' }, include: { membership: { select: { id: true, user: { select: memberUserSelect } } } } },
+    hosts: { orderBy: { priority: 'asc' }, include: { membership: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } } },
     event_type: { select: { id: true, name: true, color: true } },
-    owner: { select: { id: true, user: { select: memberUserSelect } } },
+    owner: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } },
     company: { select: { id: true, name: true } },
 } satisfies Prisma.BookingLinkInclude;
 
@@ -161,7 +163,7 @@ export class BookingLinksService {
     }
 
     private rethrowUnique(error: unknown): never {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException({ message: 'This link address is already used', code: 'booking_link_slug_taken' });
+        if (isUniqueViolation(error)) throw new ConflictException({ message: 'This link address is already used', code: 'booking_link_slug_taken' });
         throw error;
     }
 
@@ -182,7 +184,7 @@ export class BookingLinksService {
                 where, ...skipTake(query),
                 orderBy: query.upcoming ? { starts_at: 'asc' } : orderBy(query, ['starts_at', 'created_at'], 'starts_at'),
                 omit: { manage_token: true },
-                include: { booking_link: { select: { id: true, name: true, slug: true } }, host: { select: { id: true, user: { select: memberUserSelect } } } },
+                include: { booking_link: { select: { id: true, name: true, slug: true } }, host: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } } },
             }),
             this.prisma.calendarBooking.count({ where }),
         ]);
@@ -193,7 +195,7 @@ export class BookingLinksService {
         const b = await this.prisma.calendarBooking.findFirst({
             where: { id, organization_id: ctx.organization_id },
             omit: { manage_token: true },
-            include: { booking_link: { select: { id: true, name: true, slug: true, questions: true } }, host: { select: { id: true, user: { select: memberUserSelect } } }, event: { select: { id: true, title: true, status: true } } },
+            include: { booking_link: { select: { id: true, name: true, slug: true, questions: true } }, host: { select: { id: true, user: { select: USER_SUMMARY_SELECT } } }, event: { select: { id: true, title: true, status: true } } },
         });
         // Hosts always see their own; others need calendar.bookings.read. 404 otherwise (no leak).
         if (!b || (!ctx.can('calendar.bookings.read') && b.host_membership_id !== ctx.membership_id)) throw new NotFoundException({ message: 'Booking not found', code: 'booking_not_found' });

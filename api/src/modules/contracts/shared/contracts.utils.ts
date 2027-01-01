@@ -1,8 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
-import { createHash, randomBytes, randomInt } from 'crypto';
+import { randomBytes } from 'crypto';
 import { Prisma } from 'generated/prisma';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
-import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { RuleCondition } from './interfaces/contracts.interface';
+import { sha256 } from '@/shared/utils/crypto/hash.utils';
 
 export const CONTRACT_READ = 'contracts.contracts.read';
 export const CONFIDENTIAL_READ = 'contracts.confidential_terms.read';
@@ -23,13 +24,7 @@ export function contractScopeWhere(ctx: OrgContext, key = CONTRACT_READ): Prisma
     return or.length ? { OR: or } : { id: '00000000-0000-0000-0000-000000000000' };
 }
 
-export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 export const newToken = () => randomBytes(32).toString('base64url');
-export const newCode = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
-
-/** Minimal member display (never expose more than name/email/photo through contract payloads). */
-export const MEMBER_SELECT = MEMBER_SUMMARY_SELECT;
-
 export const memberName = (m: { user?: { display_name?: string | null; first_name?: string | null; last_name?: string | null; email?: string | null } | null } | null | undefined) =>
     m?.user ? m.user.display_name || [m.user.first_name, m.user.last_name].filter(Boolean).join(' ') || m.user.email || 'Member' : null;
 
@@ -75,12 +70,6 @@ export function assertNoUnresolvedVariables(sections: { body: string | null }[])
     }
 }
 
-export interface RuleCondition {
-    field: string;
-    operator: '>' | '>=' | '<' | '<=' | '=' | '!=' | 'in' | 'not_in';
-    value: unknown;
-}
-
 /** Evaluate an approval-rule predicate (all conditions must match) against flat contract facts. */
 export function matchesConditions(conditions: unknown, facts: Record<string, unknown>): boolean {
     const list = Array.isArray(conditions) ? (conditions as RuleCondition[]) : [];
@@ -107,35 +96,11 @@ export const maskEmail = (email: string) => {
     return `${user.slice(0, 1)}${'•'.repeat(Math.max(1, Math.min(user.length - 1, 6)))}@${domain}`;
 };
 
-export const today = () => {
-    const d = new Date();
-    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-};
-
-export const addDays = (date: Date, days: number) => new Date(date.getTime() + days * 86_400_000);
 export const addMonths = (date: Date, months: number) => {
     const d = new Date(date);
     d.setUTCMonth(d.getUTCMonth() + months);
     return d;
 };
-
-/** Context for writes made by a public (token) caller: no member, SYSTEM actor, organization from the record. */
-export function publicContext(organizationId: string, meta: { ip?: string | null; user_agent?: string | null }): OrgContext {
-    return {
-        organization_id: organizationId,
-        user_id: null,
-        membership_id: null,
-        service_account_id: null,
-        api_key_id: null,
-        actor_type: 'SYSTEM',
-        channel: 'api',
-        ip_address: meta.ip ?? null,
-        user_agent: meta.user_agent ?? null,
-        effective: { permissions: {}, modules: [] },
-        can: () => false,
-        scopeOf: () => null,
-    };
-}
 
 /** +30 69•••••678 style mask for SMS recipients. */
 export const maskPhone = (phone: string) => {

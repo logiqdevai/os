@@ -18,15 +18,13 @@ import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { usePermission } from "@/hooks/use-permission";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { LossReasonScopeFormOptions, SettingKindOptions } from "@/config/constants/dropdowns/crm/crm-settings.options";
-import { useArchiveSettingOption, useCreateSettingOption, useCrmSettings, useReorderSettingOptions, useUpdateSettingOption } from "@/features/crm/settings/hooks/use-crm-settings";
-import type { CrmSettings, SettingKind, SettingOption } from "@/features/crm/settings/interfaces/settings.interfaces";
+import { useArchiveSettingOption, useCreateSettingOption, useCrmSettings, useReorderSettingOptions, useUpdateSettingOption, SETTING_LIST_KEY } from "@/features/crm/settings/hooks/use-crm-settings";
+import type { SettingKind, SettingOption } from "@/features/crm/settings/interfaces/settings.interfaces";
 import { settingOptionSchema, type SettingOptionValues } from "@/features/crm/settings/validation-schemas/settings.schema";
 import { useCreateTag, useDeleteTag, useTags, useUpdateTag } from "@/features/crm/tags/hooks/use-tags";
 import { TagsManager } from "@/components/ui/tags-manager";
-import { ToneBadge } from "../../components/crm-ui";
-import { TrashRetentionCard } from "@/pages/trash/components/trash-retention-card";
-
-const LIST_KEY: Record<SettingKind, keyof CrmSettings> = { "lead-sources": "lead_sources", "lead-statuses": "lead_statuses", "lifecycle-stages": "lifecycle_stages", "loss-reasons": "loss_reasons" };
+import { ToneBadge } from "@/components/crm/crm-ui";
+import { TrashRetentionCard } from "@/components/trash/trash-retention-card";
 
 /**
  * CRM settings: lead sources, lead statuses, lifecycle stages, loss reasons, tags (mockups `pipelines` settings tabs, `tags`).
@@ -70,7 +68,7 @@ function OptionList({ kind, description }: { kind: SettingKind; description: str
 
     if (settings.isPending) return <ListSkeleton className="p-0" />;
     if (settings.error) return <ErrorState error={settings.error} onRetry={() => settings.refetch()} />;
-    const rows = settings.data[LIST_KEY[kind]];
+    const rows = settings.data[SETTING_LIST_KEY[kind]];
     const active = rows.filter((r) => !r.archived_at);
     const archived = rows.filter((r) => r.archived_at);
 

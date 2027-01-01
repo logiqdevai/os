@@ -29,29 +29,30 @@ import {
 import { useBoardFacilitation, useBoardVotes, useCollabLiveRefresh } from "@/features/boards/hooks/use-board-collab";
 import { useBoardPlugins } from "@/features/boards/hooks/use-board-extensions";
 import { BOARD_IMPORT_ACCEPT, type BoardDetail, type BoardExportFormat, type RoomPeer } from "@/features/boards/interfaces/boards.interfaces";
-import type { BoardLive, BoardLiveStatus, BoardTool } from "../../engine/board-live";
-import { BoardToolbar } from "../../components/board-toolbar";
-import { ShareDialog } from "../../components/share-dialog";
-import { CommentsPanel } from "../../components/comments-panel";
-import { VersionsPanel } from "../../components/versions-panel";
-import { QuickAddDialog } from "../../components/quick-add-dialog";
-import { CommentBubbles } from "../../components/comment-bubbles";
-import { CollabOverlays } from "../../components/collab-overlays";
-import { CanvasActionsButton, CanvasContextMenu, ZoomMenu } from "../../components/canvas-menus";
-import { FacilitationMenu } from "../../components/facilitation-menu";
-import { ReviewsPanel } from "../../components/reviews-panel";
-import { AiDialog } from "../../components/ai-dialog";
-import { FigmaImportDialog } from "../../components/figma-import-dialog";
-import { ExtensionsDialog } from "../../components/extensions-dialog";
-import { DesignPanel } from "../../components/design/design-panel";
-import { PrototypePanel } from "../../components/design/prototype-panel";
-import { InspectPanel } from "../../components/design/inspect-panel";
-import { LayersPanel } from "../../components/design/layers-panel";
-import { AssetsPanel } from "../../components/design/assets-panel";
-import { VariablesDialog } from "../../components/design/variables-dialog";
-import { PresentPlayer } from "../../components/design/present-player";
+import type { BoardLive, BoardLiveStatus, BoardTool } from "@/pages/boards/engine/board-live";
+import { BoardToolbar } from "@/pages/boards/components/board-toolbar";
+import { ShareDialog } from "@/pages/boards/components/share-dialog";
+import { CommentsPanel } from "@/pages/boards/components/comments-panel";
+import { VersionsPanel } from "@/pages/boards/components/versions-panel";
+import { QuickAddDialog } from "@/pages/boards/components/quick-add-dialog";
+import { CommentBubbles } from "@/pages/boards/components/comment-bubbles";
+import { CollabOverlays } from "@/pages/boards/components/collab-overlays";
+import { CanvasActionsButton, CanvasContextMenu, ZoomMenu } from "@/pages/boards/components/canvas-menus";
+import { FacilitationMenu } from "@/pages/boards/components/facilitation-menu";
+import { ReviewsPanel } from "@/pages/boards/components/reviews-panel";
+import { AiDialog } from "@/pages/boards/components/ai-dialog";
+import { FigmaImportDialog } from "@/pages/boards/components/figma-import-dialog";
+import { ExtensionsDialog } from "@/pages/boards/components/extensions-dialog";
+import { DesignPanel } from "@/pages/boards/components/design/design-panel";
+import { PrototypePanel } from "@/pages/boards/components/design/prototype-panel";
+import { InspectPanel } from "@/pages/boards/components/design/inspect-panel";
+import { LayersPanel } from "@/pages/boards/components/design/layers-panel";
+import { AssetsPanel } from "@/pages/boards/components/design/assets-panel";
+import { VariablesDialog } from "@/pages/boards/components/design/variables-dialog";
+import { PresentPlayer } from "@/pages/boards/components/design/present-player";
 import { RequestAccess } from "./request-access";
 import { PagesBar } from "./pages-bar";
+import { Routes } from "@/routes/routes";
 
 const PEER_COLORS = ["#E5484D", "#3E63DD", "#30A46C", "#F76B15", "#8E4EC6", "#12A594", "#D6409F", "#FFB224"];
 
@@ -88,7 +89,7 @@ export default function BoardEditorPage() {
             <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
                 <div className="text-lg font-semibold">{error?.status === 404 ? "Board not found" : "Could not open the board"}</div>
                 <p className="max-w-sm text-sm text-muted-foreground">{error?.status === 404 ? "It may have been deleted, or the link is wrong." : error?.message}</p>
-                <Button variant="outline" onClick={() => navigate("/boards")}><ArrowLeft className="size-4" />All boards</Button>
+                <Button variant="outline" onClick={() => navigate(Routes.boards.root)}><ArrowLeft className="size-4" />All boards</Button>
             </div>
         );
     }
@@ -163,7 +164,7 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
         if (!client || !containerRef.current) return;
         let disposed = false;
         let mounted: BoardLive | null = null;
-        void import("../../engine/board-live").then(({ mountBoardLive }) => {
+        void import("@/pages/boards/engine/board-live").then(({ mountBoardLive }) => {
             if (disposed || !containerRef.current) return;
             try {
                 mounted = mountBoardLive({
@@ -177,7 +178,7 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
                     onPages: (p, cur) => { setPages(p); setCurrentPage(cur); },
                     onHistory: (u, r) => setHistory({ undo: u, redo: r }),
                     onBoardChanged: (e) => {
-                        if (e.kind === "deleted") { toast({ title: "This board was moved to the trash" }); navigate("/boards"); return; }
+                        if (e.kind === "deleted") { toast({ title: "This board was moved to the trash" }); navigate(Routes.boards.root); return; }
                         if (COLLAB_KINDS.has(e.kind)) { window.dispatchEvent(new CustomEvent("board:collab", { detail: { board_id: e.board_id, kind: e.kind } })); return; }
                         if (e.kind === "access") liveRef.current?.refreshRole();
                         onReload();
@@ -224,7 +225,7 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
         const into = ["svg", "csv", "mmd", "mermaid", "excalidraw"].includes(ext) && canEdit;
         const res = await importFile.mutateAsync({ file, ...(into ? { board_id: board.id } : {}) });
         if (into) toast({ title: "Added to the board" });
-        else { toast({ title: "Imported as a new board" }); navigate(`/boards/${res.board_id}`); }
+        else { toast({ title: "Imported as a new board" }); navigate(Routes.boards.board(res.board_id)); }
     };
 
     const stickySelected = useMemo(() => {
@@ -278,7 +279,7 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
             <header className="flex h-12 shrink-0 items-center gap-1 border-b bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:gap-1.5 sm:px-3">
                 <Tooltip>
                     <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" className="size-8 shrink-0" asChild aria-label="All boards"><Link to="/boards"><ArrowLeft className="size-4" /></Link></Button>
+                        <Button variant="ghost" size="icon" className="size-8 shrink-0" asChild aria-label="All boards"><Link to={Routes.boards.root}><ArrowLeft className="size-4" /></Link></Button>
                     </TooltipTrigger>
                     <TooltipContent>All boards</TooltipContent>
                 </Tooltip>
@@ -380,7 +381,7 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
                                 </DropdownMenuSubContent>
                             </DropdownMenuSub>
                         )}
-                        {caps.can_duplicate && canCreate && <DropdownMenuItem onClick={async () => { const d = await duplicate.mutateAsync({ id: board.id }); navigate(`/boards/${d.id}`); }}><Copy className="size-4" />Duplicate</DropdownMenuItem>}
+                        {caps.can_duplicate && canCreate && <DropdownMenuItem onClick={async () => { const d = await duplicate.mutateAsync({ id: board.id }); navigate(Routes.boards.board(d.id)); }}><Copy className="size-4" />Duplicate</DropdownMenuItem>}
                         {canTemplates && caps.can_edit && <DropdownMenuCheckboxItem checked={board.is_template} onCheckedChange={(v) => update.mutate({ id: board.id, is_template: !!v })}><LayoutTemplate className="mr-2 size-4" />Use as template</DropdownMenuCheckboxItem>}
                         {caps.can_manage && (
                             <>
@@ -466,7 +467,7 @@ function Editor({ board, initialNode, initialComment, openShare, onReload }: { b
             <ConfirmationDialog
                 isOpen={trashing}
                 onClose={() => setTrashing(false)}
-                onConfirm={async () => { await trash.mutateAsync(board.id); setTrashing(false); navigate("/boards"); }}
+                onConfirm={async () => { await trash.mutateAsync(board.id); setTrashing(false); navigate(Routes.boards.root); }}
                 title="Move to trash?"
                 description={`“${board.title}” moves to the Boards trash. You can restore it ${trashPeriod.restoreFor}.`}
                 confirmText="Move to trash"
@@ -498,7 +499,7 @@ function TrashedBoard({ board }: { board: BoardDetail }) {
             <div className="text-lg font-semibold">“{board.title}” is in the trash</div>
             <p className="max-w-sm text-sm text-muted-foreground">{board.capabilities.can_manage ? "Restore it to open and edit it again." : "Only its owner can restore it."}</p>
             <div className="flex gap-2">
-                <Button variant="outline" onClick={() => navigate("/boards/trash")}><ArrowLeft className="size-4" />Trash</Button>
+                <Button variant="outline" onClick={() => navigate(Routes.boards.trash)}><ArrowLeft className="size-4" />Trash</Button>
                 {board.capabilities.can_manage && <Button onClick={() => restore.mutate(board.id)} disabled={restore.isPending}>{restore.isPending && <Loader2 className="size-4 animate-spin" />}Restore</Button>}
             </div>
         </div>

@@ -8,42 +8,12 @@ import { ORGANIZATION_COPY_QUEUE } from '@/core/queues/queues.constants';
 import { AuditService } from '@/shared/audit/audit.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { StarterDataService } from '@/shared/starter-data/starter-data.service';
-import { StorageService } from '@/modules/files/storage/storage.service';
+import { StorageService } from '@/shared/services/storage/storage.service';
 import { ORGANIZATION_LOGO_KEY_RE } from '@/shared/media/media-urls';
 import { InvitationsService } from '../../invitations/invitations.service';
 import { allowedCategories, allowedParts, COPY_CATEGORIES, CopyCategoryKey } from './organization-copy.categories';
-import { CopyEngineResult, OrganizationCopyEngine } from './organization-copy.engine';
-
-export interface CopySourceInput {
-    organization_id: string;
-    categories: CopyCategoryKey[];
-}
-
-export interface CopySummaryItem {
-    label: string;
-    count: number;
-}
-
-export interface CopyCategorySummary {
-    category: CopyCategoryKey;
-    label: string;
-    /** Records copied (new ones plus defaults of the new organization that took the copied values). */
-    records: number;
-    items: CopySummaryItem[];
-}
-
-export interface CopyJobView {
-    id: string;
-    source_organization_id: string;
-    source_organization_name: string;
-    categories: string[];
-    status: OrganizationCopyStatus;
-    result: CopyCategorySummary[] | null;
-    error: string | null;
-    started_at: Date | null;
-    finished_at: Date | null;
-    created_at: Date;
-}
+import { OrganizationCopyEngine } from './organization-copy.engine';
+import { CopyEngineResult, CopySourceInput, CopySummaryItem, CopyCategorySummary, CopyJobView } from './interfaces/organization-copy.interface';
 
 /** Organization columns copied with "Settings and branding" (never names, slug, status or lifecycle dates). */
 const PROFILE_FIELDS = [
