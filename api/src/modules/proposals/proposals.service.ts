@@ -7,6 +7,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { TrashService } from '@/shared/trash/trash.service';
 import { NumberingService } from '@/modules/numbering/numbering.service';
+import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
 import { CreateProposalDto, CreateVersionDto, MarkLostDto, ProposalLineItemInputDto, SaveProposalContentDto, UpdateProposalDto } from './dto/proposal.dto';
 import { dealScopeWhere } from '@/modules/crm/common/crm-scope.utils';
 import { LookupQuery, ProposalQuery } from './dto/proposal-query.schema';
@@ -329,9 +330,13 @@ export class ProposalsService {
 
     async update(ctx: OrgContext, id: string, dto: UpdateProposalDto) {
         const before = await this.getRecord(ctx, id, 'proposals.proposals.update');
-        if (CLOSED_STATUSES.includes(before.status)) throw new ConflictException({ message: `A ${before.status.toLowerCase()} proposal cannot be edited`, code: 'proposal_closed' });
+        const number = dto.number?.trim();
+        const fields = { ...dto, ...(number !== undefined && { number }) };
+        if (number === before.number) delete fields.number;
+        // The number is a label and may be corrected in any status; everything else is frozen once the proposal is closed.
+        const onlyNumber = Object.keys(fields).every((k) => k === 'number');
+        if (CLOSED_STATUSES.includes(before.status) && !onlyNumber) throw new ConflictException({ message: `A ${before.status.toLowerCase()} proposal cannot be edited`, code: 'proposal_closed' });
         await this.assertRefs(ctx, dto);
-        const fields = dto;
         const data: Prisma.ProposalUncheckedUpdateInput = {
             ...fields,
             ...(fields.currency && { currency: fields.currency.toUpperCase() }),
@@ -340,7 +345,16 @@ export class ProposalsService {
         if (fields.currency && before.sent_version_id && fields.currency.toUpperCase() !== before.currency) {
             throw new ConflictException({ message: 'The currency of a sent proposal cannot change; create a new proposal', code: 'proposal_currency_locked' });
         }
-        const p = await this.prisma.proposal.update({ where: { id }, data });
+        const numberTaken = () => new ConflictException({ message: `Number ${fields.number} is already used by another proposal`, code: 'proposal_number_taken' });
+        if (fields.number && (await this.prisma.proposal.findFirst({ where: { organization_id: ctx.organization_id, number: fields.number, id: { not: id } }, select: { id: true } }))) throw numberTaken();
+        const p = await this.prisma.$transaction(async (tx) => {
+            // A typed number that fits the numbering sequence moves its counter past it, so new proposals never collide.
+            if (fields.number) await this.numbering.claim(tx, ctx.organization_id, 'proposal', fields.number);
+            return tx.proposal.update({ where: { id }, data });
+        }).catch((error: unknown) => {
+            if (fields.number && isUniqueViolation(error)) throw numberTaken();
+            throw error;
+        });
         await this.audit.record(ctx, 'proposal.updated', {
             resource_type: 'proposal', resource_id: id, branch_id: p.branch_id,
             metadata: { before: Object.fromEntries(Object.keys(fields).map((k) => [k, (before as Record<string, unknown>)[k]])), after: fields },

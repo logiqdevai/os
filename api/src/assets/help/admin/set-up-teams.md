@@ -4,7 +4,7 @@ summary: Create teams, departments and business units, add members and limit rol
 order: 55
 keywords: [team, department, business unit, group, create team, task prefix, team lead, team members]
 permissions: [organizations.teams.read, organizations.teams.manage, organizations.teams.members.manage]
-mcp_tools: [organizations_teams_list, organizations_teams_get, organizations_teams_create, organizations_teams_archive, organizations_teams_restore]
+mcp_tools: [organizations_teams_list, organizations_teams_get, organizations_teams_create, organizations_teams_archive, organizations_teams_restore, organizations_teams_update, organizations_teams_members_add, organizations_teams_members_remove]
 related: [set-up-branches, assign-roles-to-a-member, invite-members]
 ---
 

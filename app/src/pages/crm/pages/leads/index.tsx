@@ -8,7 +8,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Can } from "@/components/access/can";
 import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
-import { formatDate } from "@/lib/format";
 import { LeadStateFilterOptions, OwnerFilterOptions } from "@/config/constants/dropdowns/crm/crm-filter.options";
 import { useExportLeads, useLeads } from "@/features/crm/leads/hooks/use-leads";
 import { useCrmSettings } from "@/features/crm/settings/hooks/use-crm-settings";
@@ -54,7 +53,6 @@ export default function LeadsPage() {
         { key: "source", header: "Source", cell: (l) => l.lead_source?.name ?? <span className="text-ash">—</span>, hideBelow: "md" },
         { key: "score", header: "Score", cell: (l) => <span className="tabular">{l.manual_score ?? l.lead_score ?? "—"}</span>, hideBelow: "lg", className: "text-right", headerClassName: "text-right" },
         { key: "value", header: "Est. value", cell: (l) => (l.estimated_value === null && !l.financials_hidden ? <span className="text-ash">—</span> : <Money value={l.estimated_value} currency={l.currency} />), hideBelow: "sm", className: "text-right", headerClassName: "text-right" },
-        { key: "follow", header: "Follow-up", cell: (l) => formatDate(l.next_follow_up_at), hideBelow: "lg" },
         { key: "owner", header: "Owner", cell: (l) => <MemberChip member={l.owner} />, hideBelow: "md" },
         { key: "tags", header: "Tags", cell: (l) => <TagList tags={l.tags} />, hideBelow: "xl" },
     ];

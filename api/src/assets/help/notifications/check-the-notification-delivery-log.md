@@ -4,7 +4,7 @@ summary: Use the delivery log to trace every event, delivery attempt and digest,
 order: 90
 keywords: [delivery log, email not received, notification missing, failed email, bounce, retry, troubleshooting, skipped notification]
 permissions: [notifications.audit.read, notifications.deliveries.retry]
-mcp_tools: [notifications_audit_read, notifications_deliveries_retry]
+mcp_tools: [notifications_audit_read, notifications_deliveries_retry, notifications_deliveries_get, notifications_events_list, notifications_digest_log_list]
 related: [create-notification-delivery-rules, set-organization-notification-settings, connect-email]
 ---
 

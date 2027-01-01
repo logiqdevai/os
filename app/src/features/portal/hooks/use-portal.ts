@@ -8,9 +8,10 @@ import type { ErrorToastMeta } from "@/lib/query/mutation-meta";
 
 const ROOT = ["portal"] as const;
 /** Every query key includes the open company so switching companies never shows stale data. */
+export const portalKey = (membership: string | null, ...parts: unknown[]) => ["portal", membership, ...parts];
 function useKey() {
     const membership = usePortalStore((st) => st.membership_id);
-    return (...parts: unknown[]) => ["portal", membership, ...parts];
+    return (...parts: unknown[]) => portalKey(membership, ...parts);
 }
 
 /**
@@ -81,6 +82,8 @@ export const usePortalSession = (enabled = true) => {
     return useQuery({ queryKey: k("me"), queryFn: s.getPortalSession, enabled, retry: false, staleTime: STALE.session });
 };
 export const usePortalDashboard = () => { const k = useKey(); return useQuery({ queryKey: k("dashboard"), queryFn: s.getPortalDashboard }); };
+/** Navigation badges: what waits for the customer. Refreshed with every portal change (shares the portal root key) and every minute. */
+export const usePortalAttention = () => { const k = useKey(); return useQuery({ queryKey: k("attention"), queryFn: s.getPortalAttention, refetchInterval: 60_000 }); };
 export const usePortalProjects = (params: Record<string, unknown>, enabled = true) => { const k = useKey(); return useQuery({ queryKey: k("projects", params), queryFn: () => s.getPortalProjects(params), placeholderData: keepPreviousData, enabled }); };
 export const usePortalProject = (id: string | undefined) => { const k = useKey(); return useQuery({ queryKey: k("project", id), queryFn: () => s.getPortalProject(id as string), enabled: !!id }); };
 export const usePortalApprovals = (params: Record<string, unknown>) => { const k = useKey(); return useQuery({ queryKey: k("approvals", params), queryFn: () => s.getPortalApprovals(params), placeholderData: keepPreviousData }); };
@@ -95,7 +98,7 @@ export const useReviewDeliverable = () =>
                 ...d,
                 you_can_decide: false,
                 status: v.decision !== "ACCEPTED" || d.approval_mode === "ANY_ONE" ? v.decision : d.status,
-                reviews: [...d.reviews, { decision: v.decision, comment: v.comment ?? null, decided_at: new Date().toISOString() }],
+                reviews: [{ decision: v.decision, comment: v.comment ?? null, decided_at: new Date().toISOString(), reviewer_user: null }, ...d.reviews],
             })),
     });
 export const usePortalRequests = (params: Record<string, unknown>) => { const k = useKey(); return useQuery({ queryKey: k("requests", params), queryFn: () => s.getPortalRequests(params), placeholderData: keepPreviousData }); };

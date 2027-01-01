@@ -4,7 +4,7 @@ summary: Start an audio huddle from any channel or direct message, join live cal
 order: 80
 keywords: [huddle, call, voice call, video call, audio, meeting, join call, camera, microphone]
 permissions: [messaging.calls.start, messaging.channels.read]
-mcp_tools: [messaging_calls_start, messaging_calls_list]
+mcp_tools: [messaging_calls_start, messaging_calls_list, messaging_calls_get, messaging_calls_join, messaging_calls_leave, messaging_calls_end]
 related: [send-a-direct-message, create-and-join-channels]
 ---
 

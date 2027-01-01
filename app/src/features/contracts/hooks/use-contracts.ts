@@ -150,10 +150,11 @@ function usePublic<TVars, TData>(fn: (v: TVars) => Promise<TData>, meta: ErrorTo
     const qc = useQueryClient();
     return useMutation<TData, Error, TVars>({ mutationFn: fn, meta, onSettled: () => qc.invalidateQueries({ queryKey: SIGN }) });
 }
-export const useSendSigningCode = () => usePublic(s.sendSigningCode, { errorTitle: "Could not send the code" });
-export const useVerifySigningCode = () => usePublic(s.verifySigningCode, { errorTitle: "Code not accepted" });
-export const useSignDocument = () => usePublic(s.signDocument, { errorTitle: "Could not sign" });
-export const useDeclineSigning = () => usePublic(s.declineSigning, { errorTitle: "Could not decline" });
+// The signing page shows these errors inline in the contract's language, so no (English) toast.
+export const useSendSigningCode = () => usePublic(s.sendSigningCode, { errorToast: false });
+export const useVerifySigningCode = () => usePublic(s.verifySigningCode, { errorToast: false });
+export const useSignDocument = () => usePublic(s.signDocument, { errorToast: false });
+export const useDeclineSigning = () => usePublic(s.declineSigning, { errorToast: false });
 
 // PDF downloads (stored artifacts are created on first download: invalidate so document ids refresh)
 export const useDownloadContractVersionPdf = () => useInvalidating(s.downloadContractVersionPdf, { errorTitle: "Could not download the PDF" }, [[...KEY, "detail"], [...KEY, "version"]]);

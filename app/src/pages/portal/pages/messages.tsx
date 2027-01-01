@@ -1,62 +1,50 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, MessagesSquare, Plus } from "lucide-react";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { MessagesSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { EmptyState, ErrorState, ListSkeleton, PageSkeleton } from "@/components/ui/states";
-import { formatRelative } from "@/lib/format";
+import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { useDiscardPortalOutgoing, usePortalConversation, usePortalConversations, usePortalOutbox, usePostPortalMessage, useStartPortalConversation } from "@/features/portal/hooks/use-portal";
+import { usePortalThreadLive } from "@/features/portal/hooks/use-portal-live";
 import { usePortal } from "../components/portal-context";
-import { PortalCard, PortalHeader, PortalThread } from "../components/portal-ui";
+import { PortalCard, PortalThread } from "../components/portal-ui";
+import { SupportHeader } from "../components/support-tabs";
 import { Routes } from "@/routes/routes";
 
-/** Customer messages — /portal/messages (mockup 07-portal `cp-messages`). @perm portal.conversations.participate */
+
+/**
+ * Customer messages — /portal/messages (mockup 07-portal `cp-messages`). @perm portal.conversations.participate
+ * One chat per company: opens it directly. Before the first message there is no chat yet (the agency's inbox gets no
+ * empty chats): an empty state and the message box; sending creates the chat and opens it.
+ */
 export function PortalMessagesPage() {
     const list = usePortalConversations({ limit: 50 });
     const start = useStartPortalConversation();
     const navigate = useNavigate();
-    const [open, setOpen] = useState(false);
-    const [subject, setSubject] = useState("");
     const [body, setBody] = useState("");
+    if (list.isLoading) return <PageSkeleton />;
+    if (list.error) return <ErrorState error={list.error} onRetry={() => list.refetch()} />;
+    const chat = list.data?.data.find((c) => c.channel_type === "PORTAL");
+    if (chat) return <Navigate to={Routes.portal.message(chat.id)} replace />;
+    const send = () => start.mutate({ body: body.trim() }, { onSuccess: (c) => navigate(Routes.portal.message(c.id), { replace: true }) });
     return (
         <>
-            <PortalHeader title="Messages" description="Talk to the team. For bugs and changes, a request is easier to track." actions={<Button onClick={() => setOpen(true)}><Plus /> New message</Button>} />
-            {list.isLoading ? <ListSkeleton /> : list.error ? <ErrorState error={list.error} onRetry={() => list.refetch()} /> : !list.data?.data.length ? (
-                <EmptyState card icon={MessagesSquare} title="No messages yet" description="Start a conversation with the team." action={<Button size="sm" onClick={() => setOpen(true)}><Plus /> New message</Button>} />
-            ) : (
-                <PortalCard>
-                    <ul className="divide-y divide-border-soft">
-                        {list.data.data.map((c) => (
-                            <li key={c.id}>
-                                <Link to={Routes.portal.message(c.id)} className="flex items-center gap-3 py-3 hover:bg-secondary/40">
-                                    {c.unread && <span className="size-2 shrink-0 rounded-full bg-info" aria-label="Unread" />}
-                                    <div className="min-w-0 flex-1">
-                                        <div className={c.unread ? "truncate text-[13px] font-semibold" : "truncate text-[13px] font-medium"}>{c.subject || "Conversation"}</div>
-                                        <div className="truncate text-xs text-muted-foreground">{c.last_message?.body}</div>
-                                    </div>
-                                    {c.ticket && <Badge variant="neutral">{c.ticket.reference}</Badge>}
-                                    <span className="shrink-0 text-xs text-muted-foreground">{formatRelative(c.last_message_at ?? c.created_at)}</span>
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </PortalCard>
-            )}
-            <Dialog open={open} onOpenChange={(o) => !start.isPending && setOpen(o)}>
-                <DialogContent className="sm:max-w-lg">
-                    <DialogHeader><DialogTitle>New message</DialogTitle><DialogDescription>The team usually replies within a working day.</DialogDescription></DialogHeader>
-                    <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" aria-label="Subject" maxLength={300} />
-                    <Textarea rows={5} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Your message" aria-label="Message" />
-                    <DialogFooter>
-                        <Button variant="ghost" onClick={() => setOpen(false)} disabled={start.isPending}>Cancel</Button>
-                        <Button loading={start.isPending} disabled={!subject.trim() || !body.trim()} onClick={() => start.mutate({ subject: subject.trim(), body: body.trim() }, { onSuccess: (c) => { setOpen(false); setSubject(""); setBody(""); navigate(Routes.portal.message(c.id)); } })}>Send</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <SupportHeader tab="messages" />
+            <div className="max-w-3xl">
+            <EmptyState card icon={MessagesSquare} title="No messages yet" description="Write to the team below. Everyone from your company sees this chat, and the team usually replies within a working day." className="mb-4" />
+            <MessageBox value={body} onChange={setBody} onSend={send} sending={start.isPending} />
+            </div>
         </>
+    );
+}
+
+/** Message box under a chat: Send, or Ctrl/⌘ + Enter. */
+function MessageBox({ value, onChange, onSend, sending = false }: { value: string; onChange: (v: string) => void; onSend: () => void; sending?: boolean }) {
+    return (
+        <PortalCard>
+            <Textarea rows={3} value={value} onChange={(e) => onChange(e.target.value)} placeholder="Write a message…" aria-label="Message" onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && value.trim() && !sending) { e.preventDefault(); onSend(); } }} />
+            <div className="mt-2 flex justify-end"><Button onClick={onSend} loading={sending} disabled={!value.trim()}>Send</Button></div>
+        </PortalCard>
     );
 }
 
@@ -65,6 +53,7 @@ export function PortalConversationPage() {
     const { id } = useParams();
     const { session } = usePortal();
     const conv = usePortalConversation(id);
+    usePortalThreadLive({ conversation_id: id });
     const post = usePostPortalMessage();
     const outbox = usePortalOutbox(id);
     const discard = useDiscardPortalOutgoing();
@@ -75,14 +64,12 @@ export function PortalConversationPage() {
     // The message shows in the thread at once; the box clears right away (a refused message keeps Retry in the thread).
     const send = () => { post.mutate({ id: c.id, body: body.trim() }); setBody(""); };
     return (
-        <div className="mx-auto max-w-3xl">
-            <Link to={Routes.portal.messages} className="mb-2 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"><ChevronLeft className="size-3.5" /> Messages</Link>
-            <PortalHeader title={c.subject || "Conversation"} description={c.ticket ? <Link className="text-info hover:underline" to={Routes.portal.request(c.ticket.reference)}>Request {c.ticket.reference}</Link> : undefined} />
+        <>
+            <SupportHeader tab="messages" />
+            <div className="max-w-3xl">
             <PortalCard className="mb-4"><PortalThread messages={[...c.messages, ...outbox]} agencyName={session.organization?.display_name ?? "The team"} onRetry={(m) => post.mutate({ id: c.id, body: m.body, local_id: m.id })} onDiscard={(m) => discard(c.id, m.id)} /></PortalCard>
-            <PortalCard>
-                <Textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a message…" aria-label="Message" onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && body.trim()) { e.preventDefault(); send(); } }} />
-                <div className="mt-2 flex justify-end"><Button onClick={send} disabled={!body.trim()}>Send</Button></div>
-            </PortalCard>
-        </div>
+            <MessageBox value={body} onChange={setBody} onSend={send} />
+            </div>
+        </>
     );
 }

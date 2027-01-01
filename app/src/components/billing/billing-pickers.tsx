@@ -27,9 +27,11 @@ export function CompanyPicker({ value, onChange, disabled, placeholder = "Choose
     return <EntityPicker items={items} value={value} onChange={onChange} onSearch={setSearch} loading={companies.isFetching} disabled={disabled} placeholder={placeholder} ariaLabel={label ?? "Company"} noneLabel={noneLabel} emptyText={companies.isError ? "You cannot read CRM companies" : "No companies found"} />;
 }
 
-export function ProjectPicker({ value, onChange, disabled, placeholder = "No project", noneLabel = "No project" }: PickerProps) {
+/** Project picker; with `companyId` it lists only the projects of that customer (CRM company). */
+export function ProjectPicker({ value, onChange, disabled, placeholder = "No project", noneLabel = "No project", companyId }: PickerProps & { companyId?: string | null }) {
     const [search, setSearch] = useState("");
-    const projects = useProjectLookup(useDebouncedValue(search));
+    const projects = useProjectLookup(useDebouncedValue(search), true, companyId);
     const items = (projects.data ?? []).map((p) => ({ id: p.id, label: p.name }));
-    return <EntityPicker items={items} value={value} onChange={onChange} onSearch={setSearch} loading={projects.isFetching} disabled={disabled} placeholder={placeholder} ariaLabel="Project" noneLabel={noneLabel} emptyText={projects.isError ? "Projects are not available to you" : "No projects found"} />;
+    const empty = projects.isError ? "Projects are not available to you" : companyId ? "This customer has no projects" : "No projects found";
+    return <EntityPicker items={items} value={value} onChange={onChange} onSearch={setSearch} loading={projects.isFetching} disabled={disabled} placeholder={placeholder} ariaLabel="Project" noneLabel={noneLabel} emptyText={empty} />;
 }

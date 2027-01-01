@@ -4,6 +4,7 @@ summary: Set first response, next response and resolution targets per priority, 
 order: 70
 keywords: [sla, service level, response time, resolution time, targets, breach, at risk, business hours, archive policy, restore policy]
 permissions: [support.sla_policies.manage, support.tickets.read]
+mcp_tools: [support_sla_policies_list, support_sla_policies_get, support_sla_policies_create, support_sla_policies_update, support_sla_policies_archive, support_sla_policies_restore]
 related: [create-and-manage-support-tickets, customize-ticket-statuses-and-categories, measure-support-performance-and-satisfaction]
 ---
 

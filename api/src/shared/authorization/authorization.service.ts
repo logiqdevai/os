@@ -10,7 +10,7 @@ import {
     RequestPrincipal,
     ScopedSource,
 } from './interfaces/org-context.interface';
-import { TemplateOverridePermission } from './interfaces/authorization.interface';
+import { PermissionHoldersOptions, ScopedRecord, TemplateOverridePermission } from './interfaces/authorization.interface';
 
 const CACHE_TTL_SECONDS = 300;
 
@@ -495,8 +495,11 @@ export class AuthorizationService {
      * Whether a record inside the given branch / team / project / customer is reachable with `key`.
      * Pass the record's own ids; an organization-wide scope always passes.
      */
-    inScope(ctx: OrgContext, key: string, record: { branch_id?: string | null; team_id?: string | null; project_id?: string | null; customer_id?: string | null; resource_id?: string | null }): boolean {
-        const scope = ctx.scopeOf(key);
+    inScope(ctx: OrgContext, key: string, record: ScopedRecord): boolean {
+        return this.covers(ctx.scopeOf(key), record);
+    }
+
+    private covers(scope: PermissionScope | null | undefined, record: ScopedRecord): boolean {
         if (!scope) return false;
         if (scope.organization) return true;
         return (
@@ -506,6 +509,36 @@ export class AuthorizationService {
             (!!record.customer_id && scope.customer_ids.includes(record.customer_id)) ||
             (!!record.resource_id && scope.resource_ids.includes(record.resource_id))
         );
+    }
+
+    /**
+     * Active members of the organization who hold `key` (through roles, grants or delegations): e.g. everyone who may
+     * decide an approval nobody was named for. Service accounts are never included. With `record`, only members whose
+     * scope of `key` reaches that record; ids in `exclude` are skipped; at most `limit` (default 50) ids, oldest members first.
+     */
+    async membersWithPermission(organizationId: string, key: string, opts: PermissionHoldersOptions = {}): Promise<string[]> {
+        const limit = opts.limit ?? 50;
+        const exclude = new Set(opts.exclude?.filter(Boolean));
+        if (opts.among && !opts.among.length) return [];
+        const members = await this.prisma.membership.findMany({
+            where: {
+                organization_id: organizationId,
+                status: MembershipStatus.ACTIVE,
+                id: { ...(opts.among && { in: [...new Set(opts.among)] }), ...(exclude.size && { notIn: [...exclude] as string[] }) },
+            },
+            select: { id: true },
+            orderBy: { joined_at: 'asc' },
+        });
+        const out: string[] = [];
+        for (let i = 0; i < members.length && out.length < limit; i += 20) {
+            const batch = members.slice(i, i + 20);
+            const effective = await Promise.all(batch.map((m) => this.effectiveFor({ organization_id: organizationId, membership_id: m.id })));
+            batch.forEach((m, j) => {
+                const scope = effective[j].permissions[key];
+                if (scope && (!opts.record || this.covers(scope, opts.record))) out.push(m.id);
+            });
+        }
+        return out.slice(0, limit);
     }
 
     /** Explain why a permission is or is not held (01 §136 explain result). */

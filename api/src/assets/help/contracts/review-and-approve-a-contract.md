@@ -4,7 +4,7 @@ summary: Ask colleagues to review a contract version, then submit it for approva
 order: 30
 keywords: [legal review, approve contract, approval, reviewer, sign-off, comments]
 permissions: [contracts.contracts.review, contracts.contracts.approve, contracts.approval_rules.manage]
-mcp_tools: [contracts_contracts_submit_for_approval, contracts_contracts_approve, contracts_ai_review]
+mcp_tools: [contracts_contracts_submit_for_approval, contracts_contracts_approve, contracts_ai_review, contracts_reviews_request, contracts_reviews_decide, contracts_approval_steps_preview, contracts_approvals_inbox_list, contracts_comments_list, contracts_comments_create, contracts_comments_resolve, contracts_ai_availability_get, contracts_ai_findings_list, contracts_ai_findings_decide]
 related: [create-a-contract, send-contract-for-signature, contract-templates-and-clauses]
 ---
 

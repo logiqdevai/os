@@ -4,7 +4,7 @@ summary: Build a workflow on the canvas: pick a trigger, add blocks from the lib
 order: 10
 keywords: [workflow, automation rule, automate, trigger, if this then that, when then, rule builder, zapier, n8n, make, canvas, flow builder, blocks]
 permissions: [automation.rules.read, automation.rules.create, automation.rules.update]
-mcp_tools: [automation_rules_create, automation_rules_update, automation_catalog_read, automation_blocks_tool_get, automation_rules_list]
+mcp_tools: [automation_rules_create, automation_rules_update, automation_catalog_read, automation_blocks_tool_get, automation_rules_list, automation_rules_duplicate, automation_rules_import, automation_rules_export]
 related: [use-workflow-blocks, choose-a-trigger-and-conditions, test-a-workflow, publish-and-turn-on-a-workflow, start-from-a-workflow-template, run-a-workflow-from-a-record]
 ---
 

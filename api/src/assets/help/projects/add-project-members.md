@@ -4,6 +4,7 @@ summary: Add members with a role and allocation so they can see the project and 
 order: 20
 keywords: [project team, members, add person, allocation, staffing, project role, access]
 permissions: [projects.members.manage, projects.projects.manage_members]
+mcp_tools: [projects_members_list, projects_people_list, projects_members_add, projects_members_update, projects_members_remove, projects_allocations_list, projects_allocations_get, projects_allocations_create, projects_allocations_update, projects_allocations_delete]
 related: [create-a-project, plan-project-timeline-and-workload]
 ---
 

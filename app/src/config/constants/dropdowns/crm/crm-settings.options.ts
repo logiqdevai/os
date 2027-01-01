@@ -7,6 +7,7 @@ export const SettingKindOptions: (DropdownOption<SettingKind> & { description: s
     { id: "lead-statuses", label: "Lead statuses", description: "Steps a lead goes through before it is converted or lost." },
     { id: "lifecycle-stages", label: "Lifecycle stages", description: "Relationship stage of companies and contacts. Customer stages mark a company as a customer." },
     { id: "loss-reasons", label: "Loss reasons", description: "Why deals and leads are lost, for reporting." },
+    { id: "deal-types", label: "Deal types", description: "Kinds of deals, such as new business, upsell or renewal." },
 ];
 
 export const LossReasonScopeFormOptions: DropdownOption<LossReasonScope>[] = [

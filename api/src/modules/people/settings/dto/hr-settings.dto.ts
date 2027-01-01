@@ -2,6 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsInt, IsNumber, IsOptional, IsString, Matches, Max, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { AttendanceSource, LeaveApproverStrategy } from 'generated/prisma';
+import { z } from 'zod';
 
 /** One working weekday of the organization's default schedule (0 = Sunday … 6 = Saturday, like EmployeeWorkScheduleDay). */
 export class DefaultScheduleDayDto {
@@ -33,3 +34,31 @@ export class UpdateHrSettingsDto {
     @ApiPropertyOptional({ description: 'Whether to send birthday notices. A daily job (07:00 UTC) notifies the employee and their manager (never the age). People hidden from the directory only get their own notice.' }) @IsOptional() @IsBoolean() notify_birthdays?: boolean;
     @ApiPropertyOptional({ description: 'Whether to send work-anniversary notices (whole years since `hire_date`). A daily job (07:00 UTC) notifies the employee, their manager and the colleagues of their department. People hidden from the directory only get their own notice.' }) @IsOptional() @IsBoolean() notify_anniversaries?: boolean;
 }
+
+/** Zod twin of UpdateHrSettingsDto for the MCP tool. */
+export const UpdateHrSettingsSchema = z.object({
+    default_weekly_hours: z.number().min(1).max(80).optional(),
+    default_schedule: z.array(z.object({
+        weekday: z.number().int().min(0).max(6).describe('0 = Sunday … 6 = Saturday.'),
+        start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+        end: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+        break_minutes: z.number().int().min(0).max(480).optional(),
+        hours: z.number().min(0).max(24).optional(),
+    })).max(7).optional().describe('Default working week; [] clears it.'),
+    leave_approver_strategy: z.nativeEnum(LeaveApproverStrategy).optional(),
+    leave_conflict_threshold_percent: z.number().min(0).max(100).optional(),
+    attendance_required: z.boolean().optional(),
+    allowed_clock_sources: z.array(z.nativeEnum(AttendanceSource)).optional(),
+    late_tolerance_minutes: z.number().int().min(0).max(240).optional(),
+    overtime_threshold_minutes: z.number().int().min(0).max(600).optional(),
+    overtime_requires_approval: z.boolean().optional(),
+    prefill_time_entries_from_attendance: z.boolean().optional(),
+    target_utilization_percent: z.number().min(0).max(200).optional(),
+    overload_threshold_percent: z.number().min(0).max(300).optional(),
+    underutilized_threshold_percent: z.number().min(0).max(200).optional(),
+    self_service_editable_fields: z.array(z.string()).optional(),
+    profile_changes_require_approval: z.boolean().optional(),
+    directory_visible_fields: z.array(z.string()).optional(),
+    notify_birthdays: z.boolean().optional(),
+    notify_anniversaries: z.boolean().optional(),
+});

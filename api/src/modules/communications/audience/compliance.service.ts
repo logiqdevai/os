@@ -10,6 +10,8 @@ import { CommDispatchService } from '../delivery/comm-dispatch.service';
 import { systemContext } from '@/shared/authorization/utils/system-context.utils';
 import { ConsentQuery, CreateSuppressionDto, SetConsentDto, SuppressionQuery } from './dto/audience.dto';
 import { withServiceAccountNames } from '@/shared/audit/audit-actors.utils';
+import { EmailBrandingService } from '@/shared/email/email-branding.service';
+import { renderEmail } from '@/shared/email/email-layout';
 
 /** Days a double opt-in confirmation link stays valid. */
 const CONFIRM_DAYS = 7;
@@ -26,6 +28,7 @@ export class ComplianceService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly dispatch: CommDispatchService,
+        private readonly branding: EmailBrandingService,
     ) { }
 
     // ------------------------------------------------------------------ consent
@@ -136,12 +139,16 @@ export class ComplianceService {
         const orgName = org?.display_name ?? 'us';
         const url = this.confirmUrl(token);
         const name = [contact?.first_name, contact?.last_name].filter(Boolean).join(' ') || null;
-        const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
         const text = channel === CommChannel.EMAIL
             ? `Please confirm that you want to receive updates from ${orgName}:\n${url}\n\nIf you did not ask for this, ignore this email. The link expires in ${CONFIRM_DAYS} days.`
             : `${orgName}: confirm you want our messages: ${url}`;
-        const html = channel === CommChannel.EMAIL
-            ? `<p>Please confirm that you want to receive updates from ${esc(orgName)}.</p><p><a href="${esc(url)}">Confirm my subscription</a></p><p style="font-size:12px;color:#6b7280">If you did not ask for this, ignore this email. The link expires in ${CONFIRM_DAYS} days.</p>`
+        const email = channel === CommChannel.EMAIL ? await this.branding.forOrganization(organizationId) : null;
+        const html = email
+            ? renderEmail(email.branding, email.language, {
+                heading: 'Confirm your subscription',
+                paragraphs: [`Please confirm that you want to receive updates from ${orgName}.`],
+                note: `If you did not ask for this, ignore this email. The link expires in ${CONFIRM_DAYS} days.`,
+            }, { label: 'Confirm my subscription', url }).html
             : null;
         const message = await this.prisma.commMessage.create({
             data: {

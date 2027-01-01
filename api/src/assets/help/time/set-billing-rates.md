@@ -4,7 +4,7 @@ summary: Set the hourly price you charge and the hourly cost of your people, for
 order: 50
 keywords: [hourly rate, archive rate, restore rate, billing rate, cost rate, price per hour, rate card, charge out rate]
 permissions: [time.rates.manage, time.rates.read]
-mcp_tools: [time_rates_list, time_rates_resolve]
+mcp_tools: [time_rates_list, time_rates_resolve, time_rates_get, time_rates_create, time_rates_update, time_rates_archive, time_rates_restore]
 related: [bill-tracked-time-to-a-client, see-project-profitability]
 ---
 

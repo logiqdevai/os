@@ -4,7 +4,7 @@ summary: Set a yearly amount per expense category and follow actual spending aga
 order: 100
 keywords: [budget, plan spending, budget vs actual, forecast costs, yearly budget]
 permissions: [finance.budgets.manage, finance.budgets.read]
-mcp_tools: [finance_budgets_read]
+mcp_tools: [finance_budgets_read, finance_budgets_get, finance_budgets_create, finance_budgets_update, finance_budgets_delete]
 related: [view-profit-and-loss, manage-categories-and-payment-methods, restore-from-the-trash]
 ---
 

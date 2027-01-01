@@ -4,7 +4,7 @@ summary: Add a supplier bill or purchase to the ledger with its category, VAT an
 order: 10
 keywords: [expense, bill, purchase, cost, supplier invoice, receipt, spend, add expense, vat on expenses, upload receipt, attach invoice, receipt photo]
 permissions: [finance.expenses.create, finance.expenses.update, finance.expenses.read, finance.expenses.delete, finance.expenses_trash.manage]
-mcp_tools: [finance_records_create, finance_records_update, finance_records_get, finance_categories_read, finance_records_attachments_add, finance_records_attachments_remove, finance_records_attachment_url, expenses_trash_list, expenses_trash_restore]
+mcp_tools: [finance_records_create, finance_records_update, finance_records_get, finance_categories_read, finance_records_attachments_add, finance_records_attachments_remove, finance_records_attachment_url, expenses_trash_list, expenses_trash_restore, finance_records_post, finance_records_delete, finance_records_export, finance_insights_detect, finance_insights_decide]
 related: [read-supplier-invoices-with-ai, record-income, mark-a-record-as-paid, manage-categories-and-payment-methods, set-supplier-defaults, approve-expense-records, restore-from-the-trash]
 ---
 

@@ -2,6 +2,7 @@ import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { z } from 'zod';
+import { dateString } from '@/shared/utils/zod/zod-fields.utils';
 
 @ApiSchema({ name: 'ContractCreateVersionDto' })
 export class CreateVersionDto {
@@ -87,6 +88,55 @@ export const ApprovalDecisionSchema = z.object({
     approval_id: z.string().uuid(),
     decision: z.enum(['APPROVED', 'REJECTED']),
     comment: z.string().max(4000).optional(),
+});
+
+// --- Zod twins for MCP tools (same fields and limits as the DTO classes above) ----------
+
+export const CreateVersionSchema = z.object({
+    from_version_id: z.string().uuid().optional().describe('Copy from this version (default: the current version). Use an older version to restore its text as a new draft.'),
+    change_summary: z.string().max(500).optional(),
+});
+
+export const UpdateVersionSchema = z.object({
+    change_summary: z.string().max(500).optional(),
+    customer_visible: z.boolean().optional().describe('Show this version to the customer in the customer portal.'),
+});
+
+export const SectionInputSchema = z.object({
+    key: z.string().regex(/^[a-z0-9_]{1,60}$/, 'key must be lowercase letters, digits or _').describe('Stable section key; keep it to preserve comments and obligations.'),
+    title: z.string().min(1).max(200),
+    body: z.string().max(100_000).optional().describe('Section text in Markdown.'),
+    clause_version_id: z.string().uuid().optional().describe('Library clause version this section embeds.'),
+    is_appendix: z.boolean().optional(),
+});
+
+export const UpdateSectionsSchema = z.object({
+    sections: z.array(SectionInputSchema).max(300).describe('The complete, ordered list of sections. Keys left out are deleted.'),
+});
+
+export const RequestReviewSchema = z.object({
+    reviewer_membership_ids: z.array(z.string().uuid()).optional().describe('Membership IDs of internal reviewers.'),
+    reviewer_contact_ids: z.array(z.string().uuid()).optional().describe('CRM contact IDs of customer reviewers.'),
+    due_at: dateString.optional().describe('When the review is due (ISO 8601).'),
+    comment: z.string().max(2000).optional(),
+});
+
+export const ReviewDecisionSchema = z.object({
+    decision: z.enum(['APPROVED', 'REJECTED', 'CHANGES_REQUESTED']).describe('`REJECTED` and `CHANGES_REQUESTED` send an in-review version back to draft.'),
+    comment: z.string().max(4000).optional(),
+});
+
+export const CreateCommentSchema = z.object({
+    version_id: z.string().uuid().optional().describe('Default: the current version.'),
+    section_id: z.string().uuid().optional(),
+    parent_comment_id: z.string().uuid().optional().describe('Comment this one replies to (same version and visibility).'),
+    body: z.string().min(1).max(10_000),
+    is_internal: z.boolean().optional().describe('Internal comments are never shown to the customer (default `true`; needs `contracts.comments.internal.read`).'),
+    is_blocking: z.boolean().optional().describe('Blocks sending for signature until resolved (default `false`).'),
+});
+
+export const ResolveCommentSchema = z.object({
+    resolved: z.boolean().describe('`true` resolves the comment; `false` reopens it.'),
 });
 
 export const SubmitApprovalSchema = z.object({

@@ -13,7 +13,8 @@ import { OrgMailService } from '@/modules/communications/delivery/org-mail.servi
 import { AdminAccessService, USER_SELECT } from '../shared/admin-access.service';
 import { CreateInvitationDto, InvitationQuery } from './dto/invitation.dto';
 import { InvitationSendResult } from './interfaces/invitations.interface';
-import { escapeHtml } from '@/shared/utils/html/escape-html.utils';
+import { EmailBrandingService } from '@/shared/email/email-branding.service';
+import { renderEmail } from '@/shared/email/email-layout';
 import { invitationUrl } from '@/shared/config/app-urls';
 
 const MODULE = ModuleKey.ADMINISTRATION;
@@ -34,6 +35,7 @@ export class InvitationsService {
         private readonly access: AdminAccessService,
         private readonly mail: OrgMailService,
         private readonly config: ConfigService,
+        private readonly branding: EmailBrandingService,
     ) { }
 
     async findAll(ctx: OrgContext, query: InvitationQuery) {
@@ -208,15 +210,15 @@ export class InvitationsService {
         const orgName = org.display_name;
         const expiry = formatExpiry(expiresAt, org.default_timezone);
         const who = inviter ? inviter.display_name || [inviter.first_name, inviter.last_name].filter(Boolean).join(' ') || inviter.email : 'A colleague';
-        const html = `
-            <div style="font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.6;color:#111">
-                <p>${escapeHtml(who)} invited you to join <b>${escapeHtml(orgName)}</b> on Logiqdev OS${roleName ? ` as <b>${escapeHtml(roleName)}</b>` : ''}.</p>
-                ${message ? `<p style="padding:12px;border-left:3px solid #ddd;color:#444">${escapeHtml(message)}</p>` : ''}
-                <p><a href="${url}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;border-radius:8px;text-decoration:none">Accept invitation</a></p>
-                <p style="color:#666;font-size:12px">This link expires on ${escapeHtml(expiry)}. If you did not expect this invitation you can ignore this email.</p>
-            </div>`;
+        const { branding, language } = await this.branding.forOrganization(organizationId, branchId);
+        const { html, text } = renderEmail(branding, language, {
+            heading: `Join ${orgName}`,
+            paragraphs: [`${who} invited you to join ${orgName} on Logiqdev OS${roleName ? ` as ${roleName}` : ''}.`],
+            quote: message,
+            note: `This link expires on ${expiry}. If you did not expect this invitation you can ignore this email.`,
+        }, { label: 'Accept invitation', url });
         try {
-            await this.mail.send(organizationId, { to, subject: `${who} invited you to ${orgName}`, html, text: `${who} invited you to join ${orgName}. Accept: ${url}\n\nThis link expires on ${expiry}.`, from_name: orgName }, { branchId });
+            await this.mail.send(organizationId, { to, subject: `${who} invited you to ${orgName}`, html, text, from_name: orgName }, { branchId });
             return { sent: true };
         } catch (error) {
             this.logger.warn(`invitation email not sent: ${(error as Error).message}`);

@@ -19,6 +19,7 @@ const meta = (m: Record<string, unknown> | null) => {
     if (Array.isArray(m.recipients) && m.recipients.length) parts.push(m.recipients.join(", "));
     if (typeof m.lost_reason === "string") parts.push(`reason: ${m.lost_reason.toLowerCase()}`);
     if (typeof m.contract_number === "string") parts.push(m.contract_number);
+    if (typeof m.project_name === "string") parts.push(`project ${m.project_name}`);
     if (typeof m.note === "string" && m.note) parts.push(m.note);
     return parts.join(" · ") || null;
 };

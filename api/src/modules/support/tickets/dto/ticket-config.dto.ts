@@ -1,6 +1,7 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLength, ValidateIf } from 'class-validator';
 import { TicketPriority, TicketStatusCategory } from 'generated/prisma';
+import { z } from 'zod';
 
 export class CreateTicketStatusDto {
     @ApiProperty({ example: 'Waiting on vendor', description: 'Status name. The slug is generated from it on create.' })
@@ -123,3 +124,34 @@ export class CreateTicketCategoryDto {
 }
 
 export class UpdateTicketCategoryDto extends PartialType(CreateTicketCategoryDto) { }
+
+// --- Zod twins for MCP (same fields and rules as the REST bodies) ----------------------------------
+
+const ticketStatusFields = {
+    name: z.string().min(1).max(60),
+    category: z.nativeEnum(TicketStatusCategory).describe('NEW, OPEN, PENDING_CUSTOMER, ON_HOLD, RESOLVED or CLOSED'),
+    color: z.string().max(30).optional(),
+    is_default: z.boolean().optional().describe('Status of new tickets'),
+    pauses_sla: z.boolean().optional().describe('SLA timers pause while a ticket is in this status'),
+    allowed_transitions: z.array(z.string()).optional().describe('Slugs of the statuses a ticket in this status may move to by hand; empty = any'),
+    customer_label: z.string().max(60).nullable().optional().describe('Name customers see in the portal'),
+};
+export const CreateTicketStatusSchema = z.object(ticketStatusFields);
+export const UpdateTicketStatusSchema = z.object(ticketStatusFields).partial().extend({ id: z.string().uuid() });
+export const ArchiveTicketStatusSchema = z.object({ id: z.string().uuid(), replacement_status_id: z.string().uuid().optional().describe('Status that tickets in this one move to; required when tickets use the status') });
+export const ReorderSchema = z.object({ ids: z.array(z.string().uuid()).max(200).describe('All IDs in the new order') });
+
+const ticketCategoryFields = {
+    name: z.string().min(1).max(80),
+    description: z.string().max(1000).optional(),
+    color: z.string().max(30).optional(),
+    parent_category_id: z.string().uuid().nullable().optional(),
+    default_team_id: z.string().uuid().nullable().optional(),
+    default_inbox_id: z.string().uuid().nullable().optional(),
+    default_priority: z.nativeEnum(TicketPriority).nullable().optional(),
+    default_sla_policy_id: z.string().uuid().nullable().optional(),
+    default_project_id: z.string().uuid().nullable().optional().describe('Project for tasks created when a ticket in this category is converted to a task'),
+    ai_hints: z.array(z.string()).optional().describe('Words and phrases that help the AI classify tickets into this category'),
+};
+export const CreateTicketCategorySchema = z.object(ticketCategoryFields);
+export const UpdateTicketCategorySchema = z.object(ticketCategoryFields).partial().extend({ id: z.string().uuid() });

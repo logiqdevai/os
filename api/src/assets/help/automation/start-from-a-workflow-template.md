@@ -4,7 +4,7 @@ summary: Create a workflow from a ready-made recipe, or import and export workfl
 order: 80
 keywords: [workflow template, automation recipe, examples, import workflow, export workflow, json, copy workflow]
 permissions: [automation.rules.create]
-mcp_tools: [automation_rules_create]
+mcp_tools: [automation_rules_create, automation_templates_list, automation_templates_create, automation_templates_delete]
 related: [create-a-workflow, publish-and-turn-on-a-workflow]
 ---
 

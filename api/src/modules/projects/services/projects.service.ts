@@ -28,7 +28,7 @@ import { DeleteProjectQuery, LookupQuery, MilestoneQuery, ProjectQuery, RaidQuer
 import { ProjectSettingsService } from './project-settings.service';
 import { PROJECT_TEMPLATE_SOURCE, structureFromProject, TemplateStructure } from '../utils/template-structure';
 import { SaveProjectAsTemplateDto } from '../dto/project-settings.dto';
-import { CLOSED_PROJECT_CATEGORIES, listPeople, PROJECT_READ, projectScopeWhere, toDate, withDates } from '../utils/projects.utils';
+import { CLOSED_PROJECT_CATEGORIES, dueWhere, listPeople, PROJECT_READ, projectScopeWhere, toDate, withDates } from '../utils/projects.utils';
 import { addDays, startOfUtcDay } from '@/shared/utils/dates/date.utils';
 import { defined } from '@/shared/utils/objects/defined.utils';
 import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
@@ -113,6 +113,16 @@ export class ProjectsService {
         if (query.member_id) and.push({ members: { some: { membership_id: resolve(query.member_id), is_active: true } } });
         if (query.company_id) and.push({ company_id: query.company_id });
         if (query.team_id) and.push({ team_id: query.team_id });
+        if (query.contact_id) and.push({ stakeholders: { some: { contact_id: query.contact_id } } });
+        if (query.tag_id?.length) {
+            const tagged = await this.prisma.tagging.findMany({ where: { entity_type: RecordEntityType.PROJECT, tag_id: { in: query.tag_id }, tag: { organization_id: ctx.organization_id } }, select: { entity_id: true } });
+            and.push({ id: { in: tagged.map((t) => t.entity_id) } });
+        }
+        if (query.due) and.push(dueWhere(query.due));
+        if (query.target_from) and.push({ target_completion: { gte: new Date(query.target_from) } });
+        if (query.target_to) and.push({ target_completion: { lte: new Date(query.target_to) } });
+        if (query.start_from) and.push({ planned_start: { gte: new Date(query.start_from) } });
+        if (query.start_to) and.push({ planned_start: { lte: new Date(query.start_to) } });
         if (query.favorites) and.push({ favorites: { some: { membership_id: me ?? '' } } });
         if (query.search) {
             and.push({
@@ -271,7 +281,8 @@ export class ProjectsService {
     // Writes
     // ---------------------------------------------------------------------------------------------
 
-    async create(ctx: OrgContext, dto: CreateProjectDto) {
+    /** `source` (internal, not part of the API body): the proposal and version the project was created from (03 → 05 §57). */
+    async create(ctx: OrgContext, dto: CreateProjectDto, source: { proposal_id: string; proposal_version_id: string | null } | null = null) {
         this.assertBudgetPermission(ctx, dto);
         if (dto.member_ids?.length && !ctx.can('projects.members.manage') && !ctx.can('projects.projects.manage_members')) {
             throw new ForbiddenException({ message: 'Adding members needs projects.members.manage', code: 'permission_denied' });
@@ -314,6 +325,8 @@ export class ProjectsService {
                         owner_membership_id: owner,
                         template_id: template?.id ?? null,
                         template_version_id: template?.current_version_id ?? null,
+                        proposal_id: source?.proposal_id ?? null,
+                        proposal_version_id: source?.proposal_version_id ?? null,
                         created_by_user_id: ctx.user_id,
                         ...(status?.category === ProjectStatusCategory.IN_PROGRESS && !dto.actual_start ? { actual_start: startOfUtcDay() } : {}),
                     },
@@ -339,7 +352,7 @@ export class ProjectsService {
 
         await this.audit.record(ctx, 'project.created', {
             resource_type: 'project', resource_id: project.id, branch_id: project.branch_id,
-            metadata: { after: { ...dto, budget_amount: undefined }, template_id: template?.id ?? null, template_version_id: template?.current_version_id ?? null, deal_id: deal?.id ?? null, contract_id: contract?.id ?? null },
+            metadata: { after: { ...dto, budget_amount: undefined }, template_id: template?.id ?? null, template_version_id: template?.current_version_id ?? null, deal_id: deal?.id ?? null, contract_id: contract?.id ?? null, proposal_id: source?.proposal_id ?? null },
         });
         if (contract) {
             // Same trail as linking from the contract (POST /contracts/:id/projects).
@@ -348,7 +361,7 @@ export class ProjectsService {
         }
         this.events.publish(ctx, {
             event_key: 'projects.project.created', module: ModuleKey.PROJECTS, entity_type: RecordEntityType.PROJECT, entity_id: project.id,
-            payload: { name: project.name, company_id: project.company_id, owner_membership_id: owner, member_membership_ids: memberIds, template_id: template?.id ?? null, deal_id: deal?.id ?? null, contract_id: contract?.id ?? null },
+            payload: { name: project.name, company_id: project.company_id, owner_membership_id: owner, member_membership_ids: memberIds, template_id: template?.id ?? null, deal_id: deal?.id ?? null, contract_id: contract?.id ?? null, proposal_id: source?.proposal_id ?? null },
             activity: { summary: `created project ${project.name}`, entity_label: project.name, project_id: project.id, company_id: project.company_id, branch_id: project.branch_id },
         });
         return this.findOne(ctx, project.id);

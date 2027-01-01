@@ -3,6 +3,7 @@ export const SettingKinds = {
     LEAD_STATUSES: "lead-statuses",
     LIFECYCLE_STAGES: "lifecycle-stages",
     LOSS_REASONS: "loss-reasons",
+    DEAL_TYPES: "deal-types",
 } as const;
 export type SettingKind = (typeof SettingKinds)[keyof typeof SettingKinds];
 
@@ -28,6 +29,7 @@ export interface CrmSettings {
     lead_statuses: SettingOption[];
     lifecycle_stages: SettingOption[];
     loss_reasons: SettingOption[];
+    deal_types: SettingOption[];
 }
 
 export interface SettingItemDto {

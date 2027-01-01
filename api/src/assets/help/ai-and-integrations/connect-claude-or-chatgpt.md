@@ -3,7 +3,7 @@ title: Connect Claude, ChatGPT or another AI agent (MCP)
 summary: Add Logiqdev OS as a remote MCP server in your AI client, sign in, and let the agent work with your permissions.
 order: 60
 keywords: [mcp, model context protocol, claude, claude code, chatgpt, cursor, ai agent, connector, remote mcp, oauth, connect ai, several organizations, multiple organizations, combine analytics]
-mcp_tools: [organizations_mcp_connections_list]
+mcp_tools: [organizations_mcp_connections_list, organizations_mcp_server_get]
 related: [manage-mcp-connections, choose-what-ai-agents-may-do, confirm-sensitive-agent-calls, use-the-guide-with-ai-agents, ask-the-ai-assistant]
 ---
 

@@ -4,7 +4,7 @@ summary: Keep a catalog of services, packages and plans with their prices and de
 order: 110
 keywords: [product, archive product, restore product, archived products, service, price list, catalog, plan, coupon, discount code, recurring price, hourly price]
 permissions: [finance.catalog.manage, finance.catalog.read]
-mcp_tools: [finance_catalog_manage, finance_catalog_read]
+mcp_tools: [finance_catalog_manage, finance_catalog_read, finance_products_get, finance_products_update, finance_products_archive, finance_products_unarchive, finance_products_add_price, finance_prices_update, finance_coupons_list, finance_coupons_create, finance_coupons_activate, finance_coupons_deactivate]
 related: [create-an-invoice, set-up-a-recurring-subscription, set-up-tax-rates]
 ---
 

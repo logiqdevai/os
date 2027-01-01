@@ -75,7 +75,7 @@ export const usePaymentLinks = (params: UnknownRecord) => useQuery({ queryKey: [
 export const useBillingApprovals = (enabled = true) => useQuery({ queryKey: [...KEY, "approvals"], queryFn: s.getApprovals, enabled });
 export const useDunningPolicies = (enabled = true) => useQuery({ queryKey: [...KEY, "dunning"], queryFn: s.getDunningPolicies, enabled });
 export const useCompanyLookup = (search: string, enabled = true) => useQuery({ queryKey: [...KEY, "company-lookup", search], queryFn: () => s.lookupCompanies(search), enabled, placeholderData: keepPreviousData, staleTime: STALE.options });
-export const useProjectLookup = (search: string, enabled = true) => useQuery({ queryKey: [...KEY, "project-lookup", search], queryFn: () => s.lookupProjects(search), enabled, placeholderData: keepPreviousData, retry: false, staleTime: STALE.options });
+export const useProjectLookup = (search: string, enabled = true, companyId?: string | null) => useQuery({ queryKey: [...KEY, "project-lookup", search, companyId ?? null], queryFn: () => s.lookupProjects(search, companyId), enabled, placeholderData: keepPreviousData, retry: false, staleTime: STALE.options });
 
 // --- Mutations ------------------------------------------------------------------------------------
 export const useCreateInvoice = () => useBillingMutation(s.createInvoice, "Could not create the invoice");

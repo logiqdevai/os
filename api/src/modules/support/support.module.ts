@@ -9,6 +9,7 @@ import { SlaPoliciesController } from './sla/sla-policies.controller';
 import { SupportSettingsService } from './settings/support-settings.service';
 import { SupportSettingsController } from './settings/support-settings.controller';
 import { InboxesService } from './inboxes/inboxes.service';
+import { PortalInboxService } from './inboxes/portal-inbox.service';
 import { InboxesController } from './inboxes/inboxes.controller';
 import { ConversationsService } from './conversations/conversations.service';
 import { SupportAutoReplyService } from './conversations/support-auto-reply.service';
@@ -22,6 +23,7 @@ import { CsatController } from './csat/csat.controller';
 import { CannedResponsesService } from './canned-responses/canned-responses.service';
 import { CannedResponsesController } from './canned-responses/canned-responses.controller';
 import { KnowledgeService } from './knowledge/knowledge.service';
+import { KnowledgeIndexService } from './knowledge/knowledge-index.service';
 import { KnowledgeController } from './knowledge/knowledge.controller';
 import { IncidentsService } from './incidents/incidents.service';
 import { IncidentsController } from './incidents/incidents.controller';
@@ -32,6 +34,7 @@ import { SupportAiController } from './ai/support-ai.controller';
 import { SupportAiAgentService } from './ai/support-ai-agent.service';
 import { SupportWorkService } from './ai/support-work.service';
 import { SupportMcp } from './support.mcp';
+import { SupportSetupMcp } from './support-setup.mcp';
 import { SupportWidgetService } from './widget/widget.service';
 import { SupportWidgetController } from './widget/widget.controller';
 import { SupportRealtimeService } from './realtime/support-realtime.service';
@@ -75,6 +78,7 @@ import { TicketConfigController } from './tickets/ticket-config.controller';
         SlaPoliciesService,
         SupportSettingsService,
         InboxesService,
+        PortalInboxService,
         ConversationsService,
         TicketWorkflowService,
         TicketsService,
@@ -82,18 +86,19 @@ import { TicketConfigController } from './tickets/ticket-config.controller';
         CsatService,
         CannedResponsesService,
         KnowledgeService,
+        KnowledgeIndexService,
         IncidentsService,
         SupportAnalyticsService,
         SupportAiService,
         SupportAiAgentService,
         SupportWorkService,
-        SupportMcp,
+        SupportMcp, SupportSetupMcp,
         SupportWidgetService,
         SupportRealtimeService,
         SupportGateway,
         SupportEmailService,
         SupportAutoReplyService,
     ],
-    exports: [TicketsService, ConversationsService, KnowledgeService, CsatService, SupportSetupService, TicketWorkflowService],
+    exports: [TicketsService, ConversationsService, KnowledgeService, CsatService, SupportSetupService, TicketWorkflowService, PortalInboxService],
 })
 export class SupportModule { }

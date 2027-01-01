@@ -83,3 +83,27 @@ export class IncidentUpdateDto {
     @IsBoolean()
     customer_visible?: boolean;
 }
+
+// --- Zod twins for MCP (same fields and rules as the REST bodies) ----------------------------------
+
+const incidentFields = {
+    title: z.string().min(1).max(200),
+    description: z.string().max(10000).optional(),
+    severity: z.nativeEnum(SupportIncidentSeverity).optional(),
+    affected_services: z.array(z.string()).optional().describe('Names of the affected services or features; replaces the list'),
+    ticket_ids: z.array(z.string().uuid()).max(500).optional().describe('Tickets to link (up to 500); on update they are added to the existing ones'),
+    owner_membership_id: z.string().uuid().optional().describe('Member who owns the incident (membership ID)'),
+    project_id: z.string().uuid().optional(),
+};
+export const CreateIncidentSchema = z.object(incidentFields);
+export const UpdateIncidentSchema = z.object(incidentFields).partial().extend({
+    id: z.string().uuid(),
+    status: z.nativeEnum(SupportIncidentStatus).optional(),
+});
+export const IncidentTicketsSchema = z.object({ id: z.string().uuid(), ticket_ids: z.array(z.string().uuid()).max(500).describe('Tickets to attach') });
+export const IncidentUpdateSchema = z.object({
+    id: z.string().uuid(),
+    status: z.nativeEnum(SupportIncidentUpdateStatus),
+    body: z.string().min(1).max(10000),
+    customer_visible: z.boolean().optional().describe('Publish the update to customers in the portal (needs support.incidents.publish). Default false (internal)'),
+});

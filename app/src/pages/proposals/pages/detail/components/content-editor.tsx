@@ -12,7 +12,8 @@ import { SaveStatus } from "@/components/ui/save-status";
 import { renderMarkdown, markdownClass } from "@/lib/markdown";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { cn } from "@/lib/utils";
-import { ProposalSectionTypeFormOptions, ProposalVariableOptions } from "@/config/constants/dropdowns/proposals/proposal-content.options";
+import { ProposalSectionTypeFormOptions } from "@/config/constants/dropdowns/proposals/proposal-content.options";
+import { VariableMenu } from "@/pages/proposals/components/variable-menu";
 import { useVersionAutosave } from "@/features/proposals/hooks/use-version-autosave";
 import type { ProposalDetail, ProposalSectionType, SectionInput } from "@/features/proposals/interfaces/proposals.interfaces";
 
@@ -142,14 +143,7 @@ export function ContentEditor({ proposal, editable, onDirtyChange }: ContentEdit
                                     </Select>
                                 </div>
                                 <RichTextEditor aria-label="Section text" rows={14} value={active.body ?? ""} onChange={(body) => update({ body })} placeholder="Write the section… (type # for a heading, - for a list)" />
-                                <div className="flex flex-wrap gap-1.5">
-                                    <span className="text-xs text-muted-foreground">Insert:</span>
-                                    {ProposalVariableOptions.map((v) => (
-                                        <button key={v.id} type="button" title={v.label} onClick={() => update({ body: `${active.body ?? ""}{{${v.id}}}` })} className="rounded border border-border bg-secondary px-1.5 font-mono text-[11px] text-muted-foreground hover:text-foreground">
-                                            {`{{${v.id}}}`}
-                                        </button>
-                                    ))}
-                                </div>
+                                <VariableMenu onInsert={(token) => update({ body: `${active.body ?? ""}${token}` })} />
                                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
                                     {canInternal ? (
                                         <label className="flex items-center gap-2 text-[13px] text-foreground">

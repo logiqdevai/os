@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, CheckCircle2, ListPlus, Lock, MessageSquare, RotateCcw, Send, X } from "lucide-react";
+import { Check, CheckCircle2, ListPlus, Lock, MessageSquare, Pencil, RotateCcw, Send, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,7 +12,7 @@ import { useSessionData } from "@/features/session/hooks/use-session";
 import { usePermissions } from "@/hooks/use-permission";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useAddProposalComment, useDecideApproval, useProposalComments, useResolveProposalComment } from "@/features/proposals/hooks/use-proposals";
+import { useAddProposalComment, useDecideApproval, useEditProposalComment, useProposalComments, useResolveProposalComment } from "@/features/proposals/hooks/use-proposals";
 import type { ProposalApproval, ProposalComment, ProposalDetail } from "@/features/proposals/interfaces/proposals.interfaces";
 import type { TaskStatusCategory } from "@/features/tasks/interfaces/tasks.interfaces";
 import { StatusIcon } from "@/components/tasks/task-badges";
@@ -112,6 +112,10 @@ function CommentsPanel({ proposal }: { proposal: ProposalDetail }) {
     const comments = useProposalComments(proposal.id);
     const add = useAddProposalComment();
     const resolve = useResolveProposalComment();
+    const edit = useEditProposalComment();
+    const me = useSessionData()?.active_organization?.membership_id;
+    const [editing, setEditing] = useState<string | null>(null);
+    const [editBody, setEditBody] = useState("");
     const canTask = p.can("tasks.tasks.create");
     const [tasking, setTasking] = useState<ProposalComment | null>(null);
     const [body, setBody] = useState("");
@@ -142,11 +146,23 @@ function CommentsPanel({ proposal }: { proposal: ProposalDetail }) {
                     {comments.data.map((c) => (
                         <li key={c.id} className={cn("space-y-1 px-3 py-2.5", c.resolved_at && "opacity-60")}>
                             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                                <MemberAvatar person={c.author?.user ?? { display_name: "Customer" }} size="xs" showName />
+                                {c.author_membership_id || c.author ? (
+                                    <MemberAvatar person={c.author?.user ?? { display_name: "Former member" }} size="xs" showName />
+                                ) : (
+                                    // A comment the customer left on the proposal link: the name and email they gave.
+                                    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+                                        <MemberAvatar person={{ display_name: c.author_name ?? "Customer", email: c.author_email }} size="xs" showName />
+                                        {c.author_email && <a href={`mailto:${c.author_email}`} className="break-all hover:text-foreground hover:underline">{c.author_email}</a>}
+                                    </span>
+                                )}
                                 {c.is_internal ? <Badge variant="warning"><Lock className="size-3" /> Internal</Badge> : <Badge variant="info">Customer thread</Badge>}
                                 {c.section && <span>on {c.section.title}</span>}
-                                <span>· {formatRelative(c.created_at)}</span>
+                                <span>· {formatRelative(c.created_at)}{c.edited_at ? " · edited" : ""}</span>
                                 <span className="ml-auto flex items-center gap-0.5">
+                                    {/* Only your own staff comments are editable; customer comments never are. */}
+                                    {!!me && c.author_membership_id === me && editing !== c.id && (
+                                        <Button size="sm" variant="ghost" className="h-6" onClick={() => { setEditing(c.id); setEditBody(c.body); }}><Pencil /> Edit</Button>
+                                    )}
                                     {canTask && (
                                         <Button size="sm" variant="ghost" className="h-6" onClick={() => setTasking(c)}><ListPlus /> Task</Button>
                                     )}
@@ -157,7 +173,17 @@ function CommentsPanel({ proposal }: { proposal: ProposalDetail }) {
                                     )}
                                 </span>
                             </div>
-                            <p className="whitespace-pre-wrap text-[13px] text-foreground">{c.body}</p>
+                            {editing === c.id ? (
+                                <div className="space-y-2 pt-1">
+                                    <Textarea aria-label="Edit comment" rows={3} autoFocus value={editBody} onChange={(e) => setEditBody(e.target.value)} />
+                                    <div className="flex justify-end gap-2">
+                                        <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
+                                        <Button size="sm" disabled={!editBody.trim()} onClick={() => { edit.mutate({ id: proposal.id, commentId: c.id, body: editBody.trim() }); setEditing(null); }}>Save</Button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <p className="whitespace-pre-wrap text-[13px] text-foreground">{c.body}</p>
+                            )}
                             {c.tasks?.length > 0 && (
                                 <ul className="flex flex-wrap gap-1.5 pt-1" aria-label="Tasks from this comment">
                                     {c.tasks.map((t) => (

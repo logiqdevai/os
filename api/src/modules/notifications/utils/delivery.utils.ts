@@ -63,11 +63,3 @@ export function renderVars(template: string | null | undefined, ctx: Record<stri
         return html ? escapeHtml(s) : s;
     });
 }
-
-/** Neutral transactional layout (inline styles only: email clients ignore CSS classes and theme tokens). */
-export function emailLayout(opts: { orgName: string; heading: string; paragraphs: string[]; cta?: { label: string; url: string } | null; items?: { title: string; body?: string | null; url?: string | null; when?: string }[]; footer: string }) {
-    const p = opts.paragraphs.filter(Boolean).map((t) => `<p style="margin:0 0 12px">${escapeHtml(t).replace(/\n/g, '<br>')}</p>`).join('');
-    const items = (opts.items ?? []).map((i) => `<tr><td style="padding:10px 0;border-top:1px solid #e5e7eb"><div style="font-weight:600">${i.url ? `<a href="${escapeHtml(i.url)}" style="color:#111827;text-decoration:none">${escapeHtml(i.title)}</a>` : escapeHtml(i.title)}</div>${i.body ? `<div style="color:#4b5563;margin-top:2px">${escapeHtml(i.body)}</div>` : ''}${i.when ? `<div style="color:#9ca3af;font-size:12px;margin-top:2px">${escapeHtml(i.when)}</div>` : ''}</td></tr>`).join('');
-    const cta = opts.cta ? `<p style="margin:16px 0"><a href="${escapeHtml(opts.cta.url)}" style="display:inline-block;padding:10px 16px;background:#111827;color:#ffffff;border-radius:6px;text-decoration:none">${escapeHtml(opts.cta.label)}</a></p>` : '';
-    return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#111827;max-width:560px;margin:0 auto;padding:16px"><div style="color:#6b7280;font-size:12px;margin-bottom:8px">${escapeHtml(opts.orgName)}</div><h1 style="font-size:18px;margin:0 0 12px">${escapeHtml(opts.heading)}</h1>${p}${items ? `<table role="presentation" style="width:100%;border-collapse:collapse">${items}</table>` : ''}${cta}<p style="color:#9ca3af;font-size:12px;margin-top:24px">${escapeHtml(opts.footer)}</p></div>`;
-}

@@ -92,5 +92,5 @@ export const ProposalEventTypeOptions: DropdownOption[] = [
     { id: "SIGNED", label: "Signed" },
     { id: "EXPIRED", label: "Expired" },
     { id: "CANCELLED", label: "Cancelled" },
-    { id: "CONVERTED", label: "Converted to contract" },
+    { id: "CONVERTED", label: "Converted to a contract or project" },
 ];

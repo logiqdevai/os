@@ -4,7 +4,7 @@ summary: Add a meeting or appointment to a calendar, invite people, book a room 
 order: 10
 keywords: [meeting, appointment, schedule, new event, invite, add to calendar, recurring, repeat]
 permissions: [calendar.events.create]
-mcp_tools: [calendar_events_create]
+mcp_tools: [calendar_events_create, calendar_people_list, calendar_event_types_list, calendar_conferencing_read]
 related: [respond-to-an-event-invitation, edit-or-cancel-an-event, book-a-room-or-resource, find-a-time-with-team-availability]
 ---
 

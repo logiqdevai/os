@@ -8,7 +8,7 @@ mcp_tools: [support_tickets_read, support_tickets_reply, support_tickets_assign]
 related: [what-clients-see-in-the-portal, portal-settings-and-branding]
 ---
 
-Clients open requests under **Requests** in the portal. Each request is a support ticket, so your team answers it in
+Clients open requests under **Support → Requests** in the portal. Each request is a support ticket, so your team answers it in
 Support like any other ticket.
 
 ## Before you start
@@ -24,3 +24,6 @@ Support like any other ticket.
 ## Good to know
 - All tickets, including those from email and other channels, are in [Tickets](/support/tickets).
 - The [portal overview](/client-portal) shows the number of open portal requests.
+- Portal messages and requests arrive in the **Client portal** inbox. It is created automatically, with its **Client portal** channel, the first time a client writes in the portal. See [Set up support inboxes](/guide/support/set-up-support-inboxes).
+- When you create a ticket from a client's portal chat in the [Inbox](/support), the chat moves from the **Messages** tab to the
+  **Requests** tab of **Support** in the client's portal.

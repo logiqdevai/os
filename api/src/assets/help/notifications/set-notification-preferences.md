@@ -4,7 +4,7 @@ summary: Choose what you are notified about, by in-app, email, push or SMS, with
 order: 20
 keywords: [notification settings, too many emails, stop emails, unsubscribe, digest, daily summary, quiet hours, do not disturb, sms, mute, preferences, keyword alerts, watch a word, highlight words]
 permissions: [notifications.preferences.manage_own]
-mcp_tools: [notifications_preferences_manage_own, notifications_digests_list, notifications_keywords_list, notifications_keywords_create, notifications_keywords_update, notifications_keywords_delete]
+mcp_tools: [notifications_preferences_manage_own, notifications_digests_list, notifications_keywords_list, notifications_keywords_create, notifications_keywords_update, notifications_keywords_delete, notifications_preferences_get, notifications_event_preferences_list, notifications_event_preferences_set, notifications_event_preferences_reset, notifications_subscriptions_list, notifications_subscriptions_set, notifications_subscriptions_remove]
 related: [use-your-notification-inbox, turn-on-browser-push, set-up-your-profile]
 ---
 

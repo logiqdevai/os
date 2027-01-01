@@ -4,7 +4,7 @@ summary: Cancel an issued invoice, mark an unpaid invoice as uncollectible, or m
 order: 90
 keywords: [void invoice, cancel invoice, delete invoice, write off, bad debt, uncollectible, duplicate invoice, trash, restore draft, deleted invoice]
 permissions: [finance.invoices.void, finance.invoices.delete, finance.adjustments.manage, finance.invoices.create, finance.billing_trash.manage]
-mcp_tools: [finance_invoices_void, billing_trash_list, billing_trash_restore]
+mcp_tools: [finance_invoices_void, billing_trash_list, billing_trash_restore, finance_invoices_write_off, finance_invoices_delete]
 related: [issue-a-credit-note, create-an-invoice, restore-from-the-trash]
 ---
 

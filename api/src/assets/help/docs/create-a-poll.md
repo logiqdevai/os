@@ -4,7 +4,7 @@ summary: Ask the team one quick question with 2 to 20 options, let people vote, 
 order: 95
 keywords: [poll, polls, vote, voting, survey, quick question, choice, anonymous poll, results, decide, poll in chat, share poll, message poll]
 permissions: [docs.polls.read, docs.polls.create, docs.polls.vote, docs.polls.update, docs.polls.delete, docs.polls.export]
-mcp_tools: [docs_polls_list, docs_polls_get, docs_polls_create, docs_polls_vote, docs_polls_close]
+mcp_tools: [docs_polls_list, docs_polls_get, docs_polls_create, docs_polls_vote, docs_polls_close, docs_polls_update, docs_polls_reopen, docs_polls_archive, docs_polls_unarchive, docs_polls_delete, docs_polls_results_export]
 related: [build-a-form, share-a-form-and-review-responses, send-messages-in-a-channel]
 ---
 

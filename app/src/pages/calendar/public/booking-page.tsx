@@ -15,6 +15,7 @@ import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/api-error";
 import { formatMinutes } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { PublicPageFooter } from "@/components/public/public-page-footer";
 import { useCreatePublicBooking, usePublicBookingPage, usePublicSlots } from "@/features/calendar/hooks/use-calendar";
 import type { PublicBookingResult, Slot } from "@/features/calendar/interfaces/calendar.interfaces";
 import { publicBookingFormSchema, type PublicBookingFormValues } from "@/features/calendar/validation-schemas/calendar.schema";
@@ -81,7 +82,8 @@ export default function PublicBookingPage() {
     });
 
     return (
-        <div className="min-h-dvh bg-background px-4 py-8 sm:py-12">
+        <div className="flex min-h-dvh flex-col bg-background">
+            <div className="flex-1 px-4 py-8 sm:py-12">
             <div className="mx-auto grid max-w-4xl overflow-hidden rounded-xl border border-border bg-card md:grid-cols-[280px_minmax(0,1fr)]">
                 <aside className="space-y-4 border-b border-border p-5 md:border-b-0 md:border-r">
                     <div className="flex items-center gap-2">
@@ -167,7 +169,8 @@ export default function PublicBookingPage() {
                     )}
                 </main>
             </div>
-            <p className="mt-6 text-center text-xs text-muted-foreground">Powered by Logiqdev OS</p>
+            </div>
+            <PublicPageFooter organization={p.organization} note="Powered by Logiqdev OS" />
         </div>
     );
 }

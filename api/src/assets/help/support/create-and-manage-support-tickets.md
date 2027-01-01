@@ -4,7 +4,7 @@ summary: Open a ticket from a conversation or by hand, then track its status, pr
 order: 50
 keywords: [ticket, case, new ticket, issue, bug report, assign ticket, resolve ticket, follow ticket, archive ticket, merge ticket, escalate ticket, delete ticket, restore ticket, trash]
 permissions: [support.tickets.read, support.tickets.create, support.tickets.update, support.tickets.assign, support.tickets.archive, support.tickets.delete, support.trash.manage]
-mcp_tools: [support_tickets_read, support_tickets_get, support_tickets_create, support_tickets_update, support_tickets_change_status, support_tickets_assign, support_tickets_reply, support_tickets_delete, support_trash_list, support_trash_restore]
+mcp_tools: [support_tickets_read, support_tickets_get, support_tickets_create, support_tickets_update, support_tickets_change_status, support_tickets_assign, support_tickets_reply, support_tickets_delete, support_trash_list, support_trash_restore, support_tickets_counts, support_tickets_messages_list, support_tickets_follow, support_tickets_unfollow, support_tickets_relations_add, support_tickets_relations_remove, support_tickets_conversations_link, support_tickets_tasks_link, support_tickets_tasks_unlink, support_tickets_archive, support_tickets_restore]
 related: [track-time-on-a-support-ticket, merge-and-escalate-tickets, reply-to-support-conversations, set-up-sla-policies, convert-a-ticket-to-a-task, customize-ticket-statuses-and-categories, restore-from-the-trash]
 ---
 

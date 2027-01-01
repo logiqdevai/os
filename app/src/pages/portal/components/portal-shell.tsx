@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, matchPath, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import { Bell, Building2, ChevronDown, LayoutDashboard, LogOut, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -7,6 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CountBadge } from "@/components/ui/count-badge";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { useBrandColorOverride, useTheme } from "@/hooks/use-theme";
 import { getApiErrorStatus } from "@/lib/api-error";
@@ -16,11 +17,12 @@ import { isLoggedIn, useAuthStore } from "@/stores/auth";
 import { usePortalStore } from "@/stores/portal";
 import { useLogout, useSession, useSessionData } from "@/features/session/hooks/use-session";
 import { AccountSpacesMenuGroup } from "@/components/layout/account-spaces-menu";
-import { usePortalMemberships, usePortalSession } from "@/features/portal/hooks/use-portal";
-import type { PortalMembershipOption, PortalSession } from "@/features/portal/interfaces/portal.interfaces";
+import { usePortalAttention, usePortalMemberships, usePortalSession } from "@/features/portal/hooks/use-portal";
+import type { PortalAttentionCounts, PortalMembershipOption, PortalSession } from "@/features/portal/interfaces/portal.interfaces";
 import { PortalSessionContext } from "./portal-context";
-import { PortalFooter } from "./portal-footer";
-import { isPortalNavVisible, PORTAL_NAV } from "../portal-nav";
+import { PublicPageFooter } from "@/components/public/public-page-footer";
+import type { PublicOrganization } from "@/interfaces/public-organization/public-organization.interface";
+import { isPortalNavVisible, PORTAL_BOTTOM_ORDER, PORTAL_NAV, portalNavTo, type PortalNavEntry } from "../portal-nav";
 import { Routes } from "@/routes/routes";
 
 /**
@@ -94,28 +96,43 @@ function PortalChrome({ session, children }: { session: PortalSession; children:
     const logo = resolved === "dark" ? session.branding.logo_dark_url ?? session.branding.logo_url : session.branding.logo_url;
     const accent = session.branding.accent_color ?? session.branding.primary_color;
 
+    // Badges on sections with something waiting for the customer (approvals, replies, signatures, invoices due).
+    const attention = usePortalAttention().data;
+    const waiting = (n: PortalNavEntry) =>
+        (n.attention ?? [n.key]).reduce((sum, k) => sum + (attention && k in attention ? attention[k as keyof PortalAttentionCounts] ?? 0 : 0), 0);
+    const totalWaiting = nav.reduce((sum, n) => sum + waiting(n), 0);
+    // An entry is also highlighted on its other paths (Support: Messages and Requests).
+    const onAlso = (n: PortalNavEntry) => !!n.also?.some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`));
+    // Phones: the main sections also sit in a bar at the bottom (one tap); everything else stays in the menu.
+    const bottom = PORTAL_BOTTOM_ORDER.map((k) => nav.find((n) => n.key === k && n.bottom)).filter((n): n is PortalNavEntry => !!n);
+
     const links = (mobile: boolean) =>
-        nav.map((n) => (
-            <NavLink
-                key={n.to}
-                to={n.to}
-                end={n.end}
-                className={({ isActive }) => cn(
-                    "rounded-md text-[13px] font-medium transition-colors",
-                    mobile ? "block px-3 py-2" : "px-2.5 py-1.5",
-                    isActive ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
-                )}
-            >
-                {n.label}
-            </NavLink>
-        ));
+        nav.map((n) => {
+            const count = waiting(n);
+            return (
+                <NavLink
+                    key={n.key}
+                    to={portalNavTo(session, n)}
+                    end={n.end}
+                    aria-label={count ? `${n.label}, ${count} waiting for you` : undefined}
+                    className={({ isActive }) => cn(
+                        "flex items-center gap-1.5 whitespace-nowrap rounded-md text-[13px] font-medium transition-colors",
+                        mobile ? "px-3 py-2" : "px-2.5 py-1.5",
+                        isActive || onAlso(n) ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
+                    )}
+                >
+                    {n.label}
+                    {count > 0 && <CountBadge count={count} className={cn("static ring-0 shadow-none", mobile && "ml-auto")} />}
+                </NavLink>
+            );
+        });
 
     return (
         <div className="flex min-h-dvh flex-col bg-background text-foreground">
             <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
                 {accent && <div aria-hidden className="h-0.5" style={{ backgroundColor: accent }} />}
                 <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
-                    <Button variant="ghost" size="icon-sm" className="lg:hidden" aria-label="Open menu" onClick={() => setMenuOpen(true)}><Menu /></Button>
+                    <Button variant="ghost" size="icon-sm" className="relative lg:hidden" aria-label={totalWaiting ? `Open menu, ${totalWaiting} waiting for you` : "Open menu"} onClick={() => setMenuOpen(true)}><Menu /><CountBadge count={totalWaiting} /></Button>
                     <Link to={Routes.portal.home} className="flex shrink-0 items-center gap-2">
                         {logo ? <img src={logo} alt="" className="h-7 max-w-28 object-contain" /> : <span className="grid size-7 place-items-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">{portalName.slice(0, 1)}</span>}
                         <span className="max-w-40 truncate text-[14px] font-medium">{portalName}</span>
@@ -160,9 +177,60 @@ function PortalChrome({ session, children }: { session: PortalSession; children:
                 </SheetContent>
             </Sheet>
             <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 md:py-8">{children}</main>
-            <PortalFooter session={session} />
+            <PublicPageFooter organization={footerOrganization(session)} />
+            {bottom.length > 1 && (
+                <>
+                    {/* Keeps the footer clear of the floating bar. */}
+                    <div aria-hidden className="h-[calc(5.75rem+env(safe-area-inset-bottom))] lg:hidden" />
+                    {/*
+                      Floating dock (design "B"): a rounded bar above the page. The open section widens into a filled pill in the
+                      brand colour with its name; the others are icons (their names are in aria-label and the title tooltip).
+                    */}
+                    <nav
+                        aria-label="Portal shortcuts"
+                        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto flex h-[3.75rem] max-w-md items-center gap-1 rounded-[22px] border border-border bg-card/95 px-2 shadow-lg backdrop-blur-xl backdrop-saturate-150 lg:hidden"
+                    >
+                        {bottom.map((n) => {
+                            const Icon = n.bottom!;
+                            const count = waiting(n);
+                            const label = n.bottomLabel ?? n.label;
+                            const active = !!matchPath({ path: n.to, end: !!n.end }, location.pathname) || onAlso(n);
+                            return (
+                                <NavLink
+                                    key={n.key}
+                                    to={portalNavTo(session, n)}
+                                    title={label}
+                                    aria-label={count ? `${label}, ${count} waiting for you` : label}
+                                    className={cn(
+                                        "group flex h-11 min-w-0 items-center justify-center rounded-2xl outline-none transition-[flex-grow,background-color,color] duration-300 ease-out [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]",
+                                        active ? "flex-[2.4_1_0%] bg-primary px-3 text-primary-foreground shadow-sm max-[379px]:flex-[1.3_1_0%] max-[379px]:px-0" : "flex-[1_1_0%] text-muted-foreground hover:bg-secondary hover:text-foreground",
+                                    )}
+                                >
+                                    <span className="relative flex min-w-0 items-center gap-1.5">
+                                        <Icon className="size-[22px] shrink-0" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
+                                        {/* Extra-small phones (under 380px): the selected pill shows the icon only. */}
+                                        {active && <span className="truncate text-[13px] font-semibold tracking-tight max-[379px]:hidden">{label}</span>}
+                                        <CountBadge count={count} ringClassName="ring-card" className={active ? "-right-3 -top-2.5" : "-right-2.5 -top-2"} />
+                                    </span>
+                                </NavLink>
+                            );
+                        })}
+                    </nav>
+                </>
+            )}
         </div>
     );
+}
+
+/** Portal footer (07 §3): the agency's details, the portal support email and the branding footer text. */
+function footerOrganization(session: PortalSession): PublicOrganization | null {
+    const org = session.organization;
+    if (!org) return null;
+    return {
+        name: org.display_name, legal_name: org.legal_name, logo_url: session.branding.logo_url, logo_dark_url: session.branding.logo_dark_url,
+        website: org.website, contact_email: session.support_email ?? org.contact_email, contact_phone: org.contact_phone, country: org.country,
+        address: org.address, tax_identifiers: org.tax_identifiers, footer_text: session.branding.footer_text,
+    };
 }
 
 function Centered({ children }: { children: ReactNode }) {

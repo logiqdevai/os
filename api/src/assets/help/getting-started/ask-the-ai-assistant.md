@@ -25,7 +25,7 @@ The AI assistant is a chat panel inside Logiqdev OS. Ask it how to do something 
 5. Looking things up (lists, records, reports) needs no approval. Click a card to see what the assistant read.
 
 ## Choose what it may do
-Click **Tool permissions** (the settings icon at the top of the panel) to set each action to **Always allow**, **Ask** or **Never**. The same choices apply to the MCP clients you connected, such as Claude or ChatGPT. See [Choose what AI agents may do](/guide/ai-and-integrations/choose-what-ai-agents-may-do).
+Open the **⋯** menu at the top of the panel and click **Tool permissions** to set each action to **Always allow**, **Ask** or **Never**. The same choices apply to the MCP clients you connected, such as Claude or ChatGPT. See [Choose what AI agents may do](/guide/ai-and-integrations/choose-what-ai-agents-may-do).
 
 ## Short prompts on the page you are on
 The assistant knows which page you are on and which record it shows (a channel, deal, project, task…), so you can keep prompts short:
@@ -40,8 +40,10 @@ The assistant fills in details you left out (for example a poll question and its
 - Your conversations are private to you.
 - Click **New chat** (the speech bubble with a plus) when you change topic, so earlier messages do not confuse the answer.
 - Click **Chat history** (the clock) to open a past chat or delete it.
+- To keep or share a chat, open the **⋯** menu and click **Copy as Markdown**. It copies your prompts, the answers and the actions with their results.
 
 ## Good to know
+- Questions about your organization's own knowledge ("what's our refund policy?") are answered from your Docs pages and published help center articles, found by meaning, with links to the pages it used. Only pages and articles you may open are used. See [Ask the docs a question with AI](/guide/docs/ask-the-docs).
 - The assistant uses your organization's default AI connection, so your organization's own OpenAI or Anthropic account is billed.
 - Every action it takes is recorded. Administrators see its tool calls in [Agent & API activity](/admin/api-activity) with the channel **AI assistant**, and changes appear in the [Audit log](/admin/audit) like any other change.
 - AI can make mistakes. Check important results, especially before you approve an action.

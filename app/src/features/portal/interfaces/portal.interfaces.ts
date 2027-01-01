@@ -82,7 +82,8 @@ export interface PortalDeliverable {
     accepted_at: string | null;
     approval_mode: "ANY_ONE" | "ALL";
     project?: { id: string; name: string };
-    reviews: { decision: string; comment: string | null; decided_at: string }[];
+    /** Latest first. `reviewer_user` is the portal user who decided (null when the agency recorded it). */
+    reviews: { decision: string; comment: string | null; decided_at: string; reviewer_user: { id: string; first_name: string | null; last_name: string | null; display_name: string | null } | null }[];
     you_can_decide?: boolean;
 }
 
@@ -141,6 +142,7 @@ export interface PortalConversation {
     id: string;
     subject: string | null;
     status: "OPEN" | "RESOLVED";
+    channel_type: string;
     created_at: string;
     last_message_at: string | null;
     ticket: { id: string; reference: string } | null;
@@ -318,3 +320,12 @@ export interface PortalTeam {
 
 /** A message the client sent that the server has not confirmed yet (kept outside the refetched portal queries). */
 export type OutgoingPortalMessage = PortalMessage & { local_state: "sending" | "failed" };
+
+/** Items waiting for the customer per navigation section (GET /portal/attention); `null` = section off or no access. */
+export interface PortalAttentionCounts {
+    approvals: number | null;
+    requests: number | null;
+    messages: number | null;
+    agreements: number | null;
+    billing: number | null;
+}

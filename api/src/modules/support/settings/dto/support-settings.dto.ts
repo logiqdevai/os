@@ -143,11 +143,27 @@ export class UpdateSupportSettingsDto {
 
 export const AI_SETTING_KEYS = ['ai_agent_enabled', 'ai_model', 'ai_auto_classify_threshold', 'ai_require_reply_approval', 'ai_require_task_approval', 'ai_escalation_intents'] as const;
 
+/** MCP: same fields and rules as PATCH /support/settings (the AI keys need support.ai.configure, the others support.settings.manage). */
 export const SupportSettingsSchema = z.object({
-    ticket_prefix: z.string().regex(/^[A-Z]{2,6}$/).optional(),
-    auto_close_after_days: z.number().int().min(1).max(365).nullable().optional(),
-    reopen_window_days: z.number().int().min(1).max(365).nullable().optional(),
+    ticket_prefix: z.string().regex(/^[A-Z]{2,6}$/, 'ticket_prefix must be 2–6 uppercase letters').optional().describe('Prefix of ticket references such as SUP-1042; applies to new tickets'),
+    default_sla_policy_id: z.string().uuid().nullable().optional(),
+    default_inbox_id: z.string().uuid().nullable().optional(),
+    auto_close_after_days: z.number().int().min(1).max(365).nullable().optional().describe('Close resolved tickets after this many days; null turns auto-close off'),
+    inactivity_after_hours: z.number().int().min(1).max(8760).nullable().optional().describe('Hours without a reply after which an open ticket is marked inactive'),
+    reopen_window_days: z.number().int().min(1).max(365).nullable().optional().describe('Days after resolution during which a customer reply reopens the ticket'),
     csat_enabled: z.boolean().optional(),
     csat_delay_minutes: z.number().int().min(0).max(10080).optional(),
+    csat_scale: z.nativeEnum(SupportCsatScale).optional().describe('STARS_5 (1–5) or THUMBS (1 or 5)'),
+    csat_question: z.string().max(300).nullable().optional(),
+    csat_thank_you: z.string().max(300).nullable().optional(),
+    csat_follow_up_threshold: z.number().int().min(1).max(5).nullable().optional().describe('Ratings at or below this value publish support.csat.low_rating'),
     default_signature: z.string().max(20000).nullable().optional(),
+    task_priority_mapping: z.record(z.string(), z.string()).nullable().optional().describe('Task priority per ticket priority when a ticket is converted to a task'),
+    default_task_type_id: z.string().uuid().nullable().optional(),
+    ai_agent_enabled: z.boolean().optional(),
+    ai_model: z.string().max(80).nullable().optional(),
+    ai_auto_classify_threshold: z.number().min(0).max(1).nullable().optional(),
+    ai_require_reply_approval: z.boolean().optional(),
+    ai_require_task_approval: z.boolean().optional(),
+    ai_escalation_intents: z.array(z.string()).optional().describe('Phrases that make the AI agent hand a conversation to a person on every channel'),
 });

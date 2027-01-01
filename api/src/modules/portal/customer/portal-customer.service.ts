@@ -1,14 +1,15 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { DeliverableStatus, ModuleKey, PortalProfileChangeTarget, Prisma } from 'generated/prisma';
+import { ContractStatus, DeliverableStatus, ModuleKey, PortalProfileChangeTarget, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
+import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { TicketsService } from '@/modules/support/tickets/tickets.service';
 import { ConversationsService } from '@/modules/support/conversations/conversations.service';
 import { KnowledgeService } from '@/modules/support/knowledge/knowledge.service';
 import { CsatService } from '@/modules/support/csat/csat.service';
-import { SupportSetupService } from '@/modules/support/common/support-setup.service';
+import { PortalInboxService } from '@/modules/support/inboxes/portal-inbox.service';
 import { PortalContext, PortalFeature } from '../common/portal-context';
 import { PortalInvitationsService } from '../common/portal-invitations.service';
 import { organizationLogoUrl } from '@/shared/media/media-urls';
@@ -25,30 +26,24 @@ import {
 } from './dto/portal-customer.dto';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 import { assertPortalFeature } from './utils/portal-feature.utils';
+import { PortalAttentionCounts } from './interfaces/portal-attention.interface';
 import { AWAITING_CUSTOMER_STATUSES } from '../common/portal.constants';
 import { PUBLIC_MESSAGE_KINDS } from '@/modules/support/common/public-message-kinds.constants';
+import { jsonStrings } from '@/shared/utils/organization/public-organization.utils';
+import { ContractsService } from '@/modules/contracts/contracts/contracts.service';
+import { ContractVariablesService } from '@/modules/contracts/shared/contract-variables.service';
 
 const M = ModuleKey.CUSTOMER_PORTAL;
 const OPEN_CATS = ['NEW', 'OPEN', 'PENDING_CUSTOMER', 'ON_HOLD'] as const;
 export const VISIBLE_PROPOSAL_STATUSES = ['SENT', 'VIEWED', 'CHANGES_REQUESTED', 'ACCEPTED', 'REJECTED', 'EXPIRED'] as const;
-const HIDDEN_CONTRACT_STATUSES = ['DRAFT', 'INTERNAL_REVIEW', 'APPROVAL_REQUIRED', 'CANCELLED'] as const;
-const AWAITING_SIGNATURE: string[] = ['READY_FOR_SIGNATURE', 'PARTIALLY_SIGNED', 'CUSTOMER_REVIEW'];
+const AWAITING_SIGNATURE: ContractStatus[] = ['READY_FOR_SIGNATURE', 'PARTIALLY_SIGNED', 'CUSTOMER_REVIEW'];
 const HIDDEN_INVOICE_STATUSES = ['DRAFT', 'SCHEDULED'] as const;
 
+/** Who decided a deliverable, as the customer's own team sees it (name only). */
+const PORTAL_REVIEWER = { id: true, first_name: true, last_name: true, display_name: true } satisfies Prisma.UserSelect;
 const HEX = /^#[0-9a-f]{6}$/i;
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const asRecord = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
-
-/** The given string keys of a JSON object (blank ones dropped); null when none is set. */
-function jsonStrings<K extends string>(value: unknown, keys: readonly K[]): Partial<Record<K, string>> | null {
-    const r = asRecord(value);
-    const out: Partial<Record<K, string>> = {};
-    for (const k of keys) {
-        const v = str(r[k]);
-        if (v) out[k] = v;
-    }
-    return Object.keys(out).length ? out : null;
-}
 
 /**
  * Branding the portal shows (01 §15, 07 §14). The organization's branding from /admin/branding (logos, primary and
@@ -114,8 +109,11 @@ export class PortalCustomerService {
         private readonly conversations: ConversationsService,
         private readonly knowledge: KnowledgeService,
         private readonly csat: CsatService,
-        private readonly supportSetup: SupportSetupService,
+        private readonly portalInbox: PortalInboxService,
         private readonly invitations: PortalInvitationsService,
+        private readonly contractsService: ContractsService,
+        private readonly contractVariables: ContractVariablesService,
+        private readonly authorization: AuthorizationService,
     ) { }
 
     // ---------------------------------------------------------------------------------------------
@@ -223,7 +221,7 @@ export class PortalCustomerService {
                 deliverables: {
                     where: { customer_visible: true, status: { not: 'CANCELLED' } },
                     orderBy: [{ sort_order: 'asc' }, { due_date: 'asc' }],
-                    select: { id: true, name: true, description: true, status: true, due_date: true, submitted_at: true, accepted_at: true, milestone_id: true, approval_mode: true, reviews: { orderBy: { decided_at: 'desc' }, take: 5, select: { decision: true, comment: true, decided_at: true, reviewer_user_id: true } } },
+                    select: { id: true, name: true, description: true, status: true, due_date: true, submitted_at: true, accepted_at: true, milestone_id: true, approval_mode: true, reviews: { orderBy: { decided_at: 'desc' }, take: 5, select: { decision: true, comment: true, decided_at: true, reviewer_user_id: true, reviewer_user: { select: PORTAL_REVIEWER } } } },
                 },
                 status_updates: { where: { customer_visible: true, published_at: { not: null } }, orderBy: { published_at: 'desc' }, take: 20, select: { id: true, summary: true, completed_work: true, current_work: true, upcoming_work: true, progress_percent: true, health: true, required_actions: true, published_at: true } },
                 tasks: { where: { customer_visible: true, archived_at: null }, orderBy: { updated_at: 'desc' }, take: 100, select: { id: true, title: true, due_date: true, completed_at: true, status: { select: { name: true, category: true } } } },
@@ -252,7 +250,7 @@ export class PortalCustomerService {
                     id: true, name: true, description: true, status: true, due_date: true, submitted_at: true, accepted_at: true, approval_mode: true,
                     project: { select: { id: true, name: true } },
                     approvers: { select: { portal_membership_id: true, required: true } },
-                    reviews: { orderBy: { decided_at: 'desc' }, take: 5, select: { decision: true, comment: true, decided_at: true, reviewer_user_id: true } },
+                    reviews: { orderBy: { decided_at: 'desc' }, take: 5, select: { decision: true, comment: true, decided_at: true, reviewer_user_id: true, reviewer_user: { select: PORTAL_REVIEWER } } },
                 },
             }),
             this.prisma.projectDeliverable.count({ where }),
@@ -272,7 +270,10 @@ export class PortalCustomerService {
     async reviewDeliverable(p: PortalContext, id: string, dto: DeliverableReviewDto) {
         assertPortalFeature(p, 'projects');
         const projectIds = await this.visibleProjectIds(p);
-        const d = await this.prisma.projectDeliverable.findFirst({ where: { id, project_id: { in: projectIds }, customer_visible: true }, include: { approvers: true, project: { select: { id: true, name: true, organization_id: true } } } });
+        const d = await this.prisma.projectDeliverable.findFirst({
+            where: { id, project_id: { in: projectIds }, customer_visible: true },
+            include: { approvers: true, project: { select: { id: true, name: true, organization_id: true, owner_membership_id: true, members: { where: { is_active: true }, select: { membership_id: true } } } } },
+        });
         if (!d) throw new NotFoundException({ message: 'Deliverable not found', code: 'deliverable_not_found' });
         if (!AWAITING_CUSTOMER_STATUSES.includes(d.status)) throw new ConflictException({ message: 'This deliverable is not waiting for your review', code: 'deliverable_not_awaiting' });
         if (!this.mayDecide(p, d.approvers)) throw new ForbiddenException({ message: 'You are not an approver of this deliverable', code: 'deliverable_not_approver' });
@@ -299,14 +300,25 @@ export class PortalCustomerService {
             });
             return status;
         });
+        const verb = dto.decision === 'ACCEPTED' ? 'approved' : dto.decision === 'REJECTED' ? 'rejected' : 'requested changes to';
+        const company = await this.prisma.crmCompany.findUnique({ where: { id: p.customer_id }, select: { name: true } });
         await this.audit.record(p.actor, 'portal.deliverable.reviewed', { resource_type: 'project_deliverable', resource_id: id, metadata: { decision: dto.decision, resulting_status: result, project_id: d.project_id, portal_membership_id: p.portal_membership_id } });
         this.events.publish(p.actor, {
             event_key: result === 'ACCEPTED' ? 'projects.deliverable.accepted' : dto.decision === 'ACCEPTED' ? 'projects.deliverable.approval_recorded' : dto.decision === 'REJECTED' ? 'projects.deliverable.rejected' : 'projects.deliverable.changes_requested',
             module: ModuleKey.PROJECTS,
             entity_kind: 'project_deliverable',
             entity_id: id,
-            payload: { name: d.name, project_id: d.project_id, decision: dto.decision, comment: dto.comment, customer_id: p.customer_id },
-            activity: { summary: `Customer ${dto.decision === 'ACCEPTED' ? 'approved' : dto.decision === 'REJECTED' ? 'rejected' : 'requested changes to'} "${d.name}"`, project_id: d.project_id, company_id: p.customer_id, customer_visible: true },
+            payload: {
+                name: d.name, project_id: d.project_id, deliverable_id: id, decision: dto.decision, comment: dto.comment, customer_id: p.customer_id,
+                // Project participants hear about the customer's decision (14 §2 fan-out): the deliverable owner, the project
+                // owner and the active project members. The comment (e.g. the requested changes) is the notification body.
+                owner_membership_id: d.owner_membership_id,
+                watcher_membership_ids: [...new Set([d.project.owner_membership_id, ...d.project.members.map((m) => m.membership_id)].filter((x): x is string => !!x))],
+                notification_title: `${company?.name ?? 'The customer'} ${verb} "${d.name}"`,
+                notification_body: dto.comment?.trim() || null,
+                link: `/projects/${d.project_id}?tab=deliverables`,
+            },
+            activity: { summary: `Customer ${verb} "${d.name}"`, project_id: d.project_id, company_id: p.customer_id, customer_visible: true },
         });
         return { id, status: result };
     }
@@ -375,19 +387,45 @@ export class PortalCustomerService {
         };
     }
 
+    /**
+     * Ids a live-update subscription may follow (portal socket `thread.watch`): one request with its conversations, or one
+     * conversation. Same visibility rules as the thread endpoints; throws 404 otherwise.
+     */
+    async liveThread(p: PortalContext, target: { request_id?: string; conversation_id?: string }): Promise<{ ticket_ids: string[]; conversation_ids: string[] }> {
+        if (target.request_id) {
+            assertPortalFeature(p, 'requests');
+            const isUuid = /^[0-9a-f-]{36}$/i.test(target.request_id);
+            const t = await this.prisma.ticket.findFirst({
+                where: { ...this.requestWhere(p), ...(isUuid ? { id: target.request_id } : { reference: { equals: target.request_id, mode: 'insensitive' } }) },
+                select: { id: true, conversation_id: true, conversations: { select: { conversation_id: true } } },
+            });
+            if (!t) throw new NotFoundException({ message: 'Request not found', code: 'request_not_found' });
+            return { ticket_ids: [t.id], conversation_ids: [t.conversation_id, ...t.conversations.map((c) => c.conversation_id)].filter((x): x is string => !!x) };
+        }
+        if (target.conversation_id) {
+            assertPortalFeature(p, 'conversations');
+            const c = await this.prisma.supportConversation.findFirst({ where: { ...this.conversationWhere(p), id: target.conversation_id }, select: { id: true } });
+            if (!c) throw new NotFoundException({ message: 'Conversation not found', code: 'conversation_not_found' });
+            return { ticket_ids: [], conversation_ids: [c.id] };
+        }
+        throw new NotFoundException({ message: 'Nothing to follow', code: 'thread_not_found' });
+    }
+
     async createRequest(p: PortalContext, dto: CreatePortalRequestDto) {
         assertPortalFeature(p, 'requests');
         if (dto.project_id) {
             const ids = await this.visibleProjectIds(p);
             if (!ids.includes(dto.project_id)) throw new NotFoundException({ message: 'Project not found', code: 'project_not_found' });
         }
-        await this.supportSetup.ensureDefaults(p.organization_id);
-        const user = await this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: USER_SUMMARY_SELECT });
+        const [route, user] = await Promise.all([
+            this.portalInbox.route(p.organization_id),
+            this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: USER_SUMMARY_SELECT }),
+        ]);
         const name = user.display_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || null;
         const ticket = await this.tickets.create(
             p.actor,
             { subject: dto.subject, description: dto.description, type: dto.type, priority: dto.priority ?? 'NORMAL', project_id: dto.project_id, customer_visible: true },
-            { user_id: p.user_id, customer_id: p.customer_id, name, email: user.email },
+            { user_id: p.user_id, customer_id: p.customer_id, name, email: user.email, inbox_id: route.inbox_id, channel_id: route.channel_id },
         );
         await this.audit.record(p.actor, 'portal.request.created', { resource_type: 'ticket', resource_id: ticket.id, metadata: { reference: ticket.reference, portal_membership_id: p.portal_membership_id } });
         return this.request(p, ticket.id);
@@ -407,18 +445,22 @@ export class PortalCustomerService {
         if (!t.can_reply) throw new ConflictException({ message: 'This request is closed. Open a new request instead', code: 'request_closed' });
         const user = await this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: USER_SUMMARY_SELECT });
         const name = user.display_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || null;
-        await this.prisma.$transaction(async (tx) => {
+        // The Client portal channel of a reply that opens the request's conversation (created on the first portal message).
+        const route = await this.portalInbox.route(p.organization_id);
+        const conversationId = await this.prisma.$transaction(async (tx) => {
             const ticket = await tx.ticket.findUniqueOrThrow({ where: { id: t.id } });
             let convId = ticket.conversation_id;
             if (!convId) {
-                const c = await tx.supportConversation.create({ data: { organization_id: p.organization_id, inbox_id: ticket.inbox_id, channel_type: 'PORTAL', subject: ticket.subject, company_id: p.customer_id, customer_user_id: p.user_id, customer_name: name, customer_email: user.email, assignee_membership_id: ticket.assignee_membership_id, team_id: ticket.team_id } });
+                const c = await tx.supportConversation.create({ data: { organization_id: p.organization_id, inbox_id: ticket.inbox_id ?? route.inbox_id, channel_id: route.channel_id, channel_type: 'PORTAL', subject: ticket.subject, company_id: p.customer_id, customer_user_id: p.user_id, customer_name: name, customer_email: user.email, assignee_membership_id: ticket.assignee_membership_id, team_id: ticket.team_id } });
                 await tx.ticket.update({ where: { id: ticket.id }, data: { conversation_id: c.id } });
                 convId = c.id;
             }
             await this.conversations.addMessage(tx, convId, { kind: 'CUSTOMER', body, author_user_id: p.user_id, author_name: name, author_email: user.email, channel_type: 'PORTAL' });
+            return convId;
         });
         await this.audit.record(p.actor, 'portal.request.replied', { resource_type: 'ticket', resource_id: t.id });
-        this.events.publish(p.actor, { event_key: 'support.ticket.customer_replied', module: ModuleKey.SUPPORT, entity_type: 'TICKET', entity_id: t.id, payload: { reference: t.reference, via: 'portal' } });
+        // conversation_id: the agents' live inbox refreshes the conversation the reply landed in.
+        this.events.publish(p.actor, { event_key: 'support.ticket.customer_replied', module: ModuleKey.SUPPORT, entity_type: 'TICKET', entity_id: t.id, payload: { reference: t.reference, via: 'portal', conversation_id: conversationId } });
         return this.request(p, t.id);
     }
 
@@ -433,11 +475,21 @@ export class PortalCustomerService {
     // Support conversations (messages, 13 §5)
     // ---------------------------------------------------------------------------------------------
 
+    /**
+     * Chats the customer sees under Messages. A chat that is the thread of a request they can see (opened in the portal, or
+     * turned into a ticket by the team) belongs to that request and shows only under Requests.
+     * Conditions sit in AND so callers can add their own OR without replacing the customer filter.
+     */
     private conversationWhere(p: PortalContext): Prisma.SupportConversationWhereInput {
+        const request = this.requestWhere(p);
         return {
             organization_id: p.organization_id,
             merged_into_conversation_id: null,
-            OR: [{ customer_user_id: p.user_id }, { company_id: p.customer_id, channel_type: 'PORTAL' }],
+            AND: [
+                { OR: [{ customer_user_id: p.user_id }, { company_id: p.customer_id, channel_type: 'PORTAL' }] },
+                { primary_tickets: { none: request } },
+                { ticket_links: { none: { ticket: request } } },
+            ],
         };
     }
 
@@ -490,18 +542,37 @@ export class PortalCustomerService {
         return { ...rest, status: c.status === 'RESOLVED' ? 'RESOLVED' : 'OPEN', ticket: primary_tickets[0] ?? null, messages: c.messages.map((m) => ({ ...m, author_name: m.kind === 'CUSTOMER' ? m.author_name : null, mine: m.author_user?.id === p.user_id })) };
     }
 
+    /** The company's chat under Messages: its latest portal conversation that is not the thread of a request. */
+    private companyChat(p: PortalContext) {
+        return this.prisma.supportConversation.findFirst({
+            where: { AND: [this.conversationWhere(p), { company_id: p.customer_id, channel_type: 'PORTAL' }] },
+            orderBy: [{ last_message_at: { sort: 'desc', nulls: 'last' } }, { created_at: 'desc' }],
+            select: { id: true },
+        });
+    }
+
+    /**
+     * Send a message to the team in the company's one chat: everyone of the company writes in the same conversation (each
+     * message keeps its author). The chat is created with the first message, so the agency's inbox holds no empty chats.
+     */
     async startConversation(p: PortalContext, dto: StartPortalConversationDto) {
         assertPortalFeature(p, 'conversations');
-        const settings = await this.supportSetup.settings(p.organization_id);
-        const user = await this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: USER_SUMMARY_SELECT });
+        const existing = await this.companyChat(p);
+        if (existing) return this.postConversationMessage(p, existing.id, dto.body);
+        const [route, user, company] = await Promise.all([
+            this.portalInbox.route(p.organization_id),
+            this.prisma.user.findUniqueOrThrow({ where: { id: p.user_id }, select: USER_SUMMARY_SELECT }),
+            this.prisma.crmCompany.findUnique({ where: { id: p.customer_id }, select: { name: true } }),
+        ]);
         const name = user.display_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || null;
+        const subject = dto.subject || company?.name || name || 'Portal chat';
         const conv = await this.prisma.$transaction(async (tx) => {
-            const c = await tx.supportConversation.create({ data: { organization_id: p.organization_id, inbox_id: settings.default_inbox_id, channel_type: 'PORTAL', subject: dto.subject, company_id: p.customer_id, customer_user_id: p.user_id, customer_name: name, customer_email: user.email } });
+            const c = await tx.supportConversation.create({ data: { organization_id: p.organization_id, inbox_id: route.inbox_id, channel_id: route.channel_id, channel_type: 'PORTAL', subject, company_id: p.customer_id, customer_user_id: p.user_id, customer_name: name, customer_email: user.email } });
             await this.conversations.addMessage(tx, c.id, { kind: 'CUSTOMER', body: dto.body, author_user_id: p.user_id, author_name: name, author_email: user.email, channel_type: 'PORTAL' });
             return c;
         });
         await this.audit.record(p.actor, 'portal.conversation.started', { resource_type: 'support_conversation', resource_id: conv.id });
-        this.events.publish(p.actor, { event_key: 'support.conversation.created', module: ModuleKey.SUPPORT, entity_type: 'SUPPORT_CONVERSATION', entity_id: conv.id, payload: { subject: dto.subject, channel_type: 'PORTAL', company_id: p.customer_id, via: 'portal' }, activity: { summary: `New portal message: ${dto.subject}`, company_id: p.customer_id } });
+        this.events.publish(p.actor, { event_key: 'support.conversation.created', module: ModuleKey.SUPPORT, entity_type: 'SUPPORT_CONVERSATION', entity_id: conv.id, payload: { subject, channel_type: 'PORTAL', company_id: p.customer_id, via: 'portal' }, activity: { summary: `New portal message: ${subject}`, company_id: p.customer_id } });
         return this.conversation(p, conv.id);
     }
 
@@ -559,7 +630,7 @@ export class PortalCustomerService {
     }
 
     private contractWhere(p: PortalContext): Prisma.ContractWhereInput {
-        return { organization_id: p.organization_id, primary_company_id: p.customer_id, customer_visible: true, archived_at: null, status: { notIn: [...HIDDEN_CONTRACT_STATUSES] } };
+        return this.contractsService.customerVisibleWhere(p.organization_id, p.customer_id);
     }
 
     /**
@@ -573,7 +644,7 @@ export class PortalCustomerService {
         const version = await this.prisma.contractVersion.findFirst({
             where: { contract_id: contract.id, OR: [{ status: { in: ['LOCKED_FOR_SIGNATURE', 'SIGNED'] } }, { customer_visible: true, status: { not: 'DRAFT' } }] },
             orderBy: { version_number: 'desc' },
-            select: { id: true, label: true, status: true, signed_at: true },
+            select: { id: true, label: true, status: true, signed_at: true, variables: true },
         });
         return { contract, version };
     }
@@ -596,7 +667,7 @@ export class PortalCustomerService {
         return {
             ...c,
             version: version ? { id: version.id, label: version.label, status: version.status, signed_at: version.signed_at } : null,
-            sections,
+            sections: version ? await this.contractVariables.fillSections(id, sections, version.variables) : sections,
             awaiting_signature: AWAITING_SIGNATURE.includes(c.status),
             can_sign: AWAITING_SIGNATURE.includes(c.status) && p.can('portal.contracts.sign'),
             can_download: !!version,
@@ -723,7 +794,13 @@ export class PortalCustomerService {
         });
         const label = PROFILE_TARGET_LABEL[target];
         await this.audit.record(p.actor, auto ? 'portal.profile_change.auto_applied' : 'portal.profile_change.requested', { resource_type: 'customer_portal_profile_change_request', resource_id: row.id, metadata: { company_id: p.customer_id, target, contact_id: dto.contact_id, changes } });
-        this.events.publish(p.actor, { event_key: auto ? 'portal.profile_change.applied' : 'portal.profile_change.requested', module: M, entity_kind: 'customer_portal_profile_change_request', entity_id: row.id, payload: { company_id: p.customer_id, target, fields: Object.keys(changes) }, activity: { summary: `Customer ${auto ? 'updated' : 'proposed changes to'} ${label}`, company_id: p.customer_id } });
+        // A pending change waits for the agency: everyone who reviews profile changes for this customer is asked.
+        const review = auto ? null : await Promise.all([
+            this.authorization.membersWithPermission(p.organization_id, 'portal.profile_changes.review', { record: { customer_id: p.customer_id } }),
+            this.prisma.crmCompany.findFirst({ where: { id: p.customer_id, organization_id: p.organization_id }, select: { name: true } }),
+        ]);
+        const ask = review ? { approver_membership_ids: review[0], link: '/client-portal/profile-changes', notification_title: `${review[1]?.name ?? 'A customer'} proposed changes to ${label}` } : {};
+        this.events.publish(p.actor, { event_key: auto ? 'portal.profile_change.applied' : 'portal.profile_change.requested', module: M, entity_kind: 'customer_portal_profile_change_request', entity_id: row.id, payload: { company_id: p.customer_id, target, fields: Object.keys(changes), ...ask }, activity: { summary: `Customer ${auto ? 'updated' : 'proposed changes to'} ${label}`, company_id: p.customer_id } });
         return row;
     }
 
@@ -785,6 +862,41 @@ export class PortalCustomerService {
     // ---------------------------------------------------------------------------------------------
     // Dashboard (07 §3)
     // ---------------------------------------------------------------------------------------------
+
+    /** Counts of what waits for the customer, for the navigation badges. Same filters and permissions as the lists. */
+    async attention(p: PortalContext): Promise<PortalAttentionCounts> {
+        const on = (f: PortalFeature, ...keys: string[]) => p.features[f] && keys.every((k) => p.can(k));
+        const zero = Promise.resolve(0);
+        const [approvals, requests, messages, proposals, contracts, billing] = await Promise.all([
+            on('projects', 'portal.deliverables.approve')
+                ? this.visibleProjectIds(p).then((ids) =>
+                    this.prisma.projectDeliverable.count({
+                        where: {
+                            project_id: { in: ids }, customer_visible: true, status: { in: AWAITING_CUSTOMER_STATUSES },
+                            // Same rule as mayDecide: no named approvers, or you are one of them.
+                            OR: [{ approvers: { none: {} } }, { approvers: { some: { portal_membership_id: p.portal_membership_id } } }],
+                        },
+                    }))
+                : null,
+            on('requests', 'portal.requests.read') ? this.prisma.ticket.count({ where: { ...this.requestWhere(p), status: { category: 'PENDING_CUSTOMER' } } }) : null,
+            on('conversations', 'portal.conversations.participate')
+                ? this.prisma.supportConversation.count({
+                    where: {
+                        // AND: conversationWhere already uses OR (own conversations or the company's portal ones).
+                        AND: [
+                            this.conversationWhere(p),
+                            { last_agent_message_at: { not: null } },
+                            { OR: [{ customer_last_read_at: null }, { customer_last_read_at: { lt: this.prisma.supportConversation.fields.last_agent_message_at } }] },
+                        ],
+                    },
+                })
+                : null,
+            on('proposals', 'portal.proposals.read') ? (p.can('portal.proposals.accept') ? this.prisma.proposal.count({ where: { organization_id: p.organization_id, company_id: p.customer_id, archived_at: null, status: { in: ['SENT', 'VIEWED'] } } }) : zero) : null,
+            on('contracts', 'portal.contracts.read') ? (p.can('portal.contracts.sign') ? this.prisma.contract.count({ where: { AND: [this.contractWhere(p), { status: { in: AWAITING_SIGNATURE } }] } }) : zero) : null,
+            on('billing', 'portal.invoices.read') ? this.prisma.invoice.count({ where: { organization_id: p.organization_id, company_id: p.customer_id, status: { in: ['OPEN', 'PENDING', 'OVERDUE', 'PARTIALLY_PAID'] } } }) : null,
+        ]);
+        return { approvals, requests, messages, agreements: proposals === null && contracts === null ? null : (proposals ?? 0) + (contracts ?? 0), billing };
+    }
 
     async dashboard(p: PortalContext) {
         const show = (f: PortalFeature, key: string) => p.features[f] && p.can(key);

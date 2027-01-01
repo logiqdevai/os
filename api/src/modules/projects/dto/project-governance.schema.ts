@@ -133,4 +133,16 @@ export const DecideGateToolSchema = z.object({ project_id: uuid, id: uuid, decis
 export const CreateReviewToolSchema = CreateReviewSchema.extend({ project_id: uuid });
 export const CreateHandoverToolSchema = CreateHandoverSchema.extend({ project_id: uuid });
 export const UpdateChecklistItemToolSchema = UpdateChecklistItemSchema.extend({ project_id: uuid, checklist_id: uuid, id: uuid });
+/** Closeout body + project id: saving the closeout and closing the project take the same input. */
 export const CloseProjectToolSchema = UpdateCloseoutSchema.extend({ project_id: uuid });
+/** Project id + record id (gate, review, checklist, handover). */
+export const ProjectRecordIdSchema = z.object({ project_id: uuid, id: uuid });
+export const UpdateGateToolSchema = UpdateGateSchema.extend({ project_id: uuid, id: uuid });
+export const UpdateReviewToolSchema = UpdateReviewSchema.extend({ project_id: uuid, id: uuid });
+export const ReviewActionTaskToolSchema = z.object({ project_id: uuid, id: uuid.describe('ID of the review (UUID).'), index: z.number().int().min(0).describe("Zero-based position of the action in the review's actions array.") });
+export const CreateChecklistToolSchema = CreateChecklistSchema.extend({ project_id: uuid });
+export const UpdateChecklistToolSchema = UpdateChecklistSchema.extend({ project_id: uuid, id: uuid });
+export const AddChecklistItemToolSchema = ChecklistItemSchema.extend({ project_id: uuid, checklist_id: uuid });
+export const ChecklistItemIdToolSchema = z.object({ project_id: uuid, checklist_id: uuid, id: uuid.describe('ID of the checklist item (UUID).') });
+export const UpdateHandoverToolSchema = UpdateHandoverSchema.extend({ project_id: uuid, id: uuid });
+export const AcceptHandoverToolSchema = AcceptHandoverSchema.extend({ project_id: uuid, id: uuid });

@@ -4,7 +4,7 @@ summary: Write self-service articles for your own customers, and choose whether 
 order: 110
 keywords: [knowledge base, help center, faq, self service, customer articles, public articles, kb, documentation for clients, delete article, restore article, trash]
 permissions: [support.knowledge.read, support.knowledge.create, support.knowledge.update, support.knowledge.publish, support.knowledge.archive, support.knowledge.delete, support.trash.manage]
-mcp_tools: [support_knowledge_read, support_knowledge_get, support_knowledge_create, support_knowledge_publish, support_trash_list, support_trash_restore]
+mcp_tools: [support_knowledge_read, support_knowledge_search, support_knowledge_get, support_knowledge_create, support_knowledge_publish, support_trash_list, support_trash_restore, support_knowledge_update, support_knowledge_submit_review, support_knowledge_unpublish, support_knowledge_archive, support_knowledge_unarchive, support_knowledge_delete, support_knowledge_version_get, support_knowledge_version_restore, support_knowledge_categories_list, support_knowledge_categories_create, support_knowledge_categories_reorder, support_knowledge_categories_update, support_knowledge_categories_archive, support_knowledge_categories_unarchive]
 related: [let-the-ai-assistant-answer-customers, add-a-chat-widget-to-your-website, reply-to-support-conversations, restore-from-the-trash]
 ---
 
@@ -45,6 +45,7 @@ Readers can answer **Was this article helpful?**. The **Feedback** section of th
 2. Click **Categories** to change the order. Drag the rows, or focus a row and press **Alt+↑** / **Alt+↓**. The same order is used in the help center and the portal.
 
 ## Good to know
+- Published articles are found by meaning, not only by their words. **Draft with AI**, the support AI assistant and **Ask AI** match a question such as "my receipts go to an old colleague" to an article about changing the billing email. This needs your organization's OpenAI key in [Integrations](/admin/integrations); without it they match words only. An article is indexed as soon as it is published or edited. Unpublished, archived and deleted articles are never used.
 - The **Versions** section keeps every published version of the article.
 - Archive an article to hide it and keep its history. To bring it back, set the list filter to **Archived**, open the article and click **Restore**: it comes back as a draft, so publish it again to show it in the help center. The bin button moves it to the trash: it leaves the help center, the portal and the AI assistant at once. You can restore it from [Support trash](/support/trash) until the trash period ends; then it is deleted permanently with all its versions. Deleting from the trash right away needs permission to manage the Support trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).
 - Filter the list by **Status**, **Visibility**, **Category** and **Active** / **Archived**, or search it.

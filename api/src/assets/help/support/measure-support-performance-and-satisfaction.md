@@ -4,7 +4,7 @@ summary: Ask customers to rate resolved tickets and conversations (CSAT), and fo
 order: 90
 keywords: [csat, satisfaction survey, rating, feedback, support analytics, reports, response time, sla compliance, agent performance]
 permissions: [support.settings.manage, support.analytics.read, support.csat.read]
-mcp_tools: [support_analytics_read]
+mcp_tools: [support_analytics_read, support_csat_summary, support_csat_ratings_list, support_settings_get, support_settings_update]
 related: [set-up-sla-policies, reply-to-support-conversations, create-and-manage-support-tickets]
 ---
 

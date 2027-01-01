@@ -4,6 +4,7 @@ summary: Recipe - mark a project deliverable for customer approval, submit it, a
 order: 90
 keywords: [client approval, sign off deliverable, approve design, customer review, deliverable review, revision]
 permissions: [projects.projects.read, projects.projects.update, portal.deliverables.approve]
+mcp_tools: [portal_deliverable_approvals_list]
 related: [what-clients-see-in-the-portal, portal-roles-and-permissions]
 ---
 
@@ -20,6 +21,12 @@ Clients can approve deliverables or ask for revisions in the portal under **Appr
 4. The client sees it under **Approvals** in the portal and approves it or requests a revision.
 5. Follow the status in [Approvals](/client-portal/approvals). Filter by state, for example waiting for the client or changes requested.
 
+## When the client requests changes
+- The deliverable's status changes to **Changes requested** (or **Rejected**), and the project's **Deliverables** tab shows the client's comment under the deliverable, with who decided and when.
+- The deliverable owner, the project owner and the project members get a notification with the client's comment.
+- Make the changes, then click **Submit for review** again. The client sees the deliverable under **Approvals** again.
+
 ## Good to know
 - Deliverables marked for customer approval show a **Customer approval** badge in the project.
+- In the portal, **Approvals** shows a count of deliverables waiting for the client, and each deliverable shows its last decision and comment.
 - The [portal overview](/client-portal) shows how many deliverables are awaiting the client.

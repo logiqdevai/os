@@ -4,6 +4,7 @@ summary: Decide how long documents are kept and whether they are archived, trash
 order: 95
 keywords: [retention, data retention, keep for years, auto delete, archive old files, compliance, gdpr]
 permissions: [documents.retention.manage]
+mcp_tools: [documents_retention_policies_list, documents_retention_policies_create, documents_retention_policies_update, documents_retention_policies_archive, documents_retention_policies_restore]
 related: [place-a-legal-hold, restore-or-delete-files]
 ---
 

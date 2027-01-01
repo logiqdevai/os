@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type FocusEvent } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { Settings, Shield } from "lucide-react";
+import { GripVertical, Pin, Settings, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDragReorder } from "@/hooks/use-drag-reorder";
 import { useSessionData } from "@/features/session/hooks/use-session";
@@ -21,7 +21,7 @@ const RAIL_EXPANDED_W = "w-[248px]";
  * One app of the rail: the 36px icon tile (always in the same place) and, when the rail is expanded, the app's name next
  * to it. The whole row is the link, so the name is clickable too.
  */
-function RailButton({ to, label, active, expanded, badge = 0, children }: { to: string; label: string; active?: boolean; expanded: boolean; badge?: number; children: React.ReactNode }) {
+function RailButton({ to, label, active, expanded, badge = 0, labelClassName, children }: { to: string; label: string; active?: boolean; expanded: boolean; badge?: number; labelClassName?: string; children: React.ReactNode }) {
     const name = badge > 0 ? `${label} (${badge} unread)` : label;
     return (
         <NavLink
@@ -45,8 +45,25 @@ function RailButton({ to, label, active, expanded, badge = 0, children }: { to: 
                 {children}
                 <CountBadge count={badge} ringClassName="ring-rail" className="-right-1.5 -top-1.5" />
             </span>
-            <span className={cn("truncate pr-3 text-sm font-medium transition-opacity duration-150", expanded ? "opacity-100" : "opacity-0")}>{label}</span>
+            <span className={cn("truncate pr-3 text-sm font-medium transition-opacity duration-150", expanded ? "opacity-100" : "opacity-0", labelClassName)}>{label}</span>
         </NavLink>
+    );
+}
+
+/** Pin at the end of an app's row in the expanded rail: adds the app to (or removes it from) Favorites. */
+function RailPinButton({ label, pinned, onToggle }: { label: string; pinned: boolean; onToggle: () => void }) {
+    const name = pinned ? `Remove ${label} from favorite apps` : `Add ${label} to favorite apps`;
+    return (
+        <button
+            type="button"
+            onClick={onToggle}
+            aria-label={name}
+            aria-pressed={pinned}
+            title={pinned ? "Remove from favorite apps" : "Add to favorite apps"}
+            className="absolute right-1 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-rail-foreground opacity-0 transition-opacity hover:bg-white/10 hover:text-white focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/50 group-hover/app:opacity-100 pointer-coarse:opacity-100"
+        >
+            <Pin className={cn("size-3.5", pinned && "fill-current text-warning")} />
+        </button>
     );
 }
 
@@ -58,7 +75,7 @@ function RailSeparator({ expanded }: { expanded: boolean }) {
  * Main app rail (mockups core/shell.css `.rail`). Hidden below md; the mobile sheet replaces it.
  * At rest it is a 72px column of icons; hovering it (or moving keyboard focus into it) expands it over the page with
  * each app's name next to its icon, so people can tell the apps apart. The page never changes width.
- * The person's favorite apps (starred from an app's panel title) sit in their own group on top; drag to reorder them.
+ * The person's favorite apps (pinned from the rail or an app's panel title) sit in their own group on top; drag to reorder them.
  */
 export function Rail() {
     const { visible } = useVisibleApps();
@@ -146,11 +163,22 @@ export function Rail() {
                                     <div
                                         key={app.id}
                                         {...drag.itemProps(app.id)}
-                                        className={cn("rounded-[10px]", drag.overId === app.id && drag.draggingId !== app.id && "ring-1 ring-white/60", drag.draggingId === app.id && "opacity-50")}
+                                        className={cn("group/app relative rounded-[10px]", drag.overId === app.id && drag.draggingId !== app.id && "ring-1 ring-white/60", drag.draggingId === app.id && "opacity-50")}
                                     >
-                                        <RailButton to={appHref(app)} label={app.label} active={active?.id === app.id} expanded={expanded} badge={badges[app.id]}>
+                                        <RailButton to={appHref(app)} label={app.label} active={active?.id === app.id} expanded={expanded} badge={badges[app.id]} labelClassName="pr-16">
                                             <app.icon />
                                         </RailButton>
+                                        {/* The sign that favorites can be reordered; dragging it drags the row. */}
+                                        {expanded && favs.length > 1 && (
+                                            <span
+                                                aria-hidden
+                                                title="Drag to reorder"
+                                                className="absolute right-8 top-1/2 grid size-6 -translate-y-1/2 cursor-grab place-items-center rounded-md text-rail-foreground opacity-50 transition-opacity hover:bg-white/10 hover:text-white hover:opacity-100 active:cursor-grabbing group-hover/app:opacity-100"
+                                            >
+                                                <GripVertical className="size-3.5" />
+                                            </span>
+                                        )}
+                                        {expanded && <RailPinButton label={app.label} pinned onToggle={() => favorites.toggle(app.id)} />}
                                     </div>
                                 ))}
                             </div>
@@ -160,9 +188,12 @@ export function Rail() {
                     {apps.map((app) => (
                         <Fragment key={app.id}>
                             {app.separatorBefore && <RailSeparator expanded={expanded} />}
-                            <RailButton to={appHref(app)} label={app.label} active={active?.id === app.id && !favorites.isFavorite(app.id)} expanded={expanded} badge={badges[app.id]}>
-                                <app.icon />
-                            </RailButton>
+                            <div className="group/app relative">
+                                <RailButton to={appHref(app)} label={app.label} active={active?.id === app.id && !favorites.isFavorite(app.id)} expanded={expanded} badge={badges[app.id]} labelClassName="pr-9">
+                                    <app.icon />
+                                </RailButton>
+                                {expanded && <RailPinButton label={app.label} pinned={favorites.isFavorite(app.id)} onToggle={() => favorites.toggle(app.id)} />}
+                            </div>
                         </Fragment>
                     ))}
                 </div>

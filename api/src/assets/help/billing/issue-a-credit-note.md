@@ -4,7 +4,7 @@ summary: Reduce what a customer owes on an issued invoice, for the full amount o
 order: 70
 keywords: [credit note, credit memo, correct invoice, reduce invoice, partial credit, cancel invoice amount]
 permissions: [finance.credit_notes.manage, finance.invoices.read]
-mcp_tools: [finance_credit_notes_manage]
+mcp_tools: [finance_credit_notes_manage, finance_credit_notes_list, finance_credit_notes_issue, finance_credit_notes_apply, finance_credit_notes_void]
 related: [create-an-invoice, refund-a-payment, void-or-write-off-an-invoice]
 ---
 
@@ -18,7 +18,7 @@ reduces the amount due on the invoice and the income in the ledger.
 ## Steps
 1. Go to [Invoices](/billing/invoices) and open the invoice.
 2. Click the **More actions** button (three dots) and choose **Credit note**.
-3. Keep **Credit the full invoice** on, or turn it off and enter a **Net amount** and **Tax %** for a partial credit.
+3. Keep **Credit the full invoice** on, or turn it off and enter a **Net amount** and pick the **Tax** rate for a partial credit.
 4. Enter a **Reason**.
 5. Keep **Issue now (assigns a CN number)** on to issue it right away, or turn it off to save a draft credit note.
 6. Click **Create credit note**.

@@ -4,7 +4,7 @@ summary: Keep a project's risks, issues, blockers and decisions in one RAID log,
 order: 60
 keywords: [RAID, risk register, issue log, blocker, decision log, mitigation]
 permissions: [projects.risks.manage, projects.issues.manage]
-mcp_tools: [projects_raid_list, projects_risks_create, projects_issues_create]
+mcp_tools: [projects_raid_list, projects_risks_create, projects_issues_create, projects_risks_list, projects_risks_get, projects_risks_update, projects_risks_delete, projects_issues_list, projects_issues_get, projects_issues_update, projects_issues_delete, projects_decisions_list, projects_decisions_get, projects_decisions_create, projects_decisions_update, projects_decisions_delete, projects_dependencies_list, projects_dependencies_get, projects_dependencies_create, projects_dependencies_update, projects_dependencies_delete]
 related: [post-a-project-status-update, set-up-gates-checklists-and-reviews, restore-from-the-trash]
 ---
 

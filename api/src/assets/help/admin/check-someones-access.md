@@ -4,7 +4,7 @@ summary: Use Simulate access to see whether a member may do something, and exact
 order: 45
 keywords: [simulate, why can't, access denied, permission check, troubleshoot access, can they, explain permissions, not allowed]
 permissions: [users.permissions.simulate, users.permissions.read]
-mcp_tools: [users_permissions_simulate]
+mcp_tools: [users_permissions_simulate, users_members_effective_permissions_get]
 related: [assign-roles-to-a-member, add-a-permission-exception, turn-modules-on-or-off]
 ---
 

@@ -25,9 +25,9 @@ export class PublicSigningController {
     @ApiOperation({
         summary: 'Get the signing state',
         description: [
-            'Returns what the signing page needs: `state`, the organization (name, logo), contract number and title, version label and content hash, parties, message, expiry, the signer (masked email and phone, `identity_verified`, `sms_available`), all signers with their status and the current consent text.',
+            'Returns what the signing page needs: `state`, the organization (name, logo, public details for the footer), contract number and title, `language` (the contract\'s) and `labels` (the page wording in that language; emails and the consent text use it too), version label and content hash, parties, message, expiry, the signer (masked email and phone, `identity_verified`, `sms_available`), all signers with their status and the current consent text in the contract\'s language.',
             '',
-            '`state` is `ACTIVE` (your turn), `WAITING` (an earlier signer must sign first), `SIGNED`, `COMPLETED`, `DECLINED`, `CANCELLED` or `EXPIRED`. `sections` (the document text) is returned only after identity verification within the last 12 hours; the first such view records a `VIEWED` event. An expired request is closed on access.',
+            '`state` is `ACTIVE` (your turn), `WAITING` (an earlier signer must sign first), `SIGNED`, `COMPLETED`, `DECLINED`, `CANCELLED` or `EXPIRED`. `sections` (the document text, `{{…}}` placeholders filled from the contract) is returned only after identity verification within the last 12 hours; the first such view records a `VIEWED` event. An expired request is closed on access.',
             '',
             'No authentication: the token is the credential. `404` `signing_link_invalid` for an unknown or replaced token.',
         ].join('\n'),
@@ -74,7 +74,7 @@ export class PublicSigningController {
     @ApiParam(TOKEN_PARAM)
     @ApiOperation({
         summary: 'Decline to sign',
-        description: 'Declines with a `reason`. The whole request becomes `DECLINED`, the version goes back to `APPROVED` and the contract to `READY_FOR_SIGNATURE`, so the sender can revise and send again. Allowed while the request is open, also before it is your turn. Returns the new signing state; `409` `signing_<state>` when the request is already closed. Publishes `contracts.signature.declined`.',
+        description: 'Declines with a `reason`. The whole request becomes `DECLINED` (the other signers who already got the document are emailed in the contract\'s language), the version goes back to `APPROVED` and the contract to `READY_FOR_SIGNATURE`, so the sender can revise and send again. Allowed while the request is open, also before it is your turn. Returns the new signing state; `409` `signing_<state>` when the request is already closed. Publishes `contracts.signature.declined`.',
     })
     decline(@Param('token') token: string, @Body() dto: DeclineDto, @Req() req: Request) { return this.signatures.decline(token, dto, requestMeta(req)); }
 

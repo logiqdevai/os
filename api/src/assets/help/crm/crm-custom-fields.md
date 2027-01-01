@@ -4,7 +4,7 @@ summary: Add your own fields, such as customer tier or region, to companies, con
 order: 110
 keywords: [custom field, extra field, own field, attribute, property, field group]
 permissions: [platform.custom_fields.manage]
-mcp_tools: [platform_custom_fields_list, platform_custom_fields_create, platform_custom_fields_update, platform_custom_fields_archive, platform_custom_fields_restore]
+mcp_tools: [platform_custom_fields_list, platform_custom_fields_create, platform_custom_fields_update, platform_custom_fields_archive, platform_custom_fields_restore, platform_custom_fields_get, platform_custom_fields_reorder, platform_custom_fields_delete, platform_custom_field_groups_list, platform_custom_field_groups_create, platform_custom_field_groups_update, platform_custom_field_groups_delete]
 related: [crm-settings, import-crm-records, convert-a-lead]
 ---
 

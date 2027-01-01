@@ -4,7 +4,10 @@ import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { CrmLeadRulesService } from './lead-rules.service';
 import { CrmTargetsService } from './targets.service';
-import { CreateAssignmentRuleSchema, CreateScoringRuleSchema, CreateTargetSchema, TargetQuerySchema, UpdateTargetSchema } from './dto/rules.dto';
+import {
+    CreateAssignmentRuleSchema, CreateScoringRuleSchema, CreateTargetSchema, TargetListQuerySchema, TargetQuerySchema, UpdateAssignmentRuleSchema,
+    UpdateScoringRuleSchema, UpdateTargetSchema,
+} from './dto/rules.dto';
 
 /** MCP tools for lead rules and sales targets (same services as REST). */
 @Injectable()
@@ -61,6 +64,48 @@ export class CrmRulesMcp implements OnModuleInit {
                 description: 'Recompute the score of every open lead with the current scoring rules.',
                 input: z.object({}),
                 handler: (ctx) => this.rules.rescoreAll(ctx),
+            },
+            {
+                name: 'crm_rules_fields', module: m, resource_type: 'crm_assignment_rule', permission: 'crm.settings.manage', any_permissions: ['crm.scoring_rules.manage'],
+                description: 'Lead fields that assignment and scoring rule conditions can test (key, label, type id | text | number), including cf:<key> custom fields.',
+                input: z.object({}),
+                handler: (ctx) => this.rules.fields(ctx),
+            },
+            {
+                name: 'crm_assignment_rules_update', module: m, resource_type: 'crm_assignment_rule', permission: 'crm.settings.manage', sensitive: true,
+                description: 'Update a lead assignment rule by id (name, conditions, assign_to, priority, enabled). Affects leads created afterwards only.',
+                input: UpdateAssignmentRuleSchema.extend({ id: z.string().uuid() }),
+                handler: (ctx, { id, ...dto }) => this.rules.updateAssignmentRule(ctx, id, dto),
+            },
+            {
+                name: 'crm_assignment_rules_delete', module: m, resource_type: 'crm_assignment_rule', permission: 'crm.settings.manage', sensitive: true,
+                description: 'Permanently delete a lead assignment rule; leads it assigned keep their owner.',
+                input: z.object({ id: z.string().uuid() }),
+                handler: (ctx, args) => this.rules.deleteAssignmentRule(ctx, args.id),
+            },
+            {
+                name: 'crm_scoring_rules_update', module: m, resource_type: 'crm_lead_scoring_rule', permission: 'crm.scoring_rules.manage',
+                description: 'Update a lead scoring rule by id (name, description, conditions, points, order, enabled). Run crm_scoring_rules_recalculate to apply it to existing leads.',
+                input: UpdateScoringRuleSchema.extend({ id: z.string().uuid() }),
+                handler: (ctx, { id, ...dto }) => this.rules.updateScoringRule(ctx, id, dto),
+            },
+            {
+                name: 'crm_scoring_rules_delete', module: m, resource_type: 'crm_lead_scoring_rule', permission: 'crm.scoring_rules.manage', sensitive: true,
+                description: 'Permanently delete a lead scoring rule; existing scores stay until crm_scoring_rules_recalculate.',
+                input: z.object({ id: z.string().uuid() }),
+                handler: (ctx, args) => this.rules.deleteScoringRule(ctx, args.id),
+            },
+            {
+                name: 'crm_targets_list', module: m, resource_type: 'crm_sales_target', permission: 'crm.targets.read',
+                description: 'Sales targets starting in one calendar year (default current year; filter period MONTH|QUARTER|YEAR), each with actual, attainment_percent and elapsed_percent. For targets active on a date use crm_targets_read.',
+                input: TargetListQuerySchema,
+                handler: (ctx, args) => this.targets.list(ctx, args),
+            },
+            {
+                name: 'crm_targets_delete', module: m, resource_type: 'crm_sales_target', permission: 'crm.targets.manage', sensitive: true,
+                description: 'Permanently delete a sales target.',
+                input: z.object({ id: z.string().uuid() }),
+                handler: (ctx, args) => this.targets.remove(ctx, args.id),
             },
         ]);
     }

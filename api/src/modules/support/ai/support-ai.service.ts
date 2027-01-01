@@ -9,6 +9,7 @@ import { OrgAiService } from '@/integrations/ai/services/org-ai.service';
 import { supportAiModel } from '../common/support-ai-model.utils';
 import { ConversationsService } from '../conversations/conversations.service';
 import { SupportWorkService } from './support-work.service';
+import { KnowledgeIndexService } from '../knowledge/knowledge-index.service';
 import { draftFields } from './dto/work-item.dto';
 import { conversationScopeWhere, ticketScopeWhere } from '../common/support-scope.utils';
 import { SUPPORT_PERMS } from '../common/support.constants';
@@ -16,7 +17,6 @@ import { replyLanguageInstruction } from '../common/reply-language.utils';
 import { SuggestionQuery, AcceptSuggestionSchema, AcceptSuggestionInput } from './dto/support-ai.dto';
 import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
-const STOP = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'have', 'from', 'your', 'you', 'are', 'was', 'not', 'but', 'can', 'our', 'how', 'what', 'when', 'please', 'thanks', 'hello', 'hi']);
 
 /** Kinds whose acceptance posts a message on the conversation. */
 const MESSAGE_KINDS: SupportAiSuggestionKind[] = ['REPLY', 'REWRITE', 'TRANSLATION', 'FOLLOW_UP_QUESTION', 'TROUBLESHOOTING'];
@@ -35,6 +35,7 @@ export class SupportAiService {
         private readonly conversations: ConversationsService,
         private readonly ai: OrgAiService,
         private readonly work: SupportWorkService,
+        private readonly knowledgeIndex: KnowledgeIndexService,
     ) { }
 
     async status(ctx: OrgContext) {
@@ -46,23 +47,14 @@ export class SupportAiService {
         return { configured, agent_enabled: settings?.ai_agent_enabled ?? false, require_reply_approval: settings?.ai_require_reply_approval ?? true, pending_suggestions: pending };
     }
 
-    /** Knowledge-base matches for the conversation text (works without AI): general articles plus those of `projectId`, never another project's. */
+    /**
+     * Knowledge-base articles for the conversation, retrieved by meaning (RAG; keyword matching only without an OpenAI
+     * connection): general published articles plus those of `projectId`, never another project's. Each carries its best
+     * matching passages for the prompt.
+     */
     async relatedArticles(ctx: OrgContext, text: string, take = 5, projectId: string | null = null) {
-        const words = [...new Set(text.toLowerCase().match(/[a-zà-ÿ0-9]{4,}/g) ?? [])].filter((w) => !STOP.has(w)).slice(0, 8);
-        if (!words.length) return [];
-        const rows = await this.prisma.knowledgeArticle.findMany({
-            where: {
-                organization_id: ctx.organization_id, status: 'PUBLISHED', archived_at: null,
-                AND: [
-                    { OR: projectId ? [{ project_id: null }, { project_id: projectId }] : [{ project_id: null }] },
-                    { OR: words.flatMap((w) => [{ title: { contains: w, mode: 'insensitive' as const } }, { keywords: { has: w } }]) },
-                ],
-            },
-            select: { id: true, title: true, slug: true, summary: true, visibility: true },
-            take: 20,
-        });
-        const score = (r: { title: string }) => words.filter((w) => r.title.toLowerCase().includes(w)).length;
-        return rows.sort((a, b) => score(b) - score(a)).slice(0, take);
+        const found = await this.knowledgeIndex.search(ctx.organization_id, { q: text.slice(0, 4000), projectId, limit: take, track: { feature: 'support.knowledge_search', ctx } });
+        return found.articles.map((a) => ({ id: a.id, title: a.title, slug: a.slug, summary: a.summary, visibility: a.visibility, score: a.score, passages: a.passages }));
     }
 
     async suggestReply(ctx: OrgContext, conversationId: string) {
@@ -72,7 +64,7 @@ export class SupportAiService {
         const project = conv.inbox?.project ?? null;
         const articles = await this.relatedArticles(ctx, `${conv.subject ?? ''} ${lastCustomer?.body ?? ''}`, 5, project?.id ?? null);
         const transcript = thread.map((m) => `${m.kind === 'CUSTOMER' ? 'Customer' : m.kind === 'INTERNAL_NOTE' ? 'Internal note' : 'Agent'}: ${m.body}`).join('\n\n');
-        const kb = articles.map((a) => `- ${a.title}: ${a.summary ?? ''}`).join('\n');
+        const kb = articles.map((a) => `### ${a.title}${a.summary ? `\n${a.summary}` : ''}\n${a.passages.join('\n').slice(0, 2000)}`).join('\n\n');
         const [langs, org] = await Promise.all([
             this.prisma.supportConversation.findUnique({ where: { id: conversationId }, select: { language: true, contact: { select: { language: true } } } }),
             this.prisma.organization.findUnique({ where: { id: ctx.organization_id }, select: { default_language: true } }),
@@ -85,7 +77,8 @@ export class SupportAiService {
             maxTokens: 500,
             track: { feature: 'support.reply_suggestion', ctx, record: { type: 'support_conversation', id: conversationId } },
         });
-        if (res.available === false) return { available: false, reason: res.reason, message: res.message, suggestion: null, articles };
+        const cited = articles.map(({ passages: _p, ...a }) => a);
+        if (res.available === false) return { available: false, reason: res.reason, message: res.message, suggestion: null, articles: cited };
         const suggestion = await this.prisma.supportAiSuggestion.create({
             data: {
                 organization_id: ctx.organization_id,
@@ -101,7 +94,7 @@ export class SupportAiService {
         });
         await this.audit.record(ctx, 'support_ai.reply_suggested', { resource_type: 'support_conversation', resource_id: conversationId, metadata: { suggestion_id: suggestion.id, model: res.model, input_tokens: res.input_tokens, output_tokens: res.output_tokens } });
         this.events.publish(ctx, { event_key: 'support.ai.suggestion_created', module: ModuleKey.SUPPORT, entity_type: 'SUPPORT_CONVERSATION', entity_id: conversationId, payload: { suggestion_id: suggestion.id, kind: 'REPLY', conversation_id: conversationId } });
-        return { available: true, suggestion: { id: suggestion.id, body: res.text }, articles };
+        return { available: true, suggestion: { id: suggestion.id, body: res.text }, articles: cited };
     }
 
     async summarize(ctx: OrgContext, conversationId: string) {

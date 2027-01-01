@@ -4,7 +4,7 @@ summary: Invite colleagues, freelancers or guests by email, with a role, branch,
 order: 10
 keywords: [invite, add user, add member, new user, add colleague, team member, onboard, freelancer, guest, resend invitation, invitation link]
 permissions: [users.members.invite, users.members.read, users.external_collaborators.manage]
-mcp_tools: [users_members_invite, users_invitations_list, users_invitations_cancel]
+mcp_tools: [users_members_invite, users_invitations_list, users_invitations_cancel, users_invitations_resend]
 related: [accept-an-invitation, assign-roles-to-a-member, create-a-custom-role, set-sign-in-and-security-rules, offboard-or-remove-a-member]
 ---
 

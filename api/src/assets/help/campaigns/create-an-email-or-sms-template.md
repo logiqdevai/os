@@ -4,7 +4,7 @@ summary: Write reusable email or SMS content with {{variables}}, preview it with
 order: 20
 keywords: [template, email template, sms template, newsletter template, variables, merge fields, publish template, versions]
 permissions: [communications.templates.read, communications.templates.create, communications.templates.update, communications.templates.archive, communications.templates.delete, communications.trash.manage]
-mcp_tools: [communications_templates_list, communications_templates_get, communications_templates_create, communications_templates_update, communications_templates_publish, communications_templates_preview, communications_trash_list, communications_trash_restore]
+mcp_tools: [communications_templates_list, communications_templates_get, communications_templates_create, communications_templates_update, communications_templates_publish, communications_templates_preview, communications_trash_list, communications_trash_restore, communications_templates_version_get, communications_templates_edit, communications_templates_duplicate, communications_templates_archive, communications_templates_restore, communications_templates_delete]
 related: [create-and-send-a-campaign, send-a-one-off-email-or-sms, write-campaign-content-with-ai, restore-from-the-trash]
 ---
 

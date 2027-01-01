@@ -1,5 +1,6 @@
 import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 import type { MemberRef } from "@/interfaces/person/person.interface";
+import type { PublicFooterLabels, PublicOrganization } from "@/interfaces/public-organization/public-organization.interface";
 
 /** Decimal columns arrive as strings from the API. */
 export type Money = string | number;
@@ -282,6 +283,13 @@ export interface ProposalComment {
     created_at: string;
     section_id: string | null;
     author_contact_id: string | null;
+    /** Staff author; null for a comment the customer left on the proposal link. */
+    author_membership_id: string | null;
+    /** Name and email the customer gave on the proposal link (email falls back to their CRM contact's). */
+    author_name: string | null;
+    author_email: string | null;
+    /** Set when the staff author edited the text. */
+    edited_at: string | null;
     author: MemberRef | null;
     section: { id: string; title: string } | null;
     version: { version_number: number } | null;
@@ -317,6 +325,10 @@ export interface SendPreview {
     version_id: string;
     version_number: number;
     is_resend: boolean;
+    /** Email subject used when none is given, in the proposal's language. */
+    default_subject: string;
+    /** Email message used when none is given, in the proposal's language. */
+    default_message: string;
     ready: boolean;
     checks: SendCheck[];
     email_enabled: boolean;
@@ -489,6 +501,8 @@ export interface CreateProposalDto {
 
 /** Content and template are not updatable here: content has its own version endpoint, the template only seeds the first version. */
 export interface UpdateProposalDto extends Partial<Omit<CreateProposalDto, "copy_deal_line_items" | "template_id">> {
+    /** Unique in the organization; may be changed in any status. */
+    number?: string;
     valid_until?: string | null;
     reminder_days?: number[];
     link_access_mode?: ProposalLinkAccessMode;
@@ -548,17 +562,90 @@ export interface ProposalDocumentLabels {
     on_acceptance: string; on_milestone: string; on_delivery: string; on_signature: string; on_date: string;
 }
 
+/** Keys of the public page wording the API returns in the proposal's language (api `shared/i18n/proposal-page-labels.ts`). */
+export type ProposalPageLabelKey =
+    | "cancelled_title"
+    | "cancelled_text"
+    | "expired_banner"
+    | "accepted_by"
+    | "declined_by"
+    | "verify_title"
+    | "verify_text"
+    | "verify_text_hint"
+    | "email"
+    | "send_code"
+    | "code_sent"
+    | "dev_code"
+    | "code"
+    | "open_proposal"
+    | "use_another_email"
+    | "version"
+    | "version_sent"
+    | "version_updated"
+    | "dismiss"
+    | "nav_label"
+    | "nav_proposal"
+    | "nav_pricing"
+    | "nav_comments"
+    | "nav_decision"
+    | "show_pricing"
+    | "include_item"
+    | "optional_not_selected"
+    | "download_pdf"
+    | "your_decision"
+    | "accept_proposal"
+    | "request_changes"
+    | "decline"
+    | "bar_changes"
+    | "bar_accept"
+    | "changes_text"
+    | "full_name"
+    | "job_title"
+    | "accept_terms"
+    | "reason"
+    | "what_should_change"
+    | "accept_and_sign"
+    | "decline_proposal"
+    | "send_change_request"
+    | "back"
+    | "error_name"
+    | "error_email"
+    | "error_terms"
+    | "error_reason"
+    | "error_changes"
+    | "done_accepted"
+    | "done_declined"
+    | "done_changes"
+    | "done_notified"
+    | "comments_title"
+    | "you"
+    | "your_question"
+    | "question_placeholder"
+    | "your_name"
+    | "send"
+    | "footer_note";
+export type ProposalPageLabels = Record<ProposalPageLabelKey, string>;
+
 export interface PublicProposal {
     state: PublicProposalState;
-    organization: { name: string; logo_url: string | null };
+    /** The agency's public details (header and footer). */
+    organization: PublicOrganization;
     proposal: { number: string; title: string; currency: string; language: string; valid_until: string | null; status: ProposalStatus; requires_contract: boolean };
     /** Fixed document wording (headings, totals) in the proposal's language (api `shared/i18n/document-labels.ts`). */
     labels: ProposalDocumentLabels;
+    /** Signature pad wording in the proposal's language (api `signing-labels.ts`). */
+    signature_labels: Record<"pad_label" | "pad_hint" | "pad_done" | "pad_undo" | "pad_clear" | "sign_type" | "sign_draw" | "full_name", string>;
+    /** The page's own wording (buttons, forms, states) in the proposal's language. */
+    page_labels: ProposalPageLabels;
+    /** Captions of the agency details in the footer (VAT, registration number). */
+    footer_labels: PublicFooterLabels;
     hint?: string | null;
     recipient?: { company: string | null; contact: string | null; email: string | null };
     version?: {
         version_number: number;
         sent_at: string | null;
+        /** Version the customer saw on their previous visit, when older than this one (a newer version was sent since). */
+        previous_viewed_version_number: number | null;
         payment_terms: string | null;
         sections: { id: string; type: ProposalSectionType; title: string; body: string | null }[];
         line_items: Omit<ProposalLineItem, "product_id">[];
@@ -577,4 +664,8 @@ export interface PublicDecisionDto {
     terms_accepted?: boolean;
     feedback?: string;
     selected_optional_item_ids?: string[];
+    /** Acceptance signature: the typed `signer_name` (default) or a drawn image. */
+    signature_type?: "TYPED" | "DRAWN";
+    /** PNG data URL of the drawn signature. */
+    signature_data_url?: string;
 }

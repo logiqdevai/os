@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { MembershipStatus, ModuleKey, NotificationCategory, NotificationPriority } from 'generated/prisma';
+import { ModuleKey, NotificationCategory, NotificationPriority } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { AuditService } from '@/shared/audit/audit.service';
@@ -114,13 +114,7 @@ export class IntegrationSpendAlertsService implements OnModuleInit, OnModuleDest
     }
 
     /** Active members whose effective permissions (central authorization service) include managing integrations. */
-    private async managers(organizationId: string): Promise<string[]> {
-        const members = await this.prisma.membership.findMany({ where: { organization_id: organizationId, status: MembershipStatus.ACTIVE }, select: { id: true } });
-        const ids: string[] = [];
-        for (const m of members) {
-            const effective = await this.authorization.effectiveFor({ organization_id: organizationId, membership_id: m.id });
-            if (effective.permissions[MANAGE_PERMISSION]) ids.push(m.id);
-        }
-        return ids;
+    private managers(organizationId: string): Promise<string[]> {
+        return this.authorization.membersWithPermission(organizationId, MANAGE_PERMISSION);
     }
 }

@@ -9,10 +9,6 @@
     "watchAssets": false,
     "assets": [
       {
-        "include": "integrations/notifications/templates/**/*",
-        "outDir": "dist"
-      },
-      {
         "include": "generated/**/*",
         "outDir": "dist"
       },

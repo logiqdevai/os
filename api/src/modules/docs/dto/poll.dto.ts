@@ -119,6 +119,22 @@ export const CreatePollSchema = z.object({
     space_id: z.string().uuid().optional(),
 });
 
+/** MCP input of docs_polls_update (same rules as PATCH /docs/polls/:id). */
+export const UpdatePollSchema = z.object({
+    id: z.string().uuid(),
+    question: z.string().min(1).max(300).optional(),
+    description: z.string().max(2000).optional(),
+    options: z.array(z.object({ id: z.string().uuid().optional(), label: z.string().min(1).max(200) })).min(2).max(POLL_MAX_OPTIONS).optional()
+        .describe('Replaces the whole list in order: include the id of each option to keep or rename, omit id for new ones. Options with votes cannot be removed.'),
+    allow_multiple: z.boolean().optional(),
+    max_choices: z.number().int().min(2).max(POLL_MAX_OPTIONS).nullable().optional(),
+    is_anonymous: z.boolean().optional(),
+    results_visibility: z.nativeEnum(WikiPollResultsVisibility).optional(),
+    allow_vote_change: z.boolean().optional(),
+    closes_at: z.string().datetime({ offset: true }).nullable().optional().describe('null removes the closing time.'),
+    space_id: z.string().uuid().nullable().optional(),
+});
+
 export const VotePollSchema = z.object({
     id: z.string().uuid(),
     option_ids: z.array(z.string().uuid()).max(POLL_MAX_OPTIONS).describe('Option ids from docs_polls_get; [] takes the vote back'),

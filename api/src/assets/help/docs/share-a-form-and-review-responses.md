@@ -4,7 +4,7 @@ summary: Assign a published form to your team or share its public link, then rea
 order: 90
 keywords: [form link, public form, assign form, responses, answers, survey results, review response, fill in]
 permissions: [docs.forms.assign, docs.forms.read, docs.forms.review, docs.forms.anonymous_responses.read]
-mcp_tools: [docs_forms_list, docs_forms_responses_list, docs_forms_summary]
+mcp_tools: [docs_forms_list, docs_forms_responses_list, docs_forms_summary, docs_forms_assignments_list, docs_forms_recipients_list, docs_forms_assignments_create, docs_forms_assignments_cancel, docs_forms_assigned_list, docs_forms_fill_get, docs_forms_submit, docs_forms_responses_review, docs_forms_responses_export]
 related: [build-a-form]
 ---
 

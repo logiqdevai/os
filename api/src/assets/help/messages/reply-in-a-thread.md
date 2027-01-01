@@ -4,7 +4,7 @@ summary: Keep side discussions tidy by replying in a thread, follow threads and 
 order: 50
 keywords: [thread, reply, follow thread, conversation thread, threads inbox]
 permissions: [messaging.messages.read, messaging.messages.post]
-mcp_tools: [messaging_messages_thread, messaging_threads_list, messaging_messages_post]
+mcp_tools: [messaging_messages_thread, messaging_threads_list, messaging_messages_post, messaging_messages_follow, messaging_messages_unfollow, messaging_threads_mark_read]
 related: [send-messages-in-a-channel, find-mentions-saved-messages-and-search]
 ---
 

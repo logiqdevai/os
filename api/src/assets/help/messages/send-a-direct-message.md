@@ -4,7 +4,7 @@ summary: Start a private conversation with one colleague, or a group conversatio
 order: 40
 keywords: [dm, direct message, private message, group message, chat with colleague, new message]
 permissions: [messaging.messages.post, messaging.messages.read]
-mcp_tools: [messaging_dms_open, messaging_messages_post, messaging_directory_search]
+mcp_tools: [messaging_dms_open, messaging_messages_post, messaging_directory_search, messaging_presence_list, messaging_presence_get, messaging_presence_update]
 related: [send-messages-in-a-channel, create-and-join-channels, start-a-huddle-or-call, use-end-to-end-encrypted-messages]
 ---
 

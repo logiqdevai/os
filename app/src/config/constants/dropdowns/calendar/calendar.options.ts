@@ -129,3 +129,9 @@ export const CalendarConnectionStatusOptions: DropdownOption<CalendarConnection[
     { id: "ERROR", label: "Needs attention" },
     { id: "DISCONNECTED", label: "Disconnected" },
 ];
+
+/** Video meetings a member can create through a connected Google / Microsoft calendar (GET /calendar/connections/conferencing). */
+export const ConferencingProviderOptions: DropdownOption<"GOOGLE_MEET" | "MICROSOFT_TEAMS">[] = [
+    { id: "GOOGLE_MEET", label: "Google Meet" },
+    { id: "MICROSOFT_TEAMS", label: "Microsoft Teams" },
+];

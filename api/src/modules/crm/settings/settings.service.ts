@@ -10,7 +10,7 @@ import { CreateSettingItemDto, SettingKind, UpdateSettingItemDto } from './dto/s
 import { Delegate } from './interfaces/settings.interface';
 import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
-/** 02 §4, §5, §9, §17 — configurable lead sources, lead statuses, lifecycle stages and loss reasons. */
+/** 02 §4, §5, §9, §17 — configurable lead sources, lead statuses, lifecycle stages, loss reasons and deal types. */
 @Injectable()
 export class CrmSettingsService {
     constructor(
@@ -26,6 +26,7 @@ export class CrmSettingsService {
             case 'lead-statuses': return client.crmLeadStatus as unknown as Delegate;
             case 'lifecycle-stages': return client.crmLifecycleStage as unknown as Delegate;
             case 'loss-reasons': return client.crmLossReason as unknown as Delegate;
+            case 'deal-types': return client.crmDealType as unknown as Delegate;
         }
     }
 
@@ -50,13 +51,14 @@ export class CrmSettingsService {
         await this.defaults.ensure(ctx.organization_id);
         const where = { organization_id: ctx.organization_id, ...(includeArchived ? {} : { archived_at: null }) };
         const order = [{ sort_order: 'asc' as const }, { name: 'asc' as const }];
-        const [lead_sources, lead_statuses, lifecycle_stages, loss_reasons] = await Promise.all([
+        const [lead_sources, lead_statuses, lifecycle_stages, loss_reasons, deal_types] = await Promise.all([
             this.prisma.crmLeadSource.findMany({ where, orderBy: order }),
             this.prisma.crmLeadStatus.findMany({ where, orderBy: order }),
             this.prisma.crmLifecycleStage.findMany({ where, orderBy: order }),
             this.prisma.crmLossReason.findMany({ where, orderBy: order }),
+            this.prisma.crmDealType.findMany({ where, orderBy: order }),
         ]);
-        return { lead_sources, lead_statuses, lifecycle_stages, loss_reasons };
+        return { lead_sources, lead_statuses, lifecycle_stages, loss_reasons, deal_types };
     }
 
     async create(ctx: OrgContext, kind: SettingKind, dto: CreateSettingItemDto) {
@@ -125,7 +127,7 @@ export class CrmSettingsService {
     }
 
     private model(kind: SettingKind) {
-        return ({ 'lead-sources': 'crmLeadSource', 'lead-statuses': 'crmLeadStatus', 'lifecycle-stages': 'crmLifecycleStage', 'loss-reasons': 'crmLossReason' } as const)[kind];
+        return ({ 'lead-sources': 'crmLeadSource', 'lead-statuses': 'crmLeadStatus', 'lifecycle-stages': 'crmLifecycleStage', 'loss-reasons': 'crmLossReason', 'deal-types': 'crmDealType' } as const)[kind];
     }
 
     private async get(ctx: OrgContext, kind: SettingKind, id: string) {

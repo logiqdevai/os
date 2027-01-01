@@ -38,6 +38,7 @@ const DETAIL_INCLUDE = {
     team: { select: { id: true, name: true } },
     branch: { select: { id: true, name: true } },
     lead_source: { select: { id: true, name: true } },
+    deal_type: { select: { id: true, name: true } },
     loss_reason: { select: { id: true, name: true } },
     discount_approved_by: { select: MEMBER_SUMMARY_SELECT },
     contacts: { include: { contact: { select: CONTACT_REF_SELECT } }, orderBy: { created_at: 'asc' } },
@@ -170,7 +171,7 @@ export class CrmDealsService {
         await this.refs.assert(ctx, {
             membership: [data.owner_membership_id, data.secondary_owner_membership_id, data.project_manager_membership_id],
             company: data.company_id, contact: [data.primary_contact_id, ...(contact_ids ?? [])],
-            team: data.team_id, branch: data.branch_id, lead_source: data.lead_source_id,
+            team: data.team_id, branch: data.branch_id, lead_source: data.lead_source_id, deal_type: data.deal_type_id,
         });
         const assigningOther = [data.owner_membership_id, data.secondary_owner_membership_id, data.project_manager_membership_id].some((m) => m && m !== ctx.membership_id);
         this.refs.assertCanAssign(ctx, 'crm.deals.assign', assigningOther);
@@ -217,7 +218,7 @@ export class CrmDealsService {
         const customValues = await this.cf.prepare(ctx, RecordEntityType.CRM_DEAL, custom_fields, { creating: false });
         await this.refs.assert(ctx, {
             membership: [data.owner_membership_id, data.secondary_owner_membership_id, data.project_manager_membership_id],
-            company: data.company_id, contact: data.primary_contact_id, team: data.team_id, branch: data.branch_id, lead_source: data.lead_source_id,
+            company: data.company_id, contact: data.primary_contact_id, team: data.team_id, branch: data.branch_id, lead_source: data.lead_source_id, deal_type: data.deal_type_id,
         });
         const ownersChanged = (['owner_membership_id', 'secondary_owner_membership_id', 'project_manager_membership_id'] as const).some((k) => data[k] !== undefined && data[k] !== before[k]);
         this.refs.assertCanAssign(ctx, 'crm.deals.assign', ownersChanged);

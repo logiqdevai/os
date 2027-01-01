@@ -13,7 +13,6 @@ import { P as PEOPLE, personName } from '@/modules/people/common/people.utils';
 import { taskIdentifier } from '@/modules/tasks/utils/task-number.utils';
 import { ticketScopeWhere } from '@/modules/support/common/support-scope.utils';
 import { contractScopeWhere } from '@/modules/contracts/shared/contracts.utils';
-import { leadScopeWhere } from '@/modules/crm/common/crm-scope.utils';
 import { scopeFilter } from '@/shared/authorization/utils/scope-filter.utils';
 import { recordKey } from '@/modules/ledger/services/ledger-records.service';
 import { ITEM_CAP, dateItem, timedItem } from './calendar-source.types';
@@ -90,11 +89,6 @@ export class DateSources {
                 key: 'bills_due', label: 'Bill due dates', description: 'Due dates of unpaid expenses and bills.', group: 'dates', always_on: false,
                 available: (ctx) => ctx.can(recordKey(LedgerRecordType.EXPENSE, 'read')),
                 list: (ctx, from, to) => this.bills(ctx, from, to),
-            },
-            {
-                key: 'lead_follow_ups', label: 'Lead follow-ups', description: 'Next follow-up dates of leads you own.', group: 'dates', always_on: false,
-                available: (ctx) => !!ctx.membership_id && ctx.can('crm.leads.read'),
-                list: (ctx, from, to) => this.leadFollowUps(ctx, from, to),
             },
             {
                 key: 'access_reviews', label: 'Access reviews', description: 'Due dates of access reviews in progress.', group: 'dates', always_on: false,
@@ -265,18 +259,6 @@ export class DateSources {
         return rows.map((b) => dateItem('bills_due', b.id, {
             title: `${b.counterparty_name ?? b.description} due`, start: b.due_date as Date, color: b.payment_status === LedgerPaymentStatus.OVERDUE ? 'danger' : 'warning',
             link: `/expenses/records/${b.id}`, done: false, detail: b.number,
-        }));
-    }
-
-    private async leadFollowUps(ctx: OrgContext, from: Date, to: Date): Promise<CalendarItem[]> {
-        const rows = await this.prisma.crmLead.findMany({
-            where: { organization_id: ctx.organization_id, owner_membership_id: ctx.membership_id ?? '__none__', archived_at: null, converted_at: null, next_follow_up_at: { gte: from, lt: to }, ...leadScopeWhere(ctx, 'crm.leads.read') },
-            select: { id: true, name: true, next_follow_up_at: true },
-            take: ITEM_CAP,
-        });
-        return rows.map((l) => timedItem('lead_follow_ups', l.id, {
-            title: `Follow up · ${l.name}`, starts_at: l.next_follow_up_at as Date, ends_at: new Date((l.next_follow_up_at as Date).getTime() + 15 * 60_000),
-            color: 'warning', link: `/crm/leads/${l.id}`, done: false, detail: 'Lead',
         }));
     }
 

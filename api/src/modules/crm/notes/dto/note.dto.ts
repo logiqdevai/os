@@ -35,3 +35,9 @@ export const CreateNoteSchema = z.object({
     pinned: z.boolean().optional(),
     mentions: z.array(z.string().uuid()).optional(),
 });
+export const UpdateNoteSchema = z.object({
+    body: z.string().min(1).max(20000).optional().describe('New Markdown text; the previous text is kept in the edit history.'),
+    is_private: z.boolean().optional(),
+    pinned: z.boolean().optional(),
+    mentions: z.array(z.string().uuid()).optional().describe('Full list of mentioned membership IDs; only new mentions are notified.'),
+});

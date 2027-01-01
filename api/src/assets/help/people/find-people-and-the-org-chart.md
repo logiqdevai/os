@@ -4,7 +4,7 @@ summary: Search the employee directory and see reporting lines across the organi
 order: 5
 keywords: [directory, find colleague, org chart, reporting lines, manager, who is who, people search]
 permissions: [employees.directory.read, employees.employees.read]
-mcp_tools: [employees_directory_read, employees_employees_list, employees_org_chart_read]
+mcp_tools: [employees_directory_read, employees_employees_list, employees_org_chart_read, employees_employees_export, employees_me_get]
 related: [edit-an-employee-profile, find-people-by-skill]
 ---
 

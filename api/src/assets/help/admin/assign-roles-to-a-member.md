@@ -4,7 +4,7 @@ summary: Give a member a role for the whole organization, one branch or one team
 order: 30
 keywords: [role, give access, permissions, make admin, promote, scope, temporary access, branch access, team access]
 permissions: [users.roles.assign, users.members.read, organizations.branches.members.manage, organizations.teams.members.manage]
-mcp_tools: [users_roles_assign, users_roles_list, users_members_get]
+mcp_tools: [users_roles_assign, users_roles_list, users_members_get, users_roles_unassign]
 related: [create-a-custom-role, add-a-permission-exception, check-someones-access, set-up-teams, set-up-branches]
 ---
 

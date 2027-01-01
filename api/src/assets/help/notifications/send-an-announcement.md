@@ -4,7 +4,7 @@ summary: Post an organization-wide notice, such as planned maintenance or a poli
 order: 50
 keywords: [announcement, broadcast, notice, message everyone, maintenance, policy, all staff, acknowledge, banner]
 permissions: [notifications.announcements.manage]
-mcp_tools: [notifications_announcements_create, notifications_announcements_publish]
+mcp_tools: [notifications_announcements_create, notifications_announcements_publish, notifications_announcements_live_list, notifications_announcements_acknowledge, notifications_announcements_list, notifications_announcements_audience_list, notifications_announcements_get, notifications_announcements_update, notifications_announcements_delete, notifications_announcements_withdraw]
 related: [use-your-notification-inbox, set-organization-notification-defaults]
 ---
 

@@ -4,7 +4,7 @@ summary: Move files to the trash, restore them, and request permanent deletion w
 order: 90
 keywords: [trash, recycle bin, undelete, recover file, delete forever, permanent delete, storage used, trash period, keep deleted files]
 permissions: [documents.documents.delete, documents.documents.restore, documents.deletions.approve, documents.storage.manage, documents.trash.manage]
-mcp_tools: [documents_documents_delete, documents_documents_restore, documents_storage_usage, documents_trash_list, documents_trash_restore, documents_trash_retention_update]
+mcp_tools: [documents_documents_delete, documents_documents_restore, documents_storage_usage, documents_trash_list, documents_trash_restore, documents_trash_retention_update, documents_deletion_requests_list, documents_deletion_requests_create, documents_deletion_requests_approve, documents_deletion_requests_reject, documents_deletion_requests_cancel]
 related: [place-a-legal-hold, set-up-retention-policies, organize-files-in-folders]
 ---
 
@@ -27,7 +27,8 @@ Shares of the file stop working while it is in the trash. Files under a legal ho
 ## Delete a file permanently
 1. In [Trash](/files/trash), click **Delete forever** on the file.
 2. Confirm with **Request deletion**. The row now shows **Deletion requested**.
-3. Another person with permission to approve deletions opens [Trash](/files/trash) and clicks **Approve deletion**, or **Reject**.
+3. Everyone else with permission to approve deletions gets a notification. One of them opens [Trash](/files/trash) and
+   clicks **Approve deletion**, or **Reject**.
 
 Once approved, the deletion cannot be undone.
 

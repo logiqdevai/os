@@ -81,6 +81,8 @@ export const useCreateFolder = mutation(service.createFolder, "Could not create 
 export const useRenameFolder = () => useEntityUpdate({ root: KEY, mutationFn: service.renameFolder, meta: { errorTitle: "Could not rename the folder", errorToast: false } });
 /** Move a folder with its subtree (errors such as a name clash are shown in the dialog). */
 export const useMoveFolder = mutation(service.moveFolder, "Could not move the folder", false);
+/** Move a folder by drag and drop: there is no dialog, so a refused move (name taken, depth) is toasted. */
+export const useDropMoveFolder = mutation(service.moveFolder, "Could not move the folder");
 /** The folder leaves the tree at once (comes back if it is not empty or under a hold). */
 export const useDeleteFolder = () => useEntityRemove({ root: KEY, mutationFn: service.deleteFolder, meta: { errorTitle: "Could not delete the folder" } });
 
@@ -112,7 +114,7 @@ export const useDeletionRequestAction = () =>
             if (v.action === "approve" && v.document_id) removeEntity(qc, [...KEY, "documents"], v.document_id);
         },
     });
-export const useVaultEntries = (params: UnknownRecord) => useQuery({ queryKey: [...KEY, "vault", params], queryFn: () => service.getVaultEntries(params), placeholderData: keepPreviousData });
+export const useVaultEntries = (params: UnknownRecord, enabled = true) => useQuery({ queryKey: [...KEY, "vault", params], queryFn: () => service.getVaultEntries(params), placeholderData: keepPreviousData, enabled });
 export const useCreateVaultEntry = mutation(service.createVaultEntry, "Could not save the credential");
 export const useUpdateVaultEntry = () => useEntityUpdate({ root: KEY, mutationFn: service.updateVaultEntry, meta: { errorTitle: "Could not save the credential" } });
 export const useDeleteVaultEntry = () => useEntityRemove({ root: KEY, mutationFn: service.deleteVaultEntry, meta: { errorTitle: "Could not delete the credential" } });

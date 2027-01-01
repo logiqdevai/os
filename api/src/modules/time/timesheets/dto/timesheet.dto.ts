@@ -46,3 +46,9 @@ export type WeekQuery = z.infer<typeof WeekQuerySchema>;
 export const SubmitTimesheetSchema = z.object({ period_start: z.string().regex(DATE), comment: z.string().max(1000).optional() });
 export const DecideTimesheetSchema = z.object({ id: z.string().uuid(), comment: z.string().max(1000).optional() });
 export const RejectTimesheetSchema = z.object({ id: z.string().uuid(), comment: z.string().min(3).max(1000) });
+export const BulkTimesheetSchema = z.object({
+    ids: z.array(z.string().uuid()).min(1).max(200).describe('Timesheet IDs (1-200).'),
+    action: z.enum(['approve', 'reject']),
+    comment: z.string().max(1000).optional().describe('Required when action is reject.'),
+});
+export const ReasonTimesheetSchema = z.object({ id: z.string().uuid(), reason: z.string().min(3).max(1000).describe('Why (3-1,000 characters).') });

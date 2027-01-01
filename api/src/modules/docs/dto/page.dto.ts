@@ -273,7 +273,8 @@ export const PageQuerySchema = BaseListQuerySchema.extend({
 export type PageQuery = z.infer<typeof PageQuerySchema>;
 
 export const SearchQuerySchema = BaseListQuerySchema.extend({
-    q: z.string().trim().min(1).max(200).describe('Search text (1 to 200 characters), matched case-insensitively in titles and page bodies.'),
+    q: z.string().trim().min(1).max(200).describe('Search text (1 to 200 characters): a question or words. Matched by meaning (semantic) or case-insensitively in titles and page bodies (keyword).'),
+    mode: z.enum(['auto', 'semantic', 'keyword']).optional().default('auto').describe('`auto` (default) and `semantic` rank pages by meaning with the organization\'s OpenAI embeddings and fall back to keyword matching when no OpenAI connection exists or nothing is indexed yet; `keyword` matches the exact text only. The result\'s `mode` says which search ran.'),
     space_id: z.string().uuid().optional().describe('Only pages in this space (UUID).'),
     page_type: csv(z.nativeEnum(WikiPageType)).meta({ description: 'Only these page types, comma-separated.', example: 'RUNBOOK,FAQ' }),
     owner_id: z.string().uuid().optional().describe('Only pages owned by this membership (UUID).'),
@@ -340,4 +341,34 @@ export const CreateCommentSchema = z.object({
     parent_comment_id: z.string().uuid().optional(),
     block_id: z.string().max(80).optional(),
     mentions: z.array(z.string().uuid()).optional(),
+});
+export const UpdateCommentSchema = z.object({
+    id: z.string().uuid().describe('ID of the page.'),
+    comment_id: z.string().uuid(),
+    body: z.string().min(1).max(10_000),
+});
+export const SetPagePermissionsSchema = z.object({
+    id: z.string().uuid(),
+    visibility: z.nativeEnum(WikiVisibility).describe('ORGANIZATION: everyone who can read the space; any other value: only the owner, the creator and the grants.'),
+    grants: z.array(z.object({
+        principal_type: z.nativeEnum(WikiPrincipalType),
+        principal_id: z.string().uuid(),
+        level: z.nativeEnum(WikiPermissionLevel).describe('VIEW, COMMENT, EDIT or MANAGE.'),
+        inherit: z.boolean().optional().describe('Sub-pages inherit the grant. Defaults to true.'),
+    })).describe('The complete list of grants; replaces every existing grant. [] removes them all.'),
+});
+export const AddPageLinkSchema = z.object({
+    id: z.string().uuid().describe('ID of the page.'),
+    entity_type: z.nativeEnum(RecordEntityType).describe('Type of the platform record, e.g. CRM_COMPANY, PROJECT.'),
+    entity_id: z.string().uuid(),
+    label: z.string().max(200).optional(),
+});
+export const MarkReviewedSchema = z.object({
+    id: z.string().uuid(),
+    notes: z.string().max(2000).optional().describe('Review notes, kept in the audit log.'),
+});
+export const RequireAckSchema = z.object({
+    id: z.string().uuid(),
+    membership_ids: z.array(z.string().uuid()).describe('Members who must acknowledge the page. Members already asked are skipped.'),
+    required_by: z.string().datetime({ offset: true }).optional(),
 });

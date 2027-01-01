@@ -52,6 +52,7 @@ export const UpdateRecipientSettingsSchema = z.object({
     email_enabled: z.boolean().optional(),
     sms_enabled: z.boolean().optional(),
     push_enabled: z.boolean().optional(),
+    desktop_enabled: z.boolean().optional(),
     sound_enabled: z.boolean().optional(),
     show_previews: z.boolean().optional(),
     dnd_enabled: z.boolean().optional(),
@@ -62,4 +63,24 @@ export const UpdateRecipientSettingsSchema = z.object({
     dnd_allow_critical: z.boolean().optional(),
     timezone: z.string().max(64).nullable().optional(),
     digest_frequency: z.nativeEnum(NotificationDigestFrequency).optional(),
+    digest_hour: z.number().int().min(0).max(23).nullable().optional().describe('Hour of day (0–23, in timezone) daily and weekly digests are sent'),
+    digest_weekday: z.number().int().min(0).max(6).nullable().optional().describe('Day weekly digests are sent: 0 = Sunday … 6 = Saturday'),
+    language: z.string().max(10).nullable().optional().describe('Preferred language for notification templates, e.g. en or el'),
+});
+
+/** MCP: same rules as PUT /notifications/preferences/events/:eventTypeId. */
+export const SetEventPreferenceSchema = z.object({
+    event_type_id: z.string().uuid().describe('Event type, as listed by notifications_event_preferences_list'),
+    channel: z.nativeEnum(NotificationChannel),
+    enabled: z.boolean().describe('true to receive this event on the channel, false to stop'),
+    delivery_mode: z.nativeEnum(NotificationDeliveryMode).optional().describe('IMMEDIATE, DIGEST or OFF'),
+});
+
+/** MCP: same rules as PUT /notifications/preferences/subscriptions. */
+export const SetSubscriptionSchema = z.object({
+    entity_type: z.nativeEnum(RecordEntityType).describe('Type of the record, e.g. CRM_DEAL or TASK'),
+    entity_id: z.string().uuid(),
+    entity_label: z.string().max(200).optional().describe('Label shown in your list of followed and muted records'),
+    state: z.enum(['follow', 'mute']),
+    muted_until: z.string().datetime({ offset: true }).nullable().optional().describe('For mute: end of a temporary mute (ISO 8601); omit for a permanent mute'),
 });

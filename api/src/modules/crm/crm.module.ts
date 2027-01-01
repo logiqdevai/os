@@ -30,6 +30,8 @@ import { TagsService } from './tags/tags.service';
 import { SavedViewsController } from './saved-views/saved-views.controller';
 import { SavedViewsService } from './saved-views/saved-views.service';
 import { CrmMiscMcp } from './crm-misc.mcp';
+import { TagsMcp } from './tags/tags.mcp';
+import { SavedViewsMcp } from './saved-views/saved-views.mcp';
 
 import { FilesModule } from '@/modules/files/files.module';
 import { BillingModule } from '@/modules/billing/billing.module';
@@ -78,7 +80,7 @@ const FEATURE_PROVIDERS = [CrmCustomFieldValuesService, CrmCustomFieldsService, 
         CrmDefaultsService, CrmRefsService, CrmStarterData, CrmActivityUndo, CrmTrash, CrmSearch,
         CrmCompaniesService, CrmContactsService, CrmLeadsService, CrmDealsService, CrmDealProposalSync, CrmPipelinesService,
         CrmActivitiesService, CrmNotesService, CrmSettingsService, CrmInsightsService, TagsService, SavedViewsService,
-        CrmCompaniesMcp, CrmContactsMcp, CrmLeadsMcp, CrmDealsMcp, CrmActivitiesMcp, CrmMiscMcp,
+        CrmCompaniesMcp, CrmContactsMcp, CrmLeadsMcp, CrmDealsMcp, CrmActivitiesMcp, CrmMiscMcp, TagsMcp, SavedViewsMcp,
         ...FEATURE_PROVIDERS,
     ],
     exports: [CrmCompaniesService, CrmContactsService, CrmDealsService, CrmDefaultsService, TagsService, CrmCustomFieldValuesService],

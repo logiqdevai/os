@@ -4,6 +4,7 @@ summary: A checklist for owners and admins - organization details, modules, bran
 order: 38
 keywords: [onboarding, first steps, setup, checklist, new organization, configure, start here, admin setup]
 permissions: [organizations.settings.manage, organizations.modules.manage, organizations.branding.manage, organizations.integrations.manage, users.members.invite]
+mcp_tools: [organizations_admin_overview]
 related: [edit-organization-profile, turn-modules-on-or-off, add-your-logo-and-colors, connect-an-ai-provider, connect-email, set-up-teams, set-up-branches, invite-members]
 ---
 

@@ -4,7 +4,7 @@ summary: Add the legal name, billing e-mail, VAT number, currency and payment te
 order: 20
 keywords: [customer, billing details, billing address, vat number, payment terms, legal name, client, billing e-mail]
 permissions: [finance.billing_profiles.manage, finance.invoices.read]
-mcp_tools: [finance_billing_profiles_manage, finance_billing_profiles_suggest, finance_billing_profiles_read]
+mcp_tools: [finance_billing_profiles_manage, finance_billing_profiles_suggest, finance_billing_profiles_read, finance_billing_profiles_get, finance_billing_profiles_update]
 related: [create-an-invoice, set-up-tax-rates, set-up-a-recurring-subscription]
 ---
 

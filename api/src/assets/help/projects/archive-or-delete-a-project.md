@@ -4,7 +4,7 @@ summary: Hide a finished project by archiving it, or move it to the trash and ch
 order: 100
 keywords: [archive project, unarchive project, archived projects, delete project, remove project, restore project, project trash, undelete project, project tasks after delete]
 permissions: [projects.projects.archive, projects.projects.delete, tasks.tasks.delete, projects.trash.manage]
-mcp_tools: [projects_projects_delete, projects_trash_list, projects_trash_restore, projects_trash_purge]
+mcp_tools: [projects_projects_delete, projects_trash_list, projects_trash_restore, projects_trash_purge, projects_projects_archive, projects_projects_unarchive, projects_projects_reopen]
 related: [complete-and-close-a-project, create-a-project-template, restore-from-the-trash]
 ---
 

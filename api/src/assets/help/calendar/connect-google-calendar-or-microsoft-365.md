@@ -4,7 +4,7 @@ summary: Sync your events and reminders both ways with Google Calendar or Outloo
 order: 27
 keywords: [google calendar, outlook, microsoft 365, office 365, sync, two-way sync, connect calendar, google meet, teams, integration, default calendar]
 permissions: [calendar.sync.manage_own, calendar.sync.manage]
-mcp_tools: [calendar_connections_read, calendar_connections_connect, calendar_connections_update, calendar_connections_update_calendar, calendar_connections_sync, calendar_connections_disconnect]
+mcp_tools: [calendar_connections_read, calendar_connections_connect, calendar_connections_update, calendar_connections_update_calendar, calendar_connections_sync, calendar_connections_disconnect, calendar_connections_get, calendar_conferencing_read]
 related: [choose-what-shows-on-your-calendar, create-a-calendar-event, subscribe-to-a-calendar-from-google-apple-or-outlook]
 ---
 

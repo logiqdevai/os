@@ -4,7 +4,7 @@ summary: Update an employee's details as HR, or update your own profile and send
 order: 20
 keywords: [edit employee, update profile, my profile, personal details, emergency contact, change request, self service]
 permissions: [employees.employees.update, employees.profile.update_own, employees.personal_data.manage, employees.personal_data.read]
-mcp_tools: [employees_employees_update, employees_employees_get, employees_change_requests_list, employees_change_requests_decide]
+mcp_tools: [employees_employees_update, employees_employees_get, employees_change_requests_list, employees_change_requests_decide, employees_me_get, employees_me_update, employees_me_change_requests_cancel, employees_employees_change_position, employees_employees_availability_set, employees_emergency_contacts_list, employees_emergency_contacts_create, employees_emergency_contacts_update, employees_emergency_contacts_delete, employees_languages_set, employees_languages_delete, employees_equipment_list, employees_equipment_create, employees_equipment_update, employees_hr_documents_list, employees_hr_documents_create, employees_hr_documents_update, employees_hr_documents_delete, employees_hr_notes_list, employees_hr_notes_create, employees_hr_notes_update, employees_hr_notes_delete, employees_me_hr_notes_acknowledge, employees_work_schedules_list, employees_work_schedules_set, employees_employees_archive, employees_employees_restore]
 related: [add-an-employee, find-people-and-the-org-chart]
 ---
 

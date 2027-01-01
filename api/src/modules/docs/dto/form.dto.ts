@@ -165,11 +165,45 @@ export const SubmissionQuerySchema = BaseListQuerySchema.extend({
 });
 export type SubmissionQuery = z.infer<typeof SubmissionQuerySchema>;
 
+/** Zod twins of the class DTOs above, for MCP tools (same fields and limits). */
 export const CreateFormSchema = z.object({
     name: z.string().min(1).max(160),
     description: z.string().max(2000).optional(),
     kind: z.nativeEnum(CustomFormKind).optional(),
     space_id: z.string().uuid().optional(),
-    fields_schema: FieldsSchema.optional(),
-    is_anonymous: z.boolean().optional(),
+    fields_schema: FieldsSchema.optional().describe('Fields in display order: key (unique snake_case), type, label, description, required, visible, options [{ value, label }] for choice fields, scale { min, max } for SCALE. SECTION, PAGE_BREAK and DIVIDER are layout only.'),
+    is_anonymous: z.boolean().optional().describe('Never store who responded. Locked after the first response.'),
+    allow_multiple_submissions: z.boolean().optional(),
+    requires_review: z.boolean().optional().describe('New responses start as UNDER_REVIEW.'),
+    reviewer_membership_ids: z.array(z.string().uuid()).optional(),
+    confirmation_message: z.string().max(1000).optional(),
+    opens_at: z.string().datetime({ offset: true }).optional(),
+    closes_at: z.string().datetime({ offset: true }).optional(),
+});
+
+export const UpdateFormSchema = CreateFormSchema.partial().extend({ id: z.string().uuid() });
+
+export const PublishFormSchema = z.object({
+    id: z.string().uuid(),
+    change_summary: z.string().max(500).optional(),
+});
+
+export const CreateAssignmentSchema = z.object({
+    id: z.string().uuid().describe('ID of the form.'),
+    target_type: z.nativeEnum(FormAssignmentTargetType).describe('MEMBERSHIP, TEAM, DEPARTMENT, BRANCH or ORGANIZATION (every active member, no target_id).'),
+    target_id: z.string().uuid().optional(),
+    due_at: z.string().datetime({ offset: true }).optional(),
+    message: z.string().max(1000).optional(),
+});
+
+export const SubmitFormSchema = z.object({
+    id: z.string().uuid().describe('ID of the form.'),
+    answers: z.record(z.string(), z.unknown()).describe('Answers keyed by field key: text, email, date (YYYY-MM-DD) as strings; number and scale as numbers; checkbox as boolean; single choice as an option value; multi choice as an array of option values.'),
+});
+
+export const ReviewSubmissionSchema = z.object({
+    id: z.string().uuid().describe('ID of the form.'),
+    submission_id: z.string().uuid().describe('ID of the response.'),
+    status: z.enum([FormSubmissionStatus.UNDER_REVIEW, FormSubmissionStatus.REVIEWED, FormSubmissionStatus.REJECTED]),
+    review_notes: z.string().max(2000).optional(),
 });

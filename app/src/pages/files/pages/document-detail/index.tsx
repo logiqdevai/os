@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Archive, ArchiveRestore, CheckCheck, ChevronRight, Download, ExternalLink, FolderInput, Link2, Lock, RotateCcw, Share2, Star, Trash2, Unlock, Upload } from "lucide-react";
 import { Page, PageHeader, KeyValueList, Section } from "@/components/ui/page";
-import { Markdown } from "@/components/ui/markdown";
+import { FilePreview } from "@/components/ui/file-preview-dialog";
 import { InlineText } from "@/components/ui/inline-edit";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,8 @@ import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 import { usePermissions } from "@/hooks/use-permission";
 import { formatDate, formatDateTime, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { SharePermissionOptions, ShareSubjectTypeOptions } from "@/config/constants/dropdowns/files/files.options";
+import { DocumentSourceOptions, SharePermissionOptions, ShareSubjectTypeOptions } from "@/config/constants/dropdowns/files/files.options";
+import { ModuleKeyOptions } from "@/config/constants/dropdowns/admin/module-key.options";
 import * as service from "@/features/files/services/files.services";
 import {
     useArchiveDocument, useCreateShare, useDeleteDocument, useDocument, useUnarchiveDocument, useUpdateDocument, useDocumentVersions, useFileApprovals, useRequestApproval, useRestoreDocumentVersion, useRevokeShare, useSetDocumentFavorite, useSetLegalHold, useShares,
@@ -98,6 +99,7 @@ export default function DocumentDetailPage() {
                                 { label: "File name", value: <span className="break-all">{d.filename}</span> },
                                 { label: "Size", value: formatBytes(d.size) },
                                 { label: "Type", value: d.mimetype },
+                                { label: "Source", value: [getDropdownOptionLabel(DocumentSourceOptions, d.source), d.source_module ? `from ${getDropdownOptionLabel(ModuleKeyOptions, d.source_module)}` : null].filter(Boolean).join(" ") },
                                 { label: "Version", value: d.current_version ? `v${d.current_version.version_number} · ${formatDateTime(d.current_version.created_at)}` : null },
                                 { label: "Owner", value: d.owner ? <MemberAvatar person={d.owner.user} size="xs" showName /> : null },
                                 { label: "Folder", value: d.folder ? <Link className="text-info hover:underline" to={`${Routes.files.root}?folder=${d.folder.id}`}>{d.folder.name}</Link> : "No folder" },
@@ -135,50 +137,20 @@ export default function DocumentDetailPage() {
     );
 }
 
-const TEXT_PREVIEW_MAX = 512 * 1024;
-
-/** Inline preview through a short-lived signed URL: images, PDFs (browser viewer) and text / Markdown files (first 512 KB). */
+/**
+ * Inline preview of the current version through a short-lived signed URL, with the shared file viewer: images, PDF,
+ * video, audio, text / Markdown / code / CSV, Word and Excel (rendered in the browser), other Office files through
+ * Office Online when the API is public. Anything else (or a failure) offers the download.
+ */
 function Preview({ doc }: { doc: DocumentDetail }) {
-    const [src, setSrc] = useState<string | null>(null);
-    const [text, setText] = useState<string | null>(null);
-    const [error, setError] = useState(false);
-    const isText = doc.type_group === "text" && doc.size <= TEXT_PREVIEW_MAX;
-    const previewable = doc.type_group === "image" || doc.type_group === "pdf" || isText;
-    useEffect(() => {
-        let cancelled = false;
-        setSrc(null);
-        setText(null);
-        setError(false);
-        if (previewable && doc.current_version) {
-            service.getDownloadUrl(doc.id, { disposition: "inline" })
-                .then(async (u) => {
-                    const url = apiUrl(u.path);
-                    if (isText) {
-                        const res = await fetch(url);
-                        if (!res.ok) throw new Error(String(res.status));
-                        const body = await res.text();
-                        if (!cancelled) setText(body);
-                    }
-                    if (!cancelled) setSrc(url);
-                })
-                .catch(() => !cancelled && setError(true));
-        }
-        return () => { cancelled = true; };
-    }, [doc.id, doc.current_version?.id, previewable, isText, doc.current_version]);
-    if (!previewable) return <div className="flex items-center justify-center gap-3 rounded-lg border border-border bg-card p-10 text-[13px] text-muted-foreground"><FileIcon type={doc.type_group} className="size-8" /> No preview for this file type — open or download it.</div>;
-    if (error) return <div className="rounded-lg border border-border bg-card"><EmptyState compact title="Preview not available" /></div>;
-    if (!src) return <ListSkeleton rows={4} />;
-    if (isText) {
-        const md = /\.(md|markdown)$/i.test(doc.filename);
-        return (
-            <div className="max-h-[70vh] overflow-auto rounded-lg border border-border bg-card p-4">
-                {md ? <Markdown source={text ?? ""} /> : <pre className="whitespace-pre-wrap break-words font-mono text-xs text-foreground">{text}</pre>}
-            </div>
-        );
-    }
-    return doc.type_group === "image"
-        ? <div className="flex justify-center rounded-lg border border-border bg-secondary p-2"><img src={src} alt={doc.title} className="max-h-[60vh] max-w-full rounded object-contain" /></div>
-        : <iframe src={src} title={doc.title} className="h-[70vh] w-full rounded-lg border border-border bg-card" />;
+    if (!doc.current_version) return <div className="rounded-lg border border-border bg-card"><EmptyState compact title="This file has no version yet" /></div>;
+    return (
+        <FilePreview
+            key={doc.current_version.id}
+            file={{ id: doc.current_version.id, name: doc.filename, mimetype: doc.mimetype, size: doc.size }}
+            getUrl={async () => apiUrl((await service.getDownloadUrl(doc.id, { disposition: "inline" })).path)}
+        />
+    );
 }
 
 function VersionsTab({ doc, onUpload }: { doc: DocumentDetail; onUpload: () => void }) {

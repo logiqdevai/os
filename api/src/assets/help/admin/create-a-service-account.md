@@ -4,7 +4,7 @@ summary: Give an integration, automation or AI agent its own identity with its o
 order: 98
 keywords: [service account, bot, robot user, integration user, machine user, non-human, agent identity, automation account]
 permissions: [organizations.service_accounts.manage, users.roles.assign, organizations.api_keys.manage]
-mcp_tools: [organizations_service_accounts_list, organizations_service_accounts_suspend]
+mcp_tools: [organizations_service_accounts_list, organizations_service_accounts_suspend, organizations_service_accounts_get, organizations_service_accounts_create, organizations_service_accounts_update, organizations_service_accounts_reactivate, organizations_service_accounts_revoke, organizations_service_accounts_role_assign, organizations_service_accounts_role_unassign]
 related: [create-api-keys, confirm-sensitive-agent-calls, review-agent-and-api-activity]
 ---
 

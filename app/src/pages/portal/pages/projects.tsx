@@ -12,7 +12,7 @@ import { formatDate } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ProjectHealthOptions, ProjectHealthTone } from "@/config/constants/dropdowns/portal/portal.options";
 import { usePortalProject, usePortalProjects } from "@/features/portal/hooks/use-portal";
-import { DeliverableStatusBadge, PortalCard, PortalHeader, ProgressBar } from "../components/portal-ui";
+import { DeliverableLastReview, DeliverableStatusBadge, PortalCard, PortalHeader, ProgressBar } from "../components/portal-ui";
 import { ReviewDialog } from "../components/review-dialog";
 import type { PortalDeliverable } from "@/features/portal/interfaces/portal.interfaces";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -100,8 +100,8 @@ export function PortalProjectPage() {
                         {p.deliverables.length ? (
                             <ul className="divide-y divide-border-soft">
                                 {p.deliverables.map((d) => (
-                                    <li key={d.id} className="flex flex-wrap items-center gap-2 py-3">
-                                        <div className="min-w-0 flex-1"><div className="text-[13px] font-medium">{d.name}</div>{d.description && <div className="text-xs text-muted-foreground">{d.description}</div>}{d.reviews[0]?.comment && <div className="mt-1 text-xs text-muted-foreground">Last feedback: “{d.reviews[0].comment}”</div>}</div>
+                                    <li key={d.id} className="flex flex-wrap items-start gap-2 py-3">
+                                        <div className="min-w-0 flex-1"><div className="text-[13px] font-medium">{d.name}</div>{d.description && <div className="text-xs text-muted-foreground">{d.description}</div>}<DeliverableLastReview deliverable={d} /></div>
                                         <DeliverableStatusBadge status={d.status} />
                                         {p.can_approve && awaiting(d) && <Button size="sm" onClick={() => setReviewing(d)}>Review</Button>}
                                     </li>

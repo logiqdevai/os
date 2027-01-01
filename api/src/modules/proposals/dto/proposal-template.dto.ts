@@ -2,6 +2,7 @@ import { ApiProperty, PartialType, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { ProposalSectionType } from 'generated/prisma';
+import { z } from 'zod';
 
 export class TemplateSectionDto {
     @ApiProperty({ enum: ProposalSectionType, description: 'Kind of section, e.g. `COVER`, `SCOPE`, `PRICING` or `CUSTOM`.' })
@@ -122,3 +123,41 @@ export class CreateApprovalRuleDto {
 export class UpdateApprovalRuleDto extends PartialType(CreateApprovalRuleDto) { }
 
 export const APPROVAL_FIELDS = FIELDS;
+
+// --- Zod twins for MCP tools (same rules as the DTOs) --------------------------------------------
+
+export const CreateProposalTemplateSchema = z.object({
+    name: z.string().min(1).max(200),
+    description: z.string().max(2000).nullish(),
+    work_type: z.string().max(60).nullish().describe('Kind of work, used to filter templates.'),
+    language: z.string().max(10).optional(),
+    sections: z.array(z.object({
+        type: z.nativeEnum(ProposalSectionType),
+        title: z.string().min(1).max(200),
+        body_template: z.string().max(100000).optional().describe('Markdown body with `{{variables}}` such as `{{customer.name}}`.'),
+        is_required: z.boolean().optional(),
+    })).max(60).describe('Ordered sections copied into new proposals (up to 60).'),
+    defaults: z.record(z.string(), z.unknown()).nullish().describe('Default content for new proposals: `{ payment_terms, line_items[], payment_schedule[], tax_percent }`.'),
+    variables: z.array(z.string()).max(60).optional(),
+    default_validity_days: z.number().int().min(1).max(365).optional(),
+    is_default: z.boolean().optional().describe('Make this the organization default template; the previous default is unset.'),
+    change_summary: z.string().max(500).optional(),
+});
+export const UpdateProposalTemplateSchema = CreateProposalTemplateSchema.partial();
+
+export const CreateProposalApprovalRuleSchema = z.object({
+    name: z.string().min(1).max(200),
+    conditions: z.array(z.object({
+        field: z.enum(FIELDS),
+        operator: z.enum(OPERATORS),
+        value: z.union([z.number(), z.string(), z.boolean()]),
+    })).min(1).max(10).describe('All conditions must match for the rule to apply (1–10).'),
+    steps: z.array(z.object({
+        step: z.number().int().min(1).max(10).describe('Lower steps are decided first; the same number decides in parallel.'),
+        name: z.string().min(1).max(120),
+        approver_membership_id: z.string().uuid(),
+    })).min(1).max(10),
+    priority: z.number().min(0).max(10000).optional().describe('Evaluation order, lowest first (default 100).'),
+    enabled: z.boolean().optional(),
+});
+export const UpdateProposalApprovalRuleSchema = CreateProposalApprovalRuleSchema.partial();

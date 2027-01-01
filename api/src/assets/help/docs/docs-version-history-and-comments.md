@@ -4,7 +4,7 @@ summary: Discuss a page in comments, see every saved version, restore an old one
 order: 60
 keywords: [comments, feedback, version history, restore, undo, backlinks, revert, history]
 permissions: [docs.pages.read, docs.pages.update]
-mcp_tools: [docs_pages_comments_list, docs_pages_comments_create, docs_pages_versions_list, docs_pages_version_restore, docs_pages_links_list]
+mcp_tools: [docs_pages_comments_list, docs_pages_comments_create, docs_pages_versions_list, docs_pages_version_restore, docs_pages_links_list, docs_pages_version_get, docs_pages_comments_update, docs_pages_comments_resolve, docs_pages_comments_reopen, docs_pages_comments_delete, docs_pages_links_add, docs_pages_links_remove]
 related: [write-a-docs-page, share-a-docs-page]
 ---
 

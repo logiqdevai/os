@@ -24,6 +24,9 @@ export const PortalApiRoutes = {
         memberships: "/portal/me/memberships",
         me: "/portal/me",
         dashboard: "/portal/dashboard",
+        attention: "/portal/attention",
+        /** Socket.IO namespace of live thread updates (requests and conversations). */
+        socket_namespace: "/portal",
         projects: "/portal/projects",
         project: (id: string) => `/portal/projects/${id}`,
         approvals: "/portal/approvals",

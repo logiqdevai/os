@@ -34,6 +34,9 @@ export const TaskFilterOptions: DropdownOption[] = [
     { id: "project_id", label: "Project" },
 ];
 
+/** First value of the single-choice task filters: not filtered. */
+export const TaskAnyFilterOption: DropdownOption = { id: "all", label: "Any" };
+
 /** Task events listed in the activity section, worded to follow the person's name. */
 export const TaskActivityEventOptions: DropdownOption[] = [
     { id: "task.created", label: "created the task" },

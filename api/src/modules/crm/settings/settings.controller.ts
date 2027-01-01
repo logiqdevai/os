@@ -22,7 +22,7 @@ export class CrmSettingsController {
     @ApiOperation({
         summary: 'Get CRM settings',
         description: [
-            "Returns the organization's configurable CRM lists in one call: `lead_sources`, `lead_statuses`, `lifecycle_stages` and `loss_reasons`, each sorted by position, then name. Use them to fill pickers and to resolve IDs on leads, contacts, companies and deals.",
+            "Returns the organization's configurable CRM lists in one call: `lead_sources`, `lead_statuses`, `lifecycle_stages`, `loss_reasons` and `deal_types`, each sorted by position, then name. Use them to fill pickers and to resolve IDs on leads, contacts, companies and deals.",
             '',
             'The first call for an organization creates the default lists. Archived options are left out unless you pass `archived=true` and hold `crm.settings.manage`.',
         ].join('\n'),
@@ -55,7 +55,7 @@ export class CrmSettingsController {
             '**Errors.** `400` `invalid_kind` for an unknown list; `400` `invalid_flags` when a lead status is both converted and lost.',
         ].join('\n'),
     })
-    @ApiParam({ name: 'kind', enum: SETTING_KINDS, description: 'Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages` or `loss-reasons`.' })
+    @ApiParam({ name: 'kind', enum: SETTING_KINDS, description: 'Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages`, `loss-reasons` or `deal-types`.' })
     create(@CurrentOrg() ctx: OrgContext, @Param('kind', SettingKindPipe) kind: SettingKind, @Body() dto: CreateSettingItemDto) {
         return this.settings.create(ctx, kind, dto);
     }
@@ -66,7 +66,7 @@ export class CrmSettingsController {
         summary: 'Reorder settings options',
         description: 'Sets the position of the listed options in the order given and returns all CRM settings lists, archived options included. Records a `crm.settings.changed` audit event. Answers `404` `reference_not_found` when an ID does not belong to the list.',
     })
-    @ApiParam({ name: 'kind', enum: SETTING_KINDS, description: 'Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages` or `loss-reasons`.' })
+    @ApiParam({ name: 'kind', enum: SETTING_KINDS, description: 'Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages`, `loss-reasons` or `deal-types`.' })
     reorder(@CurrentOrg() ctx: OrgContext, @Param('kind', SettingKindPipe) kind: SettingKind, @Body() dto: ReorderSettingDto) {
         return this.settings.reorder(ctx, kind, dto.ids);
     }
@@ -77,7 +77,7 @@ export class CrmSettingsController {
         summary: 'Update a settings option',
         description: 'Renames an option or changes its flags. Records already using it keep it. Making it the default removes the flag from the others. Records a `crm.settings.changed` audit event and publishes the event of the same name. Answers `404` `setting_not_found` and `400` `invalid_flags`.',
     })
-    @ApiParam({ name: 'kind', enum: SETTING_KINDS, description: 'Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages` or `loss-reasons`.' })
+    @ApiParam({ name: 'kind', enum: SETTING_KINDS, description: 'Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages`, `loss-reasons` or `deal-types`.' })
     @ApiParam({ name: 'id', description: 'ID of the option (UUID).' })
     update(@CurrentOrg() ctx: OrgContext, @Param('kind', SettingKindPipe) kind: SettingKind, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateSettingItemDto) {
         return this.settings.update(ctx, kind, id, dto);
@@ -93,7 +93,7 @@ export class CrmSettingsController {
             '**Errors.** `409` `setting_is_default` when the option is the default (make another one the default first); `409` `setting_required` when it is the last active converted or lost lead status.',
         ].join('\n'),
     })
-    @ApiParam({ name: 'kind', enum: SETTING_KINDS, description: 'Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages` or `loss-reasons`.' })
+    @ApiParam({ name: 'kind', enum: SETTING_KINDS, description: 'Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages`, `loss-reasons` or `deal-types`.' })
     @ApiParam({ name: 'id', description: 'ID of the option (UUID).' })
     archive(@CurrentOrg() ctx: OrgContext, @Param('kind', SettingKindPipe) kind: SettingKind, @Param('id', ParseUUIDPipe) id: string) {
         return this.settings.archive(ctx, kind, id, true);
@@ -105,7 +105,7 @@ export class CrmSettingsController {
         summary: 'Restore a settings option',
         description: 'Brings an archived option back into pickers. Records a `crm.settings.changed` audit event and publishes the event of the same name.',
     })
-    @ApiParam({ name: 'kind', enum: SETTING_KINDS, description: 'Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages` or `loss-reasons`.' })
+    @ApiParam({ name: 'kind', enum: SETTING_KINDS, description: 'Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages`, `loss-reasons` or `deal-types`.' })
     @ApiParam({ name: 'id', description: 'ID of the option (UUID).' })
     restore(@CurrentOrg() ctx: OrgContext, @Param('kind', SettingKindPipe) kind: SettingKind, @Param('id', ParseUUIDPipe) id: string) {
         return this.settings.archive(ctx, kind, id, false);

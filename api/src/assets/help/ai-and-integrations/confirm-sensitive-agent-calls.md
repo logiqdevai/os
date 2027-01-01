@@ -4,7 +4,7 @@ summary: Approve or reject actions that AI agents and service accounts ask to ru
 order: 85
 keywords: [confirm, approve, reject, human in the loop, sensitive action, agent approval, awaiting confirmation, safety, ai approval]
 permissions: [organizations.api_activity.read]
-mcp_tools: [organizations_api_activity_list]
+mcp_tools: [organizations_api_activity_list, organizations_api_activity_reject]
 related: [review-agent-and-api-activity, choose-what-ai-agents-may-do, create-a-service-account, ask-the-ai-assistant, connect-claude-or-chatgpt]
 ---
 

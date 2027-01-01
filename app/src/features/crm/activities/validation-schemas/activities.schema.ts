@@ -11,6 +11,8 @@ export const activityFormSchema = z.object({
     owner_membership_id: z.string().optional(),
     location: z.string().trim().max(300).optional(),
     meeting_url: z.string().trim().max(500).optional(),
+    /** Calendar event created from the form ("Create meeting"). */
+    calendar_event_id: z.string().optional(),
     description: z.string().trim().max(5000).optional(),
     outcome: z.string().trim().max(2000).optional(),
 });

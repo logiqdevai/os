@@ -4,6 +4,7 @@ import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, Is
 import { ContractClauseStatus, ContractRenewalType, ContractTemplateStatus } from 'generated/prisma';
 import { z } from 'zod';
 import { BaseListQuerySchema, boolish } from '@/shared/utils/pagination/pagination.utils';
+import { dateString } from '@/shared/utils/zod/zod-fields.utils';
 
 // --- Contract types ------------------------------------------------------------------
 
@@ -123,3 +124,101 @@ export const LibraryQuerySchema = BaseListQuerySchema.extend({
 export type LibraryQuery = z.infer<typeof LibraryQuerySchema>;
 
 export const TemplateStatusValues = ContractTemplateStatus;
+
+// --- Zod twins for MCP tools (same fields and limits as the DTO classes above) ----------
+
+const jsonObject = z.record(z.string(), z.unknown());
+
+export const CreateContractTypeSchema = z.object({
+    name: z.string().min(1).max(120).describe('Display name; a unique slug is derived from it.'),
+    description: z.string().max(2000).optional(),
+    default_template_id: z.string().uuid().optional().describe('Template used for new contracts of this type when none is given.'),
+    required_metadata: z.array(z.string()).optional().describe('Contract fields that must have a value before a version can be submitted for approval, e.g. `["start_date","end_date","total_value"]`.'),
+    approval_workflow: z.array(jsonObject).optional().describe('Approval steps used when no approval rule matches: `[{ step, name, approver: { membership_id } | { team_id } }]`.'),
+    signature_requirements: jsonObject.optional().describe('Free-form signature requirements (stored as JSON).'),
+    default_renewal_type: z.nativeEnum(ContractRenewalType).optional().describe('`NONE`, `MANUAL`, `AUTOMATIC` or `EVERGREEN`.'),
+    default_notice_days: z.number().int().min(0).max(3650).optional(),
+    reminder_windows_days: z.array(z.number().int().min(0)).optional().describe('Reminder windows in days before end date / notice deadline (default `[90, 60, 30, 14, 7]`; empty turns reminders off).'),
+    retention_days: z.number().int().min(0).optional().describe('Days after a contract of this type closes before it may be deleted; omit to keep closed contracts indefinitely.'),
+    sort_order: z.number().int().optional(),
+});
+export const UpdateContractTypeSchema = CreateContractTypeSchema.partial();
+
+export const TemplateSectionSchema = z.object({
+    key: z.string().regex(/^[a-z0-9_]{1,60}$/, 'key must be lowercase letters, digits or _').describe('Unique key of the section within the version.'),
+    title: z.string().min(1).max(200),
+    body: z.string().max(100_000).optional().describe('Markdown body with `{{placeholders}}` such as `{{customer.name}}`.'),
+    clause_key: z.string().optional().describe('Key of a library clause to embed; used when `body` is empty.'),
+    is_optional: z.boolean().optional(),
+    is_appendix: z.boolean().optional().describe('Appendix sections start on a new page in the PDF.'),
+    sort_order: z.number().int().optional(),
+});
+
+export const TemplateVersionSchema = z.object({
+    change_summary: z.string().max(500).optional(),
+    sections: z.array(TemplateSectionSchema).max(200).describe('Sections in order; keys must be unique.'),
+    variables: z.array(jsonObject).optional(),
+    conditional_rules: z.array(jsonObject).optional(),
+    signature_blocks: z.array(jsonObject).optional(),
+    required_fields: z.array(z.string()).optional(),
+});
+
+export const CreateContractTemplateSchema = TemplateVersionSchema.extend({
+    name: z.string().min(1).max(160),
+    description: z.string().max(2000).optional(),
+    type_id: z.string().uuid().optional().describe('Contract type the template belongs to.'),
+    language: z.string().max(10).optional().describe('Language of the template (default `en`).'),
+    publish: z.boolean().optional().describe('Publish version 1 right away (default `false`: the template stays `DRAFT`).'),
+});
+
+export const UpdateContractTemplateSchema = z.object({
+    name: z.string().min(1).max(160).optional(),
+    description: z.string().max(2000).optional(),
+    type_id: z.string().uuid().optional(),
+    language: z.string().max(10).optional(),
+});
+
+export const CreateContractClauseSchema = z.object({
+    key: z.string().regex(/^[a-z0-9_]{2,80}$/, 'key must be lowercase letters, digits or _').describe('Unique key templates use to embed the clause (`clause_key`).'),
+    name: z.string().min(1).max(160),
+    category: z.enum(CLAUSE_CATEGORIES),
+    description: z.string().max(2000).optional(),
+    text: z.string().min(1).max(50_000).describe('Clause text in Markdown; becomes version 1.'),
+    status: z.nativeEnum(ContractClauseStatus).optional().describe('`DRAFT`, `ACTIVE` (default) or `DEPRECATED`.'),
+    usage_restrictions: jsonObject.optional(),
+});
+
+export const UpdateContractClauseSchema = z.object({
+    name: z.string().min(1).max(160).optional(),
+    category: z.enum(CLAUSE_CATEGORIES).optional(),
+    description: z.string().max(2000).optional(),
+    status: z.nativeEnum(ContractClauseStatus).optional().describe('`DEPRECATED` stamps `deprecated_at`; any other status clears it.'),
+    usage_restrictions: jsonObject.optional(),
+});
+
+export const ClauseVersionSchema = z.object({
+    text: z.string().min(1).max(50_000).describe('New clause text in Markdown.'),
+    change_summary: z.string().max(500).optional(),
+    effective_date: dateString.optional().describe('Date the new text takes effect (YYYY-MM-DD). Defaults to now.'),
+});
+
+export const RuleConditionSchema = z.object({
+    field: z.string().describe('`total_value`, `one_time_value`, `recurring_value`, `type_id`, `risk_level`, `renewal_type`, `relation_kind`, `currency`, `processes_personal_data` or `term_months`.'),
+    operator: z.enum(['>', '>=', '<', '<=', '=', '!=', 'in', 'not_in']),
+    value: z.union([z.number(), z.string(), z.boolean(), z.array(z.union([z.number(), z.string()]))]).describe('Value to compare with; an array for `in` / `not_in`.'),
+});
+
+export const RuleStepSchema = z.object({
+    step: z.number().int().min(1).max(20).describe('Lower steps are decided first; the same number decides in parallel.'),
+    name: z.string().max(80).optional(),
+    approver: z.object({ membership_id: z.string().uuid().optional(), team_id: z.string().uuid().optional() }).describe('`{ membership_id }` for a member or `{ team_id }` for the lead of a team.'),
+});
+
+export const CreateApprovalRuleSchema = z.object({
+    name: z.string().min(1).max(160),
+    conditions: z.array(RuleConditionSchema).describe('All must match; an empty list matches every contract.'),
+    steps: z.array(RuleStepSchema),
+    priority: z.number().int().optional().describe('Evaluation order, lowest first (default 0).'),
+    enabled: z.boolean().optional().describe('Default `true`.'),
+});
+export const UpdateApprovalRuleSchema = CreateApprovalRuleSchema.partial();

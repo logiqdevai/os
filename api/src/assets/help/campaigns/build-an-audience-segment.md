@@ -4,7 +4,7 @@ summary: Create a saved filter over your CRM contacts, companies or team members
 order: 30
 keywords: [segment, audience, filter contacts, dynamic list, target group, conditions, opted in]
 permissions: [communications.segments.read, communications.segments.create, communications.segments.update, communications.segments.archive, communications.segments.delete, communications.trash.manage]
-mcp_tools: [communications_segments_list, communications_segments_fields, communications_segments_preview, communications_segments_create, communications_trash_list, communications_trash_restore]
+mcp_tools: [communications_segments_list, communications_segments_fields, communications_segments_preview, communications_segments_create, communications_trash_list, communications_trash_restore, communications_segments_get, communications_segments_members_list, communications_segments_refresh, communications_segments_update, communications_segments_archive, communications_segments_restore, communications_segments_delete]
 related: [create-a-recipient-list, create-and-send-a-campaign, manage-unsubscribes-consent-and-topics, restore-from-the-trash]
 ---
 

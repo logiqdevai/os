@@ -4,7 +4,7 @@ summary: Share a file with a member, an external email or anyone with a link, wi
 order: 50
 keywords: [share link, public link, send file, external share, password protect, revoke access, expire link]
 permissions: [documents.documents.share]
-mcp_tools: [documents_documents_share, documents_shares_list, documents_shares_revoke]
+mcp_tools: [documents_documents_share, documents_shares_list, documents_shares_revoke, documents_share_recipients_search, documents_shares_update]
 related: [find-and-open-files, request-a-file-approval, store-credentials-in-the-vault]
 ---
 

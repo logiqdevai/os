@@ -10,6 +10,7 @@ import { pdfDate, pdfDateTime, pdfFilename } from '@/shared/services/pdf/utils/p
 import { maskEmail } from './contracts.utils';
 import { documentLabels, fillLabel, partyLabel } from '@/shared/i18n/document-labels';
 import { RequestForPdf } from './interfaces/contract-pdf.interface';
+import { ContractVariablesService } from './contract-variables.service';
 
 const addressText = (a: Prisma.JsonValue | null) => {
     if (!a) return null;
@@ -37,6 +38,7 @@ export class ContractPdfService {
         private readonly audit: AuditService,
         private readonly pdf: PdfService,
         private readonly generatedDocuments: GeneratedDocumentsService,
+        private readonly variables: ContractVariablesService,
     ) { }
 
     private loadRequest(requestId: string) {
@@ -60,7 +62,11 @@ export class ContractPdfService {
             }),
             this.prisma.contractVersion.findFirstOrThrow({ where: { id: versionId, contract_id: contractId }, include: { sections: { orderBy: { sort_order: 'asc' } } } }),
         ]);
-        const branding = await this.pdf.branding(contract.organization_id);
+        const [branding, sections] = await Promise.all([
+            this.pdf.branding(contract.organization_id),
+            // Placeholders are filled from the contract record, so the PDF never prints a raw {{contract.start_date}}.
+            this.variables.fillSections(contractId, version.sections, version.variables),
+        ]);
         // The document's fixed wording follows the contract's language (the certificate below stays English: evidence trail).
         const t = documentLabels(contract.language);
         const date = (d: Date | string | null | undefined) => pdfDate(d, contract.language);
@@ -69,7 +75,7 @@ export class ContractPdfService {
             blocks.push({ kind: 'heading', text: t.parties, level: 2 }, { kind: 'key_values', rows: contract.parties.map((p) => [partyLabel(t, p.party_type), [p.legal_name, addressText(p.address), p.registration_number ? `${t.registration} ${p.registration_number}` : null, p.vat_number ? `${t.vat} ${p.vat_number}` : null].filter(Boolean).join(', ')]) });
         }
         let appendix = false;
-        for (const s of version.sections) {
+        for (const s of sections) {
             if (s.is_appendix && !appendix) { blocks.push({ kind: 'page_break' }); appendix = true; }
             blocks.push({ kind: 'heading', text: s.title });
             if (s.body?.trim()) blocks.push({ kind: 'markdown', text: s.body });

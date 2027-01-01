@@ -10,6 +10,7 @@ export interface Lookups {
     sources: Map<string, string>;
     lifecycle: Map<string, string>;
     statuses: Map<string, string>;
+    dealTypes: Map<string, string>;
     pipelines: { id: string; name: string; currency: string | null; is_default: boolean; stages: { id: string; name: string; probability: number; forecast_category: string; is_won: boolean; is_lost: boolean }[] }[];
     companies: Map<string, string | null>;
     currency: string;

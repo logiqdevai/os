@@ -24,11 +24,21 @@ function inline(text: string) {
     );
 }
 
+/**
+ * Undo auto-links and Markdown escapes inside `{{…}}` (older bodies stored `{{[contact.name](http://contact.name)}}`), so
+ * they show as the variable. Same rule as the API's shared renderer (`shared/utils/templates`).
+ */
+export const normalizeTemplateVariables = (text: string) =>
+    text.replace(/\{\{([^{}\n]{1,200})\}\}/g, (match, inner: string) => {
+        const key = inner.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/<\/?a\b[^>]*>/gi, "").replace(/\\([_*~[\]\\])/g, "$1").trim();
+        return /^[a-zA-Z0-9_.]+$/.test(key) ? `{{${key}}}` : match;
+    });
+
 const cells = (row: string) => row.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
 
 export function renderMarkdown(source: string | null | undefined): string {
     if (!source) return "";
-    const lines = protectEscapes(source.replace(/\r\n/g, "\n")).split("\n");
+    const lines = protectEscapes(normalizeTemplateVariables(source.replace(/\r\n/g, "\n"))).split("\n");
     const out: string[] = [];
     let list: "ul" | "ol" | null = null;
     let para: string[] = [];

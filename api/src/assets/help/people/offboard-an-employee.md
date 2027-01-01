@@ -4,7 +4,7 @@ summary: Start offboarding with the last working day, collect equipment, and clo
 order: 110
 keywords: [offboarding, leaver, termination, resign, last day, exit, archive employee, return equipment, delete employee, remove employee record, restore employee, trash]
 permissions: [employees.employees.offboard, employees.employees.archive, employees.equipment.manage, employees.employees.delete, employees.trash.manage]
-mcp_tools: [employees_checklists_start, employees_employees_update, employees_trash_list, employees_trash_restore]
+mcp_tools: [employees_checklists_start, employees_employees_update, employees_trash_list, employees_trash_restore, employees_employees_offboarding_start, employees_employees_offboarding_complete, employees_employees_archive, employees_employees_restore, employees_employees_delete, employees_equipment_list, employees_equipment_update, employees_checklists_available_list]
 related: [add-an-employee, restore-from-the-trash]
 ---
 

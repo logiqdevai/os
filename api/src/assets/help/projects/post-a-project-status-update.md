@@ -4,7 +4,7 @@ summary: Share progress and set the project's health with a written or AI-drafte
 order: 50
 keywords: [status report, weekly update, health, RAG, on track, at risk, off track, AI summary, progress report]
 permissions: [projects.status_updates.publish]
-mcp_tools: [projects_status_updates_draft, projects_status_updates_publish]
+mcp_tools: [projects_status_updates_draft, projects_status_updates_publish, projects_status_updates_list, projects_status_updates_get, projects_status_updates_update, projects_status_update_drafts_publish, projects_status_updates_delete]
 related: [manage-project-raid, plan-project-milestones]
 ---
 

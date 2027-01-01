@@ -4,7 +4,7 @@ summary: Break a task into sub-tasks or a checklist, and link it to tasks that b
 order: 30
 keywords: [subtask, sub-task, child task, checklist, dependency, dependencies, blocks, blocked by, related, duplicate, link tasks]
 permissions: [tasks.tasks.create, tasks.tasks.update]
-mcp_tools: [tasks_tasks_create, tasks_tasks_update, tasks_tasks_get]
+mcp_tools: [tasks_tasks_create, tasks_tasks_update, tasks_tasks_get, tasks_checklist_items_create, tasks_checklist_items_update, tasks_checklist_items_delete, tasks_dependencies_create, tasks_dependencies_delete]
 related: [create-a-task, update-and-assign-a-task]
 ---
 

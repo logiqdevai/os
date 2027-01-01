@@ -4,7 +4,7 @@ summary: Review submitted timesheets, approve them one by one or in bulk, or ret
 order: 40
 keywords: [approve timesheet, approve hours, team time, return timesheet, reject timesheet, unlock timesheet]
 permissions: [time.timesheets.approve, time.entries.read_team, time.entries.unlock]
-mcp_tools: [time_timesheets_approvals, time_timesheets_approve, time_timesheets_reject]
+mcp_tools: [time_timesheets_approvals, time_timesheets_approve, time_timesheets_reject, time_timesheets_get, time_timesheets_team_read, time_timesheets_bulk_decide, time_timesheets_reopen, time_timesheets_unlock, time_entries_approve, time_entries_reject, time_entries_unlock]
 related: [submit-your-timesheet, bill-tracked-time-to-a-client]
 ---
 

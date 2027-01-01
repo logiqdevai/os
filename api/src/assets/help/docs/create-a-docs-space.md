@@ -4,7 +4,7 @@ summary: Spaces group pages by department, team, branch, project or topic, each 
 order: 10
 keywords: [space, wiki, knowledge base, handbook, teamspace, new space, private space]
 permissions: [docs.spaces.manage, docs.pages.read]
-mcp_tools: [docs_spaces_list, docs_spaces_tree, docs_spaces_members_list, docs_spaces_members_set, docs_spaces_members_remove]
+mcp_tools: [docs_spaces_list, docs_spaces_tree, docs_spaces_members_list, docs_spaces_members_set, docs_spaces_members_remove, docs_spaces_get, docs_spaces_create, docs_spaces_update, docs_spaces_archive, docs_spaces_unarchive, docs_directory_search]
 related: [write-a-docs-page, share-a-docs-page, import-and-export-docs]
 ---
 

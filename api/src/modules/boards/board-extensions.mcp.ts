@@ -47,6 +47,16 @@ export class BoardExtensionsMcp implements OnModuleInit {
                 handler: (ctx, args) => this.plugins.list(ctx, args),
             },
             {
+                name: 'boards_plugins_get', description: 'Get one board plugin: name, description, placement, typed inputs and, for managers, the code and enabled flag.',
+                permission: P.read, module: M, resource_type: 'board_plugin', input: z.object({ plugin_id: uuid }),
+                handler: (ctx, { plugin_id }) => this.plugins.get(ctx, plugin_id),
+            },
+            {
+                name: 'boards_plugin_starters_list', description: 'List the built-in starter plugins (key, name, description, placement, inputs) that boards_plugin_upsert can install with starter: <key>.',
+                permission: PLUGINS_MANAGE_PERM, module: M, resource_type: 'board_plugin', input: z.object({}),
+                handler: async () => this.plugins.starters(),
+            },
+            {
                 name: 'boards_plugin_run', description: 'Run an organization plugin on a board you can edit, with its inputs (validated against the plugin\'s input list; defaults fill the rest) and optional selection (node ids).',
                 permission: P.update, module: M, resource_type: 'board', read_only: false, input: PluginRunSchema.extend({ board_id: uuid, plugin_id: uuid }),
                 handler: (ctx, { board_id, plugin_id, ...dto }) => this.plugins.run(ctx, board_id, plugin_id, dto),

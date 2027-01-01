@@ -4,7 +4,7 @@ summary: Change an event's time, place or people, change one date of a repeating
 order: 30
 keywords: [reschedule, move meeting, change time, cancel meeting, delete event, restore event, trash, recurring, occurrence, series]
 permissions: [calendar.events.update_own, calendar.events.delete_own, calendar.events.manage, calendar.trash.manage]
-mcp_tools: [calendar_events_update, calendar_events_update_occurrence, calendar_events_cancel, calendar_trash_list, calendar_trash_restore]
+mcp_tools: [calendar_events_update, calendar_events_update_occurrence, calendar_events_cancel, calendar_trash_list, calendar_trash_restore, calendar_events_delete]
 related: [create-a-calendar-event, respond-to-an-event-invitation, restore-from-the-trash]
 ---
 

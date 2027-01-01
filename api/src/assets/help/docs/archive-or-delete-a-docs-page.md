@@ -4,7 +4,7 @@ summary: Archive pages to make them read-only, move pages and spaces to the tras
 order: 120
 keywords: [delete page, archive, unarchive, trash, restore, recover, undelete, remove page, delete space, trash period, keep deleted pages]
 permissions: [docs.pages.archive, docs.pages.delete, docs.spaces.manage, docs.trash.manage]
-mcp_tools: [docs_pages_archive, docs_pages_unarchive, docs_pages_trash, docs_pages_restore, docs_trash_list, docs_trash_restore, docs_trash_purge, docs_trash_retention_update]
+mcp_tools: [docs_pages_archive, docs_pages_unarchive, docs_pages_trash, docs_pages_restore, docs_trash_list, docs_trash_restore, docs_trash_purge, docs_trash_retention_update, docs_pages_trashed_list, docs_spaces_trash, docs_spaces_restore]
 related: [write-a-docs-page, docs-version-history-and-comments, create-a-docs-space]
 ---
 

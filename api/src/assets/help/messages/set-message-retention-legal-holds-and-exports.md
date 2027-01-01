@@ -4,7 +4,7 @@ summary: Decide how long team messages are kept, protect messages with a legal h
 order: 100
 keywords: [retention, delete old messages, legal hold, ediscovery, export messages, compliance, archive inactive channels]
 permissions: [messaging.retention.manage, messaging.data.export, messaging.audit.read]
-mcp_tools: [messaging_retention_manage, messaging_legal_holds_create, messaging_data_export]
+mcp_tools: [messaging_retention_manage, messaging_legal_holds_create, messaging_data_export, messaging_retention_policies_create, messaging_retention_policies_update, messaging_retention_policies_delete, messaging_retention_policies_preview, messaging_retention_policies_run, messaging_legal_holds_release, messaging_exports_list, messaging_exports_download_url]
 related: [report-and-moderate-messages, manage-a-channel]
 ---
 

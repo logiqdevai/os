@@ -60,3 +60,12 @@ export const CreateTeamSchema = z.object({
     branch_id: z.string().uuid().optional(),
     parent_team_id: z.string().uuid().optional(),
 });
+
+/** Zod twin of UpdateTeamDto. */
+export const UpdateTeamSchema = CreateTeamSchema.partial();
+
+/** Zod twin of AddTeamMemberDto. */
+export const AddTeamMemberSchema = z.object({
+    membership_id: z.string().uuid().describe('ID of the member (membership) to add.'),
+    team_role: z.string().max(60).optional().describe('Free-text role in the team, e.g. "Lead developer".'),
+});

@@ -5,7 +5,9 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
-import { emailLayout, renderVars } from '../utils/delivery.utils';
+import { renderVars } from '../utils/delivery.utils';
+import { EmailBrandingService } from '@/shared/email/email-branding.service';
+import { renderEmail } from '@/shared/email/email-layout';
 import { NotificationRulesService } from '../delivery/notification-rules.service';
 import { NotificationDeliveryService } from '../delivery/notification-delivery.service';
 import { NotificationWebhookEvents } from '../delivery/notification-webhook-events.service';
@@ -37,6 +39,7 @@ export class NotificationAdminService {
         private readonly rules: NotificationRulesService,
         private readonly delivery: NotificationDeliveryService,
         private readonly webhooks: NotificationWebhookEvents,
+        private readonly branding: EmailBrandingService,
     ) { }
 
     private visibleType(ctx: OrgContext): Prisma.NotificationEventTypeWhereInput {
@@ -212,10 +215,10 @@ export class NotificationAdminService {
 
     /** Render with a sample payload (no send). */
     async previewTemplate(ctx: OrgContext, dto: PreviewTemplateInput) {
-        const org = await this.prisma.organization.findUnique({ where: { id: ctx.organization_id }, select: { display_name: true } });
+        const { branding, language } = await this.branding.forOrganization(ctx.organization_id);
         const sample: Record<string, unknown> = {
             title: 'WEB-142 was assigned to you', body: 'Rebuild pricing page hero', entity_label: 'WEB-142', url: 'https://app.example.com/tasks/WEB-142', link: 'https://app.example.com/tasks/WEB-142',
-            actor: { name: 'Marco Silva' }, recipient: { name: 'Anna Meyer' }, organization: { name: org?.display_name ?? 'Your organization' }, ...(dto.sample ?? {}),
+            actor: { name: 'Marco Silva' }, recipient: { name: 'Anna Meyer' }, organization: { name: branding.name }, ...(dto.sample ?? {}),
         };
         const title = renderVars(dto.title, sample);
         const body = renderVars(dto.body, sample);
@@ -225,7 +228,7 @@ export class NotificationAdminService {
             subject: renderVars(dto.subject ?? dto.title, sample),
             title,
             body,
-            html: emailLayout({ orgName: org?.display_name ?? '', heading: title, paragraphs: [body], cta: { label: renderVars(dto.cta_label ?? 'Open', sample), url: String(sample.url) }, footer: 'Preview with sample data.' }),
+            html: renderEmail(branding, language, { heading: title, paragraphs: [body], reason: 'Preview with sample data.' }, { label: renderVars(dto.cta_label ?? 'Open', sample), url: String(sample.url) }).html,
             missing_variables: missing,
         };
     }

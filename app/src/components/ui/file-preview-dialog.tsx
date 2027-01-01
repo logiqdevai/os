@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, ExternalLink, File as FileGlyph } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CodeBlock } from "@/components/ui/code-block";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { DataGridPreview, DocxPreview, GRID_MAX_ROWS, OfficeOnlinePreview, SheetPreview } from "@/components/ui/file-preview-renderers";
 import { Markdown } from "@/components/ui/markdown";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fileTypeGroup, isPreviewable } from "@/lib/file-type";
+import { parseDelimited } from "@/lib/csv";
+import { codeLanguageOf, previewKind } from "@/lib/file-type";
 import { cn } from "@/lib/utils";
 
 export interface PreviewFile {
@@ -16,6 +19,8 @@ export interface PreviewFile {
 
 /** Text files larger than this are not loaded into the preview (download them instead). */
 const TEXT_PREVIEW_MAX = 512 * 1024;
+/** Office files rendered in the browser (Word, Excel) up to this size. */
+const OFFICE_PREVIEW_MAX = 25 * 1024 * 1024;
 
 const sizeLabel = (n: number | null | undefined) => {
     if (n === null || n === undefined) return null;
@@ -28,14 +33,17 @@ const sizeLabel = (n: number | null | undefined) => {
 };
 
 /**
- * Inline preview of one file: images, PDFs (browser viewer), video, audio and text / Markdown / CSV. `getUrl` returns a
- * short-lived inline URL (signed: the browser cannot send the bearer header). Other types show a "no preview" state.
+ * Inline preview of one file (`previewKind` in lib/file-type): images, PDFs (browser viewer), video, audio, CSV / TSV as a
+ * table, Markdown, code (coloured), plain text, Word (.docx) and Excel / OpenDocument sheets rendered in the browser, and
+ * other Office files through Microsoft's online viewer when the link is public. `getUrl` returns a short-lived inline
+ * URL (signed: the browser cannot send the bearer header). Anything else shows a "no preview, download it" state.
  */
 export function FilePreview({ file, getUrl, className }: { file: PreviewFile; getUrl: (file: PreviewFile) => Promise<string>; className?: string }) {
-    const group = fileTypeGroup(file.mimetype, file.name);
-    const textLike = group === "text" || (group === "spreadsheet" && isPreviewable(file.mimetype, file.name));
-    const tooBig = textLike && (file.size ?? 0) > TEXT_PREVIEW_MAX;
-    const previewable = isPreviewable(file.mimetype, file.name) && !tooBig;
+    const kind = previewKind(file.mimetype, file.name);
+    const textLike = kind === "csv" || kind === "markdown" || kind === "code" || kind === "text";
+    const limit = textLike ? TEXT_PREVIEW_MAX : kind === "docx" || kind === "sheet" ? OFFICE_PREVIEW_MAX : Infinity;
+    const tooBig = (file.size ?? 0) > limit;
+    const previewable = kind !== "none" && !tooBig;
     const [state, setState] = useState<{ id: string; src?: string; text?: string; error?: boolean } | null>(null);
 
     useEffect(() => {
@@ -58,6 +66,7 @@ export function FilePreview({ file, getUrl, className }: { file: PreviewFile; ge
 
     const current = state?.id === file.id ? state : null;
     const frame = cn("flex min-h-[40vh] items-center justify-center rounded-lg border border-border bg-muted/40", className);
+    const failed = () => setState({ id: file.id, error: true });
 
     if (!previewable || current?.error) {
         return (
@@ -69,19 +78,36 @@ export function FilePreview({ file, getUrl, className }: { file: PreviewFile; ge
             </div>
         );
     }
-    if (!current) return <Skeleton className={cn("h-[60vh] w-full rounded-lg", className)} />;
-    if (textLike) {
-        const md = /\.(md|markdown)$/i.test(file.name);
-        return (
-            <div className={cn("max-h-[70vh] overflow-auto rounded-lg border border-border bg-card p-4", className)}>
-                {md ? <Markdown source={current.text ?? ""} /> : <pre className="whitespace-pre-wrap break-words font-mono text-xs text-foreground">{current.text}</pre>}
-            </div>
-        );
+    if (!current?.src) return <Skeleton className={cn("h-[60vh] w-full rounded-lg", className)} />;
+    const text = current.text ?? "";
+    switch (kind) {
+        case "csv": {
+            const rows = parseDelimited(text, { delimiter: /\.tsv$/i.test(file.name) ? "\t" : undefined, maxRows: GRID_MAX_ROWS + 1 });
+            return <DataGridPreview rows={rows.slice(0, GRID_MAX_ROWS)} truncated={rows.length > GRID_MAX_ROWS} className={className} />;
+        }
+        case "markdown":
+            return <div className={cn("max-h-[70vh] overflow-auto rounded-lg border border-border bg-card p-4", className)}><Markdown source={text} /></div>;
+        case "code": {
+            const language = codeLanguageOf(file.name);
+            return language ? <CodeBlock code={text} language={language} className={cn("max-h-[70vh] overflow-auto", className)} /> : null;
+        }
+        case "text":
+            return <div className={cn("max-h-[70vh] overflow-auto rounded-lg border border-border bg-card p-4", className)}><pre className="whitespace-pre-wrap break-words font-mono text-xs text-foreground">{text}</pre></div>;
+        case "docx":
+            return <DocxPreview src={current.src} onError={failed} className={className} />;
+        case "sheet":
+            return <SheetPreview src={current.src} onError={failed} className={className} />;
+        case "office":
+            return <OfficeOnlinePreview src={current.src} className={className} />;
+        case "image":
+            return <div className={cn(frame, "p-2")}><img src={current.src} alt={file.name} className="max-h-[70vh] max-w-full rounded object-contain" onError={failed} /></div>;
+        case "video":
+            return <div className={cn(frame, "bg-black p-0")}><video src={current.src} controls className="max-h-[70vh] w-full rounded-lg" onError={failed} /></div>;
+        case "audio":
+            return <div className={cn(frame, "p-6")}><audio src={current.src} controls className="w-full max-w-md" onError={failed} /></div>;
+        default:
+            return <iframe src={current.src} title={file.name} className={cn("h-[70vh] w-full rounded-lg border border-border bg-card", className)} />;
     }
-    if (group === "image") return <div className={cn(frame, "p-2")}><img src={current.src} alt={file.name} className="max-h-[70vh] max-w-full rounded object-contain" /></div>;
-    if (group === "video") return <div className={cn(frame, "bg-black p-0")}><video src={current.src} controls className="max-h-[70vh] w-full rounded-lg" /></div>;
-    if (group === "audio") return <div className={cn(frame, "p-6")}><audio src={current.src} controls className="w-full max-w-md" /></div>;
-    return <iframe src={current.src} title={file.name} className={cn("h-[70vh] w-full rounded-lg border border-border bg-card", className)} />;
 }
 
 interface FilePreviewDialogProps {

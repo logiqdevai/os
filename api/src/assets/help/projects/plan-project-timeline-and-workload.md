@@ -4,7 +4,7 @@ summary: See projects and milestones on a Gantt timeline, drag to reschedule, an
 order: 35
 keywords: [gantt, timeline, roadmap, schedule, reschedule, dependencies, workload, capacity, allocation, overbooked]
 permissions: [projects.projects.update, projects.milestones.manage, projects.portfolio.read]
-mcp_tools: [projects_timeline_read, projects_project_timeline_read]
+mcp_tools: [projects_timeline_read, projects_project_timeline_read, projects_workload_read, projects_workstreams_update, projects_dependencies_list]
 related: [plan-project-milestones, add-project-members]
 ---
 

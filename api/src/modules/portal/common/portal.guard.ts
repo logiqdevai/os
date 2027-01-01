@@ -40,10 +40,24 @@ export class PortalGuard implements CanActivate {
         if (!required) throw new ForbiddenException({ message: 'Endpoint has no portal permission declared', code: 'permission_not_declared' });
 
         const principal: RequestPrincipal | undefined = request.user;
-        if (!principal || principal.kind !== 'user' || !principal.id) throw new UnauthorizedException({ message: 'Sign in to the portal', code: 'authentication_required' });
-
         const header = request.headers['x-portal-membership-id'];
-        const requested = typeof header === 'string' && header ? header : null;
+        const portal = await this.resolve(principal, typeof header === 'string' && header ? header : null, request.ip ?? null, request.headers['user-agent'] ?? null);
+        request.portal = portal;
+        const { actor, can } = portal;
+
+        if (required.length && !required.some(can)) {
+            this.audit.recordAsync(actor, 'authorization.denied', { outcome: 'DENIED', metadata: { permissions: required, route: `${request.method} ${request.route?.path ?? request.url}`, portal_membership_id: portal.portal_membership_id } });
+            throw new ForbiddenException({ message: `Your portal role cannot do this (${required.join(' or ')})`, code: 'permission_denied', permissions: required });
+        }
+        return true;
+    }
+
+    /**
+     * Builds the portal context of a signed-in user for one membership (`requested`, or the only active one). Shared by
+     * the HTTP guard and the portal live-update socket, so both apply the same membership, MFA and switch-off checks.
+     */
+    async resolve(principal: RequestPrincipal | undefined, requested: string | null, ip: string | null, userAgent: string | null): Promise<PortalContext> {
+        if (!principal || principal.kind !== 'user' || !principal.id) throw new UnauthorizedException({ message: 'Sign in to the portal', code: 'authentication_required' });
         const memberships = await this.prisma.customerPortalMembership.findMany({
             where: { user_id: principal.id, status: 'ACTIVE', ...(requested ? { id: requested } : {}), organization: { deleted_at: null } },
             include: { role: { select: { id: true, name: true, slug: true, status: true, permissions: { select: { effect: true, permission: { select: { key: true } } } } } } },
@@ -91,8 +105,8 @@ export class PortalGuard implements CanActivate {
             api_key_id: null,
             actor_type: 'USER',
             channel: 'ui',
-            ip_address: request.ip ?? null,
-            user_agent: request.headers['user-agent'] ?? null,
+            ip_address: ip,
+            user_agent: userAgent,
             effective: { permissions: {}, modules: [] },
             can: () => false,
             scopeOf: () => null,
@@ -109,17 +123,11 @@ export class PortalGuard implements CanActivate {
             can,
             actor,
         };
-        request.portal = portal;
-
-        if (required.length && !required.some(can)) {
-            this.audit.recordAsync(actor, 'authorization.denied', { outcome: 'DENIED', metadata: { permissions: required, route: `${request.method} ${request.route?.path ?? request.url}`, portal_membership_id: m.id } });
-            throw new ForbiddenException({ message: `Your portal role cannot do this (${required.join(' or ')})`, code: 'permission_denied', permissions: required });
-        }
 
         // Activity heartbeat (01 §79 last_active_at), at most once a minute.
         if (!m.last_active_at || Date.now() - m.last_active_at.getTime() > 60_000) {
             this.prisma.customerPortalMembership.update({ where: { id: m.id }, data: { last_active_at: new Date() } }).catch(() => undefined);
         }
-        return true;
+        return portal;
     }
 }

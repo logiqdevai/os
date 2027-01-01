@@ -27,17 +27,19 @@ interface InviteDialogProps {
     onOpenChange: (open: boolean) => void;
     /** Pre-selected client; the picker is hidden when given. */
     company?: { id: string; name: string } | null;
+    /** Contact of `company` to tick from the start (e.g. opened from the CRM contact page). */
+    contactId?: string;
 }
 
 const contactName = (c: PortalClientContact) => [c.first_name, c.last_name].filter(Boolean).join(" ");
 
 /**
- * Invite people of a client to the portal (07 §2, 01 §79): pick the client's CRM contacts (their email comes from the
+ * Invite people of a client to the portal (07 §2, 01 §79), from Client portal and from a CRM contact: pick the client's CRM contacts (their email comes from the
  * CRM) and a customer role for each. Creates Invitations with audience CUSTOMER_PORTAL. When the email could not be
  * sent the one-time links are shown to copy (shared InviteResults, same as admin invitations).
  * @perm portal.users.manage · @api GET /portal/admin/clients/:id/contacts · POST /portal/admin/invitations
  */
-export function InviteDialog({ open, onOpenChange, company }: InviteDialogProps) {
+export function InviteDialog({ open, onOpenChange, company, contactId }: InviteDialogProps) {
     const roles = useCustomerRoles(open);
     const [search, setSearch] = useState("");
     const debouncedSearch = useDebouncedValue(search);
@@ -53,14 +55,16 @@ export function InviteDialog({ open, onOpenChange, company }: InviteDialogProps)
     useEffect(() => {
         if (open) {
             setCompanyId(company?.id ?? null);
-            setPicked({});
+            setPicked(contactId ? { [contactId]: DEFAULT } : {});
             setMessage("");
             setResults(null);
         }
-    }, [open, company]);
+    }, [open, company, contactId]);
 
     const invitable = (contacts.data ?? []).filter((c) => c.portal_state === "none");
-    const count = Object.keys(picked).length;
+    // A preselected contact who already uses the portal (or is invited) is never sent.
+    const chosen = Object.entries(picked).filter(([id]) => invitable.some((c) => c.id === id));
+    const count = chosen.length;
     const allPicked = invitable.length > 0 && invitable.every((c) => picked[c.id]);
 
     const toggle = (id: string, on: boolean) => setPicked((p) => {
@@ -76,7 +80,7 @@ export function InviteDialog({ open, onOpenChange, company }: InviteDialogProps)
         invite.mutate(
             {
                 company_id: companyId,
-                invitees: Object.entries(picked).map(([contact_id, role]) => ({ contact_id, ...(role !== DEFAULT && { role_id: role }) })),
+                invitees: chosen.map(([contact_id, role]) => ({ contact_id, ...(role !== DEFAULT && { role_id: role }) })),
                 message: message || undefined,
             },
             // The dialog switches to the per-person results (no toast).
@@ -128,7 +132,7 @@ export function InviteDialog({ open, onOpenChange, company }: InviteDialogProps)
                                     <ul className="divide-y divide-border-soft rounded-md border border-border">
                                         {contacts.data.map((c) => {
                                             const selectable = c.portal_state === "none";
-                                            const on = !!picked[c.id];
+                                            const on = selectable && !!picked[c.id];
                                             return (
                                                 <li key={c.id} className="flex flex-col gap-2 p-2.5 sm:flex-row sm:items-center">
                                                     <label className="flex min-w-0 flex-1 items-center gap-2.5">

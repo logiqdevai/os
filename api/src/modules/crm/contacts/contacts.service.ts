@@ -146,6 +146,7 @@ export class CrmContactsService {
                 data: {
                     ...data,
                     email: data.email?.toLowerCase(),
+                    country: data.country ? data.country.toUpperCase() : undefined,
                     address: data.address as Prisma.InputJsonValue,
                     consent: data.consent as Prisma.InputJsonValue,
                     owner_membership_id: data.owner_membership_id ?? ctx.membership_id,
@@ -177,7 +178,7 @@ export class CrmContactsService {
         const contact = await this.prisma.$transaction(async (tx) => {
             const c = await tx.crmContact.update({
                 where: { id },
-                data: { ...data, ...(data.email && { email: data.email.toLowerCase() }), address: data.address as Prisma.InputJsonValue | undefined, consent: data.consent as Prisma.InputJsonValue | undefined },
+                data: { ...data, ...(data.email && { email: data.email.toLowerCase() }), ...(data.country !== undefined && { country: data.country ? data.country.toUpperCase() : null }), address: data.address as Prisma.InputJsonValue | undefined, consent: data.consent as Prisma.InputJsonValue | undefined },
             });
             if (lifecycleChanged) await tx.crmLifecycleHistory.create({ data: { contact_id: id, stage_id: data.lifecycle_stage_id!, changed_by_user_id: ctx.user_id } });
             await this.cf.write(tx, RecordEntityType.CRM_CONTACT, id, customValues);

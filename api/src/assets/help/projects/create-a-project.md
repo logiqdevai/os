@@ -4,7 +4,7 @@ summary: Start a new project from scratch or from a template, with a customer, p
 order: 10
 keywords: [new project, start project, project template, kickoff, set up project]
 permissions: [projects.projects.create, projects.projects.manage_budgets]
-mcp_tools: [projects_projects_create, projects_projects_lookup]
+mcp_tools: [projects_projects_create, projects_projects_lookup, projects_people_list, projects_favorites_list, projects_projects_favorite, projects_projects_unfavorite]
 related: [create-a-project-from-a-deal, contract-to-project, create-a-project-template, add-project-members, plan-project-milestones]
 ---
 

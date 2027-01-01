@@ -4,7 +4,7 @@ summary: Turn your calendar meetings and finished tasks into time entries with o
 order: 80
 keywords: [suggestions, auto time, calendar time, meetings to timesheet, automatic tracking]
 permissions: [time.entries.create_own]
-mcp_tools: [time_suggestions_list, time_suggestions_generate, time_suggestions_accept, time_suggestions_dismiss]
+mcp_tools: [time_suggestions_list, time_suggestions_generate, time_suggestions_accept, time_suggestions_dismiss, time_suggestions_accept_many]
 related: [log-time-manually, start-a-timer]
 ---
 

@@ -4,7 +4,7 @@ summary: Set up income and expense categories, bank accounts and cash boxes, led
 order: 80
 keywords: [category, archive category, restore category, archived payment method, chart of accounts, expense category, bank account, cash, payment method, fiscal year, default vat, p&l line, trash period, keep deleted records, overdue alerts, monthly summary, expense reminders, ai categorize, subscription sync]
 permissions: [finance.categories.manage, finance.ledger_settings.manage, finance.expenses_trash.manage]
-mcp_tools: [finance_categories_manage, finance_categories_read, expenses_trash_retention_update]
+mcp_tools: [finance_categories_manage, finance_categories_read, expenses_trash_retention_update, finance_categories_update, finance_categories_archive, finance_categories_restore, finance_ledger_payment_methods_list, finance_ledger_payment_methods_create, finance_ledger_payment_methods_update, finance_ledger_payment_methods_archive, finance_ledger_payment_methods_restore, finance_ledger_settings_get, finance_ledger_settings_update]
 related: [record-an-expense, view-profit-and-loss, approve-expense-records, restore-from-the-trash]
 ---
 

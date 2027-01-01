@@ -45,7 +45,9 @@ export function useSupportSocket(openConversationId: string | undefined) {
             }, 300);
         };
         let firstConnect = true;
-        socket.on("connect", () => {
+        // The server authenticates in the handshake asynchronously and answers `ready` when done: messages sent before
+        // that (like conversation.watch) are dropped, so "live" and the conversation watch start at `ready`, not `connect`.
+        socket.on("ready", () => {
             setConnected(true);
             // Events are not replayed: after a reconnect, catch up on what changed while offline (polling covered the gap).
             if (!firstConnect) {
@@ -90,7 +92,7 @@ export function useSupportSocket(openConversationId: string | undefined) {
         const socket = socketRef.current;
         const prev = watchedRef.current;
         watchedRef.current = openConversationId;
-        if (!socket?.connected) return;
+        if (!socket?.connected || !connected) return;
         if (prev && prev !== openConversationId) socket.emit("conversation.unwatch", { conversation_id: prev });
         if (openConversationId) socket.emit("conversation.watch", { conversation_id: openConversationId });
     }, [openConversationId, connected]);

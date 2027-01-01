@@ -6,7 +6,6 @@ import { dec, num, toDateOnly } from '@/shared/utils/money/money.utils';
 import { LedgerConfigService } from './ledger-config.service';
 import { LedgerRecordsService, recordKey } from './ledger-records.service';
 import { ProfitabilityQuery, ReportRange } from '../dto/ledger.schemas';
-import { toCsv } from '@/shared/utils/csv/csv.utils';
 import { scopeFilter } from '@/shared/authorization/utils/scope-filter.utils';
 import { ReportRow } from '../interfaces/ledger-reports.interface';
 import { todayUtc, monthKey, isoDate } from '@/shared/utils/dates/date.utils';
@@ -351,11 +350,6 @@ export class LedgerReportsService {
             return { ...x, days_overdue: Math.max(0, days), bucket };
         });
         return { type, buckets: Object.fromEntries(Object.entries(buckets).map(([k, v]) => [k, roundTo2(v)])), rows: rowsOut };
-    }
-
-    /** Ledger report as CSV (export needs the export key of each record type). */
-    toCsv(headers: string[], rows: (string | number | null | undefined)[][]) {
-        return toCsv(headers, rows);
     }
 
     private assertBoth(ctx: OrgContext) {

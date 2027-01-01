@@ -80,7 +80,8 @@ export const getDunningPolicies = () => apiGet<{ id: string; name: string; is_de
 export const saveDunningPolicy = ({ id, ...dto }: UnknownRecord & { id?: string }) => (id ? apiPut(R.dunning.detail(id), dto) : apiPost(R.dunning.list, dto));
 
 export const lookupCompanies = (search: string) => apiGet<CompanyLookup[]>(R.company_lookup, { search, limit: 20 });
-export const lookupProjects = async (search: string): Promise<ProjectLookup[]> => {
-    const res = await apiGet<{ data: ProjectLookup[] } | ProjectLookup[]>(R.projects, { search, include_closed: true, limit: 20 });
+/** Projects by name, optionally only those of one customer (CRM company). */
+export const lookupProjects = async (search: string, companyId?: string | null): Promise<ProjectLookup[]> => {
+    const res = await apiGet<{ data: ProjectLookup[] } | ProjectLookup[]>(R.projects, { search, include_closed: true, limit: 20, ...(companyId && { company_id: companyId }) });
     return Array.isArray(res) ? res : res.data;
 };

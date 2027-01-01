@@ -63,20 +63,67 @@ export class UpdateProjectTimeSettingsDto {
     @ApiProperty({ required: false, description: 'Alert threshold as a percentage of the project\'s hour budget (1–500). `null` for no alert.' }) @IsOptional() @ValidateIf((_, v) => v !== null) @IsInt() @Min(1) @Max(500) hours_alert_percent?: number | null;
 }
 
+/** Zod twins of the settings DTOs for MCP tools (same fields and limits). */
+const nullable = <T extends z.ZodTypeAny>(t: T) => t.nullable().optional();
 export const UpdateTimeSettingsSchema = z.object({
+    period_type: z.nativeEnum(TimesheetPeriodType).optional(),
+    week_start: nullable(z.number().int().min(0).max(6)).describe('0 = Sunday … 6 = Saturday; null means Monday.'),
     require_approval: z.boolean().optional(),
     approver_policy: z.nativeEnum(TimesheetApproverPolicy).optional(),
+    default_approver_membership_id: nullable(z.string().uuid()),
     lock_on_approval: z.boolean().optional(),
     allow_self_approval: z.boolean().optional(),
     default_billable: z.boolean().optional(),
+    require_billable_override_reason: z.boolean().optional(),
     rounding_increment_minutes: z.number().int().min(1).max(60).optional(),
     rounding_mode: z.nativeEnum(TimeRoundingMode).optional(),
-    min_entry_minutes: z.number().int().min(1).max(480).nullable().optional(),
-    max_hours_per_day: z.number().min(1).max(24).nullable().optional(),
+    min_entry_minutes: nullable(z.number().int().min(1).max(480)),
+    max_hours_per_day: nullable(z.number().min(1).max(24)),
+    allow_overlapping_entries: z.boolean().optional(),
     allow_future_entries: z.boolean().optional(),
     require_project: z.boolean().optional(),
+    require_task_or_ticket: z.boolean().optional(),
     require_description: z.boolean().optional(),
+    require_activity_type: z.boolean().optional(),
+    edit_window_days: nullable(z.number().int().min(0).max(365)),
+    locked_before_date: nullable(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).describe('No time before this day (YYYY-MM-DD) can be created or changed; null removes the lock.'),
+    idle_timeout_minutes: nullable(z.number().int().min(1).max(240)),
+    timer_auto_stop_hours: nullable(z.number().int().min(1).max(48)),
+    calendar_capture_enabled: z.boolean().optional(),
+    ai_suggestions_enabled: z.boolean().optional(),
+    attendance_prefill_enabled: z.boolean().optional(),
+    missing_time_reminder_enabled: z.boolean().optional(),
+    missing_time_reminder_days: z.array(z.number().int().min(1).max(7)).optional().describe('ISO weekdays 1 = Monday … 7 = Sunday; empty means Monday to Friday.'),
+    missing_time_reminder_time: nullable(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)).describe('HH:mm in the organization timezone; null means 17:00.'),
+    submission_reminder_enabled: z.boolean().optional(),
+    submission_reminder_offset_days: z.number().int().min(0).max(14).optional(),
     default_expected_hours_per_week: z.number().min(1).max(80).optional(),
+    utilization_target_percent: nullable(z.number().min(0).max(100)),
+    utilization_billable_only: z.boolean().optional(),
+    reporting_currency: nullable(z.string().regex(/^[A-Z]{3}$/)),
+});
+
+export const CreateActivityTypeSchema = z.object({
+    name: z.string().min(1).max(80),
+    description: z.string().max(500).optional(),
+    color: z.string().max(20).optional().describe('blue, violet, amber, green, red, gray …'),
+    default_billable: nullable(z.boolean()).describe('Wins over the project and organization defaults; null inherits.'),
+    default_non_billable_category: nullable(z.nativeEnum(TimeNonBillableCategory)),
+    is_default: z.boolean().optional().describe('Make it the organization default activity type (clears the others).'),
+    sort_order: z.number().int().optional(),
+});
+export const UpdateActivityTypeSchema = CreateActivityTypeSchema.partial().extend({ id: z.string().uuid() });
+
+export const UpdateProjectTimeSettingsSchema = z.object({
+    project_id: z.string().uuid(),
+    default_billable: nullable(z.boolean()).describe('null inherits the organization default.'),
+    default_non_billable_category: nullable(z.nativeEnum(TimeNonBillableCategory)),
+    default_activity_type_id: nullable(z.string().uuid()),
+    approver_membership_id: nullable(z.string().uuid()).describe('Added as approver for timesheets with time on this project.'),
+    time_tracking_enabled: z.boolean().optional().describe('false blocks new time on the project.'),
+    members_only: z.boolean().optional().describe('Only the owner and project members can log time.'),
+    require_task: z.boolean().optional(),
+    hours_alert_percent: nullable(z.number().int().min(1).max(500)).describe('Alert threshold as % of the hour budget; null for none.'),
 });
 
 export const LookupQuerySchema = z.object({

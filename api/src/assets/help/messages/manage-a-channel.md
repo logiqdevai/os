@@ -4,6 +4,7 @@ summary: Edit a channel's name, topic and description, mute it, archive it, remo
 order: 20
 keywords: [rename channel, channel topic, mute channel, archive channel, leave channel, remove member, delete group conversation, favorite]
 permissions: [messaging.channels.manage, messaging.channel_members.manage]
+mcp_tools: [messaging_channels_update, messaging_channels_archive, messaging_channels_unarchive, messaging_channels_leave, messaging_channel_members_list, messaging_channel_members_remove, messaging_channel_preferences_update, messaging_channels_mark_read, messaging_dms_remove_member, messaging_dms_delete]
 related: [create-and-join-channels, send-messages-in-a-channel]
 ---
 

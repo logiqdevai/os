@@ -4,7 +4,7 @@ summary: Switch the portal on, choose the sections clients can open, set the def
 order: 60
 keywords: [portal settings, branding, logo, colour, welcome message, portal name, features, turn off section]
 permissions: [portal.settings.manage]
-mcp_tools: [portal_overview_read]
+mcp_tools: [portal_overview_read, portal_settings_read, portal_settings_update, portal_client_settings_update]
 related: [what-clients-see-in-the-portal, portal-roles-and-permissions, review-profile-changes]
 ---
 

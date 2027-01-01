@@ -4,7 +4,7 @@ summary: Add a new pay record for an employee, which also sets their hourly cost
 order: 100
 keywords: [salary, compensation, pay rise, wage, hourly cost, pay, raise]
 permissions: [employees.compensation.manage, employees.compensation.read]
-mcp_tools: [employees_employees_get]
+mcp_tools: [employees_employees_get, employees_compensation_list, employees_compensation_create]
 related: [see-project-profitability, set-billing-rates]
 ---
 

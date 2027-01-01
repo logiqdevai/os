@@ -77,6 +77,11 @@ export class ResendInvitationDto {
     expires_in_days?: number;
 }
 
+/** Same fields as `ResendInvitationDto` (MCP tool). */
+export const ResendInvitationSchema = z.object({
+    expires_in_days: z.number().int().min(1).max(30).optional().describe('New expiry in days from now (1 to 30). Omit to keep the current expiry; required for an expired invitation.'),
+});
+
 export const CreateInvitationSchema = z.object({
     emails: z.array(z.string().email()).min(1).max(50),
     type: z.nativeEnum(MembershipType).optional(),

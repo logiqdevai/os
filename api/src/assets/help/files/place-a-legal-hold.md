@@ -4,6 +4,7 @@ summary: Freeze a file so nobody can delete it and retention cannot touch it, fo
 order: 96
 keywords: [legal hold, litigation hold, freeze, preserve, dispute, audit, lock file]
 permissions: [documents.legal_hold.manage]
+mcp_tools: [documents_documents_legal_hold_set, documents_documents_legal_hold_release, documents_folders_legal_hold_set, documents_folders_legal_hold_release, documents_legal_holds_list]
 related: [set-up-retention-policies, restore-or-delete-files]
 ---
 

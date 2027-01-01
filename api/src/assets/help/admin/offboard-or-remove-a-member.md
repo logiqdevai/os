@@ -4,7 +4,7 @@ summary: Take access away when someone leaves - offboard to keep their history, 
 order: 25
 keywords: [offboard, remove user, delete user, leaver, someone left, deactivate, fire, remove member, revoke access]
 permissions: [users.members.offboard, users.members.remove]
-mcp_tools: [users_members_removal_preview, users_members_remove, users_sessions_revoke_all]
+mcp_tools: [users_members_removal_preview, users_members_remove, users_sessions_revoke_all, users_members_offboard]
 related: [manage-a-member, manage-member-sessions, create-api-keys, run-an-access-review]
 ---
 

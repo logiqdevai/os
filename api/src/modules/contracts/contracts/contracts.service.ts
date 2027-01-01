@@ -10,7 +10,7 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { NumberingService } from '@/modules/numbering/numbering.service';
 import { TrashService } from '@/shared/trash/trash.service';
-import { CONTRACT_READ, contractScopeWhere, addMonths, resolveVariables, sectionsHash, stripConfidential } from '../shared/contracts.utils';
+import { CONTRACT_READ, contractScopeWhere, contractVariables, addMonths, resolveVariables, sectionsHash, stripConfidential } from '../shared/contracts.utils';
 import {
     AmendContractDto, ContractQuery, CreateContractDto, LinkProjectDto, PartyDto, RenewContractDto, RenewalDecisionDto, RenewalsQuery, SetPartiesDto, TerminateContractDto, UpdateContractDto,
 } from './dto/contract.dto';
@@ -18,6 +18,8 @@ import { withServiceAccountNames } from '@/shared/audit/audit-actors.utils';
 import { documentLabels, fillLabel } from '@/shared/i18n/document-labels';
 import { pdfMoney } from '@/shared/services/pdf/utils/pdf-format.utils';
 import { SectionSeed } from './interfaces/contracts.interface';
+import { ContractVariablesService } from '../shared/contract-variables.service';
+import { ContractPartyDefaultsService } from './contract-party-defaults.service';
 import { addDays, todayUtc, isoDateOrNull } from '@/shared/utils/dates/date.utils';
 import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
@@ -43,20 +45,6 @@ const LIST_INCLUDE = {
 } satisfies Prisma.ContractInclude;
 
 
-/** Values for `{{…}}` placeholders in contract templates and clauses. */
-export function contractVariables(
-    c: { title: string; number: string | null; currency: string; start_date: Date | null; end_date: Date | null; effective_date: Date | null; payment_terms: string | null; total_value: { toString(): string } | null },
-    org: { display_name: string; legal_name: string },
-    company: { name: string; legal_name: string | null } | null,
-): Record<string, string | null | undefined> {
-    return {
-        'contract.title': c.title, 'contract.number': c.number, 'contract.currency': c.currency,
-        'contract.start_date': isoDateOrNull(c.start_date), 'contract.end_date': isoDateOrNull(c.end_date), 'contract.effective_date': isoDateOrNull(c.effective_date),
-        'contract.payment_terms': c.payment_terms, 'contract.total_value': c.total_value?.toString(),
-        'agency.name': org.display_name, 'agency.legal_name': org.legal_name,
-        'customer.name': company?.name, 'customer.legal_name': company?.legal_name || company?.name,
-    };
-}
 const toDate = (s: string | undefined | null) => (s ? new Date(s) : undefined);
 const dec = (n: number | undefined) => (n === undefined ? undefined : new Prisma.Decimal(n));
 const TERMINAL: ContractStatus[] = [ContractStatus.TERMINATED, ContractStatus.EXPIRED, ContractStatus.CANCELLED, ContractStatus.ARCHIVED, ContractStatus.SUPERSEDED];
@@ -74,6 +62,8 @@ export class ContractsService {
         private readonly events: EventsService,
         private readonly numbering: NumberingService,
         private readonly trash: TrashService,
+        private readonly variables: ContractVariablesService,
+        private readonly partyDefaults: ContractPartyDefaultsService,
     ) { }
 
     /** Scope: see contractScopeWhere (shared with the calendar's contract-dates source). */
@@ -81,21 +71,32 @@ export class ContractsService {
         return contractScopeWhere(ctx, key);
     }
 
-    /** Loads a contract the caller may see (404 otherwise, so ids do not leak). */
+    /**
+     * Contracts a customer company sees in the client portal (07): not archived, past internal drafting, and either marked
+     * customer-visible or put in front of the customer for signature (an open or completed signature request). A customer
+     * who was asked to sign, or signed, always finds the contract there.
+     */
+    customerVisibleWhere(organizationId: string, companyId: string): Prisma.ContractWhereInput {
+        return {
+            organization_id: organizationId, primary_company_id: companyId, archived_at: null,
+            status: { notIn: [ContractStatus.DRAFT, ContractStatus.INTERNAL_REVIEW, ContractStatus.APPROVAL_REQUIRED, ContractStatus.CANCELLED] },
+            OR: [
+                { customer_visible: true },
+                { signed_version_id: { not: null } },
+                { signature_requests: { some: { status: { in: [SignatureRequestStatus.SENT, SignatureRequestStatus.DELIVERED, SignatureRequestStatus.VIEWED, SignatureRequestStatus.PARTIALLY_SIGNED, SignatureRequestStatus.FULLY_SIGNED] } } } },
+            ],
+        };
+    }
+
     /**
      * Fill placeholders left in a DRAFT version with the contract's current details (dates, payment terms, customer)
      * set after creation. Returns the sections after filling.
      */
     async fillDraftVariables(ctx: OrgContext, contractId: string, versionId: string) {
-        const c = await this.prisma.contract.findFirstOrThrow({ where: { id: contractId, organization_id: ctx.organization_id } });
-        const [org, company, version] = await Promise.all([
-            this.prisma.organization.findUniqueOrThrow({ where: { id: ctx.organization_id }, select: { legal_name: true, display_name: true } }),
-            c.primary_company_id ? this.prisma.crmCompany.findFirst({ where: { id: c.primary_company_id, organization_id: ctx.organization_id }, select: { name: true, legal_name: true } }) : null,
-            this.prisma.contractVersion.findFirstOrThrow({ where: { id: versionId, contract_id: contractId }, include: { sections: true } }),
-        ]);
+        await this.prisma.contract.findFirstOrThrow({ where: { id: contractId, organization_id: ctx.organization_id }, select: { id: true } });
+        const version = await this.prisma.contractVersion.findFirstOrThrow({ where: { id: versionId, contract_id: contractId }, include: { sections: true } });
         if (version.status !== 'DRAFT' && version.status !== 'IN_REVIEW') return version.sections;
-        const vars = { ...contractVariables(c, org, company), ...((version.variables as Record<string, string>) ?? {}) };
-        for (const [k, v] of Object.entries(contractVariables(c, org, company))) if (v) vars[k] = v;
+        const vars = await this.variables.forContract(contractId, version.variables);
         const updated = version.sections.map((s) => ({ ...s, body: resolveVariables(s.body, vars) ?? s.body }));
         const changed = updated.filter((s, i) => s.body !== version.sections[i].body);
         if (changed.length) {
@@ -107,6 +108,7 @@ export class ContractsService {
         return updated;
     }
 
+    /** Loads a contract the caller may see (404 otherwise, so ids do not leak). */
     async assertContract(ctx: OrgContext, id: string) {
         const c = await this.prisma.contract.findFirst({ where: { id, organization_id: ctx.organization_id, ...this.scopeWhere(ctx) } });
         if (!c) throw new NotFoundException({ message: 'Contract not found', code: 'contract_not_found' });
@@ -188,21 +190,21 @@ export class ContractsService {
             if (vid) templateVersion = await this.prisma.contractTemplateVersion.findFirst({ where: { id: vid, template_id: template.id }, select: { id: true, sections: true, template_id: true } });
         }
 
-        // The contract's language: given, else the template's, else the accepted proposal's (03 → 04), else English.
+        // The contract's language: given, else the accepted proposal's (03 → 04, the customer already reads it), else the template's, else English.
         const proposalLanguage = !dto.language && dto.proposal_version_id
             ? (await this.prisma.proposalVersion.findFirst({ where: { id: dto.proposal_version_id, proposal: { organization_id: ctx.organization_id } }, select: { proposal: { select: { language: true } } } }))?.proposal.language
             : undefined;
         const templateLanguage = !dto.language && templateVersion
             ? (await this.prisma.contractTemplate.findUnique({ where: { id: templateVersion.template_id }, select: { language: true } }))?.language
             : undefined;
-        const language = dto.language ?? templateLanguage ?? proposalLanguage ?? 'en';
+        const language = dto.language ?? proposalLanguage ?? templateLanguage ?? 'en';
         let seeds: SectionSeed[] = lineage?.sections ?? (templateVersion ? await this.sectionsFromTemplate(ctx, templateVersion.sections) : await this.sectionsFromProposal(ctx, dto.proposal_version_id, language)) ?? defaultSections(language);
         if (!seeds.length) seeds = defaultSections(language);
 
-        const parties: PartyDto[] = lineage?.parties ?? dto.parties ?? [
+        const parties: PartyDto[] = lineage?.parties ?? await this.partyDefaults.fill(ctx.organization_id, dto.parties ?? [
             { party_type: ContractPartyType.AGENCY, legal_name: org.legal_name },
             ...(company ? [{ party_type: ContractPartyType.CUSTOMER, company_id: company.id, legal_name: company.legal_name || company.name }] : []),
-        ];
+        ]);
 
         const contract = await this.prisma.$transaction(async (tx) => {
             const number = await this.numbering.next(tx, ctx.organization_id, 'contract');
@@ -319,9 +321,10 @@ export class ContractsService {
             throw new ConflictException({ message: 'Parties cannot change while signing is in progress or after signature. Create an amendment instead.', code: 'parties_locked' });
         }
         await this.assertPartyRefs(ctx, dto.parties);
+        const parties = await this.partyDefaults.fill(ctx.organization_id, dto.parties);
         await this.prisma.$transaction(async (tx) => {
             await tx.contractParty.deleteMany({ where: { contract_id: id } });
-            await this.writeParties(tx, id, dto.parties);
+            await this.writeParties(tx, id, parties);
         });
         await this.audit.record(ctx, 'contract.parties_updated', { resource_type: 'contract', resource_id: id, metadata: { after: dto.parties.map((p) => ({ party_type: p.party_type, legal_name: p.legal_name, signatories: p.signatories?.length ?? 0 })) } });
         this.events.publish(ctx, { event_key: 'contracts.contract.parties_updated', module: ModuleKey.CONTRACTS, entity_kind: 'contract', entity_id: id, payload: { number: c.number, owner_membership_id: c.owner_membership_id } });
@@ -563,7 +566,7 @@ export class ContractsService {
                 },
                 take, select: MEMBER_SUMMARY_SELECT, orderBy: { joined_at: 'asc' },
             });
-            return { data: rows.map((m) => ({ id: m.id, label: m.user ? m.user.display_name || [m.user.first_name, m.user.last_name].filter(Boolean).join(' ') || m.user.email : 'Member', email: m.user?.email ?? null, sub: m.job_title })) };
+            return { data: rows.map((m) => ({ id: m.id, label: m.user ? m.user.display_name || [m.user.first_name, m.user.last_name].filter(Boolean).join(' ') || m.user.email : 'Member', email: m.user?.email ?? null, sub: m.job_title, person: m.user })) };
         }
         if (kind === 'companies') {
             const rows = await this.prisma.crmCompany.findMany({ where: { organization_id: org, archived_at: null, ...(q && { name: { contains: q, mode: 'insensitive' } }) }, take, orderBy: { name: 'asc' }, select: { id: true, name: true, legal_name: true, currency: true } });

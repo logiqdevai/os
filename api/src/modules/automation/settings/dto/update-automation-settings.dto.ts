@@ -64,15 +64,21 @@ export class UpdateAutomationSettingsDto {
     ai_default_confidence_threshold?: number;
 }
 
+/** Zod twin of UpdateAutomationSettingsDto (MCP input; same fields and limits). */
 export const UpdateAutomationSettingsSchema = z.object({
-    org_rate_limit_per_hour: z.number().int().min(1).optional(),
-    default_rule_rate_limit_per_hour: z.number().int().min(1).optional(),
+    org_rate_limit_per_hour: z.number().int().min(1).max(1_000_000).optional(),
+    default_rule_rate_limit_per_hour: z.number().int().min(1).max(1_000_000).optional(),
     max_trigger_depth: z.number().int().min(1).max(10).optional(),
     default_max_retries: z.number().int().min(0).max(20).optional(),
     default_retry_backoff_seconds: z.number().int().min(5).max(86400).optional(),
-    destructive_actions_enabled: z.boolean().optional(),
+    destructive_actions_enabled: z.boolean().optional().describe('Changing it needs automation.actions.destructive.enable'),
     destructive_requires_approval: z.boolean().optional(),
     run_retention_days: z.number().int().min(7).max(3650).nullable().optional(),
     event_retention_days: z.number().int().min(7).max(3650).nullable().optional(),
+    job_run_retention_days: z.number().int().min(7).max(3650).nullable().optional(),
     dead_letter_alerts_enabled: z.boolean().optional(),
+    dead_letter_alert_membership_ids: z.array(z.string().uuid()).max(50).optional(),
+    dead_letter_alert_notify_rule_owner: z.boolean().optional(),
+    default_service_account_id: z.string().uuid().nullable().optional().describe('Changing it needs automation.service_accounts.manage'),
+    ai_default_confidence_threshold: z.number().min(0).max(100).optional(),
 });

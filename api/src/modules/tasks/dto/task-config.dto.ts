@@ -1,6 +1,8 @@
 import { ApiProperty, OmitType, PartialType, ApiSchema } from '@nestjs/swagger';
 import { IsArray, IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, MaxLength, MinLength, ValidateIf } from 'class-validator';
 import { CycleStatus, DeploymentStatus, ReleaseStatus, TaskStatusCategory } from 'generated/prisma';
+import { z } from 'zod';
+import { dateString } from '@/shared/utils/zod/zod-fields.utils';
 
 // --- Workflow ------------------------------------------------------------------------------------
 
@@ -243,3 +245,70 @@ export class CreateDeploymentDto {
     @MaxLength(2000)
     notes?: string;
 }
+
+// --- Zod twins for MCP (same fields and limits as the DTO classes above) ----------------------------------
+
+const uuid = z.string().uuid();
+
+export const CreateTaskStatusSchema = z.object({
+    name: z.string().min(1).max(60),
+    category: z.nativeEnum(TaskStatusCategory).describe('BACKLOG, TODO, IN_PROGRESS, IN_REVIEW, BLOCKED, DONE (counts as completed) or CANCELLED'),
+    team_id: uuid.optional().describe('Team whose workflow gets the status; omit for the organization-wide workflow'),
+    color: z.string().max(20).optional().describe('Semantic color token, such as violet or success'),
+    sort_order: z.number().int().optional(),
+    is_default: z.boolean().optional().describe('Make this the status of new tasks in the workflow'),
+    allowed_transitions: z.array(z.string()).optional().describe('Slugs of the statuses a task in this status may move to; empty allows any'),
+});
+export const UpdateTaskStatusSchema = CreateTaskStatusSchema.omit({ team_id: true }).partial();
+export const ArchiveTaskStatusSchema = z.object({ replacement_status_id: uuid.optional().describe('Active status of the same workflow to move tasks to; required when tasks use the status') });
+export const ReorderStatusesSchema = z.object({ status_ids: z.array(uuid).describe('Status ids of one workflow, in the new order') });
+
+export const CreateTaskTypeSchema = z.object({
+    name: z.string().min(1).max(60),
+    icon: z.string().max(40).optional(),
+    color: z.string().max(20).optional(),
+    is_default: z.boolean().optional().describe('Make this the type new tasks get when type_id is omitted'),
+});
+export const UpdateTaskTypeSchema = CreateTaskTypeSchema.partial();
+
+export const CreateTaskLabelSchema = z.object({
+    name: z.string().min(1).max(60),
+    color: z.string().max(20).optional(),
+    parent_label_id: uuid.optional().describe('Label group (another label) this label belongs to'),
+});
+export const UpdateTaskLabelSchema = CreateTaskLabelSchema.partial();
+
+export const CreateCycleSchema = z.object({
+    team_id: uuid.optional().describe('Team the cycle belongs to; cycles are numbered per team'),
+    project_id: uuid.optional(),
+    name: z.string().max(120).optional().describe('Defaults to Cycle <number>'),
+    goal: z.string().max(2000).optional(),
+    starts_at: dateString.describe('First day (YYYY-MM-DD)'),
+    ends_at: dateString.describe('Last day (YYYY-MM-DD), not before starts_at'),
+});
+export const UpdateCycleSchema = CreateCycleSchema.omit({ team_id: true, project_id: true }).partial().extend({
+    status: z.enum([CycleStatus.PLANNED, CycleStatus.ACTIVE, CycleStatus.CANCELLED]).optional().describe('ACTIVE starts the cycle (one active cycle per team)'),
+});
+export const CompleteCycleSchema = z.object({ carry_over: z.enum(['next', 'backlog']).describe('Unfinished tasks go to the next cycle of the team (next) or the backlog') });
+
+export const CreateReleaseSchema = z.object({
+    name: z.string().min(1).max(160),
+    version: z.string().max(40).optional(),
+    team_id: uuid.optional(),
+    project_id: uuid.optional(),
+    milestone_id: uuid.optional(),
+    status: z.nativeEnum(ReleaseStatus).optional().describe('PLANNED (default), IN_PROGRESS, RELEASED (sets released_at) or CANCELLED'),
+    target_date: dateString.nullable().optional(),
+    notes: z.string().max(50000).optional().describe('Markdown; editing them turns published notes back into a draft'),
+    customer_visible: z.boolean().optional(),
+});
+export const UpdateReleaseSchema = CreateReleaseSchema.partial();
+export const ReleaseTasksSchema = z.object({ task_ids: z.array(uuid).describe('Task uuids') });
+
+export const CreateDeploymentSchema = z.object({
+    environment: z.string().min(1).max(40).describe('Such as production or staging'),
+    status: z.nativeEnum(DeploymentStatus).optional().describe('PENDING (default), IN_PROGRESS, SUCCEEDED, FAILED or ROLLED_BACK'),
+    url: z.string().max(2000).optional(),
+    external_ref: z.string().max(200).optional().describe('CI run id or commit SHA'),
+    notes: z.string().max(2000).optional(),
+});

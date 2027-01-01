@@ -18,6 +18,7 @@ import type { BoardLive } from "@/pages/boards/engine/board-live";
 import { common, graphOf, isFrameLike, recordEdit, rgbToHex, selectedNodes, updateNodes, useLiveVersion, type Node, type Rgba } from "./design-utils";
 import { ColorField, IconAction, IconGroup, NumberField, Section, TextField } from "./fields";
 import { EffectsSection, ExportSection, FillSection, StrokeSection, TextSection } from "./paint-sections";
+import { listStyles } from "./styles";
 
 type Ed = {
     alignNodes(ids: string[], axis: "horizontal" | "vertical", align: "min" | "center" | "max"): void;
@@ -361,16 +362,12 @@ function PageSection({ live, canEdit, onOpenVariables }: { live: BoardLive; canE
 }
 
 function StylesOverview({ live }: { live: BoardLive }) {
-    // Lazily imported list to keep this panel's first render light.
-    const [lists, setLists] = useState<{ fill: { id: string; name: string }[]; text: { id: string; name: string }[]; effect: { id: string; name: string }[] } | null>(null);
     useLiveVersion(live);
-    useEffect(() => {
-        void import("./styles").then((m) => setLists({ fill: m.listStyles(live, "fill"), text: m.listStyles(live, "text"), effect: m.listStyles(live, "effect") }));
-    });
-    const total = lists ? lists.fill.length + lists.text.length + lists.effect.length : 0;
+    const lists = { fill: listStyles(live, "fill"), text: listStyles(live, "text"), effect: listStyles(live, "effect") };
+    const total = lists.fill.length + lists.text.length + lists.effect.length;
     return (
         <Section title="Local styles">
-            {!lists ? null : total === 0 ? <p className="text-xs text-muted-foreground">No styles yet. Select a layer and use “Create style” in its Fill, Text or Effects section.</p> : (
+            {total === 0 ? <p className="text-xs text-muted-foreground">No styles yet. Select a layer and use “Create style” in its Fill, Text or Effects section.</p> : (
                 <div className="space-y-2 text-xs">
                     {(["fill", "text", "effect"] as const).filter((k) => lists[k].length).map((k) => (
                         <div key={k}>

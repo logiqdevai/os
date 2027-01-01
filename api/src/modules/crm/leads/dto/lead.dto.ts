@@ -17,6 +17,7 @@ export class CreateLeadDto {
     @ApiProperty({ required: false, description: 'Email address. Stored lower-case and used for duplicate detection.' }) @IsOptional() @IsEmail() email?: string;
     @ApiProperty({ required: false, description: 'Phone number, free format.' }) @IsOptional() @IsString() @MaxLength(40) phone?: string;
     @ApiProperty({ required: false, description: 'Website of the prospect.' }) @IsOptional() @IsString() @MaxLength(300) website?: string;
+    @ApiProperty({ required: false, example: 'GR', description: 'Country (ISO 3166-1 alpha-2). Stored upper-case; an empty value clears it on update. Copied to the company and contact created on conversion.' }) @IsOptional() @IsString() @MaxLength(2) country?: string;
     @ApiProperty({ required: false, enum: INDUSTRIES, description: 'Industry code from the shared industry list.' }) @IsOptional() @IsIn(INDUSTRIES) industry?: Industry;
     @ApiProperty({ required: false, description: 'Estimated company size, free text (for example `11-50`).' }) @IsOptional() @IsString() @MaxLength(40) estimated_company_size?: string;
     @ApiProperty({ required: false, description: 'Estimated deal value in `currency`. Ignored without `crm.financials.read`.', example: 12000 }) @IsOptional() @IsNumber() @Min(0) estimated_value?: number;
@@ -29,7 +30,6 @@ export class CreateLeadDto {
     @ApiProperty({ required: false, description: 'Qualification answers as free-form key-value pairs (for example budget, authority, need, timing).', example: { budget: 'confirmed', timing: 'Q3' } }) @IsOptional() @IsObject() qualification?: Record<string, unknown>;
     @ApiProperty({ required: false, description: 'Qualification notes, up to 5,000 characters.' }) @IsOptional() @IsString() @MaxLength(5000) qualification_notes?: string;
     @ApiProperty({ required: false, description: 'Description, up to 5,000 characters.' }) @IsOptional() @IsString() @MaxLength(5000) description?: string;
-    @ApiProperty({ required: false, description: 'Next follow-up date and time (ISO 8601). Send an empty value on update to clear it.', example: '2026-03-10T09:00:00Z' }) @IsOptional() @IsDateString() next_follow_up_at?: string;
     @ApiProperty({ required: false, description: 'Create the lead even when another lead has the same email. Without it the API answers `409` `possible_duplicates`.' }) @IsOptional() @IsBoolean() allow_duplicate?: boolean;
     @ApiProperty({ required: false, description: 'Custom field values keyed by field key, for example `{ "customer_tier": "enterprise" }`. `null` clears a value. Unknown keys are rejected.' }) @IsOptional() @IsObject() custom_fields?: Record<string, unknown>;
 }
@@ -80,6 +80,7 @@ export const CreateLeadSchema = z.object({
     email: z.string().email().optional(),
     phone: z.string().max(40).optional(),
     website: z.string().max(300).optional(),
+    country: z.string().max(2).optional().describe('ISO 3166-1 alpha-2 country code, e.g. GR'),
     industry: z.enum(INDUSTRIES).optional(),
     estimated_company_size: z.string().max(40).optional(),
     estimated_value: z.number().min(0).optional(),
@@ -92,7 +93,6 @@ export const CreateLeadSchema = z.object({
     qualification: z.record(z.string(), z.unknown()).optional(),
     qualification_notes: z.string().max(5000).optional(),
     description: z.string().max(5000).optional(),
-    next_follow_up_at: z.string().optional(),
     allow_duplicate: z.boolean().optional(),
     custom_fields: CustomFieldValuesSchema.optional().describe('Custom field values keyed by field key; null clears'),
 });
@@ -112,6 +112,18 @@ export const ConvertLeadSchema = z.object({
         owner_membership_id: z.string().uuid().optional(),
     }).optional(),
     create_billing_profile: z.boolean().optional().describe('Also create the company billing profile from its CRM values; needs finance.billing_profiles.manage'),
+});
+
+export const LeadStatusSchema = z.object({
+    status_id: z.string().uuid().describe('New lead status (ID from crm_settings_list). Cannot be the converted status.'),
+    lost_reason_id: z.string().uuid().optional().describe('Loss reason ID. Required when the status is a lost status.'),
+    lost_reason: z.string().max(1000).optional().describe('Free-text explanation for a lost lead.'),
+});
+
+/** Query of GET /crm/leads/duplicates. */
+export const LeadDuplicatesQuerySchema = z.object({
+    email: z.string().optional().describe('Email to look for.'),
+    exclude_id: z.string().uuid().optional().describe('Lead to leave out (the one being edited).'),
 });
 
 export const LeadQuerySchema = BaseListQuerySchema.extend({

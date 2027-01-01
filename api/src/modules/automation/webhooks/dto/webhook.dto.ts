@@ -94,7 +94,19 @@ export const UpdateInboundWebhookSchema = z.object({
     status: z.enum([InboundWebhookStatus.ACTIVE, InboundWebhookStatus.PAUSED]).optional(),
 });
 
-/** MCP input for outbound endpoints (same fields and limits as CreateOutboundWebhookDto). */
+/** MCP input for creating an inbound endpoint (same fields and limits as CreateInboundWebhookDto). */
+export const CreateInboundWebhookSchema = z.object({
+    name: z.string().min(1).max(120),
+    description: z.string().max(1000).optional(),
+    slug: z.string().regex(/^[a-z0-9][a-z0-9-]{2,60}$/, 'slug: 3–61 lowercase letters, digits or dashes').optional().describe('Generated from the name when omitted; cannot change later'),
+    auth_scheme: z.nativeEnum(InboundWebhookAuthScheme).optional().describe('HMAC_SHA256 (default), BEARER_TOKEN, BASIC or NONE'),
+    signature_header: z.string().max(100).optional(),
+    rule_id: z.string().uuid().nullable().optional().describe('Workflow started by every accepted call; linking needs automation.rules.update'),
+    allowed_ip_ranges: z.array(z.string().max(60)).max(50).optional(),
+    rate_limit_per_minute: z.number().int().min(1).max(10000).nullable().optional(),
+});
+
+/** MCP input for outbound endpoints(same fields and limits as CreateOutboundWebhookDto). */
 export const CreateOutboundWebhookSchema = z.object({
     name: z.string().min(1).max(120),
     description: z.string().max(1000).optional(),

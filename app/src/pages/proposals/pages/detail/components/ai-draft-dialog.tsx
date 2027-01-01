@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -102,7 +102,7 @@ export function AiDraftDialog({ proposal, open, onOpenChange }: { proposal: Prop
                         </div>
                         <div className="space-y-1.5">
                             <Label htmlFor="ai-notes">Notes</Label>
-                            <Textarea id="ai-notes" rows={5} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Meeting notes, requirements, budget, deadlines… Only what you write here and the deal are sent to the AI provider." />
+                            <RichTextEditor id="ai-notes" aria-label="Notes" rows={5} value={notes} onChange={setNotes} placeholder="Meeting notes, requirements, budget, deadlines… Only what you write here and the deal are sent to the AI provider." />
                         </div>
                         <div className="space-y-2">
                             <Label>Sections to draft</Label>
@@ -139,7 +139,7 @@ export function AiDraftDialog({ proposal, open, onOpenChange }: { proposal: Prop
                                     <Input className="h-8" aria-label="Section title" value={s.title} onChange={(e) => setDraft((d) => d && { ...d, sections: d.sections.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)) })} />
                                     <Badge variant="neutral" className="hidden shrink-0 sm:inline-flex">{getDropdownOptionLabel(ProposalSectionTypeFormOptions, s.type)}</Badge>
                                 </div>
-                                <Textarea rows={6} aria-label="Section text" className="font-mono text-[12.5px]" value={s.body} onChange={(e) => setDraft((d) => d && { ...d, sections: d.sections.map((x, j) => (j === i ? { ...x, body: e.target.value } : x)) })} />
+                                <RichTextEditor rows={6} aria-label="Section text" value={s.body} onChange={(body) => setDraft((d) => d && { ...d, sections: d.sections.map((x, j) => (j === i ? { ...x, body } : x)) })} />
                             </div>
                         ))}
                         {draft.lines.length > 0 && (

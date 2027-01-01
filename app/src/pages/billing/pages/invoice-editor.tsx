@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Clock, Plus, Trash2 } from "lucide-react";
+import { Clock, Plus } from "lucide-react";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -10,23 +10,24 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { EntityPicker } from "@/components/ui/entity-picker";
+import { LineItemCard } from "@/components/ui/line-item-card";
 import { ErrorState, PageSkeleton } from "@/components/ui/states";
 import { SaveStatus } from "@/components/ui/save-status";
 import { useFormAutosave } from "@/hooks/use-autosave";
-import { useBillingProfile, useCoupons, useCreateInvoice, useInvoice, useProducts, useTaxRates, useUpdateInvoice } from "@/features/billing/hooks/use-billing";
+import { useBillingProfile, useCoupons, useCreateInvoice, useInvoice, useUpdateInvoice } from "@/features/billing/hooks/use-billing";
 import { invoiceFormSchema, type InvoiceFormValues } from "@/features/billing/validation-schemas/billing.schema";
-import type { Coupon, InvoiceDetail, InvoiceInput, InvoiceProposalSource, TaxRate } from "@/features/billing/interfaces/billing.interfaces";
-import { usePermission, usePermissions } from "@/hooks/use-permission";
+import type { Coupon, InvoiceDetail, InvoiceInput, InvoiceProposalSource, Product, TaxRate } from "@/features/billing/interfaces/billing.interfaces";
+import { usePermissions } from "@/hooks/use-permission";
 import { formatMoney } from "@/lib/format";
 import { BillingProfilePicker, ProjectPicker } from "@/components/billing/billing-pickers";
+import { CatalogItemPicker, TaxRateSelect } from "@/components/billing/line-item-pickers";
+import { catalogLinePrefill, useCanPickCatalog, useLineItemTaxRates } from "@/features/billing/hooks/use-line-item-options";
 import { ProposalSourceSelect } from "../components/proposal-source-select";
 import { AddTimeToInvoiceDialog } from "../components/add-time-dialog";
 import { Routes } from "@/routes/routes";
 import { todayIso } from "@/lib/datetime-input";
 
 const NONE = "__none";
-const NO_RATES: TaxRate[] = [];
 const NO_COUPONS: Coupon[] = [];
 const emptyLine = { product_id: null, price_id: null, description: "", quantity: "1", unit_amount: "0", discount_amount: "", tax_rate_id: null };
 
@@ -70,9 +71,9 @@ export default function InvoiceEditorPage() {
     const [sp] = useSearchParams();
     const navigate = useNavigate();
     const existing = useInvoice(id);
-    const rates = useTaxRates().data ?? NO_RATES;
+    const { rates, defaultRate } = useLineItemTaxRates();
+    const canPickCatalog = useCanPickCatalog();
     const coupons = useCoupons().data ?? NO_COUPONS;
-    const products = useProducts({ limit: 200, active: true }, usePermission("finance.catalog.read"));
     const create = useCreateInvoice();
     const update = useUpdateInvoice();
     const form = useForm<InvoiceFormValues>({
@@ -100,9 +101,8 @@ export default function InvoiceEditorPage() {
 
     // Default tax rate on the first empty line once rates load.
     useEffect(() => {
-        const def = rates.find((r) => r.is_default);
-        if (!id && def && form.getValues("lines.0.tax_rate_id") === null) form.setValue("lines.0.tax_rate_id", def.id);
-    }, [rates, id, form]);
+        if (!id && defaultRate && form.getValues("lines.0.tax_rate_id") === null) form.setValue("lines.0.tax_rate_id", defaultRate.id);
+    }, [defaultRate, id, form]);
 
     // Load the draft into the form once per invoice: refetches after an autosave must not overwrite what is being typed.
     const loadedId = useRef<string | null>(null);
@@ -126,18 +126,16 @@ export default function InvoiceEditorPage() {
         return { per, subtotal, discount, tax, total: subtotal - discount + tax };
     }, [watched.lines, watched.coupon_id, rates, coupons]);
 
-    const productItems = (products.data?.data ?? []).map((p) => ({ id: p.id, label: p.name, hint: p.prices[0] ? formatMoney(p.prices[0].unit_amount, p.prices[0].currency) : undefined }));
-    const pickProduct = (index: number, productId: string | null) => {
-        const p = products.data?.data.find((x) => x.id === productId);
-        form.setValue(`lines.${index}.product_id`, productId);
-        if (!p) return;
-        const price = p.prices.find((x) => x.currency === currency) ?? p.prices[0];
-        form.setValue(`lines.${index}.description`, p.name);
-        if (price) {
-            form.setValue(`lines.${index}.price_id`, price.id);
-            form.setValue(`lines.${index}.unit_amount`, String(price.unit_amount));
-        }
-        if (p.default_tax_rate_id) form.setValue(`lines.${index}.tax_rate_id`, p.default_tax_rate_id);
+    /** Catalog item → description, price in the invoice currency and default tax; "Custom line" keeps what was typed. */
+    const pickProduct = (index: number, p: Product | null) => {
+        const opts = { shouldDirty: true, shouldValidate: true };
+        form.setValue(`lines.${index}.product_id`, p?.id ?? null, opts);
+        if (!p) { form.setValue(`lines.${index}.price_id`, null, opts); return; }
+        const fill = catalogLinePrefill(p, currency);
+        form.setValue(`lines.${index}.description`, fill.name, opts);
+        form.setValue(`lines.${index}.price_id`, fill.price_id, opts);
+        if (fill.unit_price !== null) form.setValue(`lines.${index}.unit_amount`, fill.unit_price, opts);
+        if (fill.tax_rate_id) form.setValue(`lines.${index}.tax_rate_id`, fill.tax_rate_id, opts);
     };
 
     const toDto = (v: InvoiceFormValues): InvoiceInput => ({
@@ -184,7 +182,7 @@ export default function InvoiceEditorPage() {
                             <FormField control={form.control} name="billing_profile_id" render={({ field }) => (
                                 <FormItem className="sm:col-span-2">
                                     <FormLabel>Customer</FormLabel>
-                                    <BillingProfilePicker value={field.value} onChange={(v) => { field.onChange(v ?? ""); setSource(null); }} disabled={!!id} />
+                                    <BillingProfilePicker value={field.value} onChange={(v) => { field.onChange(v ?? ""); setSource(null); if (v !== field.value) form.setValue("project_id", null); }} disabled={!!id} />
                                     <FormMessage />
                                 </FormItem>
                             )} />
@@ -204,7 +202,8 @@ export default function InvoiceEditorPage() {
                             <FormField control={form.control} name="project_id" render={({ field }) => (
                                 <FormItem className="sm:col-span-2">
                                     <FormLabel>Project</FormLabel>
-                                    <ProjectPicker value={field.value} onChange={field.onChange} />
+                                    <ProjectPicker value={field.value} onChange={field.onChange} companyId={profile.data?.company_id} />
+                                    {profile.data && <p className="text-xs text-muted-foreground">Projects of {profile.data.company?.name ?? profile.data.legal_name}</p>}
                                 </FormItem>
                             )} />
                             <FormField control={form.control} name="issue_date" render={({ field }) => (
@@ -236,55 +235,46 @@ export default function InvoiceEditorPage() {
                     <Section title="Line items" actions={
                         <div className="flex items-center gap-2">
                             {canAddTime && <Button type="button" variant="outline" size="sm" onClick={() => void openAddTime()}><Clock /> Add time entries</Button>}
-                            <Button type="button" variant="outline" size="sm" onClick={() => lines.append({ ...emptyLine, tax_rate_id: rates.find((r) => r.is_default)?.id ?? null })}><Plus /> Add line</Button>
+                            <Button type="button" variant="outline" size="sm" onClick={() => lines.append({ ...emptyLine, tax_rate_id: defaultRate?.id ?? null })}><Plus /> Add line</Button>
                         </div>
                     }>
-                        <div className="space-y-3">
-                            {lines.fields.map((f, i) => (
-                                <div key={f.id} className="grid gap-3 rounded-lg border border-border bg-card p-3 sm:grid-cols-12">
-                                    <div className="sm:col-span-4">
-                                        <div className="mb-1 text-xs text-muted-foreground">Product</div>
-                                        <EntityPicker items={productItems} value={watched.lines?.[i]?.product_id ?? null} onChange={(v) => pickProduct(i, v)} placeholder="Custom line" noneLabel="Custom line" ariaLabel={`Product of line ${i + 1}`} />
-                                    </div>
-                                    <FormField control={form.control} name={`lines.${i}.description`} render={({ field }) => (
-                                        <FormItem className="sm:col-span-8"><FormLabel className="text-xs">Description</FormLabel><FormControl><Input {...field} placeholder="What is billed" /></FormControl>
-                                            {!!timeEntries.get(watched.lines?.[i]?.id ?? "") && <p className="text-xs text-muted-foreground">Bills {timeEntries.get(watched.lines?.[i]?.id ?? "")} time entries. Removing the line puts them back in Ready to invoice.</p>}
-                                            {!!Number(watched.lines?.[i]?.adjustment_amount || 0) && (
-                                                <p className="text-xs text-muted-foreground">
-                                                    {Number(watched.lines?.[i]?.adjustment_amount) < 0 ? "Write-off" : "Write-up"} {formatMoney(Number(watched.lines?.[i]?.adjustment_amount), currency)} included in the net{watched.lines?.[i]?.adjustment_reason ? `: ${watched.lines?.[i]?.adjustment_reason}` : ""}.
-                                                </p>
-                                            )}
-                                            <FormMessage /></FormItem>
+                        <div className="space-y-2">
+                            {lines.fields.map((f, i) => {
+                                const row = watched.lines?.[i];
+                                const billed = timeEntries.get(row?.id ?? "");
+                                const adjustment = Number(row?.adjustment_amount || 0);
+                                const numField = (name: "quantity" | "unit_amount" | "discount_amount", label: string, placeholder?: string) => (
+                                    <FormField control={form.control} name={`lines.${i}.${name}`} render={({ field }) => (
+                                        <FormItem className="min-w-0 space-y-1"><FormLabel className="text-xs font-normal text-muted-foreground">{label}</FormLabel><FormControl><Input inputMode="decimal" placeholder={placeholder} className="text-right" {...field} /></FormControl><FormMessage /></FormItem>
                                     )} />
-                                    <FormField control={form.control} name={`lines.${i}.quantity`} render={({ field }) => (
-                                        <FormItem className="sm:col-span-2"><FormLabel className="text-xs">Qty</FormLabel><FormControl><Input inputMode="decimal" {...field} /></FormControl><FormMessage /></FormItem>
-                                    )} />
-                                    <FormField control={form.control} name={`lines.${i}.unit_amount`} render={({ field }) => (
-                                        <FormItem className="sm:col-span-3"><FormLabel className="text-xs">Unit price</FormLabel><FormControl><Input inputMode="decimal" {...field} /></FormControl><FormMessage /></FormItem>
-                                    )} />
-                                    <FormField control={form.control} name={`lines.${i}.discount_amount`} render={({ field }) => (
-                                        <FormItem className="sm:col-span-2"><FormLabel className="text-xs">Discount</FormLabel><FormControl><Input inputMode="decimal" placeholder="0" {...field} /></FormControl><FormMessage /></FormItem>
-                                    )} />
-                                    <FormField control={form.control} name={`lines.${i}.tax_rate_id`} render={({ field }) => (
-                                        <FormItem className="sm:col-span-3"><FormLabel className="text-xs">Tax</FormLabel>
-                                            <Select value={field.value ?? NONE} onValueChange={(v) => field.onChange(v === NONE ? null : v)}>
-                                                <FormControl><SelectTrigger aria-label={`Tax of line ${i + 1}`}><SelectValue /></SelectTrigger></FormControl>
-                                                <SelectContent>
-                                                    <SelectItem value={NONE}>No tax</SelectItem>
-                                                    {rates.map((r) => <SelectItem key={r.id} value={r.id}>{r.name} ({Number(r.percentage)}%)</SelectItem>)}
-                                                </SelectContent>
-                                            </Select>
-                                        </FormItem>
-                                    )} />
-                                    <div className="flex items-end justify-between gap-2 sm:col-span-2 sm:flex-col sm:items-end">
-                                        <div className="text-right">
-                                            <div className="text-xs text-muted-foreground">Net</div>
-                                            <div className="tabular text-[13px] text-foreground">{formatMoney(totals.per[i]?.net ?? 0, currency)}</div>
-                                        </div>
-                                        <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove line ${i + 1}`} disabled={lines.fields.length === 1} onClick={() => lines.remove(i)}><Trash2 /></Button>
-                                    </div>
-                                </div>
-                            ))}
+                                );
+                                return (
+                                    <LineItemCard
+                                        key={f.id}
+                                        removeLabel={`Remove line ${i + 1}`}
+                                        onRemove={lines.fields.length > 1 ? () => lines.remove(i) : undefined}
+                                        net={formatMoney(totals.per[i]?.net ?? 0, currency)}
+                                        title={
+                                            <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                                                {canPickCatalog && <CatalogItemPicker className="sm:w-56 sm:shrink-0" value={row?.product_id ?? null} onPick={(p) => pickProduct(i, p)} currency={currency} ariaLabel={`Catalog item of line ${i + 1}`} />}
+                                                <FormField control={form.control} name={`lines.${i}.description`} render={({ field }) => (
+                                                    <FormItem className="min-w-0 flex-1 space-y-1"><FormControl><Input aria-label={`Description of line ${i + 1}`} placeholder="What is billed" {...field} /></FormControl>
+                                                        {!!billed && <p className="text-xs text-muted-foreground">Bills {billed} time entries. Removing the line puts them back in Ready to invoice.</p>}
+                                                        {!!adjustment && <p className="text-xs text-muted-foreground">{adjustment < 0 ? "Write-off" : "Write-up"} {formatMoney(adjustment, currency)} included in the net{row?.adjustment_reason ? `: ${row.adjustment_reason}` : ""}.</p>}
+                                                        <FormMessage /></FormItem>
+                                                )} />
+                                            </div>
+                                        }
+                                    >
+                                        {numField("quantity", "Qty")}
+                                        {numField("unit_amount", "Unit price")}
+                                        {numField("discount_amount", "Discount", "0")}
+                                        <FormField control={form.control} name={`lines.${i}.tax_rate_id`} render={({ field }) => (
+                                            <FormItem className="col-span-2 min-w-0 space-y-1"><FormLabel className="text-xs font-normal text-muted-foreground">Tax</FormLabel><TaxRateSelect value={field.value} onChange={field.onChange} ariaLabel={`Tax of line ${i + 1}`} /></FormItem>
+                                        )} />
+                                    </LineItemCard>
+                                );
+                            })}
                             {form.formState.errors.lines?.root && <p className="text-xs text-danger">{form.formState.errors.lines.root.message}</p>}
                         </div>
                         <div className="ml-auto w-full max-w-xs space-y-1 rounded-lg border border-border bg-card p-4 text-[13px]">

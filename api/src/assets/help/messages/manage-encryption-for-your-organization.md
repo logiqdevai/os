@@ -4,6 +4,7 @@ summary: Allow end-to-end encrypted conversations, choose where they can be used
 order: 125
 keywords: [encryption policy, e2ee admin, revoke keys, lost device, offboarding, encrypted channels]
 permissions: [messaging.encryption.manage, messaging.settings.manage]
+mcp_tools: [messaging_encryption_setup_list, messaging_encryption_keys_revoke]
 related: [use-end-to-end-encrypted-messages, configure-messaging-settings, report-and-moderate-messages]
 ---
 

@@ -70,3 +70,13 @@ export const CreateSenderIdentitySchema = z.object({
     branch_id: z.string().uuid().optional(),
     is_default: z.boolean().optional(),
 });
+export const UpdateSenderIdentitySchema = CreateSenderIdentitySchema.partial();
+
+const DOMAIN_RE = /^(?=.{3,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/i;
+export const CreateSenderDomainSchema = z.object({
+    domain: z.string().regex(DOMAIN_RE, 'Enter a domain like mail.agency.com').describe('Domain or subdomain to send email from, e.g. mail.agency.com.'),
+    tracking_domain: z.string().max(253).regex(DOMAIN_RE, 'Enter a tracking domain like links.agency.com').optional().describe('Custom domain for tracked links and the open pixel (publish its TRACKING CNAME record, then verify).'),
+});
+export const UpdateSenderDomainSchema = z.object({
+    tracking_domain: z.string().max(253).regex(DOMAIN_RE, 'Enter a tracking domain like links.agency.com').nullable().describe('Custom tracking domain; null removes it. A new value starts unverified.'),
+});

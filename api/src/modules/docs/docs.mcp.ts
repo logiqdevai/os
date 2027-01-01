@@ -1,24 +1,40 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { ForbiddenException, Injectable, OnModuleInit } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
 import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
+import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { DocsPagesService } from './services/pages.service';
 import { DocsSpacesService } from './services/spaces.service';
 import { DocsChecklistsService } from './services/checklists.service';
 import { DocsFormsService } from './services/forms.service';
 import { DocsPollsService } from './services/polls.service';
 import { CreatePollSchema, PollQuerySchema, VotePollSchema } from './dto/poll.dto';
-import { CreateCommentSchema, DuplicatePageSchema, MovePageSchema, ReplaceContentSchema, CreatePageSchema, PageQuerySchema, SearchQuerySchema, UpdatePageSchema } from './dto/page.dto';
-import { SpaceMemberSchema, SpaceQuerySchema } from './dto/space.dto';
+import {
+    AddPageLinkSchema, AnalyticsQuerySchema, CreateCommentSchema, CreatePageSchema, DuplicatePageSchema, MarkReviewedSchema, MovePageSchema, PageQuerySchema, ReplaceContentSchema,
+    RequireAckSchema, SearchQuerySchema, SetPagePermissionsSchema, TrashQuerySchema, UpdateCommentSchema, UpdatePageSchema,
+} from './dto/page.dto';
+import { CreateSpaceSchema, SpaceMemberSchema, SpaceQuerySchema, UpdateSpaceSchema } from './dto/space.dto';
 import { ChecklistQuerySchema, RunQuerySchema, StartChecklistRunSchema } from './dto/checklist.dto';
 import { FormQuerySchema, SubmissionQuerySchema } from './dto/form.dto';
 import { AskDocsSchema } from './dto/ai-transfer.dto';
 import { DocsAiService } from './services/docs-ai.service';
 import { DocsTemplatesService } from './services/templates.service';
-import { TemplateFromPageSchema, TemplateQuerySchema } from './dto/template.dto';
+import { DocsTransferService } from './services/docs-transfer.service';
+import { CreateTemplateSchema, TemplateFromPageSchema, TemplateQuerySchema, UpdateTemplateSchema } from './dto/template.dto';
 import { idInput } from '@/core/mcp/mcp.schemas';
 
-/** MCP tools for Business Docs (15 §10) — same services and validation as the REST controllers. */
+const commentInput = z.object({ id: z.string().uuid().describe('ID of the page.'), comment_id: z.string().uuid() });
+
+/** Second key of a REST endpoint with `@RequirePermission(a, b)`: checked like the guard does. */
+function requireKey(ctx: OrgContext, key: string) {
+    if (!ctx.can(key)) throw new ForbiddenException({ code: 'permission_denied', message: `You need the permission ${key}.`, permission: key });
+}
+
+/**
+ * MCP tools for Business Docs (15 §10) — pages, spaces, templates, AI and import/export jobs, plus the first checklist,
+ * form and poll tools. The rest of checklists, forms and polls are in `docs-work.mcp.ts`. Same services and validation
+ * as the REST controllers.
+ */
 @Injectable()
 export class DocsMcp implements OnModuleInit {
     constructor(
@@ -30,18 +46,19 @@ export class DocsMcp implements OnModuleInit {
         private readonly polls: DocsPollsService,
         private readonly ai: DocsAiService,
         private readonly templates: DocsTemplatesService,
+        private readonly transfer: DocsTransferService,
     ) { }
 
     onModuleInit() {
         const M = ModuleKey.BUSINESS_DOCS;
         this.registry.registerMany([
             {
-                name: 'docs_ai_ask', description: 'Ask a question about the company wiki. Answers cite only pages the caller can read ([1], [2] …); without an AI connection returns the best matching passages.',
-                permission: 'docs.ai.query', module: M, resource_type: 'wiki_page', input: AskDocsSchema,
+                name: 'docs_ai_ask', description: 'Ask a question about the company wiki (policies, processes, playbooks, how we work). Passages are retrieved by meaning (semantic search, any wording) from pages the caller can read, and the answer cites them ([1], [2] …); without an AI connection returns the best matching passages.',
+                permission: 'docs.ai.query', module: M, resource_type: 'wiki_page', input: AskDocsSchema, read_only: true,
                 handler: (ctx, args) => this.ai.ask(ctx, args),
             },
             {
-                name: 'docs_pages_search', description: 'Keyword search over internal wiki pages (title + content). Returns snippets; only pages the caller may read.',
+                name: 'docs_pages_search', description: 'Search internal wiki pages by meaning (semantic, default) or exact words (mode keyword). Phrase q as a question or topic; returns pages with the best matching passage and score; only pages the caller may read. Falls back to keyword search without an OpenAI connection (result mode says which ran).',
                 permission: 'docs.pages.read', module: M, resource_type: 'wiki_page', input: SearchQuerySchema,
                 handler: (ctx, args) => this.pages.search(ctx, args),
             },
@@ -63,7 +80,7 @@ export class DocsMcp implements OnModuleInit {
             {
                 name: 'docs_pages_update', description: 'Update the title, icon, cover or markdown content of a wiki page; every edit is live and creates a new version.',
                 permission: 'docs.pages.update', module: M, resource_type: 'wiki_page', input: UpdatePageSchema,
-                handler: (ctx, { idInput: pageId, ...dto }) => this.pages.update(ctx, pageId, dto),
+                handler: (ctx, { id: pageId, ...dto }) => this.pages.update(ctx, pageId, dto),
             },
             {
                 name: 'docs_pages_reacknowledge', description: 'Ask readers to confirm a required-reading page again (the current version becomes the one to acknowledge).',
@@ -88,21 +105,21 @@ export class DocsMcp implements OnModuleInit {
             {
                 name: 'docs_pages_move', description: 'Move a page under another parent page, to the top level of a space (parent_page_id null) or to another space; optional sort_order.',
                 permission: 'docs.pages.update', module: M, resource_type: 'wiki_page', input: MovePageSchema,
-                handler: (ctx, { idInput: pageId, ...dto }) => this.pages.move(ctx, pageId, dto),
+                handler: (ctx, { id: pageId, ...dto }) => this.pages.move(ctx, pageId, dto),
             },
             {
                 name: 'docs_pages_duplicate', description: 'Duplicate a page, optionally with all its sub-pages, next to the original or under another parent/space.',
                 permission: 'docs.pages.create', module: M, resource_type: 'wiki_page', input: DuplicatePageSchema,
-                handler: (ctx, { idInput: pageId, ...dto }) => this.pages.duplicate(ctx, pageId, dto),
+                handler: (ctx, { id: pageId, ...dto }) => this.pages.duplicate(ctx, pageId, dto),
             },
             {
                 name: 'docs_pages_trash', description: 'Move a page and its sub-pages to the trash (restorable).',
-                permission: 'docs.pages.update', module: M, resource_type: 'wiki_page', sensitive: true, input: idInput,
+                permission: 'docs.pages.archive', module: M, resource_type: 'wiki_page', sensitive: true, input: idInput,
                 handler: (ctx, args) => this.pages.trash(ctx, args.id),
             },
             {
                 name: 'docs_pages_restore', description: 'Restore a page from the trash.',
-                permission: 'docs.pages.update', module: M, resource_type: 'wiki_page', input: idInput,
+                permission: 'docs.pages.archive', module: M, resource_type: 'wiki_page', input: idInput,
                 handler: (ctx, args) => this.pages.restore(ctx, args.id),
             },
             {
@@ -118,7 +135,7 @@ export class DocsMcp implements OnModuleInit {
             {
                 name: 'docs_pages_comments_create', description: 'Comment on a page, reply to a thread (parent_comment_id) or anchor to a block (block_id); mention members by id.',
                 permission: 'docs.pages.read', module: M, resource_type: 'wiki_page_comment', input: CreateCommentSchema,
-                handler: (ctx, { idInput: pageId, ...dto }) => this.pages.addComment(ctx, pageId, dto),
+                handler: (ctx, { id: pageId, ...dto }) => this.pages.addComment(ctx, pageId, dto),
             },
             {
                 name: 'docs_pages_versions_list', description: 'Version history of a page (page history).',
@@ -148,7 +165,7 @@ export class DocsMcp implements OnModuleInit {
             {
                 name: 'docs_spaces_members_set', description: 'Give a member, team (group of users), branch or role access to a space (VIEW, COMMENT, EDIT, MANAGE) or change their level. Needs MANAGE on the space.',
                 permission: 'docs.pages.read', module: M, resource_type: 'wiki_space', sensitive: true, input: SpaceMemberSchema,
-                handler: (ctx, { idInput: spaceId, ...dto }) => this.spaces.upsertMember(ctx, spaceId, dto),
+                handler: (ctx, { id: spaceId, ...dto }) => this.spaces.upsertMember(ctx, spaceId, dto),
             },
             {
                 name: 'docs_spaces_members_remove', description: 'Remove an access entry (member, team, branch or role) from a space.',
@@ -223,12 +240,195 @@ export class DocsMcp implements OnModuleInit {
             {
                 name: 'docs_forms_responses_list', description: 'List responses of a form (anonymous forms need docs.forms.anonymous_responses.read).',
                 permission: 'docs.forms.read', module: M, resource_type: 'form_submission', input: SubmissionQuerySchema.extend({ id: z.string().uuid() }),
-                handler: (ctx, { idInput: formId, ...query }) => this.forms.submissions(ctx, formId, query),
+                handler: (ctx, { id: formId, ...query }) => this.forms.submissions(ctx, formId, query),
             },
             {
                 name: 'docs_forms_summary', description: 'Per-question summary of a form\'s responses.',
                 permission: 'docs.forms.read', module: M, resource_type: 'custom_form', input: idInput,
                 handler: (ctx, args) => this.forms.summary(ctx, args.id),
+            },
+        ]);
+        this.registerPageTools(M);
+        this.registerSpaceTools(M);
+    }
+
+    /** Pages: home, trash/archive list, analytics, versions, permissions, comments, acknowledgements, reviews, links. */
+    private registerPageTools(M: ModuleKey) {
+        this.registry.registerMany([
+            {
+                name: 'docs_home_get', description: 'Docs start page of the caller: favorites, recently viewed and recently updated pages, required reading still to acknowledge, pages due for review, and spaces with page counts.',
+                permission: 'docs.pages.read', module: M, resource_type: 'wiki_page', input: z.object({}),
+                handler: (ctx) => this.pages.home(ctx),
+            },
+            {
+                name: 'docs_pages_trashed_list', description: 'List pages in the Docs trash (tab "deleted", default) or archived pages (tab "archived"), filtered by space_id or title search. Restore trashed pages with docs_pages_restore, archived ones with docs_pages_unarchive.',
+                permission: 'docs.pages.read', module: M, resource_type: 'wiki_page', input: TrashQuerySchema,
+                handler: (ctx, args) => this.pages.trashList(ctx, args),
+            },
+            {
+                name: 'docs_analytics_read', description: 'Docs content health and reader analytics over the last `days` days (default 30), optionally within one space: page counts per type, overdue reviews, views and top pages, top and zero-result searches, acknowledgements.',
+                permission: 'docs.analytics.read', module: M, resource_type: 'wiki_page', input: AnalyticsQuerySchema,
+                handler: (ctx, args) => this.pages.analytics(ctx, args),
+            },
+            {
+                name: 'docs_pages_attachment_url', description: 'Short-lived signed URL of an image, file or the cover of a page (document_id from an attachment:<document_id> reference in the body or the page cover_document_id).',
+                permission: 'docs.pages.read', module: M, resource_type: 'wiki_page', input: z.object({ id: z.string().uuid(), document_id: z.string().uuid() }),
+                handler: (ctx, args) => this.pages.attachmentUrl(ctx, args.id, args.document_id),
+            },
+            {
+                name: 'docs_pages_version_get', description: 'One version of a page with its title and Markdown content as they were then. Version numbers come from docs_pages_versions_list.',
+                permission: 'docs.pages.read', module: M, resource_type: 'wiki_page_version', input: z.object({ id: z.string().uuid(), version: z.number().int().min(1) }),
+                handler: (ctx, args) => this.pages.version(ctx, args.id, args.version),
+            },
+            {
+                name: 'docs_pages_permissions_get', description: 'Visibility, customer visibility, the caller\'s level and the grants (member, team, department, branch or role, with level and inherit) of a page.',
+                permission: 'docs.pages.read', module: M, resource_type: 'wiki_page', input: idInput,
+                handler: (ctx, args) => this.pages.permissions(ctx, args.id),
+            },
+            {
+                name: 'docs_pages_permissions_set', description: 'Set the visibility of a page and replace all its grants (VIEW, COMMENT, EDIT, MANAGE; inherit to sub-pages by default). Needs MANAGE on the page. Read the current ones with docs_pages_permissions_get first.',
+                permission: 'docs.pages.update', module: M, resource_type: 'wiki_page', sensitive: true, input: SetPagePermissionsSchema,
+                handler: (ctx, { id, ...dto }) => this.pages.setPermissions(ctx, id, dto),
+            },
+            {
+                name: 'docs_pages_comments_update', description: 'Replace the text of a page comment the caller wrote.',
+                permission: 'docs.pages.read', module: M, resource_type: 'wiki_page_comment', input: UpdateCommentSchema,
+                handler: (ctx, args) => this.pages.updateComment(ctx, args.id, args.comment_id, args.body),
+            },
+            {
+                name: 'docs_pages_comments_resolve', description: 'Mark a page comment thread as resolved. Reopen it with docs_pages_comments_reopen.',
+                permission: 'docs.pages.read', module: M, resource_type: 'wiki_page_comment', input: commentInput,
+                handler: (ctx, args) => this.pages.resolveComment(ctx, args.id, args.comment_id, true),
+            },
+            {
+                name: 'docs_pages_comments_reopen', description: 'Reopen a resolved page comment thread.',
+                permission: 'docs.pages.read', module: M, resource_type: 'wiki_page_comment', input: commentInput,
+                handler: (ctx, args) => this.pages.resolveComment(ctx, args.id, args.comment_id, false),
+            },
+            {
+                name: 'docs_pages_comments_delete', description: 'Delete a page comment: your own, or anyone\'s with MANAGE on the page. Replies are kept.',
+                permission: 'docs.pages.read', module: M, resource_type: 'wiki_page_comment', sensitive: true, input: commentInput,
+                handler: (ctx, args) => this.pages.deleteComment(ctx, args.id, args.comment_id),
+            },
+            {
+                name: 'docs_pages_acknowledge', description: 'Confirm that the caller read the current version of a page (required reading). Also completes the checklist run item that asked for it.',
+                permission: 'docs.pages.read', module: M, resource_type: 'wiki_page', input: idInput,
+                handler: (ctx, args) => this.pages.acknowledge(ctx, args.id),
+            },
+            {
+                name: 'docs_pages_acknowledgements_list', description: 'Who was asked to acknowledge a page and who did (is_current = acknowledged the version readers must confirm), with totals.',
+                permission: 'docs.pages.read', module: M, resource_type: 'wiki_page', input: idInput,
+                handler: (ctx, args) => this.pages.acknowledgements(ctx, args.id),
+            },
+            {
+                name: 'docs_pages_acknowledgements_request', description: 'Ask members to confirm they read a page, optionally by required_by. Turns on required reading for the page; members already asked are skipped. Use docs_pages_reacknowledge after a significant change.',
+                permission: 'docs.pages.update', module: M, resource_type: 'wiki_page', input: RequireAckSchema,
+                handler: (ctx, { id, ...dto }) => this.pages.requireAcknowledgement(ctx, id, dto),
+            },
+            {
+                name: 'docs_pages_review', description: 'Record a content review of a page: sets last_reviewed_at and schedules the next review from its review interval. Optional notes go to the audit log. Owner and reviewers can always do this.',
+                permission: 'docs.pages.read', module: M, resource_type: 'wiki_page', input: MarkReviewedSchema,
+                handler: (ctx, { id, ...dto }) => this.pages.markReviewed(ctx, id, dto),
+            },
+            {
+                name: 'docs_pages_links_add', description: 'Link a platform record (entity_type + entity_id, e.g. CRM_COMPANY, PROJECT) to a page with an optional label. Linking the same record again only updates the label.',
+                permission: 'docs.pages.update', module: M, resource_type: 'wiki_page_link', input: AddPageLinkSchema,
+                handler: (ctx, { id, ...dto }) => this.pages.addLink(ctx, id, dto),
+            },
+            {
+                name: 'docs_pages_links_remove', description: 'Remove a record link from a page (link_id from the outgoing list of docs_pages_links_list).',
+                permission: 'docs.pages.update', module: M, resource_type: 'wiki_page_link', input: z.object({ id: z.string().uuid(), link_id: z.string().uuid() }),
+                handler: (ctx, args) => this.pages.removeLink(ctx, args.id, args.link_id),
+            },
+        ]);
+    }
+
+    /** Spaces, templates, the people directory, AI index and import/export jobs. */
+    private registerSpaceTools(M: ModuleKey) {
+        this.registry.registerMany([
+            {
+                name: 'docs_spaces_get', description: 'Get one space by id or slug: owner, team, branch, department, project, access entries and the caller\'s level.',
+                permission: 'docs.pages.read', module: M, resource_type: 'wiki_space', input: z.object({ id: z.string().min(1).describe('ID (UUID) or slug of the space.') }),
+                handler: (ctx, args) => this.spaces.findOne(ctx, args.id),
+            },
+            {
+                name: 'docs_spaces_create', description: 'Create a space (top-level container for pages). The caller becomes owner and a MANAGE member unless set otherwise; is_private limits it to its members; default_visibility applies to new pages.',
+                permission: 'docs.spaces.manage', module: M, resource_type: 'wiki_space', input: CreateSpaceSchema,
+                handler: (ctx, args) => this.spaces.create(ctx, args),
+            },
+            {
+                name: 'docs_spaces_update', description: 'Change the settings of a space (name, description, icon, color, kind, team, branch, department, project, owner, default visibility, privacy, customer visibility, sort order). Change access with docs_spaces_members_set / _remove.',
+                permission: 'docs.spaces.manage', module: M, resource_type: 'wiki_space', input: UpdateSpaceSchema,
+                handler: (ctx, { id, ...dto }) => this.spaces.update(ctx, id, dto),
+            },
+            {
+                name: 'docs_spaces_archive', description: 'Archive a space: it leaves the default space list; its pages stay readable. Never purged.',
+                permission: 'docs.spaces.manage', module: M, resource_type: 'wiki_space', input: idInput,
+                handler: (ctx, args) => this.spaces.setArchived(ctx, args.id, true),
+            },
+            {
+                name: 'docs_spaces_unarchive', description: 'Bring an archived space back into the space list.',
+                permission: 'docs.spaces.manage', module: M, resource_type: 'wiki_space', input: idInput,
+                handler: (ctx, args) => this.spaces.setArchived(ctx, args.id, false),
+            },
+            {
+                name: 'docs_spaces_trash', description: 'Move a space and every page in it to the Docs trash (restorable with docs_spaces_restore until the trash period ends). Also needs docs.pages.delete.',
+                permission: 'docs.spaces.manage', module: M, resource_type: 'wiki_space', sensitive: true, input: idInput,
+                handler: (ctx, args) => {
+                    requireKey(ctx, 'docs.pages.delete');
+                    return this.spaces.trash(ctx, args.id);
+                },
+            },
+            {
+                name: 'docs_spaces_restore', description: 'Restore a trashed space with the pages that were trashed with it.',
+                permission: 'docs.spaces.manage', module: M, resource_type: 'wiki_space', input: idInput,
+                handler: (ctx, args) => this.spaces.restore(ctx, args.id),
+            },
+            {
+                name: 'docs_directory_search', description: 'Look up active members, teams and branches (up to 50 each) to pick space members, page grants, form assignees or checklist subjects. search matches names and emails.',
+                permission: 'docs.spaces.manage', any_permissions: ['docs.pages.update', 'docs.checklists.manage', 'docs.forms.assign'], module: M, resource_type: 'wiki_space',
+                input: z.object({ search: z.string().max(200).optional() }),
+                handler: (ctx, args) => this.spaces.directory(ctx, args.search),
+            },
+            {
+                name: 'docs_templates_create', description: 'Create an organization page template (name, Markdown body, page type, category, icon, review interval; space_id offers it in one space only). Use its id as template_id in docs_pages_create.',
+                permission: 'docs.spaces.manage', module: M, resource_type: 'wiki_page_template', input: CreateTemplateSchema,
+                handler: (ctx, args) => this.templates.create(ctx, args),
+            },
+            {
+                name: 'docs_templates_update', description: 'Update an organization template. Pages already created from it do not change. Built-in templates are read-only: duplicate them first with docs_templates_duplicate.',
+                permission: 'docs.spaces.manage', module: M, resource_type: 'wiki_page_template', input: UpdateTemplateSchema,
+                handler: (ctx, { id, ...dto }) => this.templates.update(ctx, id, dto),
+            },
+            {
+                name: 'docs_templates_duplicate', description: 'Copy a built-in or organization template into a new organization template "<name> (copy)" to customise it.',
+                permission: 'docs.spaces.manage', module: M, resource_type: 'wiki_page_template', input: idInput,
+                handler: (ctx, args) => this.templates.duplicate(ctx, args.id),
+            },
+            {
+                name: 'docs_templates_archive', description: 'Archive an organization template: it leaves the gallery and cannot be used for new pages until unarchived.',
+                permission: 'docs.spaces.manage', module: M, resource_type: 'wiki_page_template', input: idInput,
+                handler: (ctx, args) => this.templates.setArchived(ctx, args.id, true),
+            },
+            {
+                name: 'docs_templates_unarchive', description: 'Return an archived organization template to the gallery.',
+                permission: 'docs.spaces.manage', module: M, resource_type: 'wiki_page_template', input: idInput,
+                handler: (ctx, args) => this.templates.setArchived(ctx, args.id, false),
+            },
+            {
+                name: 'docs_ai_index_status', description: 'Status of the Docs AI index: whether an AI connection is configured, mode (semantic or keyword), indexed pages, chunks, embedded chunks and last indexed time.',
+                permission: 'docs.ai.query', module: M, resource_type: 'wiki_page', read_only: true, input: z.object({}),
+                handler: (ctx) => this.ai.status(ctx),
+            },
+            {
+                name: 'docs_ai_index_rebuild', description: 'Re-index the pages the caller can read (up to 2,000) for docs_ai_ask, embedding changed chunks with the organization\'s AI connection. Use after connecting an AI provider.',
+                permission: 'docs.spaces.manage', module: M, resource_type: 'wiki_page', input: z.object({}),
+                handler: (ctx) => this.ai.reindex(ctx),
+            },
+            {
+                name: 'docs_transfers_list', description: 'The 20 most recent Markdown import and export jobs (kind, format, status, page and warning counts, errors). Only your own jobs unless you hold docs.spaces.manage.',
+                permission: 'docs.pages.read', module: M, resource_type: 'wiki_transfer_job', input: z.object({}),
+                handler: (ctx) => this.transfer.jobs(ctx),
             },
         ]);
     }

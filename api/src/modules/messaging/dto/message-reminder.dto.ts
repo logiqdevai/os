@@ -29,4 +29,9 @@ export const CreateMessageReminderSchema = z.object({
     remind_at: z.string().datetime({ offset: true }).optional(),
     note: z.string().max(300).optional(),
 });
+export const UpdateMessageReminderSchema = z.object({
+    preset: z.enum(REMINDER_PRESETS).optional().describe('Move to later_today (in 3 hours), tomorrow (09:00) or next_week (Monday 09:00), in my time zone.'),
+    remind_at: z.string().datetime({ offset: true }).optional().describe('Move to this time (in the future).'),
+    note: z.string().max(300).nullable().optional().describe('New note; null clears it.'),
+});
 export const ListMessageRemindersSchema = z.object({ status: z.enum(['open', 'completed', 'all']).default('open'), message_id: z.string().uuid().optional() });

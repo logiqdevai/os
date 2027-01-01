@@ -37,6 +37,11 @@ type LeaveBalanceAmounts = { entitled_days: Prisma.Decimal; accrued_days: Prisma
  * 10 "Leave Management": requests with working-day calculation (schedule − holidays), overlap and balance checks,
  * the approval chain (EmployeeHrSettings.leave_approver_strategy), the balance ledger and the leave calendar.
  */
+/** HR approvers: may approve leave and read all leave of the employee (the rule `decidable` applies). */
+const HR_APPROVER_KEYS = [P.leaveApprove, P.leaveReadAll];
+/** The approval queue of the Leave page. */
+const APPROVE_LINK = '/people/leave?tab=approve';
+
 @Injectable()
 export class LeaveService {
     constructor(
@@ -186,10 +191,12 @@ export class LeaveService {
             metadata: { employee_id: employee.id, leave_type: type.code, days: calc.total_days, on_behalf: onBehalf, auto_approved: autoApprove, policy_warnings: policyWarnings.map((w) => w.code) },
         });
         if (submit) {
+            // No named first approver (HR strategy, or no manager): the request is open to HR, so HR is asked.
+            const asked = autoApprove ? [] : approvers.length ? approvers : await this.access.holdersFor(ctx, employee, HR_APPROVER_KEYS);
             this.events.publish(ctx, {
                 event_key: autoApprove ? 'employees.leave.approved' : 'employees.leave.requested', module: ModuleKey.EMPLOYEES, entity_type: RecordEntityType.LEAVE_REQUEST, entity_id: request.id,
                 payload: {
-                    employee_id: employee.id, owner_membership_id: employee.membership_id, approver_membership_ids: approvers, leave_type: type.name,
+                    employee_id: employee.id, owner_membership_id: employee.membership_id, approver_membership_ids: asked, link: APPROVE_LINK, leave_type: type.name,
                     start_date: dto.start_date, end_date: dto.end_date, total_days: calc.total_days, has_conflicts: hasConflicts,
                     policy_warnings: policyWarnings,
                     ...(policyWarnings.length && { notification_body: `Policy warnings: ${policyWarnings.map((w) => w.message).join(' · ')}` }),
@@ -247,7 +254,11 @@ export class LeaveService {
         });
         this.events.publish(ctx, {
             event_key: needsHrStep ? 'employees.leave.step_approved' : 'employees.leave.approved', module: ModuleKey.EMPLOYEES, entity_type: RecordEntityType.LEAVE_REQUEST, entity_id: id,
-            payload: { employee_id: employee.id, owner_membership_id: employee.membership_id, approver_membership_ids: [], leave_type: request.leave_type.name, start_date: isoDate(request.start_date), end_date: isoDate(request.end_date), total_days: num(request.total_days) },
+            payload: {
+                employee_id: employee.id, owner_membership_id: employee.membership_id, leave_type: request.leave_type.name, start_date: isoDate(request.start_date), end_date: isoDate(request.end_date), total_days: num(request.total_days),
+                // Manager approved: HR decides step 2 and is asked now.
+                approver_membership_ids: needsHrStep ? await this.access.holdersFor(ctx, employee, HR_APPROVER_KEYS) : [], ...(needsHrStep && { link: APPROVE_LINK }),
+            },
             activity: needsHrStep ? undefined : { summary: `Approved ${num(request.total_days)} day(s) of ${request.leave_type.name} for ${personName(employee as any)}`, entity_label: request.leave_type.name, branch_id: employee.primary_branch_id },
         });
         return this.findOne(ctx, updated.id);

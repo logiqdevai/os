@@ -1,6 +1,7 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { RecordEntityType, SavedViewVisibility } from 'generated/prisma';
 import { IsBoolean, IsEnum, IsObject, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { z } from 'zod';
 
 export class CreateSavedViewDto {
     @ApiProperty({ enum: RecordEntityType, description: 'Type of records the view lists, for example `CRM_DEAL`.' }) @IsEnum(RecordEntityType) entity_type: RecordEntityType;
@@ -17,3 +18,20 @@ export class CreateSavedViewDto {
 }
 
 export class UpdateSavedViewDto extends PartialType(CreateSavedViewDto) { }
+
+// ---- Zod twins (MCP) ------------------------------------------------------------
+
+export const CreateSavedViewSchema = z.object({
+    entity_type: z.nativeEnum(RecordEntityType).describe('Type of records the view lists, e.g. CRM_DEAL.'),
+    name: z.string().min(1).max(80),
+    layout: z.string().max(20).optional().describe('table, kanban, pipeline, list, timeline, calendar or forecast.'),
+    visibility: z.nativeEnum(SavedViewVisibility).optional().describe('PERSONAL (default), TEAM (members of team_id) or ORGANIZATION. TEAM and ORGANIZATION need platform.saved_views.manage_shared.'),
+    team_id: z.string().uuid().optional(),
+    filters: z.record(z.string(), z.unknown()).optional().describe('Filter values keyed like the query parameters of the matching list tool, e.g. { "status": ["OPEN"], "owner": "me" }.'),
+    sorting: z.record(z.string(), z.unknown()).optional(),
+    grouping: z.record(z.string(), z.unknown()).optional(),
+    columns: z.record(z.string(), z.unknown()).optional(),
+    search: z.string().max(200).optional(),
+    is_default: z.boolean().optional().describe('Make this your default view for the entity type.'),
+});
+export const UpdateSavedViewSchema = CreateSavedViewSchema.partial();

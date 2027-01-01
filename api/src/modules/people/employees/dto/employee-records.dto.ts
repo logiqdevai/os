@@ -7,6 +7,7 @@ import {
     CompensationComponentKind, CompensationFrequency, EmployeeDocumentCategory, EmployeeDocumentStatus, EmployeeEquipmentCondition, EmployeeEquipmentType, EmployeePayType,
     EmployeeScheduleType, EmployeeWorkLocation, EmploymentType, HrNoteCategory, HrNoteSeverity, HrNoteVisibility, LanguageProficiency,
 } from 'generated/prisma';
+import { z } from 'zod';
 
 export class EmergencyContactDto {
     @ApiProperty({ description: 'Full name of the contact.', example: 'Maria Costa' }) @IsString() @MinLength(1) @MaxLength(120) name: string;
@@ -109,3 +110,104 @@ export class WorkScheduleDto {
     @ApiPropertyOptional({ enum: EmployeeWorkLocation, description: 'Default work location. Defaults to `OFFICE`.' }) @IsOptional() @IsEnum(EmployeeWorkLocation) work_location?: EmployeeWorkLocation;
     @ApiProperty({ type: [ScheduleDayDto], description: 'Working days (up to 7). Days left out are days off; `weekly_hours` is the sum of `hours`.' }) @IsArray() @ArrayMaxSize(7) @ValidateNested({ each: true }) @Type(() => ScheduleDayDto) days: ScheduleDayDto[];
 }
+
+/** Zod twins for MCP tools (same rules as the class DTOs). */
+export const EmergencyContactSchema = z.object({
+    name: z.string().min(1).max(120),
+    relationship: z.string().max(60).optional(),
+    phone: z.string().min(3).max(40),
+    email: z.string().email().optional(),
+    is_primary: z.boolean().optional().describe('Marks this as the primary contact; clears the flag on the other contacts.'),
+});
+export const UpdateEmergencyContactSchema = EmergencyContactSchema.partial();
+
+export const CompensationComponentSchema = z.object({
+    kind: z.nativeEnum(CompensationComponentKind),
+    name: z.string().max(120),
+    amount: z.number().min(0).optional().describe('Fixed amount per month; takes precedence over `percent_of_base`.'),
+    percent_of_base: z.number().min(0).max(100).optional(),
+    frequency: z.nativeEnum(CompensationFrequency).optional(),
+    paid_to_employee: z.boolean().optional().describe('Components not paid to the employee count as employer cost.'),
+});
+
+export const CompensationSchema = z.object({
+    effective_from: z.string().date(),
+    employment_type: z.nativeEnum(EmploymentType),
+    pay_type: z.nativeEnum(EmployeePayType),
+    base_amount: z.number().min(0),
+    currency: z.string().regex(/^[A-Z]{3}$/).describe('ISO 4217 code, e.g. EUR.'),
+    employer_cost_monthly: z.number().min(0).optional(),
+    cost_rate_hourly: z.number().min(0).optional(),
+    billing_rate_default: z.number().min(0).optional(),
+    billing_currency: z.string().regex(/^[A-Z]{3}$/).optional(),
+    contracted_weekly_hours: z.number().min(0).max(80).optional(),
+    bonus_scheme: z.string().max(2000).optional(),
+    commission_scheme: z.string().max(2000).optional(),
+    reason: z.string().max(500).optional(),
+    notes: z.string().max(2000).optional(),
+    components: z.array(CompensationComponentSchema).max(30).optional(),
+});
+
+export const EquipmentSchema = z.object({
+    asset_type: z.nativeEnum(EmployeeEquipmentType),
+    name: z.string().min(1).max(120),
+    serial_number: z.string().max(120).optional(),
+    assigned_on: z.string().date(),
+    expected_return_on: z.string().date().optional(),
+    condition: z.nativeEnum(EmployeeEquipmentCondition).optional(),
+    notes: z.string().max(2000).optional(),
+});
+export const UpdateEquipmentSchema = EquipmentSchema.partial().extend({
+    returned_on: z.string().date().optional().describe('Setting it marks the item returned.'),
+});
+
+export const EmployeeDocumentSchema = z.object({
+    category: z.nativeEnum(EmployeeDocumentCategory),
+    title: z.string().min(1).max(200),
+    description: z.string().max(2000).optional(),
+    status: z.nativeEnum(EmployeeDocumentStatus).optional().describe('Defaults to UPLOADED with `document_id`, otherwise REQUESTED.'),
+    document_id: z.string().uuid().optional().describe('File already stored in Documents.'),
+    due_date: z.string().date().optional(),
+    valid_from: z.string().date().optional(),
+    expires_on: z.string().date().optional(),
+    employee_visible: z.boolean().optional(),
+    is_confidential: z.boolean().optional(),
+    note: z.string().max(2000).optional(),
+});
+export const UpdateEmployeeDocumentSchema = EmployeeDocumentSchema.partial().extend({
+    rejection_reason: z.string().max(1000).optional(),
+});
+
+export const HrNoteSchema = z.object({
+    category: z.nativeEnum(HrNoteCategory).optional(),
+    visibility: z.nativeEnum(HrNoteVisibility).optional().describe('HR_ONLY, HR_AND_MANAGERS or EMPLOYEE_VISIBLE.'),
+    severity: z.nativeEnum(HrNoteSeverity).optional(),
+    title: z.string().max(200).optional(),
+    body: z.string().min(1).max(20000),
+    occurred_on: z.string().date().optional(),
+    requires_acknowledgement: z.boolean().optional().describe('Only takes effect with EMPLOYEE_VISIBLE.'),
+    pinned: z.boolean().optional(),
+});
+export const UpdateHrNoteSchema = HrNoteSchema.partial();
+
+export const LanguageSchema = z.object({
+    language: z.string().min(1).max(60),
+    proficiency: z.nativeEnum(LanguageProficiency).optional(),
+    is_primary: z.boolean().optional(),
+});
+
+export const WorkScheduleSchema = z.object({
+    name: z.string().max(80).optional(),
+    schedule_type: z.nativeEnum(EmployeeScheduleType).optional(),
+    effective_from: z.string().date(),
+    timezone: z.string().max(60).optional(),
+    work_location: z.nativeEnum(EmployeeWorkLocation).optional(),
+    days: z.array(z.object({
+        weekday: z.number().int().min(0).max(6).describe('0 = Sunday … 6 = Saturday; each weekday once.'),
+        starts_at: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+        ends_at: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+        break_minutes: z.number().int().min(0).max(240).optional(),
+        hours: z.number().min(0).max(24),
+        work_location: z.nativeEnum(EmployeeWorkLocation).optional(),
+    })).max(7).describe('Working days; days left out are days off.'),
+});

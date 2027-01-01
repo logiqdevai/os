@@ -104,7 +104,8 @@ export class CrmActivitiesService {
         const checks: Promise<unknown>[] = [];
         if (dto.lead_id) checks.push(this.prisma.crmLead.findFirstOrThrow({ where: { id: dto.lead_id, organization_id: ctx.organization_id } }));
         if (dto.deal_id) checks.push(this.prisma.crmDeal.findFirstOrThrow({ where: { id: dto.deal_id, organization_id: ctx.organization_id } }));
-        try { await Promise.all(checks); } catch { throw new NotFoundException({ message: 'Referenced lead or deal not found', code: 'reference_not_found' }); }
+        if (dto.calendar_event_id) checks.push(this.prisma.calendarEvent.findFirstOrThrow({ where: { id: dto.calendar_event_id, organization_id: ctx.organization_id, deleted_at: null }, select: { id: true } }));
+        try { await Promise.all(checks); } catch { throw new NotFoundException({ message: 'Referenced lead, deal or calendar event not found', code: 'reference_not_found' }); }
         if (dto.starts_at && dto.ends_at && new Date(dto.ends_at) < new Date(dto.starts_at)) throw new BadRequestException({ message: 'The end must be after the start', code: 'invalid_dates' });
     }
 

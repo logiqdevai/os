@@ -4,7 +4,7 @@ summary: Hand selected permissions to a colleague for a set period and scope, fo
 order: 65
 keywords: [delegation, holiday cover, vacation, out of office, leave, stand in, deputy, approve on behalf, temporary access]
 permissions: [users.delegations.manage]
-mcp_tools: [users_delegations_create, users_delegations_list, users_delegations_revoke]
+mcp_tools: [users_delegations_create, users_delegations_list, users_delegations_revoke, users_delegations_get]
 related: [assign-roles-to-a-member, add-a-permission-exception, review-the-audit-log]
 ---
 

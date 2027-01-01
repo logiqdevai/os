@@ -4,7 +4,7 @@ summary: Keep client and internal credentials encrypted, reveal them when needed
 order: 80
 keywords: [password manager, credentials, api key, ssh key, secret, login, vault, secure note]
 permissions: [documents.vault.read, documents.vault.manage, documents.vault.reveal]
-mcp_tools: [documents_vault_list, documents_vault_get, documents_vault_create, documents_vault_reveal]
+mcp_tools: [documents_vault_list, documents_vault_get, documents_vault_create, documents_vault_reveal, documents_vault_update, documents_vault_delete, documents_vault_access_log_list, documents_vault_portal_users_list, documents_vault_grants_create, documents_vault_grants_revoke]
 related: [share-a-file]
 ---
 

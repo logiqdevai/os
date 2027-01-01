@@ -4,7 +4,7 @@ summary: Create the HR record for an existing workspace member or a new hire.
 order: 10
 keywords: [new employee, hire, onboard, add staff, hr record, employee number, new starter]
 permissions: [employees.employees.create, employees.employees.read]
-mcp_tools: [employees_employees_create, employees_employees_get]
+mcp_tools: [employees_employees_create, employees_employees_get, employees_employees_candidates_list, employees_employees_onboarding_complete, employees_checklists_available_list, employees_checklists_list, employees_checklists_start, employees_checklist_items_complete, employees_checklist_items_reopen, employees_work_schedules_list, employees_work_schedules_set, employees_equipment_create]
 related: [edit-an-employee-profile, import-employees, request-leave]
 ---
 

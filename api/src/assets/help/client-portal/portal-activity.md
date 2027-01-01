@@ -4,7 +4,7 @@ summary: Check the portal overview and the activity log of sign-ins, requests, a
 order: 100
 keywords: [portal activity, audit, client log, sign-in history, portal overview, client usage]
 permissions: [portal.activity.read]
-mcp_tools: [portal_overview_read]
+mcp_tools: [portal_overview_read, portal_activity_list]
 related: [manage-portal-users, enable-the-portal-for-a-client]
 ---
 

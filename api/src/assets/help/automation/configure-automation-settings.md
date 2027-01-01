@@ -4,7 +4,7 @@ summary: Set run limits, retries, loop protection and history retention, and dec
 order: 90
 keywords: [automation settings, rate limit, retries, backoff, loop protection, destructive actions, dead letter alert, run history retention, usage]
 permissions: [automation.settings.manage, automation.actions.destructive.enable, automation.trash.manage]
-mcp_tools: [automation_trash_retention_update]
+mcp_tools: [automation_trash_retention_update, automation_settings_get, automation_settings_update, automation_insights_overview, automation_insights_usage, automation_jobs_get, automation_jobs_runs_list, automation_jobs_handlers_list, automation_jobs_preview, automation_jobs_create, automation_jobs_update, automation_jobs_pause, automation_jobs_resume, automation_jobs_delete]
 related: [create-a-workflow, review-workflow-runs-and-fix-errors, approve-workflow-steps, restore-from-the-trash]
 ---
 

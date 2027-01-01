@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,7 +16,6 @@ export function RequestReviewDialog({ proposal, open, onOpenChange }: { proposal
     const preview = useReviewPreview(proposal.id, v.id, open);
     const submit = useSubmitForReview();
     const [extra, setExtra] = useState<string[]>([]);
-    const [picking, setPicking] = useState<string | null>(null);
     const [note, setNote] = useState("");
     const steps = preview.data?.steps ?? [];
     const nothing = !steps.length && !extra.length;
@@ -61,10 +60,9 @@ export function RequestReviewDialog({ proposal, open, onOpenChange }: { proposal
                                 <Button variant="ghost" size="icon-sm" aria-label="Remove approver" onClick={() => setExtra((all) => all.filter((x) => x !== id))}><X /></Button>
                             </div>
                         ))}
-                        <div className="flex items-center gap-2">
-                            <div className="flex-1"><LookupPicker kind="members" ariaLabel="Add approver" value={picking} placeholder="Add a person" onChange={(id) => setPicking(id)} /></div>
-                            <Button variant="outline" size="sm" disabled={!picking || extra.includes(picking)} onClick={() => { if (picking) setExtra((all) => [...all, picking]); setPicking(null); }}><Plus /> Add</Button>
-                        </div>
+                        {/* Picking a person adds them at once: a separate Add button let people submit with the pick unsaved, approving without asking anyone. */}
+                        <LookupPicker kind="members" ariaLabel="Add approver" value={null} placeholder={extra.length ? "Add another person" : "Add a person"} onChange={(id) => { if (id) setExtra((all) => (all.includes(id) ? all : [...all, id])); }} />
+                        {nothing && !preview.isPending && <p className="text-xs text-muted-foreground">No approver needed: submitting marks this version approved.</p>}
                     </div>
                     <div className="space-y-1.5">
                         <Label htmlFor="review-note">Note for approvers</Label>

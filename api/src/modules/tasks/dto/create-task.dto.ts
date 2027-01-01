@@ -393,3 +393,26 @@ export const BulkTaskSchema = z.object({
     action: z.enum(['archive', 'restore', 'delete', 'add_labels', 'remove_labels']).optional(),
     label_ids: z.array(z.string().uuid()).optional(),
 });
+
+export const MoveTaskSchema = z.object({
+    status_id: z.string().uuid().optional().describe('Board column (status) to move to; omit to only reorder'),
+    after_task_id: z.string().uuid().nullable().optional().describe('Place right after this task'),
+    before_task_id: z.string().uuid().nullable().optional().describe('Place right before this task'),
+});
+
+export const UpdateCommentSchema = z.object({ body: z.string().min(1).max(20000) });
+
+export const CreateChecklistItemSchema = z.object({ title: z.string().min(1).max(500) });
+
+export const UpdateChecklistItemSchema = z.object({
+    title: z.string().min(1).max(500).optional(),
+    is_completed: z.boolean().optional(),
+    sort_order: z.number().int().optional(),
+});
+
+export const CreateDependencySchema = z.object({
+    target_task_id: z.string().uuid(),
+    type: z.nativeEnum(TaskDependencyType).optional().describe('BLOCKS (default: this task blocks the target), RELATED or DUPLICATE_OF'),
+});
+
+export const WatcherSchema = z.object({ membership_id: z.string().uuid().optional().describe('Member to add or remove; defaults to you') });

@@ -90,7 +90,7 @@ export default function ProposalTemplatesPage() {
                 actions={<Can permission="proposals.templates.manage"><Button onClick={() => { setEditing(null); setFormOpen(true); }}><Plus /> New template</Button></Can>}
             />
             <Section title="Templates">
-                <TableToolbar search={search} onSearch={setSearch} placeholder="Search templates…" className="mb-0">
+                <TableToolbar search={search} onSearch={setSearch} placeholder="Search templates…">
                     <Select value={filters.archived === "true" ? "archived" : "active"} onValueChange={(v) => setFilter("archived", v === "archived" ? "true" : null)}>
                         <SelectTrigger className="h-8 w-36" aria-label="Archived"><SelectValue /></SelectTrigger>
                         <SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="archived">Archived</SelectItem></SelectContent>

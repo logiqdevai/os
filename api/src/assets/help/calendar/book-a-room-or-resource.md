@@ -4,7 +4,7 @@ summary: Add meeting rooms, equipment or vehicles, book them on events and appro
 order: 110
 keywords: [meeting room, room booking, equipment, vehicle, projector, resource, approve room, archive resource, restore resource]
 permissions: [calendar.events.create, calendar.resources.manage]
-mcp_tools: [calendar_events_create]
+mcp_tools: [calendar_events_create, calendar_resources_list, calendar_resources_schedule_read, calendar_resources_create, calendar_resources_update, calendar_resources_archive, calendar_resources_restore, calendar_resource_requests_list, calendar_resource_requests_approve, calendar_resource_requests_decline]
 related: [create-a-calendar-event]
 ---
 
@@ -28,6 +28,9 @@ Rooms and resources are things people can add to events, like a meeting room, a 
 The event page lists booked rooms. A room that needs approval shows "(requested)" until it is approved.
 
 ## Approve room requests
+When someone books a resource that needs approval, its managers (or, when it has none, everyone who manages resources)
+get a notification that opens this page.
+
 1. Go to [Rooms & resources](/calendar/resources).
 2. Under **Waiting for approval**, click **Approve** or **Decline** for each request.
 

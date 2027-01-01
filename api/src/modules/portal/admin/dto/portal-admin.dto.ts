@@ -213,6 +213,45 @@ export class PortalUserProjectsDto {
     project_ids: string[];
 }
 
+/** Zod twins of the DTOs above, for the MCP tools (same fields and limits). */
+export const UpdatePortalSettingsSchema = z.object({
+    enabled: z.boolean().optional().describe('Turn the client portal on or off for the whole organization.'),
+    features: z.record(z.string(), z.boolean()).optional().describe('Portal areas to switch on or off (projects, requests, conversations, documents, proposals, contracts, billing, knowledge); merged with the current toggles.'),
+    branding: z.record(z.string(), z.string()).optional().describe('Overrides portal_name and primary_color; replaces the current overrides.'),
+    default_role_slug: z.string().max(80).optional().describe('Slug of the customer role new invitees get when none is chosen.'),
+    profile_changes_require_approval: z.boolean().optional(),
+    welcome_message: z.string().max(2000).nullable().optional(),
+    support_email: z.string().email().nullable().optional(),
+    custom_domain: z.string().regex(/^(?=.{3,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/).nullable().optional().describe('e.g. portal.example.com, or null. Changing it also needs organizations.domains.manage.'),
+    widget_settings: z.record(z.string(), z.unknown()).optional().describe('Embedded widget settings (enabled, position, greeting); replaces the stored object.'),
+});
+
+export const EnableClientSchema = z.object({
+    default_role_slug: z.string().max(80).optional().describe('Slug of the default customer role for this client.'),
+    welcome_message: z.string().max(2000).nullable().optional(),
+    invitees: z.array(PortalInviteeSchema).max(50).optional().describe('Contacts to invite right away. Needs portal.users.manage.'),
+    message: z.string().max(2000).optional().describe('Personal message in the invitation emails.'),
+});
+
+export const UpdateClientSettingsSchema = z.object({
+    features: z.record(z.string(), z.boolean()).optional().describe('Portal areas to switch on or off for this client, on top of the organization toggles.'),
+    default_role_slug: z.string().max(80).nullable().optional(),
+    welcome_message: z.string().max(2000).nullable().optional(),
+});
+
+export const ResendPortalInvitationSchema = z.object({
+    expires_in_days: z.number().int().min(1).max(60).optional().describe('New expiry in days from now (1-60). Omit to keep the current expiry; required for an expired invitation.'),
+});
+
+export const UpdatePortalUserSchema = z.object({
+    role_id: z.string().uuid().optional().describe('New customer role (see portal_roles_list).'),
+    status: z.nativeEnum(MembershipStatus).optional().describe('ACTIVE (reactivate), SUSPENDED (block for now) or DEACTIVATED (end access).'),
+});
+
+export const PortalUserProjectsSchema = z.object({
+    project_ids: z.array(z.string().uuid()).max(500).describe('Projects of the client the user may see. An empty list gives access to every customer-visible project of the company.'),
+});
+
 export class ReviewProfileChangeDto {
     @ApiProperty({ required: false, description: 'Note explaining the decision (up to 2,000 characters).' })
     @IsOptional()

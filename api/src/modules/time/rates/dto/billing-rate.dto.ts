@@ -48,3 +48,29 @@ export const ResolveRateQuerySchema = z.object({
     date: z.string().regex(DATE).optional().meta({ description: 'Day to resolve the rates for (`YYYY-MM-DD`). Defaults to today (UTC).', example: '2026-11-11' }),
 });
 export type ResolveRateQuery = z.infer<typeof ResolveRateQuerySchema>;
+
+/** Zod twins of CreateBillingRateDto / UpdateBillingRateDto for MCP tools. */
+const amount = z.number().min(0).max(100000).refine((v) => /^\d+(\.\d{1,2})?$/.test(String(v)), 'At most 2 decimals');
+export const CreateBillingRateSchema = z.object({
+    kind: z.nativeEnum(TimeRateKind).optional().describe('BILLING (default, charged to the customer) or COST (what an hour costs you).'),
+    scope: z.nativeEnum(BillingRateScope).describe('ORGANIZATION, PROJECT, MEMBER, PROJECT_MEMBER or PRODUCT. Cost rates allow only ORGANIZATION and MEMBER.'),
+    product_id: z.string().uuid().optional().describe('Required for PRODUCT.'),
+    project_id: z.string().uuid().optional().describe('Required for PROJECT and PROJECT_MEMBER.'),
+    membership_id: z.string().uuid().optional().describe('Required for MEMBER and PROJECT_MEMBER.'),
+    activity_type_id: z.string().uuid().optional().describe('Limit the rate to this activity type.'),
+    name: z.string().max(120).optional(),
+    currency: z.string().regex(/^[A-Z]{3}$/).describe('ISO 4217, e.g. EUR.'),
+    hourly_rate: amount,
+    effective_from: z.string().regex(DATE).describe('First day (YYYY-MM-DD, inclusive).'),
+    effective_to: z.string().regex(DATE).nullable().optional().describe('Last day (inclusive); null or omitted for open-ended.'),
+    notes: z.string().max(1000).optional(),
+});
+export const UpdateBillingRateSchema = z.object({
+    id: z.string().uuid(),
+    name: z.string().max(120).optional(),
+    notes: z.string().max(1000).optional(),
+    effective_to: z.string().regex(DATE).nullable().optional().describe('New last day, or null for open-ended. Allowed on rates in use.'),
+    hourly_rate: amount.optional().describe('Refused with rate_in_use once entries use the rate.'),
+    currency: z.string().regex(/^[A-Z]{3}$/).optional().describe('Refused once entries use the rate.'),
+    effective_from: z.string().regex(DATE).optional().describe('Refused once entries use the rate.'),
+});

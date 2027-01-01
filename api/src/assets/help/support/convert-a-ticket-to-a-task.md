@@ -4,7 +4,7 @@ summary: Turn a support ticket into a task for your delivery team, linked both w
 order: 60
 keywords: [ticket to task, escalate to development, bug to task, hand off, linked work, create task from ticket]
 permissions: [support.tickets.convert_to_task, tasks.tasks.create]
-mcp_tools: [support_tickets_convert_to_task]
+mcp_tools: [support_tickets_convert_to_task, support_tickets_tasks_link, support_tickets_tasks_unlink]
 related: [create-and-manage-support-tickets, create-a-task, update-and-assign-a-task]
 ---
 

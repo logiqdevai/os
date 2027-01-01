@@ -25,7 +25,7 @@ export const MergeFieldOptions: DropdownOption[] = [
     { id: "company_name", label: "Company name" }, { id: "contact_name", label: "Contact name" }, { id: "estimated_company_size", label: "Company size" },
     { id: "estimated_value", label: "Estimated value" }, { id: "status_id", label: "Status" }, { id: "contact_id", label: "Contact" }, { id: "manual_score", label: "Manual score" },
     { id: "primary_contact_id", label: "Primary contact" }, { id: "value", label: "Value" }, { id: "expected_close_date", label: "Expected close" },
-    { id: "next_step", label: "Next step" }, { id: "deal_type", label: "Deal type" }, { id: "competitor", label: "Competitor" },
+    { id: "next_step", label: "Next step" }, { id: "deal_type_id", label: "Deal type" }, { id: "competitor", label: "Competitor" },
 ];
 
 /** Linked records a merge moves to the kept record (api: `<model>.<foreign key>`), worded to follow a count. */

@@ -4,7 +4,7 @@ summary: Replace a file with a newer version while keeping every older version, 
 order: 40
 keywords: [version history, replace file, update file, previous version, rollback, revert]
 permissions: [documents.documents.update]
-mcp_tools: [documents_versions_list, documents_documents_download_url]
+mcp_tools: [documents_versions_list, documents_documents_download_url, documents_versions_restore]
 related: [upload-files, request-a-file-approval, find-and-open-files]
 ---
 

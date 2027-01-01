@@ -4,7 +4,7 @@ summary: Turn portal access on or off for one customer company, and see its port
 order: 20
 keywords: [enable portal, disable portal, block client, client access, switch off portal]
 permissions: [portal.settings.manage, portal.users.read]
-mcp_tools: [portal_clients_read, portal_overview_read]
+mcp_tools: [portal_clients_read, portal_overview_read, portal_clients_get, portal_clients_enable, portal_clients_disable, portal_client_settings_update]
 related: [invite-a-client-to-the-portal, portal-settings-and-branding]
 ---
 

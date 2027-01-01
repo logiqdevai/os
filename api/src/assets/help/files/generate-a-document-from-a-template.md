@@ -4,7 +4,7 @@ summary: Turn a text file with {{placeholders}} into a document template, then f
 order: 70
 keywords: [document template, mail merge, placeholders, fill template, statement of work, generate file]
 permissions: [documents.templates.read, documents.templates.manage, documents.documents.create]
-mcp_tools: [documents_templates_list, documents_templates_get, documents_templates_generate]
+mcp_tools: [documents_templates_list, documents_templates_get, documents_templates_generate, documents_templates_create, documents_templates_update, documents_templates_archive, documents_templates_restore]
 related: [create-folders-from-a-template, upload-files]
 ---
 

@@ -4,7 +4,7 @@ summary: Compare each person's available hours with planned project work and log
 order: 80
 keywords: [capacity, workload, availability, utilization, resource planning, overbooked]
 permissions: [employees.capacity.read, employees.availability.manage]
-mcp_tools: [employees_capacity_read]
+mcp_tools: [employees_capacity_read, employees_employees_availability_set, employees_reports_read]
 related: [find-people-by-skill, log-time-manually]
 ---
 

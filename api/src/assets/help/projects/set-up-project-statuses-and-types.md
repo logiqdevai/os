@@ -4,6 +4,7 @@ summary: Define the lifecycle statuses, project types and tags your organization
 order: 120
 keywords: [project status, archived status, restore status, restore type, unarchive, lifecycle, workflow, project type, category, tags, project setup, settings]
 permissions: [projects.settings.manage, platform.tags.manage]
+mcp_tools: [projects_types_list, projects_types_create, projects_types_update, projects_types_archive_toggle, projects_statuses_list, projects_statuses_create, projects_statuses_update, projects_statuses_archive_toggle]
 related: [create-a-project-template, create-a-project]
 ---
 

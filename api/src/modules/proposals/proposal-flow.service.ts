@@ -9,11 +9,14 @@ import { OrgContext } from '@/shared/authorization/interfaces/org-context.interf
 import { ContractsService } from '@/modules/contracts/contracts/contracts.service';
 import { TasksService } from '@/modules/tasks/services/tasks.service';
 import { taskIdentifier } from '@/modules/tasks/utils/task-number.utils';
-import { personName } from './utils/person-name.utils';
 import { CLOSED_STATUSES, INTERNAL_COMMENTS, LIVE_STATUSES, ProposalsService } from './proposals.service';
 import { ProposalMailer } from './proposal-mailer.service';
 import { ProposalPdfService } from './proposal-pdf.service';
-import { ApprovalDecisionDto, ConvertProposalDto, CreateProposalCommentDto, CreateTaskFromCommentDto, SendProposalDto, SubmitForReviewDto } from './dto/proposal.dto';
+import { ProposalVariablesService } from './proposal-variables.service';
+import { emailLabels } from '@/shared/i18n/email-labels';
+import { fillLabel } from '@/shared/i18n/document-labels';
+import { pdfDate } from '@/shared/services/pdf/utils/pdf-format.utils';
+import { ApprovalDecisionDto, ConvertProposalDto, CreateProposalCommentDto, CreateTaskFromCommentDto, SendProposalDto, SubmitForReviewDto, UpdateProposalCommentDto } from './dto/proposal.dto';
 import { ProposalAnalyticsQuery } from './dto/proposal-query.schema';
 import { issueAccessToken, num, revokeAccessTokens, round2 } from './utils/proposal.utils';
 import { RuleCondition, RuleStep } from './interfaces/proposal-flow.interface';
@@ -36,6 +39,7 @@ export class ProposalFlowService {
         private readonly mailer: ProposalMailer,
         private readonly pdf: ProposalPdfService,
         private readonly tasks: TasksService,
+        private readonly variables: ProposalVariablesService,
     ) { }
 
     // --- Approval rules ----------------------------------------------------------------------------
@@ -141,6 +145,7 @@ export class ProposalFlowService {
                 number: proposal.number, title: proposal.title, version_id: versionId, version_number: version.version_number,
                 owner_membership_id: proposal.owner_membership_id,
                 approver_membership_ids: rows.filter((r) => r.step === firstStep).map((r) => r.approver_membership_id),
+                link: `/proposals/${proposalId}?tab=review`,
             },
             activity: { summary: autoApproved ? `Proposal ${proposal.number} approved (no rule required approval)` : `Proposal ${proposal.number} v${version.version_number} submitted for approval`, entity_label: proposal.title, company_id: proposal.company_id },
         });
@@ -195,13 +200,14 @@ export class ProposalFlowService {
         const nextStep = result === 'pending'
             ? await this.prisma.proposalApproval.findMany({ where: { version_id: approval.version_id, decision: ProposalApprovalDecision.PENDING }, orderBy: { step: 'asc' } })
             : [];
-        const next = nextStep.filter((a) => a.step === nextStep[0]?.step).map((a) => a.approver_membership_id);
+        // Only a newly opened step is announced; approvers of the step still running were told when it opened.
+        const next = nextStep[0] && nextStep[0].step > approval.step ? nextStep.filter((a) => a.step === nextStep[0].step).map((a) => a.approver_membership_id) : [];
         this.events.publish(ctx, {
             event_key: result === 'approved' ? 'proposals.proposal.approved' : result === 'rejected' ? 'proposals.proposal.approval_rejected' : 'proposals.proposal.approval_requested',
             module: ModuleKey.PROPOSALS,
             entity_kind: 'proposal',
             entity_id: proposalId,
-            payload: { number: proposal.number, title: proposal.title, version_id: approval.version_id, decision: dto.decision, comment: dto.comment ?? null, owner_membership_id: proposal.owner_membership_id, approver_membership_ids: next },
+            payload: { number: proposal.number, title: proposal.title, version_id: approval.version_id, decision: dto.decision, comment: dto.comment ?? null, owner_membership_id: proposal.owner_membership_id, approver_membership_ids: next, link: `/proposals/${proposalId}?tab=review` },
             activity: result === 'pending' ? undefined : { summary: `Proposal ${proposal.number} ${result === 'approved' ? 'approved' : 'sent back by an approver'}`, entity_label: proposal.title, company_id: proposal.company_id },
         });
         return this.proposals.findOne(ctx, proposalId, approval.version_id);
@@ -250,15 +256,32 @@ export class ProposalFlowService {
             },
             { key: 'status', ok: !CLOSED_STATUSES.includes(detail.status) && (v.status !== ProposalVersionStatus.SENT || isResend) && v.status !== ProposalVersionStatus.SUPERSEDED, blocking: true, label: 'Version can be sent', detail: `v${v.version_number} · ${v.status}` },
         ];
+        const validUntil = startOfUtcDay(addDays(new Date(), v.validity_days ?? 30));
+        const org = await this.prisma.organization.findUnique({ where: { id: ctx.organization_id }, select: { display_name: true } });
+        const defaults = this.emailDefaults(detail, org?.display_name ?? '', validUntil);
         return {
             version_id: v.id,
             version_number: v.version_number,
             is_resend: isResend,
+            /** Email subject used when none is given, in the proposal's language. */
+            default_subject: defaults.subject,
+            /** Email message used when none is given (with the default validity date), in the proposal's language. */
+            default_message: defaults.message,
             ready: checks.every((c) => c.ok || !c.blocking),
             checks,
             email_enabled: await this.mailer.enabled(ctx.organization_id, detail.branch_id),
-            default_valid_until: startOfUtcDay(addDays(new Date(), v.validity_days ?? 30)).toISOString().slice(0, 10),
+            default_valid_until: validUntil.toISOString().slice(0, 10),
             recipients: detail.contact ? [{ contact_id: detail.contact.id, name: `${detail.contact.first_name} ${detail.contact.last_name ?? ''}`.trim(), email: detail.contact.email }] : [],
+        };
+    }
+
+    /** Default subject, message and button of the proposal email, in the proposal's language. */
+    private emailDefaults(proposal: { number: string; title: string; language: string | null }, organization: string, validUntil: Date) {
+        const l = emailLabels(proposal.language);
+        return {
+            subject: fillLabel(l.proposal_subject, { number: proposal.number, title: proposal.title }),
+            message: fillLabel(l.proposal_message, { organization, title: proposal.title, date: pdfDate(validUntil, proposal.language) }),
+            cta: l.proposal_view,
         };
     }
 
@@ -289,7 +312,7 @@ export class ProposalFlowService {
             where: { id: versionId },
             include: { sections: { orderBy: { sort_order: 'asc' } }, line_items: { orderBy: { sort_order: 'asc' } }, payment_schedule: { orderBy: { sort_order: 'asc' } } },
         });
-        const variables = await this.resolveVariables(ctx.organization_id, proposalId, validUntil);
+        const variables = await this.variables.resolve(ctx.organization_id, proposalId, validUntil);
         const contentHash = sha256(JSON.stringify({ s: full.sections.map((s) => [s.type, s.title, s.body, s.is_internal]), l: full.line_items.map((l) => [l.name, l.quantity, l.unit_price, l.discount_amount, l.tax_percent, l.is_optional]), p: full.payment_schedule.map((p) => [p.name, p.trigger, p.percentage, p.amount]), t: full.gross_total, variables }));
         const now = new Date();
         let token = '';
@@ -346,15 +369,17 @@ export class ProposalFlowService {
         }
         if (dto.channels.includes(ProposalDeliveryChannel.EMAIL)) {
             const org = await this.prisma.organization.findUnique({ where: { id: ctx.organization_id }, select: { display_name: true } });
+            // Subject, default message and button follow the proposal's language, not the sender's.
+            const defaults = this.emailDefaults(proposal, org?.display_name ?? '', validUntil);
             for (const d of deliveries.filter((x) => x.channel === ProposalDeliveryChannel.EMAIL)) {
                 try {
                     await this.mailer.send(
                         ctx.organization_id,
                         d.recipient_email as string,
-                        dto.subject || `Proposal ${proposal.number}: ${proposal.title}`,
-                        [dto.message || `${org?.display_name ?? 'We'} sent you the proposal "${proposal.title}". It is valid until ${isoDate(validUntil)}.`],
-                        { label: 'View proposal', url: publicUrl },
-                        { branchId: proposal.branch_id, fromName: org?.display_name },
+                        dto.subject || defaults.subject,
+                        [dto.message || defaults.message],
+                        { label: defaults.cta, url: publicUrl },
+                        { branchId: proposal.branch_id, fromName: org?.display_name, language: proposal.language },
                     );
                     await this.prisma.proposalDelivery.update({ where: { id: d.id }, data: { status: ProposalDeliveryStatus.SENT, sent_at: new Date() } });
                 } catch (error) {
@@ -389,29 +414,6 @@ export class ProposalFlowService {
         return { public_url: this.mailer.appUrl(`/p/${token}`) };
     }
 
-    private async resolveVariables(organizationId: string, proposalId: string, validUntil: Date) {
-        const p = await this.prisma.proposal.findUniqueOrThrow({
-            where: { id: proposalId },
-            include: { company: { select: { name: true } }, contact: { select: { first_name: true, last_name: true, email: true } }, owner: { select: MEMBER_SUMMARY_SELECT }, organization: { select: { display_name: true, legal_name: true } } },
-        });
-        const project = p.project_id ? await this.prisma.project.findFirst({ where: { id: p.project_id, organization_id: organizationId }, select: { name: true } }) : null;
-        const contactName = p.contact ? `${p.contact.first_name} ${p.contact.last_name ?? ''}`.trim() : '';
-        return {
-            'organization.name': p.organization.display_name,
-            'company.name': p.company?.name ?? '',
-            'customer.name': p.company?.name ?? '',
-            'contact.name': contactName,
-            'contact.first_name': p.contact?.first_name ?? '',
-            'contact.email': p.contact?.email ?? '',
-            'proposal.number': p.number,
-            'proposal.title': p.title,
-            'proposal.valid_until': isoDate(validUntil),
-            'proposal.owner': p.owner ? personName(p.owner.user) : '',
-            'project.name': project?.name ?? '',
-            'project.manager': p.owner ? personName(p.owner.user) : '',
-        } as Record<string, string>;
-    }
-
     // --- Comments ------------------------------------------------------------------------------------
 
     /** Comments with the tasks created from each one (TaskLink PROPOSAL_COMMENT; only tasks the caller can read). */
@@ -428,8 +430,18 @@ export class ProposalFlowService {
             include: { author: { select: MEMBER_SUMMARY_SELECT }, section: { select: { id: true, title: true } }, version: { select: { version_number: true } } },
             orderBy: { created_at: 'asc' },
         });
-        const tasksByComment = await this.commentTasks(ctx, comments.map((c) => c.id));
-        return comments.map((c) => ({ ...c, tasks: tasksByComment.get(c.id) ?? [] }));
+        // Customer comments show the email the customer gave, else their CRM contact's.
+        const contactIds = [...new Set(comments.filter((c) => !c.author_email && c.author_contact_id).map((c) => c.author_contact_id as string))];
+        const [tasksByComment, contacts] = await Promise.all([
+            this.commentTasks(ctx, comments.map((c) => c.id)),
+            contactIds.length ? this.prisma.crmContact.findMany({ where: { id: { in: contactIds }, organization_id: ctx.organization_id }, select: { id: true, email: true } }) : Promise.resolve([] as { id: string; email: string | null }[]),
+        ]);
+        const contactEmail = new Map(contacts.map((c) => [c.id, c.email]));
+        return comments.map((c) => ({
+            ...c,
+            author_email: c.author_email ?? (c.author_contact_id ? contactEmail.get(c.author_contact_id) ?? null : null),
+            tasks: tasksByComment.get(c.id) ?? [],
+        }));
     }
 
     private async commentTasks(ctx: OrgContext, commentIds: string[]) {
@@ -488,12 +500,31 @@ export class ProposalFlowService {
         return comment;
     }
 
-    async resolveComment(ctx: OrgContext, proposalId: string, commentId: string, resolved: boolean) {
-        await this.proposals.getRecord(ctx, proposalId, 'proposals.proposals.update');
+    /**
+     * Resolve / reopen any visible comment (proposals.proposals.update), or edit the text of your own staff comment.
+     * Customer comments (no staff author) and other members' comments are never editable.
+     */
+    async updateComment(ctx: OrgContext, proposalId: string, commentId: string, dto: UpdateProposalCommentDto) {
+        if (dto.resolved === undefined && dto.body === undefined) throw new BadRequestException({ message: 'Send resolved or body', code: 'nothing_to_update' });
+        await this.proposals.getRecord(ctx, proposalId, dto.resolved !== undefined ? 'proposals.proposals.update' : undefined);
         const c = await this.prisma.proposalComment.findFirst({ where: { id: commentId, proposal_id: proposalId } });
         if (!c || (c.is_internal && !ctx.can(INTERNAL_COMMENTS))) throw new NotFoundException({ message: 'Comment not found', code: 'proposal_comment_not_found' });
-        const updated = await this.prisma.proposalComment.update({ where: { id: commentId }, data: { resolved_at: resolved ? new Date() : null } });
-        await this.audit.record(ctx, resolved ? 'proposal.comment.resolved' : 'proposal.comment.reopened', { resource_type: 'proposal', resource_id: proposalId, metadata: { comment_id: commentId } });
+        if (dto.body !== undefined) {
+            if (!c.author_membership_id || c.author_membership_id !== ctx.membership_id) {
+                throw new ForbiddenException({ message: c.author_membership_id ? 'Only the author can edit this comment' : 'Customer comments cannot be edited', code: 'comment_not_editable' });
+            }
+            if (!c.is_internal && !ctx.can('proposals.proposals.update')) throw new ForbiddenException({ message: 'Editing a reply to the customer needs proposals.proposals.update', code: 'permission_denied', permissions: ['proposals.proposals.update'] });
+        }
+        const edited = dto.body !== undefined && dto.body !== c.body;
+        const updated = await this.prisma.proposalComment.update({
+            where: { id: commentId },
+            data: {
+                ...(dto.resolved !== undefined && { resolved_at: dto.resolved ? new Date() : null }),
+                ...(edited && { body: dto.body, edited_at: new Date() }),
+            },
+        });
+        if (dto.resolved !== undefined) await this.audit.record(ctx, dto.resolved ? 'proposal.comment.resolved' : 'proposal.comment.reopened', { resource_type: 'proposal', resource_id: proposalId, metadata: { comment_id: commentId } });
+        if (edited) await this.audit.record(ctx, 'proposal.comment.updated', { resource_type: 'proposal', resource_id: proposalId, metadata: { comment_id: commentId, is_internal: c.is_internal } });
         return updated;
     }
 

@@ -1,20 +1,6 @@
 import { Prisma, RecordEntityType } from 'generated/prisma';
 import { UUID_PATTERN } from '@/shared/utils/uuid/uuid.utils';
-
-/** Plain text from markdown (for excerpts, word counts and search snippets). */
-export function markdownToText(md: string | null | undefined): string {
-    if (!md) return '';
-    return md
-        .replace(/```[\s\S]*?```/g, ' ')
-        .replace(/`([^`]*)`/g, '$1')
-        .replace(/!\[[^\]]*]\([^)]*\)/g, ' ')
-        .replace(/\[\[([^\]]+)]]/g, '$1')
-        .replace(/\[([^\]]*)]\([^)]*\)/g, '$1')
-        .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, '')
-        .replace(/[*_~]{1,3}/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-}
+import { markdownToText } from '@/shared/utils/text/markdown-text.utils';
 
 export const excerptOf = (md: string | null | undefined, max = 220) => {
     const text = markdownToText(md);

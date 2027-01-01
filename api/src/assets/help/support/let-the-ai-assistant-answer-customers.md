@@ -4,7 +4,7 @@ summary: Turn on AI answers per channel (suggest only or auto-reply), review AI 
 order: 120
 keywords: [ai agent, ai assistant, chatbot, auto reply, ai suggestions, ai review, draft with ai, handover, take over, openai, ai model, ai settings, task approval, handover phrases]
 permissions: [support.ai.configure, support.ai.use, support.conversations.reply]
-mcp_tools: [support_channels_ai_agent_update, support_channels_automation_get, support_ai_suggestions_list, support_ai_suggestions_accept, support_ai_suggestions_reject, support_ai_sessions_list, support_ai_take_over]
+mcp_tools: [support_channels_ai_agent_update, support_channels_automation_get, support_ai_suggestions_list, support_ai_suggestions_accept, support_ai_suggestions_reject, support_ai_sessions_list, support_ai_take_over, support_ai_status_get, support_ai_suggest_reply, support_ai_summarize, support_settings_get, support_settings_update]
 related: [publish-help-center-articles, reply-to-support-conversations, add-a-chat-widget-to-your-website]
 ---
 
@@ -52,5 +52,6 @@ A banner in the conversation says "AI assistant is answering" and how many answe
 - In the conversation's details panel, click **Summarize** for a short summary of the thread.
 
 ## Good to know
+- The assistant finds articles by meaning, so customers don't need to use the article's words. This needs an OpenAI key in [Integrations](/admin/integrations) (also when replies are written with Anthropic); without it, articles are matched by words only.
 - AI replies are labelled as AI, link the articles they used and never include internal notes.
 - When the conversation's inbox serves a project, the assistant is told the project and client, and uses only general articles plus articles of that project. It never uses another project's articles.

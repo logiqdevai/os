@@ -1,4 +1,4 @@
-import type { MemberRef } from "@/interfaces/person/person.interface";
+import type { MemberRef, UserSummary } from "@/interfaces/person/person.interface";
 
 
 export const ProjectStatusCategories = {
@@ -189,7 +189,8 @@ export interface Deliverable {
     owner: MemberRef | null;
     submitted_at: string | null;
     accepted_at: string | null;
-    reviews?: { id: string; decision: DeliverableStatus; comment: string | null; decided_at: string; reviewer: MemberRef | null }[];
+    /** Latest first. `reviewer` is the team member who recorded it; `reviewer_user` the customer who decided in the portal. */
+    reviews?: { id: string; decision: DeliverableStatus; comment: string | null; decided_at: string; reviewer: MemberRef | null; reviewer_user: UserSummary | null }[];
 }
 
 export interface Risk {

@@ -73,7 +73,39 @@ export class PreviewScheduleDto {
     timezone?: string;
 }
 
-export const JobQuerySchema = BaseListQuerySchema.extend({
+const isoDate = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v)), 'ISO 8601 date');
+
+/** Zod twin of CreateJobDto (MCP input; same fields and limits). */
+export const CreateJobSchema = z.object({
+    key: z.string().regex(/^[a-z0-9][a-z0-9_.-]{2,80}$/, 'key: lowercase letters, digits, dot, dash or underscore').describe('Stable identifier, unique in the organization; cannot change later'),
+    name: z.string().min(1).max(160),
+    description: z.string().max(1000).optional(),
+    kind: z.nativeEnum(ScheduledJobKind).describe('CRON (cron_expression), INTERVAL (interval_seconds) or ONCE (run_at)'),
+    cron_expression: z.string().max(120).optional(),
+    interval_seconds: z.number().int().min(30).max(31 * 86400).optional(),
+    run_at: isoDate.optional().describe('Run time for ONCE (ISO 8601, in the future)'),
+    timezone: z.string().max(60).optional().describe('IANA time zone for the cron expression; default UTC'),
+    handler: z.string().max(120).describe('Key of a handler with user_creatable: true (automation_jobs_handlers_list)'),
+    payload: z.record(z.string(), z.unknown()).optional(),
+    branch_id: z.string().uuid().nullable().optional(),
+    max_retries: z.number().int().min(0).max(10).optional(),
+    retry_backoff_seconds: z.number().int().min(5).max(86400).optional(),
+    timeout_seconds: z.number().int().min(5).max(86400).nullable().optional(),
+    allow_overlap: z.boolean().optional(),
+    catch_up_missed: z.boolean().optional(),
+});
+export const UpdateJobSchema = CreateJobSchema.partial();
+
+/** Zod twin of PreviewScheduleDto. */
+export const PreviewScheduleSchema = z.object({
+    kind: z.nativeEnum(ScheduledJobKind),
+    cron_expression: z.string().optional(),
+    interval_seconds: z.number().int().optional(),
+    run_at: isoDate.optional(),
+    timezone: z.string().optional(),
+});
+
+export const JobQuerySchema =BaseListQuerySchema.extend({
     status: z.nativeEnum(ScheduledJobStatus).optional().describe('Only jobs in this status. `COMPLETED` is a one-off job that has run; `DISABLED` jobs no longer run.'),
     module: z.nativeEnum(ModuleKey).optional().describe('Only jobs of this module.'),
     kind: z.nativeEnum(ScheduledJobKind).optional().describe('Only jobs with this schedule type.'),

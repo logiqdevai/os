@@ -290,3 +290,7 @@ export const SetVariantsSchema = z.object({
     variants: z.array(CampaignVariantInputSchema).max(5).describe('The complete list of variants: 2 to 5 to run a test, or an empty list to turn the test off. Labels A, B, C … are assigned in order.'),
 });
 export type SetVariantsInput = z.infer<typeof SetVariantsSchema>;
+
+export const TestSendSchema = z.object({
+    addresses: z.array(z.string()).max(5).describe('Up to 5 email addresses, or E.164 phone numbers for SMS campaigns.'),
+});

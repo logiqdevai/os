@@ -11,7 +11,12 @@ import { usePermission } from "@/hooks/use-permission";
 import { InlineText } from "@/components/ui/inline-edit";
 import { formatMoney, personName } from "@/lib/format";
 import { ProposalLostReasonFormOptions } from "@/config/constants/dropdowns/proposals/proposal-content.options";
-import { useConvertProposal, useMarkProposalLost, useUpdateProposal } from "@/features/proposals/hooks/use-proposals";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { proposalNumberFormSchema, type ProposalNumberFormValues } from "@/features/proposals/validation-schemas/proposals.schema";
+import { useChangeProposalNumber, useConvertProposal, useCreateProjectFromProposal, useMarkProposalLost, useUpdateProposal } from "@/features/proposals/hooks/use-proposals";
 import type { ProposalDetail, ProposalLostReason } from "@/features/proposals/interfaces/proposals.interfaces";
 import { LookupPicker } from "@/pages/proposals/components/lookup-picker";
 import { Routes } from "@/routes/routes";
@@ -57,6 +62,53 @@ export function DetailsDialog({ proposal, open, onOpenChange }: DialogProps) {
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Done</Button>
                 </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/**
+ * Change the proposal number (any status). The API refuses a number another proposal uses (409 proposal_number_taken);
+ * the refusal shows under the field. A number in the organization's sequence format moves the sequence past it.
+ * @perm proposals.proposals.update · @api PATCH /proposals/:id { number } · @audit proposal.updated
+ */
+export function NumberDialog({ proposal, open, onOpenChange }: DialogProps) {
+    const change = useChangeProposalNumber();
+    const form = useForm<ProposalNumberFormValues>({ resolver: zodResolver(proposalNumberFormSchema), defaultValues: { number: proposal.number } });
+    useEffect(() => {
+        if (open) form.reset({ number: proposal.number });
+        // Reset when the dialog opens, not when the optimistic update changes the number.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, form]);
+    const submit = form.handleSubmit(({ number }) => {
+        if (number === proposal.number) return onOpenChange(false);
+        change.mutate({ id: proposal.id, number }, {
+            onSuccess: () => onOpenChange(false),
+            onError: (error) => form.setError("number", { message: getApiErrorMessage(error, "Could not change the number") }),
+        });
+    });
+    return (
+        <Dialog open={open} onOpenChange={(o) => !change.isPending && onOpenChange(o)}>
+            <DialogContent className="sm:max-w-md">
+                <Form {...form}>
+                    <form onSubmit={submit} className="space-y-4">
+                        <DialogHeader>
+                            <DialogTitle>Change number</DialogTitle>
+                            <DialogDescription>The new number shows everywhere, including the customer link and PDFs created from now on. It must be unique.</DialogDescription>
+                        </DialogHeader>
+                        <FormField control={form.control} name="number" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Proposal number</FormLabel>
+                                <FormControl><Input autoFocus maxLength={40} className="font-mono" {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <DialogFooter>
+                            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={change.isPending}>Cancel</Button>
+                            <Button type="submit" loading={change.isPending}>Save number</Button>
+                        </DialogFooter>
+                    </form>
+                </Form>
             </DialogContent>
         </Dialog>
     );
@@ -130,6 +182,48 @@ export function ConvertDialog({ proposal, open, onOpenChange }: DialogProps) {
                         Create contract
                     </Button>
                 </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/**
+ * Create a delivery project from the proposal in any status (won or not). The projects module creates it (status,
+ * members, deal link); it records this proposal as its source and the proposal links to it.
+ * @perm proposals.proposals.convert + projects.projects.create · @api POST /proposals/:id/project · @audit proposal.project_created, project.created
+ */
+export function CreateProjectDialog({ proposal, open, onOpenChange }: DialogProps) {
+    const navigate = useNavigate();
+    const create = useCreateProjectFromProposal();
+    const [name, setName] = useState(proposal.title);
+    const [start, setStart] = useState("");
+    useEffect(() => { if (open) { setName(proposal.title); setStart(""); } }, [open, proposal.title]);
+    const accepted = proposal.status === "ACCEPTED";
+    const submit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        create.mutate(
+            { id: proposal.id, name: name.trim(), planned_start: start || undefined },
+            { onSuccess: (r) => { onOpenChange(false); navigate(Routes.projects.project(r.project_id)); } },
+        );
+    };
+    return (
+        <Dialog open={open} onOpenChange={(o) => !create.isPending && onOpenChange(o)}>
+            <DialogContent className="sm:max-w-md">
+                <form onSubmit={submit} className="space-y-4">
+                    <DialogHeader>
+                        <DialogTitle>Create project from {proposal.number}</DialogTitle>
+                        <DialogDescription>
+                            The project gets the customer, owner and deal of this proposal{accepted ? "" : ". The proposal is not accepted yet; you can still start the work"}. Its budget comes from the {accepted ? "accepted" : "latest"} version.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-1.5"><Label htmlFor="project-name">Project name</Label><Input id="project-name" autoFocus maxLength={200} value={name} onChange={(e) => setName(e.target.value)} /></div>
+                    <div className="space-y-1.5"><Label htmlFor="project-start">Planned start</Label><Input id="project-start" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></div>
+                    <DialogFooter>
+                        <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={create.isPending}>Cancel</Button>
+                        <Button type="submit" loading={create.isPending} disabled={!name.trim()}>Create project</Button>
+                    </DialogFooter>
+                </form>
             </DialogContent>
         </Dialog>
     );

@@ -347,6 +347,22 @@ export const EditMessageSchema = z.object({
         .optional(),
 }).refine((v) => v.body !== undefined || !!v.snippets?.length, { message: 'Give a new body or snippets' });
 export const RescheduleMessageSchema = z.object({ id: z.string().uuid(), scheduled_for: z.string().datetime({ offset: true }) });
+/** Zod twin of MarkReadDto. */
+export const MarkReadSchema = z.object({ message_id: z.string().uuid().optional().describe('Last message read. Default: the newest top-level message of the channel.') });
+/** Zod twin of SaveDraftDto, plain text only (encrypted drafts are written by the members' clients). */
+export const SaveDraftSchema = z.object({
+    body: z.string().max(MESSAGE_MAX_LENGTH).describe('Draft text. An empty string deletes the draft. Not in end-to-end encrypted conversations.'),
+    thread_root_message_id: z.string().uuid().optional().describe('Root message of the thread the draft belongs to. Omit for the channel top level.'),
+});
+/** Zod twin of SaveMessageDto. */
+export const SaveMessageSchema = z.object({ note: z.string().max(500).optional().describe('Private note for myself (up to 500 characters).') });
+/** Zod twin of UpdatePresenceDto. */
+export const UpdatePresenceSchema = z.object({
+    manual_state: z.enum(PRESENCE_MANUAL_STATES).nullable().optional().describe('ACTIVE, AWAY or DO_NOT_DISTURB; null returns to automatic.'),
+    status_text: z.string().max(100).nullable().optional().describe('Custom status text; null or empty clears it.'),
+    status_emoji: z.string().max(16).nullable().optional().describe('Emoji shown with the status; null or empty clears it.'),
+    status_expires_at: z.string().datetime({ offset: true }).nullable().optional().describe('When the status text and emoji clear automatically; null keeps them.'),
+});
 export const SetMessageExpirySchema = z.object({
     id: z.string().uuid(),
     expire_after_seconds: z.number().int().min(MIN_EXPIRE_SECONDS).max(MAX_EXPIRE_SECONDS).optional().describe('Disappear this many seconds from now (scheduled: after it is sent).'),

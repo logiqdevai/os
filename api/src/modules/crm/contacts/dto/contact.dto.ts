@@ -23,7 +23,8 @@ export class CreateContactDto {
     @ApiProperty({ required: false, description: 'Owner (membership ID). Defaults to you on create. Changing it on update needs `crm.contacts.assign`.' }) @IsOptional() @IsUUID() owner_membership_id?: string;
     @ApiProperty({ required: false, description: 'IANA time zone.', example: 'Europe/Athens' }) @IsOptional() @IsString() @MaxLength(60) timezone?: string;
     @ApiProperty({ required: false, description: 'Preferred language code.', example: 'el' }) @IsOptional() @IsString() @MaxLength(10) language?: string;
-    @ApiProperty({ required: false, description: 'Postal address with the keys `line1`, `line2`, `city`, `region`, `postal_code` and `country`.' }) @IsOptional() @IsObject() address?: Record<string, string>;
+    @ApiProperty({ required: false, example: 'GR', description: 'Country (ISO 3166-1 alpha-2). Stored upper-case; an empty value clears it on update.' }) @IsOptional() @IsString() @MaxLength(2) country?: string;
+    @ApiProperty({ required: false, description: 'Postal address with the keys `line1`, `line2`, `city`, `region` and `postal_code`.' }) @IsOptional() @IsObject() address?: Record<string, string>;
     @ApiProperty({ required: false, description: 'Marketing consent per channel, for example `{ "email": true, "sms": false }`. Changes are audited as `crm.contact.consent_changed`.' }) @IsOptional() @IsObject() consent?: Record<string, boolean>;
     @ApiProperty({ required: false, description: 'Description, up to 5,000 characters.' }) @IsOptional() @IsString() @MaxLength(5000) description?: string;
     @ApiProperty({ required: false, description: 'Create the contact even when possible duplicates exist. Without it the API answers `409` `possible_duplicates`.' }) @IsOptional() @IsBoolean() allow_duplicate?: boolean;
@@ -50,6 +51,7 @@ export const CreateContactSchema = z.object({
     owner_membership_id: z.string().uuid().optional(),
     timezone: z.string().max(60).optional(),
     language: z.string().max(10).optional(),
+    country: z.string().max(2).optional().describe('ISO 3166-1 alpha-2 country code, e.g. GR'),
     address: z.record(z.string(), z.string()).optional(),
     consent: z.record(z.string(), z.boolean()).optional(),
     description: z.string().max(5000).optional(),
@@ -70,3 +72,11 @@ export const ContactQuerySchema = BaseListQuerySchema.extend({
     archived: boolish.describe('`true` lists only archived contacts; otherwise archived contacts are left out.'),
 });
 export type ContactQuery = z.infer<typeof ContactQuerySchema>;
+
+/** Query of GET /crm/contacts/duplicates. */
+export const ContactDuplicatesQuerySchema = z.object({
+    email: z.string().optional().describe('Email to look for.'),
+    first_name: z.string().optional().describe('First name to compare (with last_name).'),
+    last_name: z.string().optional().describe('Last name to compare (with first_name).'),
+    exclude_id: z.string().uuid().optional().describe('Contact to leave out (the one being edited).'),
+});

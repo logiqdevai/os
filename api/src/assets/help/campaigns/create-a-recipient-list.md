@@ -4,7 +4,7 @@ summary: Make a fixed list of people for campaigns, and add them by pasting addr
 order: 40
 keywords: [recipient list, mailing list, static list, import contacts, paste emails, csv, audience]
 permissions: [communications.recipient_lists.read, communications.recipient_lists.create, communications.recipient_lists.update, communications.recipient_lists.archive, communications.recipient_lists.delete, communications.trash.manage]
-mcp_tools: [communications_recipient_lists_read, communications_recipient_lists_create, communications_recipient_lists_update, communications_trash_list, communications_trash_restore]
+mcp_tools: [communications_recipient_lists_read, communications_recipient_lists_create, communications_recipient_lists_update, communications_trash_list, communications_trash_restore, communications_recipient_lists_get, communications_recipient_lists_members_list, communications_recipient_lists_edit, communications_recipient_lists_remove_member, communications_recipient_lists_archive, communications_recipient_lists_restore, communications_recipient_lists_delete]
 related: [build-an-audience-segment, create-and-send-a-campaign, manage-unsubscribes-consent-and-topics, restore-from-the-trash]
 ---
 

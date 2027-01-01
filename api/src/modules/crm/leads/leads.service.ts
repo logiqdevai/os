@@ -93,7 +93,7 @@ export class CrmLeadsService {
         const tagged = await this.cf.restrictIds(ctx.organization_id, RecordEntityType.CRM_LEAD, query, await this.refs.idsWithTag(RecordEntityType.CRM_LEAD, query.tag_id));
         const where = this.where(ctx, query, tagged);
         const [items, total] = await Promise.all([
-            this.prisma.crmLead.findMany({ where, ...skipTake(query), orderBy: orderBy(query, ['name', 'created_at', 'lead_score', 'manual_score', 'next_follow_up_at', 'last_activity_at'], 'created_at'), include: LIST_INCLUDE }),
+            this.prisma.crmLead.findMany({ where, ...skipTake(query), orderBy: orderBy(query, ['name', 'created_at', 'lead_score', 'manual_score', 'last_activity_at'], 'created_at'), include: LIST_INCLUDE }),
             this.prisma.crmLead.count({ where }),
         ]);
         const withTags = await this.refs.withTags(RecordEntityType.CRM_LEAD, items);
@@ -146,7 +146,7 @@ export class CrmLeadsService {
                     status_id,
                     currency: data.currency?.toUpperCase() ?? (data.estimated_value !== undefined ? await this.refs.orgCurrency(ctx) : undefined),
                     qualification: data.qualification as Prisma.InputJsonValue,
-                    next_follow_up_at: data.next_follow_up_at ? new Date(data.next_follow_up_at) : undefined,
+                    country: data.country ? data.country.toUpperCase() : undefined,
                     owner_membership_id: data.owner_membership_id ?? ctx.membership_id,
                     organization_id: ctx.organization_id,
                     created_by_user_id: ctx.user_id,
@@ -186,7 +186,7 @@ export class CrmLeadsService {
                     ...(data.email && { email: data.email.toLowerCase() }),
                     ...(data.currency && { currency: data.currency.toUpperCase() }),
                     qualification: data.qualification as Prisma.InputJsonValue | undefined,
-                    ...(data.next_follow_up_at !== undefined && { next_follow_up_at: data.next_follow_up_at ? new Date(data.next_follow_up_at) : null }),
+                    ...(data.country !== undefined && { country: data.country ? data.country.toUpperCase() : null }),
                 },
             });
             await this.cf.write(tx, RecordEntityType.CRM_LEAD, id, customValues);
@@ -253,8 +253,8 @@ export class CrmLeadsService {
             company_matches: companies,
             contact_matches: contacts,
             defaults: {
-                company: { name: lead.company_name ?? lead.company?.name ?? '', website: lead.website, industry: lead.industry, company_size: lead.estimated_company_size },
-                contact: { ...contactName, email: lead.email, phone: lead.phone },
+                company: { name: lead.company_name ?? lead.company?.name ?? '', website: lead.website, industry: lead.industry, company_size: lead.estimated_company_size, country: lead.country },
+                contact: { ...contactName, email: lead.email, phone: lead.phone, country: lead.country },
                 deal: {
                     name: lead.name,
                     value: lead.estimated_value,
@@ -306,7 +306,7 @@ export class CrmLeadsService {
                 if (!money) { delete c.annual_revenue; delete c.partner_commission_percent; }
                 const created = await tx.crmCompany.create({
                     data: {
-                        ...c, address: c.address as Prisma.InputJsonValue, organization_id: ctx.organization_id, created_by_user_id: ctx.user_id,
+                        ...c, address: c.address as Prisma.InputJsonValue, organization_id: ctx.organization_id, created_by_user_id: ctx.user_id, country: (c.country ?? lead.country)?.toUpperCase(),
                         owner_membership_id: c.owner_membership_id ?? lead.owner_membership_id ?? ctx.membership_id, lead_source_id: c.lead_source_id ?? lead.lead_source_id,
                         ...(branch_id && { branches: { create: { branch_id, relation_type: 'OWNER', is_primary: true } } }),
                     },
@@ -321,7 +321,7 @@ export class CrmLeadsService {
                 const created = await tx.crmContact.create({
                     data: {
                         ...c, email: c.email?.toLowerCase(), address: c.address as Prisma.InputJsonValue, consent: c.consent as Prisma.InputJsonValue,
-                        company_id: c.company_id ?? company_id, organization_id: ctx.organization_id, created_by_user_id: ctx.user_id,
+                        company_id: c.company_id ?? company_id, organization_id: ctx.organization_id, created_by_user_id: ctx.user_id, country: (c.country ?? lead.country)?.toUpperCase(),
                         owner_membership_id: c.owner_membership_id ?? lead.owner_membership_id ?? ctx.membership_id, lead_source_id: c.lead_source_id ?? lead.lead_source_id,
                     },
                 });
@@ -330,6 +330,11 @@ export class CrmLeadsService {
                 await this.cf.carryOver(tx, ctx.organization_id, id, RecordEntityType.CRM_CONTACT, created.id);
             } else if (contact_id && company_id) {
                 await tx.crmContact.updateMany({ where: { id: contact_id, company_id: null }, data: { company_id } });
+            }
+            // Linked existing records without a country take the lead's.
+            if (lead.country) {
+                if (company_id && !dto.company?.new) await tx.crmCompany.updateMany({ where: { id: company_id, country: null }, data: { country: lead.country } });
+                if (contact_id && !dto.contact?.new) await tx.crmContact.updateMany({ where: { id: contact_id, country: null }, data: { country: lead.country } });
             }
             let deal_id: string | null = null;
             if (dto.deal && pipeline && stage) {

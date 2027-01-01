@@ -92,6 +92,7 @@ export function NotesPanel({ entityType, entityId }: { entityType: NoteEntityTyp
                                             canEdit={canWrite && n.can_edit}
                                             placeholder="Empty note"
                                             rows={4}
+                                            toolbar
                                             onSave={(next) => (next.trim() ? update.mutateAsync({ id: n.id, body: next.trim() }) : Promise.resolve())}
                                         />
                                     </li>

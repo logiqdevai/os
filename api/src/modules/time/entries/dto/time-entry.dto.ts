@@ -67,3 +67,19 @@ export const CreateTimeEntrySchema = z.object({
 });
 
 export const UpdateTimeEntrySchema = CreateTimeEntrySchema.partial().extend({ id: z.string().uuid() });
+
+/** Zod twins of WeekGridDto / ReasonDto / OptionalReasonDto for MCP tools. */
+export const WeekGridSchema = z.object({
+    period_start: z.string().regex(DATE).describe('Any day of the week to save (YYYY-MM-DD).'),
+    membership_id: z.string().uuid().optional().describe('Whose week to save; omit for your own. Another member needs time.entries.update_team and time.entries.create_team.'),
+    rows: z.array(z.object({
+        project_id: nullableUuid,
+        task_id: nullableUuid,
+        activity_type_id: nullableUuid,
+        is_billable: z.boolean(),
+        description: z.string().max(2000).optional(),
+        days: z.record(z.string(), z.number()).describe('Minutes per day keyed by YYYY-MM-DD; 0 deletes the entry in that cell.'),
+    })).max(100).describe('Grid rows, up to 100. A row is identified by project, task, activity type and billability.'),
+});
+export const ReasonSchema = z.object({ reason: z.string().min(3).max(1000).describe('Why (3-1,000 characters); stored on the record and in the audit trail.') });
+export const OptionalReasonSchema = z.object({ reason: z.string().max(1000).optional().describe('Optional note, stored in the audit trail.') });

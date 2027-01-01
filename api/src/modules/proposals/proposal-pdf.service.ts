@@ -8,7 +8,9 @@ import { GeneratedDocumentsService } from '@/modules/files/services/generated-do
 import { PdfBlock, PdfFile } from '@/shared/services/pdf/interfaces/pdf-document.interface';
 import { pdfDate, pdfFilename, pdfMoney, pdfNumber } from '@/shared/services/pdf/utils/pdf-format.utils';
 import { ProposalsService } from './proposals.service';
-import { computeTotals, num, renderVariables } from './utils/proposal.utils';
+import { computeTotals, num } from './utils/proposal.utils';
+import { ProposalVariablesService } from './proposal-variables.service';
+import { fillTemplateVariables } from '@/shared/utils/templates/template-variables.utils';
 import { personName } from './utils/person-name.utils';
 import { documentLabels, fillLabel, frequencyLabel, triggerLabel } from '@/shared/i18n/document-labels';
 
@@ -30,6 +32,7 @@ export class ProposalPdfService {
         private readonly proposals: ProposalsService,
         private readonly pdf: PdfService,
         private readonly generatedDocuments: GeneratedDocumentsService,
+        private readonly variables: ProposalVariablesService,
     ) { }
 
     private async render(proposalId: string, version: VersionForPdf) {
@@ -41,7 +44,8 @@ export class ProposalPdfService {
                 owner: { select: { user: { select: { display_name: true, first_name: true, last_name: true, email: true } } } },
             },
         });
-        const vars = (version.variables ?? {}) as Record<string, string>;
+        // Sent versions keep the values the customer received; drafts are filled live from the proposal.
+        const vars = (version.variables as Record<string, string> | null) ?? (await this.variables.resolve(p.organization_id, p.id, p.valid_until));
         const branding = await this.pdf.branding(p.organization_id);
         const acceptance = await this.prisma.proposalAcceptance.findFirst({ where: { proposal_id: p.id, version_id: version.id, decision: 'ACCEPTED' }, orderBy: { created_at: 'desc' } });
         const selected = acceptance?.selected_optional_item_ids ?? version.line_items.filter((l) => l.is_optional && l.selected_by_customer).map((l) => l.id);
@@ -91,19 +95,19 @@ export class ProposalPdfService {
         let schedulePlaced = false;
         for (const s of version.sections.filter((x) => !x.is_internal).sort((a, b) => a.sort_order - b.sort_order)) {
             if (s.type === ProposalSectionType.COVER) {
-                const body = renderVariables(s.body, vars);
+                const body = fillTemplateVariables(s.body, vars);
                 if (body?.trim()) blocks.push({ kind: 'markdown', text: body.replace(/^#\s+.*$/m, '').trim() });
                 continue;
             }
             blocks.push({ kind: 'heading', text: s.title });
-            const body = renderVariables(s.body, vars);
+            const body = fillTemplateVariables(s.body, vars);
             if (body?.trim()) blocks.push({ kind: 'markdown', text: body });
             if (s.type === ProposalSectionType.PRICING && !pricingPlaced) { blocks.push(...pricingTable); pricingPlaced = true; }
             if (s.type === ProposalSectionType.PAYMENT_SCHEDULE && !schedulePlaced) { blocks.push(...scheduleTable); schedulePlaced = true; }
         }
         if (!pricingPlaced && pricingTable.length) blocks.push({ kind: 'heading', text: t.investment }, ...pricingTable);
         if (!schedulePlaced && scheduleTable.length) blocks.push({ kind: 'heading', text: t.payment_schedule }, ...scheduleTable);
-        const terms = renderVariables(version.payment_terms, vars);
+        const terms = fillTemplateVariables(version.payment_terms, vars);
         if (terms?.trim()) blocks.push({ kind: 'heading', text: t.payment_terms, level: 2 }, { kind: 'markdown', text: terms });
         if (acceptance) {
             blocks.push(

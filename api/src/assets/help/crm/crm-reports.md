@@ -4,7 +4,7 @@ summary: See pipeline, win/loss, lead conversion and activity reports for a date
 order: 130
 keywords: [report, analytics, win rate, conversion rate, sales cycle, dashboard, export]
 permissions: [crm.dashboards.read]
-mcp_tools: [crm_reports_read, crm_dashboards_read]
+mcp_tools: [crm_reports_read, crm_dashboards_read, crm_reports_export]
 related: [forecast-and-targets, log-activities, manage-deals]
 ---
 

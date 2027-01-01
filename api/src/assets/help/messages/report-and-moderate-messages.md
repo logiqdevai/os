@@ -4,7 +4,7 @@ summary: Report a message that breaks the rules, and as a moderator review repor
 order: 90
 keywords: [report message, moderation, abuse, harassment, spam, ban, mute user, warn, restriction]
 permissions: [messaging.moderation.manage, messaging.messages.read]
-mcp_tools: [messaging_messages_report, messaging_moderation_reports, messaging_moderation_review]
+mcp_tools: [messaging_messages_report, messaging_moderation_reports, messaging_moderation_review, messaging_moderation_report_get, messaging_restrictions_list, messaging_restrictions_create, messaging_restrictions_lift]
 related: [send-messages-in-a-channel, set-message-retention-legal-holds-and-exports, use-end-to-end-encrypted-messages]
 ---
 

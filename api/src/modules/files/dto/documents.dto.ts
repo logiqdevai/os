@@ -1,8 +1,8 @@
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { IsArray, IsBoolean, IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
-import { DocumentScope, DocumentStatus, RecordEntityType } from 'generated/prisma';
+import { DocumentScope, DocumentSource, DocumentStatus, ModuleKey, RecordEntityType } from 'generated/prisma';
 import { z } from 'zod';
-import { BaseListQuerySchema, boolish } from '@/shared/utils/pagination/pagination.utils';
+import { BaseListQuerySchema, boolish, csv } from '@/shared/utils/pagination/pagination.utils';
 
 const boolField = z.preprocess((v) => (v === 'true' || v === '1' ? true : v === 'false' || v === '0' ? false : v), z.boolean()).optional();
 
@@ -46,6 +46,8 @@ export const DocumentQuerySchema = BaseListQuerySchema.extend({
     company_id: z.string().uuid().optional().describe('Only documents of this customer (CRM company).'),
     entity_type: z.nativeEnum(RecordEntityType).optional().describe('With `entity_id`: only files attached to this business record.'),
     entity_id: z.string().uuid().optional().describe('With `entity_type`: ID of the business record whose files to list.'),
+    source: csv(z.nativeEnum(DocumentSource)).meta({ description: 'Only documents that arrived this way. Comma-separated: `UPLOAD`, `URL_IMPORT`, `PORTAL_UPLOAD`, `EMAIL_CAPTURE`, `GENERATED`, `OCR_INTAKE`, `EXTERNAL_LINK`, `API`.', example: 'GENERATED,PORTAL_UPLOAD' }),
+    source_module: csv(z.union([z.nativeEnum(ModuleKey), z.literal('none')])).meta({ description: 'Only documents created by one of these modules (for example `PROPOSALS` for proposal PDFs, `CONTRACTS`, `FINANCE` for invoices, `TASKS`, `CUSTOMER_PORTAL`). Comma-separated; `none` matches documents added in Files itself.', example: 'PROPOSALS,CONTRACTS' }),
     favorites: boolish.describe('`true` returns only your favorite documents.'),
     legal_hold: boolish.describe('`true` returns only documents with their own legal hold; `false` only documents without one.'),
 });
@@ -148,3 +150,20 @@ export const VersionQuerySchema = z.object({
 });
 
 export type VersionQuery = z.infer<typeof VersionQuerySchema>;
+
+/** MCP twin of LegalHoldDto. */
+export const LegalHoldSchema = z.object({
+    reason: z.string().min(3).max(1000).describe('Why the hold is placed (3–1000 characters). Stored with the hold and in the audit log.'),
+});
+
+/** MCP twin of RestoreVersionDto. */
+export const RestoreVersionSchema = z.object({
+    change_note: z.string().max(1000).optional().describe('Note for the new version. Defaults to "Restored from version N".'),
+});
+
+/** MCP twin of BulkDocumentsDto. */
+export const BulkDocumentsSchema = z.object({
+    ids: z.array(z.string().uuid()).describe('Document IDs to process. Only the first 200 are used.'),
+    action: z.enum(['archive', 'delete', 'restore', 'move']).describe('`archive` archives, `delete` moves to the trash, `restore` restores from the trash, `move` moves to `folder_id`.'),
+    folder_id: z.string().uuid().nullable().optional().describe('Destination folder for `move`; `null` or omitted moves to the top level. Ignored by other actions.'),
+});

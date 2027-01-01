@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { ModuleKey, Prisma, Timesheet, TimesheetActionType, TimesheetApproverPolicy, TimesheetStatus, TimeEntryStatus, TimeTrackingSettings } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
+import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { EventsService } from '@/shared/events/events.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
@@ -35,6 +36,7 @@ export class TimesheetsService {
         private readonly events: EventsService,
         private readonly access: TimeAccessService,
         private readonly ledger: TimeLedgerService,
+        private readonly authorization: AuthorizationService,
     ) { }
 
     /** The week grid: a member's period, its timesheet (null until the first entry) and its entries. */
@@ -193,9 +195,12 @@ export class TimesheetsService {
             return row;
         });
         await this.audit.record(ctx, 'time.timesheet.submitted', { resource_type: 'timesheet', resource_id: sheet.id, metadata: { period_start: isoDate(sheet.period_start), entries: entries.length, approver_membership_ids: approvers, auto_approved: autoApprove } });
+        // Nobody resolved by the policy: every organization-wide approver may decide, so they are asked.
+        const notified = autoApprove ? [] : approvers.length ? approvers
+            : await this.authorization.membersWithPermission(ctx.organization_id, APPROVE, { record: {}, exclude: settings.allow_self_approval ? [] : [membershipId] });
         this.events.publish(ctx, {
             event_key: 'time.timesheet.submitted', module: ModuleKey.TIME_TRACKING, entity_type: 'TIMESHEET', entity_id: sheet.id,
-            payload: { owner_membership_id: membershipId, approver_membership_ids: autoApprove ? [] : approvers, period_start: isoDate(sheet.period_start), period_end: isoDate(sheet.period_end), total_minutes: updated.total_minutes },
+            payload: { owner_membership_id: membershipId, approver_membership_ids: notified, link: `/time/timesheets/${sheet.id}`, period_start: isoDate(sheet.period_start), period_end: isoDate(sheet.period_end), total_minutes: updated.total_minutes },
             activity: { summary: `Submitted timesheet for the week of ${isoDate(sheet.period_start)}`, entity_label: `Timesheet ${isoDate(sheet.period_start)}` },
         });
         return this.findOne(ctx, sheet.id);

@@ -4,6 +4,7 @@ summary: Record a change to scope, timeline or cost, and approve or reject it.
 order: 75
 keywords: [change request, CR, scope change, scope creep, variation, extra work]
 permissions: [projects.change_requests.manage, projects.change_requests.approve]
+mcp_tools: [projects_change_requests_list, projects_change_requests_get, projects_change_requests_create, projects_change_requests_update, projects_change_requests_decide, projects_change_requests_delete]
 related: [track-project-deliverables, post-a-project-status-update, restore-from-the-trash]
 ---
 

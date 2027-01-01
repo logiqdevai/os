@@ -2754,7 +2754,7 @@
     },
     "/files/documents": {
       "get": {
-        "description": "Returns a paginated list of the documents you can see. Without a broader scope on `documents.documents.read` you see documents of your branches, teams, projects and customers, documents you own and documents shared with you or your teams. Employee (HR) documents also need `employees.documents.read`.\n\n**Filters.** Archived documents are hidden unless you pass `status=ARCHIVED`; `status=DELETED` lists the Files trash instead. Filter by `folder_id` (`root` for documents without a folder, `recursive=true` to include subfolders), `type`, `category_id`, `scope`, owner, project, customer, `favorites` or `legal_hold`. `entity_type` plus `entity_id` returns the files attached to a business record.\n\n**Search.** `search` matches title, file name and description (case-insensitive) and exact keywords.\n\n**Sorting.** `order_by` accepts `title`, `created_at`, `updated_at`, `size` and `deleted_at`; the default is `updated_at` (or `deleted_at` for the trash). Each row includes the current version, category, folder, owner, `type_group`, `is_favorite` and counts of versions and active shares.",
+        "description": "Returns a paginated list of the documents you can see. Without a broader scope on `documents.documents.read` you see documents of your branches, teams, projects and customers, documents you own and documents shared with you or your teams. Employee (HR) documents also need `employees.documents.read`.\n\n**Filters.** Archived documents are hidden unless you pass `status=ARCHIVED`; `status=DELETED` lists the Files trash instead. Filter by `folder_id` (`root` for documents without a folder, `recursive=true` to include subfolders), `type`, `category_id`, `scope`, owner, project, customer, `favorites` or `legal_hold`. Filter by where a file came from with `source` (how it arrived: upload, client portal, email, generated, API …) and `source_module` (the module that created it, such as `PROPOSALS`, `CONTRACTS` or `FINANCE`; `none` for files added in Files itself). `entity_type` plus `entity_id` returns the files attached to a business record.\n\n**Search.** `search` matches title, file name and description (case-insensitive) and exact keywords.\n\n**Sorting.** `order_by` accepts `title`, `created_at`, `updated_at`, `size` and `deleted_at`; the default is `updated_at` (or `deleted_at` for the trash). Each row includes the current version, category, folder, owner, `type_group`, `is_favorite` and counts of versions and active shares.",
         "operationId": "DocumentsController_findAll",
         "parameters": [
           {
@@ -3012,6 +3012,74 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "description": "Only documents that arrived this way. Comma-separated: `UPLOAD`, `URL_IMPORT`, `PORTAL_UPLOAD`, `EMAIL_CAPTURE`, `GENERATED`, `OCR_INTAKE`, `EXTERNAL_LINK`, `API`.",
+            "schema": {
+              "example": "GENERATED,PORTAL_UPLOAD",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "UPLOAD",
+                  "URL_IMPORT",
+                  "PORTAL_UPLOAD",
+                  "EMAIL_CAPTURE",
+                  "GENERATED",
+                  "OCR_INTAKE",
+                  "EXTERNAL_LINK",
+                  "API"
+                ]
+              }
+            }
+          },
+          {
+            "name": "source_module",
+            "in": "query",
+            "required": false,
+            "description": "Only documents created by one of these modules (for example `PROPOSALS` for proposal PDFs, `CONTRACTS`, `FINANCE` for invoices, `TASKS`, `CUSTOMER_PORTAL`). Comma-separated; `none` matches documents added in Files itself.",
+            "schema": {
+              "example": "PROPOSALS,CONTRACTS",
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "CRM",
+                      "PROPOSALS",
+                      "CONTRACTS",
+                      "PROJECTS",
+                      "TASKS",
+                      "CUSTOMER_PORTAL",
+                      "FINANCE",
+                      "INCOME_EXPENSE",
+                      "EMPLOYEES",
+                      "COMMUNICATION",
+                      "MESSAGING",
+                      "SUPPORT",
+                      "NOTIFICATIONS",
+                      "BUSINESS_DOCS",
+                      "DOCUMENTS",
+                      "TIME_TRACKING",
+                      "CALENDAR",
+                      "AUTOMATION",
+                      "ADMINISTRATION",
+                      "BOARDS"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "none"
+                    ]
+                  }
+                ]
+              }
             }
           },
           {
@@ -3561,71 +3629,7 @@
                   "type": "object",
                   "properties": {
                     "effective_legal_hold": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "held": {
-                              "type": "boolean"
-                            },
-                            "by": {
-                              "type": "string",
-                              "enum": [
-                                "document"
-                              ]
-                            },
-                            "folder_id": {},
-                            "folder_name": {}
-                          },
-                          "required": [
-                            "held",
-                            "by"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "held": {
-                              "type": "boolean"
-                            },
-                            "by": {
-                              "nullable": true
-                            },
-                            "folder_id": {},
-                            "folder_name": {}
-                          },
-                          "required": [
-                            "held",
-                            "by"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "held": {
-                              "type": "boolean"
-                            },
-                            "by": {
-                              "type": "string",
-                              "enum": [
-                                "folder"
-                              ]
-                            },
-                            "folder_id": {
-                              "type": "string"
-                            },
-                            "folder_name": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "held",
-                            "by",
-                            "folder_id",
-                            "folder_name"
-                          ]
-                        }
-                      ]
+                      "type": "boolean"
                     },
                     "breadcrumbs": {
                       "type": "array",
@@ -9380,6 +9384,16 @@
             }
           },
           {
+            "name": "contact_id",
+            "in": "query",
+            "required": false,
+            "description": "Only entries of this CRM contact (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "expiring",
             "in": "query",
             "required": false,
@@ -9546,6 +9560,31 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "contact_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "contact": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "first_name": {
+                                "type": "string"
+                              },
+                              "last_name": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "first_name",
+                              "last_name"
+                            ],
+                            "nullable": true
+                          },
                           "notes": {
                             "type": "string",
                             "nullable": true
@@ -9614,6 +9653,8 @@
                           "company_id",
                           "company",
                           "project_id",
+                          "contact_id",
+                          "contact",
                           "notes",
                           "portal_visible",
                           "file_name",
@@ -10024,6 +10065,31 @@
                       "type": "string",
                       "nullable": true
                     },
+                    "contact_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "contact": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "first_name": {
+                          "type": "string"
+                        },
+                        "last_name": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "first_name",
+                        "last_name"
+                      ],
+                      "nullable": true
+                    },
                     "notes": {
                       "type": "string",
                       "nullable": true
@@ -10095,6 +10161,8 @@
                     "company_id",
                     "company",
                     "project_id",
+                    "contact_id",
+                    "contact",
                     "notes",
                     "portal_visible",
                     "file_name",
@@ -23073,6 +23141,7 @@
                 "contracts.extract_obligations",
                 "docs.index",
                 "docs.ask",
+                "docs.search",
                 "ledger.categorize",
                 "ledger.invoice_extract",
                 "messaging.draft_work_item",
@@ -23081,6 +23150,8 @@
                 "support.agent_answer",
                 "support.agent_suggestion",
                 "support.reply_suggestion",
+                "support.knowledge_index",
+                "support.knowledge_search",
                 "support.summarize",
                 "support.draft_work_item",
                 "support.work_detection",
@@ -23334,6 +23405,7 @@
                 "contracts.extract_obligations",
                 "docs.index",
                 "docs.ask",
+                "docs.search",
                 "ledger.categorize",
                 "ledger.invoice_extract",
                 "messaging.draft_work_item",
@@ -23342,6 +23414,8 @@
                 "support.agent_answer",
                 "support.agent_suggestion",
                 "support.reply_suggestion",
+                "support.knowledge_index",
+                "support.knowledge_search",
                 "support.summarize",
                 "support.draft_work_item",
                 "support.work_detection",
@@ -67566,7 +67640,7 @@
     },
     "/docs/search": {
       "get": {
-        "description": "Case-insensitive keyword search over page titles and Markdown content. Only pages you can read are returned; archived pages are excluded.\n\nResults are paginated and ordered by last update, with title matches moved to the top of each page of results. Each item includes `title_match` and a `snippet` of plain text around the first match.\n\nNarrow the search with `space_id`, `page_type`, `owner_id` and `updated_after`. The first page of every search is logged for search analytics (top and zero-result queries).",
+        "description": "Searches the pages you can read; archived pages are excluded. By default (`mode=auto`) the search is semantic: pages are ranked by meaning against the AI knowledge index (embeddings from the organization's OpenAI connection), so a question phrased in other words still finds the page. Each item has a `score` (cosine similarity) and the best matching passage as `snippet`.\n\nKeyword search (case-insensitive match in titles and Markdown, ordered by last update with title matches first, `snippet` around the first match, `score` null) runs with `mode=keyword`, or as the fallback when no OpenAI connection exists or nothing is indexed yet; then `fallback_reason` says why (`ai_not_configured`, `index_empty`, `ai_provider_error`, `ai_spend_limit_reached`). The response `mode` is `semantic` or `keyword`. Each item includes `title_match`.\n\nNarrow the search with `space_id`, `page_type`, `owner_id` and `updated_after`. The first page of every search is logged for search analytics (top and zero-result queries).",
         "operationId": "DocsPagesController_search",
         "parameters": [
           {
@@ -67629,11 +67703,26 @@
             "name": "q",
             "in": "query",
             "required": true,
-            "description": "Search text (1 to 200 characters), matched case-insensitively in titles and page bodies.",
+            "description": "Search text (1 to 200 characters): a question or words. Matched by meaning (semantic) or case-insensitively in titles and page bodies (keyword).",
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 200
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "description": "`auto` (default) and `semantic` rank pages by meaning with the organization's OpenAI embeddings and fall back to keyword matching when no OpenAI connection exists or nothing is indexed yet; `keyword` matches the exact text only. The result's `mode` says which search ran.",
+            "schema": {
+              "default": "auto",
+              "type": "string",
+              "enum": [
+                "auto",
+                "semantic",
+                "keyword"
+              ]
             }
           },
           {
@@ -67702,245 +67791,522 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "title_match": {
-                            "type": "boolean"
-                          },
-                          "snippet": {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          "id": {
-                            "type": "string"
-                          },
-                          "created_at": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "updated_at": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "slug": {
-                            "type": "string"
-                          },
-                          "deleted_at": {
-                            "type": "string",
-                            "format": "date-time",
-                            "nullable": true
-                          },
-                          "archived_at": {
-                            "type": "string",
-                            "format": "date-time",
-                            "nullable": true
-                          },
-                          "depth": {
-                            "type": "number"
-                          },
-                          "title": {
-                            "type": "string"
-                          },
-                          "owner": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "semantic"
+                          ]
+                        },
+                        "fallback_reason": {
+                          "nullable": true
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
                             "type": "object",
                             "properties": {
-                              "id": {
-                                "type": "string"
+                              "title_match": {
+                                "type": "boolean"
                               },
-                              "user": {
-                                "$ref": "#/components/schemas/UserSummary"
-                              },
-                              "job_title": {
+                              "snippet": {
                                 "type": "string",
                                 "nullable": true
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "user",
-                              "job_title"
-                            ],
-                            "nullable": true
-                          },
-                          "visibility": {
-                            "type": "string",
-                            "enum": [
-                              "ORGANIZATION",
-                              "BRANCH",
-                              "TEAM",
-                              "ROLE",
-                              "MEMBERS"
-                            ]
-                          },
-                          "icon": {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          "sort_order": {
-                            "type": "number"
-                          },
-                          "space_id": {
-                            "type": "string"
-                          },
-                          "parent_page_id": {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          "cover_document_id": {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          "cover_position": {
-                            "type": "number"
-                          },
-                          "page_type": {
-                            "type": "string",
-                            "enum": [
-                              "GENERAL",
-                              "POLICY",
-                              "PROCEDURE",
-                              "RUNBOOK",
-                              "MEETING_NOTES",
-                              "DECISION_RECORD",
-                              "HANDBOOK_CHAPTER",
-                              "ONBOARDING_GUIDE",
-                              "OFFBOARDING_GUIDE",
-                              "FAQ"
-                            ]
-                          },
-                          "excerpt": {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          "customer_visible": {
-                            "type": "boolean"
-                          },
-                          "next_review_at": {
-                            "type": "string",
-                            "format": "date-time",
-                            "nullable": true
-                          },
-                          "stale_flagged_at": {
-                            "type": "string",
-                            "format": "date-time",
-                            "nullable": true
-                          },
-                          "requires_acknowledgement": {
-                            "type": "boolean"
-                          },
-                          "current_version_number": {
-                            "type": "number"
-                          },
-                          "last_edited_at": {
-                            "type": "string",
-                            "format": "date-time",
-                            "nullable": true
-                          },
-                          "word_count": {
-                            "type": "number"
-                          },
-                          "space": {
-                            "type": "object",
-                            "properties": {
-                              "name": {
-                                "type": "string"
+                              },
+                              "score": {
+                                "type": "number"
                               },
                               "id": {
                                 "type": "string"
+                              },
+                              "created_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "updated_at": {
+                                "type": "string",
+                                "format": "date-time"
                               },
                               "slug": {
                                 "type": "string"
+                              },
+                              "deleted_at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "archived_at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "depth": {
+                                "type": "number"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "owner": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "user": {
+                                    "$ref": "#/components/schemas/UserSummary"
+                                  },
+                                  "job_title": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "user",
+                                  "job_title"
+                                ],
+                                "nullable": true
+                              },
+                              "visibility": {
+                                "type": "string",
+                                "enum": [
+                                  "ORGANIZATION",
+                                  "BRANCH",
+                                  "TEAM",
+                                  "ROLE",
+                                  "MEMBERS"
+                                ]
                               },
                               "icon": {
                                 "type": "string",
                                 "nullable": true
                               },
-                              "color": {
+                              "sort_order": {
+                                "type": "number"
+                              },
+                              "space_id": {
+                                "type": "string"
+                              },
+                              "parent_page_id": {
                                 "type": "string",
                                 "nullable": true
+                              },
+                              "cover_document_id": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "cover_position": {
+                                "type": "number"
+                              },
+                              "page_type": {
+                                "type": "string",
+                                "enum": [
+                                  "GENERAL",
+                                  "POLICY",
+                                  "PROCEDURE",
+                                  "RUNBOOK",
+                                  "MEETING_NOTES",
+                                  "DECISION_RECORD",
+                                  "HANDBOOK_CHAPTER",
+                                  "ONBOARDING_GUIDE",
+                                  "OFFBOARDING_GUIDE",
+                                  "FAQ"
+                                ]
+                              },
+                              "excerpt": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "customer_visible": {
+                                "type": "boolean"
+                              },
+                              "next_review_at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "stale_flagged_at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "requires_acknowledgement": {
+                                "type": "boolean"
+                              },
+                              "current_version_number": {
+                                "type": "number"
+                              },
+                              "last_edited_at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "word_count": {
+                                "type": "number"
+                              },
+                              "space": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "slug": {
+                                    "type": "string"
+                                  },
+                                  "icon": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "color": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "id",
+                                  "slug",
+                                  "icon",
+                                  "color"
+                                ]
                               }
                             },
                             "required": [
-                              "name",
+                              "title_match",
+                              "snippet",
+                              "score",
                               "id",
+                              "created_at",
+                              "updated_at",
                               "slug",
+                              "deleted_at",
+                              "archived_at",
+                              "depth",
+                              "title",
+                              "owner",
+                              "visibility",
                               "icon",
-                              "color"
+                              "sort_order",
+                              "space_id",
+                              "parent_page_id",
+                              "cover_document_id",
+                              "cover_position",
+                              "page_type",
+                              "excerpt",
+                              "customer_visible",
+                              "next_review_at",
+                              "stale_flagged_at",
+                              "requires_acknowledgement",
+                              "current_version_number",
+                              "last_edited_at",
+                              "word_count",
+                              "space"
                             ]
                           }
                         },
-                        "required": [
-                          "title_match",
-                          "snippet",
-                          "id",
-                          "created_at",
-                          "updated_at",
-                          "slug",
-                          "deleted_at",
-                          "archived_at",
-                          "depth",
-                          "title",
-                          "owner",
-                          "visibility",
-                          "icon",
-                          "sort_order",
-                          "space_id",
-                          "parent_page_id",
-                          "cover_document_id",
-                          "cover_position",
-                          "page_type",
-                          "excerpt",
-                          "customer_visible",
-                          "next_review_at",
-                          "stale_flagged_at",
-                          "requires_acknowledgement",
-                          "current_version_number",
-                          "last_edited_at",
-                          "word_count",
-                          "space"
-                        ]
-                      }
-                    },
-                    "pagination": {
-                      "type": "object",
-                      "properties": {
-                        "total": {
-                          "type": "number"
-                        },
-                        "page": {
-                          "type": "number"
-                        },
-                        "limit": {
-                          "type": "number"
-                        },
-                        "total_pages": {
-                          "type": "number"
-                        },
-                        "has_next": {
-                          "type": "boolean"
-                        },
-                        "has_prev": {
-                          "type": "boolean"
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "total": {
+                              "type": "number"
+                            },
+                            "page": {
+                              "type": "number"
+                            },
+                            "limit": {
+                              "type": "number"
+                            },
+                            "total_pages": {
+                              "type": "number"
+                            },
+                            "has_next": {
+                              "type": "boolean"
+                            },
+                            "has_prev": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "total",
+                            "page",
+                            "limit",
+                            "total_pages",
+                            "has_next",
+                            "has_prev"
+                          ]
                         }
                       },
                       "required": [
-                        "total",
-                        "page",
-                        "limit",
-                        "total_pages",
-                        "has_next",
-                        "has_prev"
+                        "mode",
+                        "fallback_reason",
+                        "data",
+                        "pagination"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "keyword"
+                          ]
+                        },
+                        "fallback_reason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "title_match": {
+                                "type": "boolean"
+                              },
+                              "snippet": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "score": {
+                                "nullable": true
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "updated_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "deleted_at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "archived_at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "depth": {
+                                "type": "number"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "owner": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "user": {
+                                    "$ref": "#/components/schemas/UserSummary"
+                                  },
+                                  "job_title": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "user",
+                                  "job_title"
+                                ],
+                                "nullable": true
+                              },
+                              "visibility": {
+                                "type": "string",
+                                "enum": [
+                                  "ORGANIZATION",
+                                  "BRANCH",
+                                  "TEAM",
+                                  "ROLE",
+                                  "MEMBERS"
+                                ]
+                              },
+                              "icon": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "sort_order": {
+                                "type": "number"
+                              },
+                              "space_id": {
+                                "type": "string"
+                              },
+                              "parent_page_id": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "cover_document_id": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "cover_position": {
+                                "type": "number"
+                              },
+                              "page_type": {
+                                "type": "string",
+                                "enum": [
+                                  "GENERAL",
+                                  "POLICY",
+                                  "PROCEDURE",
+                                  "RUNBOOK",
+                                  "MEETING_NOTES",
+                                  "DECISION_RECORD",
+                                  "HANDBOOK_CHAPTER",
+                                  "ONBOARDING_GUIDE",
+                                  "OFFBOARDING_GUIDE",
+                                  "FAQ"
+                                ]
+                              },
+                              "excerpt": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "customer_visible": {
+                                "type": "boolean"
+                              },
+                              "next_review_at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "stale_flagged_at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "requires_acknowledgement": {
+                                "type": "boolean"
+                              },
+                              "current_version_number": {
+                                "type": "number"
+                              },
+                              "last_edited_at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "word_count": {
+                                "type": "number"
+                              },
+                              "space": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "slug": {
+                                    "type": "string"
+                                  },
+                                  "icon": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "color": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "id",
+                                  "slug",
+                                  "icon",
+                                  "color"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "title_match",
+                              "snippet",
+                              "score",
+                              "id",
+                              "created_at",
+                              "updated_at",
+                              "slug",
+                              "deleted_at",
+                              "archived_at",
+                              "depth",
+                              "title",
+                              "owner",
+                              "visibility",
+                              "icon",
+                              "sort_order",
+                              "space_id",
+                              "parent_page_id",
+                              "cover_document_id",
+                              "cover_position",
+                              "page_type",
+                              "excerpt",
+                              "customer_visible",
+                              "next_review_at",
+                              "stale_flagged_at",
+                              "requires_acknowledgement",
+                              "current_version_number",
+                              "last_edited_at",
+                              "word_count",
+                              "space"
+                            ]
+                          }
+                        },
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "total": {
+                              "type": "number"
+                            },
+                            "page": {
+                              "type": "number"
+                            },
+                            "limit": {
+                              "type": "number"
+                            },
+                            "total_pages": {
+                              "type": "number"
+                            },
+                            "has_next": {
+                              "type": "boolean"
+                            },
+                            "has_prev": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "total",
+                            "page",
+                            "limit",
+                            "total_pages",
+                            "has_next",
+                            "has_prev"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "fallback_reason",
+                        "data",
+                        "pagination"
                       ]
                     }
-                  },
-                  "required": [
-                    "data",
-                    "pagination"
                   ]
                 }
               }
@@ -78959,7 +79325,7 @@
     },
     "/projects": {
       "get": {
-        "description": "Returns a paginated list of the projects you can see. Organization-wide readers see every project; everyone else sees projects in their branch, team, project or customer scope plus projects they own or are an active member of.\n\n**Filters.** Combine `status_id`, `status_category`, `health`, `priority`, `type_id`, `owner_id`, `member_id`, `company_id`, `team_id` and `favorites`. `owner_id` and `member_id` accept `me`. Archived projects are left out unless you pass `archived=true`, which returns only archived ones. Projects in a completed, cancelled or archived status category are hidden unless you pass `include_closed=true` or filter by `status_id` / `status_category`.\n\n**Search and sorting.** `search` matches the project name, code and customer name. `order_by` accepts `name`, `created_at`, `updated_at`, `target_completion`, `priority`, `health` or `progress_percent`; the default is `updated_at` descending.\n\nEach row includes its status, type, customer, owner and team, `is_favorite`, `task_counts` (`total`, `done`), the next open dated milestone as `next_milestone` (with `overdue`) and the active member count. `budget_amount` is `null` unless you hold `projects.finance.read`.",
+        "description": "Returns a paginated list of the projects you can see. Organization-wide readers see every project; everyone else sees projects in their branch, team, project or customer scope plus projects they own or are an active member of.\n\n**Filters.** Combine `status_id`, `status_category`, `health`, `priority`, `type_id`, `owner_id`, `member_id`, `company_id`, `contact_id` (a CRM contact who is a stakeholder), `team_id`, `tag_id` and `favorites`. Filter the target completion date with `due` (`overdue`, `week`, `month`, `next_30_days`, `quarter`, `none`) or `target_from` / `target_to`, and the planned start with `start_from` / `start_to` (YYYY-MM-DD). `owner_id` and `member_id` accept `me`. Archived projects are left out unless you pass `archived=true`, which returns only archived ones. Projects in a completed, cancelled or archived status category are hidden unless you pass `include_closed=true` or filter by `status_id` / `status_category`.\n\n**Search and sorting.** `search` matches the project name, code and customer name. `order_by` accepts `name`, `created_at`, `updated_at`, `target_completion`, `priority`, `health` or `progress_percent`; the default is `updated_at` descending.\n\nEach row includes its status, type, customer, owner and team, `is_favorite`, `task_counts` (`total`, `done`), the next open dated milestone as `next_milestone` (with `overdue`) and the active member count. `budget_amount` is `null` unless you hold `projects.finance.read`.",
         "operationId": "ProjectsController_findAll",
         "parameters": [
           {
@@ -79162,6 +79528,86 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "contact_id",
+            "in": "query",
+            "required": false,
+            "description": "Only projects where this CRM contact (UUID) is a stakeholder.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "tag_id",
+            "in": "query",
+            "required": false,
+            "description": "Only projects carrying one of these tags. Comma-separated tag IDs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "due",
+            "in": "query",
+            "required": false,
+            "description": "Target completion date: `overdue` (in the past and the project is not completed), `week` / `month` / `quarter` (in the current calendar week, month or quarter, UTC), `next_30_days` (today to 30 days ahead) or `none` (no target date).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "overdue",
+                "week",
+                "month",
+                "next_30_days",
+                "quarter",
+                "none"
+              ]
+            }
+          },
+          {
+            "name": "target_from",
+            "in": "query",
+            "required": false,
+            "description": "Only projects whose target completion date is on or after this day (YYYY-MM-DD).",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}"
+            }
+          },
+          {
+            "name": "target_to",
+            "in": "query",
+            "required": false,
+            "description": "Only projects whose target completion date is on or before this day (YYYY-MM-DD).",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}"
+            }
+          },
+          {
+            "name": "start_from",
+            "in": "query",
+            "required": false,
+            "description": "Only projects whose planned start is on or after this day (YYYY-MM-DD).",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}"
+            }
+          },
+          {
+            "name": "start_to",
+            "in": "query",
+            "required": false,
+            "description": "Only projects whose planned start is on or before this day (YYYY-MM-DD).",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}"
             }
           },
           {
@@ -111021,8 +111467,13 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "country": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "ISO 3166-1 alpha-2 country of the person."
+                          },
                           "address": {
-                            "description": "Postal address { line1, line2, city, region, postal_code, country }."
+                            "description": "Postal address { line1, line2, city, region, postal_code }."
                           },
                           "deleted_at": {
                             "type": "string",
@@ -111171,6 +111622,7 @@
                           "job_title",
                           "updated_at",
                           "website",
+                          "country",
                           "address",
                           "deleted_at",
                           "roles",
@@ -111938,8 +112390,13 @@
                       "type": "string",
                       "nullable": true
                     },
+                    "country": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "ISO 3166-1 alpha-2 country of the person."
+                    },
                     "address": {
-                      "description": "Postal address { line1, line2, city, region, postal_code, country }."
+                      "description": "Postal address { line1, line2, city, region, postal_code }."
                     },
                     "deleted_at": {
                       "type": "string",
@@ -112071,6 +112528,7 @@
                     "job_title",
                     "updated_at",
                     "website",
+                    "country",
                     "address",
                     "deleted_at",
                     "roles",
@@ -112409,7 +112867,7 @@
     },
     "/crm/leads": {
       "get": {
-        "description": "Returns a paginated list of leads, newest first by default. By default only open leads are listed (not converted and not in a lost status); use `state` for converted, lost or all leads, and `archived=true` for archived ones. Merged leads are never listed.\n\n`search` matches name, company name, contact name and email. Filter by status, source, owner (`me`, `unassigned` or a membership ID), branch, tag or a custom field value. `order_by` accepts `name`, `created_at`, `lead_score`, `manual_score`, `next_follow_up_at` or `last_activity_at`.\n\nEach lead includes its status, source, owner, linked company and contact, and tags. Without an organization-wide `crm.leads.read` scope you only see leads you own or co-own, of branches in your scope, or shared with you. `estimated_value` is `null` and `financials_hidden` is `true` without `crm.financials.read`.",
+        "description": "Returns a paginated list of leads, newest first by default. By default only open leads are listed (not converted and not in a lost status); use `state` for converted, lost or all leads, and `archived=true` for archived ones. Merged leads are never listed.\n\n`search` matches name, company name, contact name and email. Filter by status, source, owner (`me`, `unassigned` or a membership ID), branch, tag or a custom field value. `order_by` accepts `name`, `created_at`, `lead_score`, `manual_score` or `last_activity_at`.\n\nEach lead includes its status, source, owner, linked company and contact, and tags. Without an organization-wide `crm.leads.read` scope you only see leads you own or co-own, of branches in your scope, or shared with you. `estimated_value` is `null` and `financials_hidden` is `true` without `crm.financials.read`.",
         "operationId": "CrmLeadsController_findAll",
         "parameters": [
           {
@@ -112709,6 +113167,11 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "country": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "ISO 3166-1 alpha-2; copied to the company and contact on conversion."
+                          },
                           "deleted_at": {
                             "type": "string",
                             "format": "date-time",
@@ -112837,11 +113300,6 @@
                             "type": "number",
                             "nullable": true
                           },
-                          "next_follow_up_at": {
-                            "type": "string",
-                            "format": "date-time",
-                            "nullable": true
-                          },
                           "converted_company_id": {
                             "type": "string",
                             "nullable": true
@@ -112892,6 +113350,7 @@
                           "organization_id",
                           "updated_at",
                           "website",
+                          "country",
                           "deleted_at",
                           "phone",
                           "branch_id",
@@ -112921,7 +113380,6 @@
                           "qualification_notes",
                           "lead_score",
                           "manual_score",
-                          "next_follow_up_at",
                           "converted_company_id",
                           "converted_contact_id",
                           "converted_deal_id",
@@ -113749,13 +114207,18 @@
                             "company_size": {
                               "type": "string",
                               "nullable": true
+                            },
+                            "country": {
+                              "type": "string",
+                              "nullable": true
                             }
                           },
                           "required": [
                             "name",
                             "website",
                             "industry",
-                            "company_size"
+                            "company_size",
+                            "country"
                           ]
                         },
                         "contact": {
@@ -113769,6 +114232,10 @@
                               "type": "string",
                               "nullable": true
                             },
+                            "country": {
+                              "type": "string",
+                              "nullable": true
+                            },
                             "first_name": {
                               "type": "string"
                             },
@@ -113779,6 +114246,7 @@
                           "required": [
                             "email",
                             "phone",
+                            "country",
                             "first_name"
                           ]
                         },
@@ -114565,7 +115033,7 @@
                             "format": "date-time",
                             "nullable": true
                           },
-                          "deal_type": {
+                          "deal_type_id": {
                             "type": "string",
                             "nullable": true
                           },
@@ -114668,7 +115136,7 @@
                           "forecast_category",
                           "expected_close_date",
                           "actual_close_date",
-                          "deal_type",
+                          "deal_type_id",
                           "competitor",
                           "lost_reason_id",
                           "won_note",
@@ -115165,7 +115633,7 @@
                                   "format": "date-time",
                                   "nullable": true
                                 },
-                                "deal_type": {
+                                "deal_type_id": {
                                   "type": "string",
                                   "nullable": true
                                 },
@@ -115246,7 +115714,7 @@
                                 "forecast_category",
                                 "expected_close_date",
                                 "actual_close_date",
-                                "deal_type",
+                                "deal_type_id",
                                 "competitor",
                                 "lost_reason_id",
                                 "won_note",
@@ -118357,7 +118825,7 @@
     },
     "/crm/settings": {
       "get": {
-        "description": "Returns the organization's configurable CRM lists in one call: `lead_sources`, `lead_statuses`, `lifecycle_stages` and `loss_reasons`, each sorted by position, then name. Use them to fill pickers and to resolve IDs on leads, contacts, companies and deals.\n\nThe first call for an organization creates the default lists. Archived options are left out unless you pass `archived=true` and hold `crm.settings.manage`.",
+        "description": "Returns the organization's configurable CRM lists in one call: `lead_sources`, `lead_statuses`, `lifecycle_stages`, `loss_reasons` and `deal_types`, each sorted by position, then name. Use them to fill pickers and to resolve IDs on leads, contacts, companies and deals.\n\nThe first call for an organization creates the default lists. Archived options are left out unless you pass `archived=true` and hold `crm.settings.manage`.",
         "operationId": "CrmSettingsController_all",
         "parameters": [
           {
@@ -118498,13 +118966,14 @@
             "name": "kind",
             "required": true,
             "in": "path",
-            "description": "Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages` or `loss-reasons`.",
+            "description": "Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages`, `loss-reasons` or `deal-types`.",
             "schema": {
               "enum": [
                 "lead-sources",
                 "lead-statuses",
                 "lifecycle-stages",
-                "loss-reasons"
+                "loss-reasons",
+                "deal-types"
               ],
               "type": "string"
             }
@@ -118564,13 +119033,14 @@
             "name": "kind",
             "required": true,
             "in": "path",
-            "description": "Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages` or `loss-reasons`.",
+            "description": "Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages`, `loss-reasons` or `deal-types`.",
             "schema": {
               "enum": [
                 "lead-sources",
                 "lead-statuses",
                 "lifecycle-stages",
-                "loss-reasons"
+                "loss-reasons",
+                "deal-types"
               ],
               "type": "string"
             }
@@ -118639,13 +119109,14 @@
             "name": "kind",
             "required": true,
             "in": "path",
-            "description": "Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages` or `loss-reasons`.",
+            "description": "Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages`, `loss-reasons` or `deal-types`.",
             "schema": {
               "enum": [
                 "lead-sources",
                 "lead-statuses",
                 "lifecycle-stages",
-                "loss-reasons"
+                "loss-reasons",
+                "deal-types"
               ],
               "type": "string"
             }
@@ -118714,13 +119185,14 @@
             "name": "kind",
             "required": true,
             "in": "path",
-            "description": "Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages` or `loss-reasons`.",
+            "description": "Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages`, `loss-reasons` or `deal-types`.",
             "schema": {
               "enum": [
                 "lead-sources",
                 "lead-statuses",
                 "lifecycle-stages",
-                "loss-reasons"
+                "loss-reasons",
+                "deal-types"
               ],
               "type": "string"
             }
@@ -118779,13 +119251,14 @@
             "name": "kind",
             "required": true,
             "in": "path",
-            "description": "Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages` or `loss-reasons`.",
+            "description": "Settings list: `lead-sources`, `lead-statuses`, `lifecycle-stages`, `loss-reasons` or `deal-types`.",
             "schema": {
               "enum": [
                 "lead-sources",
                 "lead-statuses",
                 "lifecycle-stages",
-                "loss-reasons"
+                "loss-reasons",
+                "deal-types"
               ],
               "type": "string"
             }
@@ -125136,7 +125609,7 @@
                               "contact_id",
                               "primary_contact_id",
                               "expected_close_date",
-                              "deal_type",
+                              "deal_type_id",
                               "competitor",
                               "next_step",
                               "company_name",
@@ -126352,7 +126825,7 @@
     },
     "/finance/products": {
       "get": {
-        "description": "Returns a paginated list of catalog products and services, each with its active prices (oldest first) and its default tax rate.\n\n- Archived products are left out by default; `archived=true` returns only archived products.\n- `type` and `active` filter by product type and active flag.\n- `search` matches the name and description (case-insensitive).\n- `order_by` accepts `name` (default), `created_at` or `type`.",
+        "description": "Returns a paginated list of catalog products and services, each with its active prices (oldest first) and its default tax rate.\n\n- Archived products are left out by default; `archived=true` returns only archived products.\n- `type` and `active` filter by product type and active flag.\n- `search` matches the name and description (case-insensitive).\n- `order_by` accepts `name` (default), `created_at` or `type`.\n\nAlso open to people who price deals (`crm.financials.read`) or edit proposals (`proposals.proposals.update`), so they can pick catalog items for line items.",
         "operationId": "CatalogController_products",
         "parameters": [
           {
@@ -126627,9 +127100,11 @@
           "Billing · Catalog & customers"
         ],
         "x-permissions": {
-          "mode": "all",
+          "mode": "any",
           "keys": [
-            "finance.catalog.read"
+            "finance.catalog.read",
+            "crm.financials.read",
+            "proposals.proposals.update"
           ]
         }
       },
@@ -127527,7 +128002,7 @@
     },
     "/finance/tax-rates": {
       "get": {
-        "description": "Returns the tax rates of your organization, default rate first, then by percentage (highest first) and name. Only active rates are returned unless `include_inactive=true`. Each rate includes `_count` of the invoice lines and products that use it. Not paginated.",
+        "description": "Returns the tax rates of your organization, default rate first, then by percentage (highest first) and name. Only active rates are returned unless `include_inactive=true`. Each rate includes `_count` of the invoice lines and products that use it. Not paginated. Also open to people who price deals (`crm.financials.read`) or edit proposals (`proposals.proposals.update`), who pick a rate for each line item.",
         "operationId": "CatalogController_taxRates",
         "parameters": [
           {
@@ -127665,7 +128140,9 @@
             "finance.catalog.read",
             "finance.invoices.read",
             "finance.expenses.read",
-            "finance.income.read"
+            "finance.income.read",
+            "crm.financials.read",
+            "proposals.proposals.update"
           ]
         }
       },
@@ -173015,6 +173492,195 @@
         }
       }
     },
+    "/support/knowledge/search": {
+      "get": {
+        "description": "Semantic search (RAG retrieval) over published, non-archived help-center articles: the same retrieval the support AI uses for suggested replies and AI agent answers. `q` can be a customer question in any wording; articles are ranked by the cosine similarity (`score`) of their best passage (`excerpt`) to the question, using embeddings from the organization's OpenAI connection (Admin → Integrations).\n\n`project_id` adds the articles of that project to the general ones (never another project's); `visibility` narrows by audience. `mode=keyword` matches words only. Without an OpenAI connection, or before anything is indexed, the search falls back to keyword matching: the response `mode` is then `keyword` and `fallback_reason` says why (`ai_not_configured`, `index_empty`, `ai_provider_error`, `ai_spend_limit_reached`).\n\nArticles are indexed when they are published or edited and by a background sweep every 5 minutes; unpublished, archived and trashed articles leave the index.",
+        "operationId": "KnowledgeController_search",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "A question or topic (1 to 500 characters). Matched by meaning against the published articles, so it does not need to use the article's words.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "description": "Articles that apply to every customer plus those of this project; `none` (default) for general articles only. Never returns another project's articles.",
+            "schema": {
+              "example": "none",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "none"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "name": "visibility",
+            "in": "query",
+            "required": false,
+            "description": "Only these visibilities, comma-separated (default: all).",
+            "schema": {
+              "example": "PUBLIC,CUSTOMERS",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "PUBLIC",
+                  "CUSTOMERS",
+                  "INTERNAL"
+                ]
+              }
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "description": "`auto` (default) and `semantic` rank by meaning with the organization's OpenAI embeddings, falling back to keyword matching when no OpenAI connection exists or nothing is indexed; `keyword` matches words only.",
+            "schema": {
+              "default": "auto",
+              "type": "string",
+              "enum": [
+                "auto",
+                "semantic",
+                "keyword"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Number of articles to return (1–20).",
+            "schema": {
+              "default": 5,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            }
+          },
+          {
+            "$ref": "#/components/parameters/OrganizationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "semantic",
+                        "keyword"
+                      ]
+                    },
+                    "fallback_reason": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "score": {
+                            "type": "number"
+                          },
+                          "excerpt": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "locale": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "visibility": {
+                            "type": "string",
+                            "enum": [
+                              "INTERNAL",
+                              "PUBLIC",
+                              "CUSTOMERS"
+                            ]
+                          },
+                          "project_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "summary": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "score",
+                          "excerpt",
+                          "id",
+                          "slug",
+                          "locale",
+                          "title",
+                          "visibility",
+                          "project_id",
+                          "summary"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "fallback_reason",
+                    "items"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Search published articles by meaning",
+        "tags": [
+          "Support · Knowledge base"
+        ],
+        "x-permissions": {
+          "mode": "all",
+          "keys": [
+            "support.knowledge.read"
+          ]
+        }
+      }
+    },
     "/support/knowledge/articles/{id}": {
       "get": {
         "description": "Returns one article with its full body, category, project, author, source ticket, the last 50 versions (without body) and the last 20 feedback entries. `help_center_path` gives its public URL path when the article is published and `PUBLIC`, and is `null` otherwise. Answers `404` `knowledge_article_not_found`.",
@@ -176235,37 +176901,7 @@
                         "articles": {
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string"
-                              },
-                              "slug": {
-                                "type": "string"
-                              },
-                              "title": {
-                                "type": "string"
-                              },
-                              "visibility": {
-                                "type": "string",
-                                "enum": [
-                                  "INTERNAL",
-                                  "PUBLIC",
-                                  "CUSTOMERS"
-                                ]
-                              },
-                              "summary": {
-                                "type": "string",
-                                "nullable": true
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "slug",
-                              "title",
-                              "visibility",
-                              "summary"
-                            ]
+                            "$ref": "#/components/schemas/SupportAiSuggestReplyArticles"
                           }
                         }
                       },
@@ -176301,37 +176937,7 @@
                         "articles": {
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string"
-                              },
-                              "slug": {
-                                "type": "string"
-                              },
-                              "title": {
-                                "type": "string"
-                              },
-                              "visibility": {
-                                "type": "string",
-                                "enum": [
-                                  "INTERNAL",
-                                  "PUBLIC",
-                                  "CUSTOMERS"
-                                ]
-                              },
-                              "summary": {
-                                "type": "string",
-                                "nullable": true
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "slug",
-                              "title",
-                              "visibility",
-                              "summary"
-                            ]
+                            "$ref": "#/components/schemas/SupportAiSuggestReplyArticles"
                           }
                         },
                         "reason": {},
@@ -180643,7 +181249,7 @@
         }
       },
       "patch": {
-        "description": "Changes header fields: title, customer, contact, deal, project, owner, branch, language, currency, `requires_contract`, `valid_until`, `reminder_days` and `link_access_mode`. Only the fields you send change. Content is edited per version with the version content endpoint, and the template only seeds the first version at creation, so neither is accepted here.\n\nErrors: `409` `proposal_closed` for accepted, rejected, expired or cancelled proposals; `409` `proposal_currency_locked` when changing the currency after a version was sent; `404` `reference_not_found`; `400` `owner_assignment_denied`. Returns the proposal record. Records an audit event and publishes `proposals.proposal.updated`.",
+        "description": "Changes header fields: number, title, customer, contact, deal, project, owner, branch, language, currency, `requires_contract`, `valid_until`, `reminder_days` and `link_access_mode`. Only the fields you send change. Content is edited per version with the version content endpoint, and the template only seeds the first version at creation, so neither is accepted here.\n\nThe `number` can be corrected in any status (also after acceptance); when it fits the organization's numbering sequence, the sequence moves past it. Errors: `409` `proposal_number_taken` when another proposal (also one in the trash) has the number; `409` `proposal_closed` for other changes to accepted, rejected, expired or cancelled proposals; `409` `proposal_currency_locked` when changing the currency after a version was sent; `404` `reference_not_found`; `400` `owner_assignment_denied`. Returns the proposal record. Records an audit event and publishes `proposals.proposal.updated`.",
         "operationId": "ProposalsController_update",
         "parameters": [
           {
@@ -182494,6 +183100,14 @@
                     "is_resend": {
                       "type": "boolean"
                     },
+                    "default_subject": {
+                      "type": "string",
+                      "description": "Email subject used when none is given, in the proposal's language."
+                    },
+                    "default_message": {
+                      "type": "string",
+                      "description": "Email message used when none is given (with the default validity date), in the proposal's language."
+                    },
                     "ready": {
                       "type": "boolean"
                     },
@@ -182561,6 +183175,8 @@
                     "version_id",
                     "version_number",
                     "is_resend",
+                    "default_subject",
+                    "default_message",
                     "ready",
                     "checks",
                     "email_enabled",
@@ -182874,6 +183490,10 @@
                   "items": {
                     "type": "object",
                     "properties": {
+                      "author_email": {
+                        "type": "string",
+                        "nullable": true
+                      },
                       "tasks": {
                         "type": "array",
                         "items": {
@@ -183001,6 +183621,12 @@
                         "type": "string",
                         "nullable": true
                       },
+                      "edited_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "description": "Set when the staff author edits the text (customer comments are never editable by staff)."
+                      },
                       "section_id": {
                         "type": "string",
                         "nullable": true
@@ -183024,6 +183650,7 @@
                       }
                     },
                     "required": [
+                      "author_email",
                       "tasks",
                       "version",
                       "author",
@@ -183037,6 +183664,7 @@
                       "body",
                       "version_id",
                       "author_user_id",
+                      "edited_at",
                       "section_id",
                       "is_internal",
                       "parent_comment_id",
@@ -183158,6 +183786,12 @@
                       "type": "string",
                       "nullable": true
                     },
+                    "edited_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Set when the staff author edits the text (customer comments are never editable by staff)."
+                    },
                     "section_id": {
                       "type": "string",
                       "nullable": true
@@ -183175,6 +183809,11 @@
                       "nullable": true,
                       "description": "Name typed by a customer on the public proposal link when it differs from the CRM contact (03)."
                     },
+                    "author_email": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Email of a customer author: typed on the public link, else the matching CRM contact's (03). Staff comments: null."
+                    },
                     "author_contact_id": {
                       "type": "string",
                       "nullable": true
@@ -183191,10 +183830,12 @@
                     "body",
                     "version_id",
                     "author_user_id",
+                    "edited_at",
                     "section_id",
                     "is_internal",
                     "parent_comment_id",
                     "author_name",
+                    "author_email",
                     "author_contact_id"
                   ]
                 }
@@ -183359,8 +184000,8 @@
     },
     "/proposals/{id}/comments/{commentId}": {
       "patch": {
-        "description": "Marks the comment resolved (`resolved: true`) or reopens it (`false`). `404` `proposal_comment_not_found`, also for internal comments when you lack `proposals.comments.internal.read`. Returns the comment. Customer-visible comments can be resolved too. Records an audit event.",
-        "operationId": "ProposalsController_resolveComment",
+        "description": "`resolved: true` marks the comment resolved, `false` reopens it (needs `proposals.proposals.update`; customer comments can be resolved too).\n`body` changes the text of your own staff comment and sets `edited_at` (internal comments need `proposals.comments.internal.read`, customer-visible ones `proposals.proposals.update`). Comments a customer left on the proposal link, and other people's comments, cannot be edited: `403` `comment_not_editable`.\n\nErrors: `400` `nothing_to_update`; `403` `permission_denied` or `comment_not_editable`; `404` `proposal_comment_not_found`, also for internal comments when you lack `proposals.comments.internal.read`. Returns the comment. Records an audit event.",
+        "operationId": "ProposalsController_updateComment",
         "parameters": [
           {
             "name": "id",
@@ -183389,7 +184030,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ResolveCommentDto"
+                "$ref": "#/components/schemas/ProposalUpdateCommentDto"
               }
             }
           }
@@ -183436,6 +184077,12 @@
                       "type": "string",
                       "nullable": true
                     },
+                    "edited_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Set when the staff author edits the text (customer comments are never editable by staff)."
+                    },
                     "section_id": {
                       "type": "string",
                       "nullable": true
@@ -183453,6 +184100,11 @@
                       "nullable": true,
                       "description": "Name typed by a customer on the public proposal link when it differs from the CRM contact (03)."
                     },
+                    "author_email": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Email of a customer author: typed on the public link, else the matching CRM contact's (03). Staff comments: null."
+                    },
                     "author_contact_id": {
                       "type": "string",
                       "nullable": true
@@ -183468,10 +184120,12 @@
                     "body",
                     "version_id",
                     "author_user_id",
+                    "edited_at",
                     "section_id",
                     "is_internal",
                     "parent_comment_id",
                     "author_name",
+                    "author_email",
                     "author_contact_id"
                   ]
                 }
@@ -183487,14 +184141,15 @@
             "api-key": []
           }
         ],
-        "summary": "Resolve or reopen a proposal comment",
+        "summary": "Resolve, reopen or edit a proposal comment",
         "tags": [
           "Proposals"
         ],
         "x-permissions": {
-          "mode": "all",
+          "mode": "any",
           "keys": [
-            "proposals.proposals.update"
+            "proposals.proposals.update",
+            "proposals.comments.internal.read"
           ]
         }
       }
@@ -184076,6 +184731,84 @@
         "tags": [
           "Proposals"
         ],
+        "x-permissions": {
+          "mode": "all",
+          "keys": [
+            "proposals.proposals.convert"
+          ]
+        }
+      }
+    },
+    "/proposals/{id}/project": {
+      "post": {
+        "description": "Creates a delivery project from the proposal in any status (accepted or not, e.g. to start work early). It also needs `projects.projects.create`.\n\nThe project gets the proposal title (or `name`), customer, owner and branch, the deal when it has no project yet (and you hold `crm.deals.read`), and, with `projects.projects.manage_budgets`, the net total of the accepted version (else the sent, else the current version) as its budget. It records that proposal version as its source, and the proposal's project is set to it. An optional `template_id` copies a project template, with dates from `planned_start`.\n\nReturns `{ project_id, project_name, linked_to_proposal }`. Errors: `403` `permission_denied`; `409` `proposal_has_project` (with `project_id`) when the proposal already has a project; project errors such as `project_template_not_found`. Records an audit event and publishes `proposals.proposal.project_created`.",
+        "operationId": "ProposalsController_createProject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID of the proposal (UUID).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/OrganizationId"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalProjectResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Create a project from a proposal",
+        "tags": [
+          "Proposals"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "description": "Project name. Defaults to the proposal title.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "template_id": {
+                    "description": "Project template to start from (its milestones, deliverables and tasks are copied).",
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "planned_start": {
+                    "description": "Planned start date (YYYY-MM-DD). Template dates are calculated from it.",
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}"
+                  }
+                }
+              }
+            }
+          }
+        },
         "x-permissions": {
           "mode": "all",
           "keys": [
@@ -185198,26 +185931,34 @@
                       "type": "object",
                       "properties": {
                         "organization": {
-                          "type": "object",
-                          "properties": {
-                            "name": {
-                              "type": "string"
-                            },
-                            "logo_url": {
-                              "type": "string",
-                              "nullable": true
-                            }
-                          },
-                          "required": [
-                            "name",
-                            "logo_url"
-                          ]
+                          "$ref": "#/components/schemas/PublicOrganization"
                         },
                         "proposal": {
                           "$ref": "#/components/schemas/PublicProposalsViewProposal"
                         },
                         "labels": {
                           "$ref": "#/components/schemas/PublicProposalsViewLabels"
+                        },
+                        "signature_labels": {
+                          "$ref": "#/components/schemas/PublicProposalsViewSignatureLabels"
+                        },
+                        "page_labels": {
+                          "$ref": "#/components/schemas/PublicProposalsViewPageLabels"
+                        },
+                        "footer_labels": {
+                          "type": "object",
+                          "properties": {
+                            "vat": {
+                              "type": "string"
+                            },
+                            "registration": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "vat",
+                            "registration"
+                          ]
                         },
                         "state": {
                           "type": "string"
@@ -185227,6 +185968,9 @@
                         "organization",
                         "proposal",
                         "labels",
+                        "signature_labels",
+                        "page_labels",
+                        "footer_labels",
                         "state"
                       ]
                     },
@@ -185238,26 +185982,34 @@
                           "nullable": true
                         },
                         "organization": {
-                          "type": "object",
-                          "properties": {
-                            "name": {
-                              "type": "string"
-                            },
-                            "logo_url": {
-                              "type": "string",
-                              "nullable": true
-                            }
-                          },
-                          "required": [
-                            "name",
-                            "logo_url"
-                          ]
+                          "$ref": "#/components/schemas/PublicOrganization"
                         },
                         "proposal": {
                           "$ref": "#/components/schemas/PublicProposalsViewProposal"
                         },
                         "labels": {
                           "$ref": "#/components/schemas/PublicProposalsViewLabels"
+                        },
+                        "signature_labels": {
+                          "$ref": "#/components/schemas/PublicProposalsViewSignatureLabels"
+                        },
+                        "page_labels": {
+                          "$ref": "#/components/schemas/PublicProposalsViewPageLabels"
+                        },
+                        "footer_labels": {
+                          "type": "object",
+                          "properties": {
+                            "vat": {
+                              "type": "string"
+                            },
+                            "registration": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "vat",
+                            "registration"
+                          ]
                         },
                         "state": {
                           "type": "string"
@@ -185268,6 +186020,9 @@
                         "organization",
                         "proposal",
                         "labels",
+                        "signature_labels",
+                        "page_labels",
+                        "footer_labels",
                         "state"
                       ]
                     },
@@ -185306,6 +186061,11 @@
                               "type": "string",
                               "format": "date-time",
                               "nullable": true
+                            },
+                            "previous_viewed_version_number": {
+                              "type": "number",
+                              "nullable": true,
+                              "description": "Version the customer saw last time when an older one (null: first view, or the same version)."
                             },
                             "payment_terms": {
                               "type": "string",
@@ -185515,6 +186275,7 @@
                           "required": [
                             "version_number",
                             "sent_at",
+                            "previous_viewed_version_number",
                             "payment_terms",
                             "sections",
                             "line_items",
@@ -185572,26 +186333,34 @@
                           }
                         },
                         "organization": {
-                          "type": "object",
-                          "properties": {
-                            "name": {
-                              "type": "string"
-                            },
-                            "logo_url": {
-                              "type": "string",
-                              "nullable": true
-                            }
-                          },
-                          "required": [
-                            "name",
-                            "logo_url"
-                          ]
+                          "$ref": "#/components/schemas/PublicOrganization"
                         },
                         "proposal": {
                           "$ref": "#/components/schemas/PublicProposalsViewProposal"
                         },
                         "labels": {
                           "$ref": "#/components/schemas/PublicProposalsViewLabels"
+                        },
+                        "signature_labels": {
+                          "$ref": "#/components/schemas/PublicProposalsViewSignatureLabels"
+                        },
+                        "page_labels": {
+                          "$ref": "#/components/schemas/PublicProposalsViewPageLabels"
+                        },
+                        "footer_labels": {
+                          "type": "object",
+                          "properties": {
+                            "vat": {
+                              "type": "string"
+                            },
+                            "registration": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "vat",
+                            "registration"
+                          ]
                         },
                         "state": {
                           "type": "string"
@@ -185605,6 +186374,9 @@
                         "organization",
                         "proposal",
                         "labels",
+                        "signature_labels",
+                        "page_labels",
+                        "footer_labels",
                         "state"
                       ]
                     }
@@ -185796,7 +186568,7 @@
     },
     "/public/proposals/{token}/decision": {
       "post": {
-        "description": "Records the customer decision on the sent version with the signer name, email and title, IP address and user agent.\n\n- `ACCEPTED` needs `terms_accepted: true` and counts as a typed-name signature. The chosen optional items are stored, totals are recalculated and the proposal becomes `ACCEPTED`, ready to convert into a contract.\n- `REJECTED` and `CHANGES_REQUESTED` need `feedback`, which is also saved as a customer comment. Changes requested keeps the link active.\n\nReturns `{ state, decision, recorded_at }`. Publishes `proposals.proposal.accepted`, `rejected` or `changes_requested`. Errors: `400` `terms_not_accepted`, `feedback_required` or `not_optional_item`; `403` `proposal_verification_required`; `409` `proposal_not_active`; `429` `rate_limited`.",
+        "description": "Records the customer decision on the sent version with the signer name, email and title, IP address and user agent.\n\n- `ACCEPTED` needs `terms_accepted: true` and is signed with the typed name, or with a drawn signature (`signature_type: DRAWN` + `signature_data_url`, a PNG data URL kept with the acceptance). The chosen optional items are stored, totals are recalculated and the proposal becomes `ACCEPTED`, ready to convert into a contract.\n- `REJECTED` and `CHANGES_REQUESTED` need `feedback`, which is also saved as a customer comment. Changes requested keeps the link active.\n\nReturns `{ state, decision, recorded_at }`. Publishes `proposals.proposal.accepted`, `rejected` or `changes_requested`. Errors: `400` `terms_not_accepted`, `feedback_required`, `signature_image_required` or `not_optional_item`; `403` `proposal_verification_required`; `409` `proposal_not_active`; `429` `rate_limited`.",
         "operationId": "PublicProposalsController_decide",
         "parameters": [
           {
@@ -189465,7 +190237,7 @@
     },
     "/contracts/lookups/{kind}": {
       "get": {
-        "description": "Returns up to 20 options for contract pickers (owner, customer, signatories, linked projects) as `{ data: [{ id, label, ... }] }`. Only active members and non-archived companies, contacts and projects are returned, with minimal fields (members add `email` and `sub` = job title; companies add `sub` = legal name and `currency`; contacts add `email` and `company_id`; projects add `sub` = code).\n\nErrors: `400` `unknown_lookup` for any other `kind`.",
+        "description": "Returns up to 20 options for contract pickers (owner, customer, signatories, linked projects) as `{ data: [{ id, label, ... }] }`. Only active members and non-archived companies, contacts and projects are returned, with minimal fields (members add `email`, `sub` = job title and `person` (name, email, profile photo URL) for the avatar; companies add `sub` = legal name and `currency`; contacts add `email` and `company_id`; projects add `sub` = code).\n\nErrors: `400` `unknown_lookup` for any other `kind`.",
         "operationId": "ContractsController_lookup",
         "parameters": [
           {
@@ -189866,7 +190638,7 @@
         }
       },
       "post": {
-        "description": "Creates a `DRAFT` contract with a number from the organization numbering sequence and a first draft version `v0.1`. You become the owner unless you pass `owner_membership_id`.\n\n**Text.** The first version's sections come from, in this order: the template (`template_id`, or the default template of `type_id`), the customer-visible sections of an accepted proposal version (`proposal_version_id`), or a standard set of sections. `{{variables}}` such as `{{contract.start_date}}` or `{{customer.name}}` are filled from the contract, and `variables` adds or overrides values.\n\n**Defaults.** Language: given, else the template language, else the proposal language, else `en`. Currency: given, else the customer company currency, else the organization default. Parties: given, else the agency plus the primary company. Renewal type and notice days default from the contract type; the notice deadline is computed from `end_date` and `notice_days` when not given.\n\nErrors: `404` `reference_not_found` for an unknown type, company, owner, branch, proposal, project or party reference; `404` `contract_template_not_found`; `400` `template_deprecated`; `404` `proposal_version_not_found`. Records an audit event and publishes `contracts.contract.created`.",
+        "description": "Creates a `DRAFT` contract with a number from the organization numbering sequence and a first draft version `v0.1`. You become the owner unless you pass `owner_membership_id`.\n\n**Text.** The first version's sections come from, in this order: the template (`template_id`, or the default template of `type_id`), the customer-visible sections of an accepted proposal version (`proposal_version_id`), or a standard set of sections. `{{variables}}` such as `{{contract.start_date}}` or `{{customer.name}}` are filled from the contract, and `variables` adds or overrides values.\n\n**Defaults.** Language: given, else the language of the proposal it comes from, else the template language, else `en`; it sets the wording of the PDF, the signing page and every signing email. Currency: given, else the customer company currency, else the organization default. Parties: given, else the agency plus the primary company; blank registration numbers, VAT numbers and addresses are filled from the organization profile (agency) or the party's CRM company. Renewal type and notice days default from the contract type; the notice deadline is computed from `end_date` and `notice_days` when not given.\n\nErrors: `404` `reference_not_found` for an unknown type, company, owner, branch, proposal, project or party reference; `404` `contract_template_not_found`; `400` `template_deprecated`; `404` `proposal_version_not_found`. Records an audit event and publishes `contracts.contract.created`.",
         "operationId": "ContractsController_create",
         "parameters": [
           {
@@ -190264,7 +191036,7 @@
     },
     "/contracts/{id}/parties": {
       "put": {
-        "description": "Replaces all parties and their signatories with the list you send, in that order. Required signatories (`is_required`, default `true`) become the default signers when you send the contract for signature.\n\nErrors: `409` `parties_locked` while a signature request is in progress, after the contract is fully signed or active, or once it is closed (create an amendment instead); `404` `reference_not_found` when a party company, member or contact is unknown. Records an audit event and publishes `contracts.contract.parties_updated`.",
+        "description": "Replaces all parties and their signatories with the list you send, in that order. Required signatories (`is_required`, default `true`) become the default signers when you send the contract for signature. Blank `registration_number`, `vat_number` and `address` are filled from the organization profile for the `AGENCY` party and from the CRM company (`company_id`, else the company of a contact signatory) for the others.\n\nErrors: `409` `parties_locked` while a signature request is in progress, after the contract is fully signed or active, or once it is closed (create an amendment instead); `404` `reference_not_found` when a party company, member or contact is unknown. Records an audit event and publishes `contracts.contract.parties_updated`.",
         "operationId": "ContractsController_setParties",
         "parameters": [
           {
@@ -193029,7 +193801,7 @@
     },
     "/contracts/{id}/versions/{vid}/signature-requests": {
       "post": {
-        "description": "Creates a signature request bound to this exact version, locks the version (`LOCKED_FOR_SIGNATURE`, with its content hash) and sets the contract status to `READY_FOR_SIGNATURE`.\n\n**Signers.** Pass `signers`, or leave it out to use the required signatories of the contract parties (one signing position per party). `SEQUENTIAL` (default) invites signers in `order`; signers with the same order sign in parallel. `PARALLEL` invites everyone at once. Each signer gets a single-use link and proves their identity with a one-time code before signing.\n\n**Delivery.** The first signers are emailed through the organization's mail connection. The response contains `links` with every signer's signing URL (shown only here), `email_sent` and `mail_configured`, so you can hand out links yourself when mail is not set up. Requests expire after `expires_in_days` (default 30); automatic reminders follow `reminder_settings` (default every 3 days, at most 3).\n\nErrors (`409`): `version_not_current`, `version_not_approved` (submit it for approval first), `blocking_comments`, `approval_incomplete`, `signature_request_active`. `400`: `unresolved_variables` (with `missing`), `signers_required`, `signatory_not_found`, `duplicate_signer_email`. Records an audit event and publishes `contracts.signature.requested`.",
+        "description": "Creates a signature request bound to this exact version, locks the version (`LOCKED_FOR_SIGNATURE`, with its content hash) and sets the contract status to `READY_FOR_SIGNATURE`.\n\n**Signers.** Pass `signers`, or leave it out to use the required signatories of the contract parties (one signing position per party). `SEQUENTIAL` (default) invites signers in `order`; signers with the same order sign in parallel. `PARALLEL` invites everyone at once. Each signer gets a single-use link and proves their identity with a one-time code before signing.\n\n**Delivery.** The first signers are emailed through the organization's mail connection. The invitation, reminders and the completed/declined emails use the contract's `language`. The response contains `links` with every signer's signing URL (shown only here, with `emailed` per signer and `active` = it is their turn), `email_sent` and `mail_configured`, so you can hand out links yourself when mail is not set up. Requests expire after `expires_in_days` (default 30); automatic reminders follow `reminder_settings` (default every 3 days, at most 3).\n\nErrors (`409`): `version_not_current`, `version_not_approved` (submit it for approval first), `blocking_comments`, `approval_incomplete`, `signature_request_active`. `400`: `unresolved_variables` (with `missing`), `signers_required`, `signatory_not_found`, `duplicate_signer_email`. Records an audit event and publishes `contracts.signature.requested`.",
         "operationId": "SignaturesController_create",
         "parameters": [
           {
@@ -193080,6 +193852,9 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "emailed": {
+                            "type": "boolean"
+                          },
                           "signer_id": {
                             "type": "string"
                           },
@@ -193100,6 +193875,7 @@
                           }
                         },
                         "required": [
+                          "emailed",
                           "signer_id",
                           "name",
                           "email",
@@ -194041,7 +194817,7 @@
     },
     "/public/sign/{token}": {
       "get": {
-        "description": "Returns what the signing page needs: `state`, the organization (name, logo), contract number and title, version label and content hash, parties, message, expiry, the signer (masked email and phone, `identity_verified`, `sms_available`), all signers with their status and the current consent text.\n\n`state` is `ACTIVE` (your turn), `WAITING` (an earlier signer must sign first), `SIGNED`, `COMPLETED`, `DECLINED`, `CANCELLED` or `EXPIRED`. `sections` (the document text) is returned only after identity verification within the last 12 hours; the first such view records a `VIEWED` event. An expired request is closed on access.\n\nNo authentication: the token is the credential. `404` `signing_link_invalid` for an unknown or replaced token.",
+        "description": "Returns what the signing page needs: `state`, the organization (name, logo, public details for the footer), contract number and title, `language` (the contract's) and `labels` (the page wording in that language; emails and the consent text use it too), version label and content hash, parties, message, expiry, the signer (masked email and phone, `identity_verified`, `sms_available`), all signers with their status and the current consent text in the contract's language.\n\n`state` is `ACTIVE` (your turn), `WAITING` (an earlier signer must sign first), `SIGNED`, `COMPLETED`, `DECLINED`, `CANCELLED` or `EXPIRED`. `sections` (the document text, `{{…}}` placeholders filled from the contract) is returned only after identity verification within the last 12 hours; the first such view records a `VIEWED` event. An expired request is closed on access.\n\nNo authentication: the token is the credential. `404` `signing_link_invalid` for an unknown or replaced token.",
         "operationId": "PublicSigningController_state",
         "parameters": [
           {
@@ -194247,7 +195023,7 @@
     },
     "/public/sign/{token}/decline": {
       "post": {
-        "description": "Declines with a `reason`. The whole request becomes `DECLINED`, the version goes back to `APPROVED` and the contract to `READY_FOR_SIGNATURE`, so the sender can revise and send again. Allowed while the request is open, also before it is your turn. Returns the new signing state; `409` `signing_<state>` when the request is already closed. Publishes `contracts.signature.declined`.",
+        "description": "Declines with a `reason`. The whole request becomes `DECLINED` (the other signers who already got the document are emailed in the contract's language), the version goes back to `APPROVED` and the contract to `READY_FOR_SIGNATURE`, so the sender can revise and send again. Allowed while the request is open, also before it is your turn. Returns the new signing state; `409` `signing_<state>` when the request is already closed. Publishes `contracts.signature.declined`.",
         "operationId": "PublicSigningController_decline",
         "parameters": [
           {
@@ -214539,7 +215315,40 @@
                           "reviews": {
                             "type": "array",
                             "items": {
-                              "$ref": "#/components/schemas/PortalAdminApprovalsDataReviews"
+                              "type": "object",
+                              "properties": {
+                                "decision": {
+                                  "type": "string",
+                                  "enum": [
+                                    "REJECTED",
+                                    "IN_PROGRESS",
+                                    "CANCELLED",
+                                    "PLANNED",
+                                    "ACCEPTED",
+                                    "CHANGES_REQUESTED",
+                                    "SUBMITTED",
+                                    "READY_FOR_REVIEW"
+                                  ]
+                                },
+                                "decided_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "comment": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "reviewer_user_id": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              },
+                              "required": [
+                                "decision",
+                                "decided_at",
+                                "comment",
+                                "reviewer_user_id"
+                              ]
                             }
                           },
                           "due_date": {
@@ -215362,6 +216171,50 @@
         ]
       }
     },
+    "/portal/attention": {
+      "get": {
+        "description": "Returns per portal section how many items wait for you, for badges in the navigation: `approvals` (deliverables you may review), `requests` (waiting for your reply), `messages` (conversations with an unread team reply), `agreements` (proposals to answer plus contracts to sign) and `billing` (invoices with an amount due). A count is `null` when the section is switched off for your company or your portal role lacks its read permission; proposals and contracts only count when you may accept or sign them.",
+        "operationId": "PortalCustomerController_attention",
+        "parameters": [
+          {
+            "name": "X-Portal-Membership-Id",
+            "in": "header",
+            "description": "Portal membership to act as, from the portal memberships endpoint. Required when your account can open more than one company; otherwise the only active membership is used.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/OrganizationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalAttentionCounts"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Count what is waiting for you",
+        "tags": [
+          "Client portal · Customer"
+        ]
+      }
+    },
     "/portal/projects": {
       "get": {
         "description": "Returns a paginated list of your company's customer-visible, active projects, limited to the projects you were given access to when the agency set a list. Each has its status, health, progress, key dates and `approvals_waiting` (deliverables waiting for review). Ongoing projects come first; `search` matches the name. Requires `portal.projects.read` in your portal role. Returns `403` `portal_feature_disabled` when the projects area is switched off for your company.",
@@ -215801,7 +216654,7 @@
                           "reviews": {
                             "type": "array",
                             "items": {
-                              "$ref": "#/components/schemas/PortalAdminApprovalsDataReviews"
+                              "$ref": "#/components/schemas/PortalCustomerApprovalsDataReviews"
                             }
                           },
                           "due_date": {
@@ -216662,7 +217515,7 @@
     },
     "/portal/conversations": {
       "get": {
-        "description": "Returns a paginated list of your support conversations: the ones you started and every portal conversation of your company, latest activity first. Each has its subject, a simplified `status` (`OPEN` or `RESOLVED`), the linked request, a preview of the last public message and `unread` when the team replied since you last read it. Requires `portal.conversations.participate`. Returns `403` `portal_feature_disabled` when the conversations area is switched off for your company.",
+        "description": "Returns a paginated list of your support conversations: the ones you started and every portal conversation of your company, latest activity first. Threads of requests are not listed (they show with the request). Each has its subject, a simplified `status` (`OPEN` or `RESOLVED`), the linked request, a preview of the last public message and `unread` when the team replied since you last read it. Requires `portal.conversations.participate`. Returns `403` `portal_feature_disabled` when the conversations area is switched off for your company.",
         "operationId": "PortalCustomerController_conversations",
         "parameters": [
           {
@@ -216823,7 +217676,7 @@
         ]
       },
       "post": {
-        "description": "Starts a new conversation with the agency's support team in its default inbox, with a subject and your first message. The team is notified and it shows in the agency's activity feed. Returns the conversation. Requires `portal.conversations.participate`.",
+        "description": "Sends your message to the agency's support team in your company's chat: everyone of your company writes in one conversation, and each message keeps its author. The first message creates the chat in the agency's default inbox (`subject` defaults to the company name) and shows in the agency's activity feed; later messages are added to it and reopen it when it was resolved. Returns the conversation. Requires `portal.conversations.participate`.",
         "operationId": "PortalCustomerController_start",
         "parameters": [
           {
@@ -216869,7 +217722,7 @@
             "api-key": []
           }
         ],
-        "summary": "Start a conversation",
+        "summary": "Message the team",
         "tags": [
           "Client portal · Customer"
         ]
@@ -217796,39 +218649,31 @@
                       "nullable": true
                     },
                     "sections": {
-                      "oneOf": [
-                        {
-                          "type": "array",
-                          "items": {}
-                        },
-                        {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "title": {
-                                "type": "string"
-                              },
-                              "key": {
-                                "type": "string"
-                              },
-                              "body": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "is_appendix": {
-                                "type": "boolean"
-                              }
-                            },
-                            "required": [
-                              "title",
-                              "key",
-                              "body",
-                              "is_appendix"
-                            ]
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "body": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "is_appendix": {
+                            "type": "boolean"
                           }
-                        }
-                      ]
+                        },
+                        "required": [
+                          "title",
+                          "key",
+                          "body",
+                          "is_appendix"
+                        ]
+                      }
                     },
                     "awaiting_signature": {
                       "type": "boolean"
@@ -225110,20 +225955,7 @@
                       "type": "number"
                     },
                     "organization": {
-                      "type": "object",
-                      "properties": {
-                        "name": {
-                          "type": "string"
-                        },
-                        "logo_url": {
-                          "type": "string",
-                          "nullable": true
-                        }
-                      },
-                      "required": [
-                        "name",
-                        "logo_url"
-                      ]
+                      "$ref": "#/components/schemas/PublicOrganization"
                     },
                     "hosts": {
                       "type": "array",
@@ -242882,6 +243714,11 @@
             "format": "uuid",
             "description": "ID of the customer (CRM company) the entry belongs to (UUID)."
           },
+          "contact_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID of the CRM contact the entry belongs to (UUID). The entry also belongs to the contact's company (scope `CUSTOMER`) when the contact has one."
+          },
           "project_id": {
             "type": "string",
             "format": "uuid",
@@ -242957,6 +243794,11 @@
             "type": "string",
             "format": "uuid",
             "description": "ID of the customer (CRM company) the entry belongs to (UUID)."
+          },
+          "contact_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID of the CRM contact the entry belongs to (UUID). The entry also belongs to the contact's company (scope `CUSTOMER`) when the contact has one."
           },
           "project_id": {
             "type": "string",
@@ -254188,12 +255030,18 @@
             "description": "Preferred language code.",
             "example": "el"
           },
+          "country": {
+            "type": "string",
+            "maxLength": 2,
+            "example": "GR",
+            "description": "Country (ISO 3166-1 alpha-2). Stored upper-case; an empty value clears it on update."
+          },
           "address": {
             "type": "object",
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Postal address with the keys `line1`, `line2`, `city`, `region`, `postal_code` and `country`."
+            "description": "Postal address with the keys `line1`, `line2`, `city`, `region` and `postal_code`."
           },
           "consent": {
             "type": "object",
@@ -254323,12 +255171,18 @@
             "description": "Preferred language code.",
             "example": "el"
           },
+          "country": {
+            "type": "string",
+            "maxLength": 2,
+            "example": "GR",
+            "description": "Country (ISO 3166-1 alpha-2). Stored upper-case; an empty value clears it on update."
+          },
           "address": {
             "type": "object",
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Postal address with the keys `line1`, `line2`, `city`, `region`, `postal_code` and `country`."
+            "description": "Postal address with the keys `line1`, `line2`, `city`, `region` and `postal_code`."
           },
           "consent": {
             "type": "object",
@@ -254398,6 +255252,12 @@
             "maxLength": 300,
             "description": "Website of the prospect."
           },
+          "country": {
+            "type": "string",
+            "maxLength": 2,
+            "example": "GR",
+            "description": "Country (ISO 3166-1 alpha-2). Stored upper-case; an empty value clears it on update. Copied to the company and contact created on conversion."
+          },
           "industry": {
             "enum": [
               "ACCOUNTING",
@@ -254496,11 +255356,6 @@
             "type": "string",
             "maxLength": 5000,
             "description": "Description, up to 5,000 characters."
-          },
-          "next_follow_up_at": {
-            "type": "string",
-            "description": "Next follow-up date and time (ISO 8601). Send an empty value on update to clear it.",
-            "example": "2026-03-10T09:00:00Z"
           },
           "allow_duplicate": {
             "type": "boolean",
@@ -254561,6 +255416,12 @@
             "maxLength": 300,
             "description": "Website of the prospect."
           },
+          "country": {
+            "type": "string",
+            "maxLength": 2,
+            "example": "GR",
+            "description": "Country (ISO 3166-1 alpha-2). Stored upper-case; an empty value clears it on update. Copied to the company and contact created on conversion."
+          },
           "industry": {
             "enum": [
               "ACCOUNTING",
@@ -254659,11 +255520,6 @@
             "type": "string",
             "maxLength": 5000,
             "description": "Description, up to 5,000 characters."
-          },
-          "next_follow_up_at": {
-            "type": "string",
-            "description": "Next follow-up date and time (ISO 8601). Send an empty value on update to clear it.",
-            "example": "2026-03-10T09:00:00Z"
           },
           "allow_duplicate": {
             "type": "boolean",
@@ -254883,11 +255739,10 @@
             "example": "2026-12-31",
             "description": "Expected close date (YYYY-MM-DD). Drives the forecast. Send an empty value on update to clear it."
           },
-          "deal_type": {
+          "deal_type_id": {
             "type": "string",
-            "maxLength": 60,
-            "example": "new_business",
-            "description": "Free-form deal type, for example `new_business`, `upsell` or `renewal`."
+            "format": "uuid",
+            "description": "Deal type ID (new business, upsell, renewal …), from `deal_types` of the CRM settings."
           },
           "lead_source_id": {
             "type": "string",
@@ -254996,11 +255851,10 @@
             "example": "2026-12-31",
             "description": "Expected close date (YYYY-MM-DD). Drives the forecast. Send an empty value on update to clear it."
           },
-          "deal_type": {
+          "deal_type_id": {
             "type": "string",
-            "maxLength": 60,
-            "example": "new_business",
-            "description": "Free-form deal type, for example `new_business`, `upsell` or `renewal`."
+            "format": "uuid",
+            "description": "Deal type ID (new business, upsell, renewal …), from `deal_types` of the CRM settings."
           },
           "lead_source_id": {
             "type": "string",
@@ -255517,6 +256371,11 @@
             "maxLength": 500,
             "description": "Video call link."
           },
+          "calendar_event_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Calendar event of the meeting (for example one created with a Google Meet or Teams link through `POST /calendar/events`). A linked activity is not shown a second time in the calendar."
+          },
           "outcome": {
             "type": "string",
             "maxLength": 2000,
@@ -255652,6 +256511,11 @@
             "maxLength": 500,
             "description": "Video call link."
           },
+          "calendar_event_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Calendar event of the meeting (for example one created with a Google Meet or Teams link through `POST /calendar/events`). A linked activity is not shown a second time in the calendar."
+          },
           "outcome": {
             "type": "string",
             "maxLength": 2000,
@@ -255776,7 +256640,7 @@
           },
           "is_default": {
             "type": "boolean",
-            "description": "Lead sources, lead statuses and lifecycle stages. Makes this the option preselected on new records; the previous default loses the flag."
+            "description": "Lead sources, lead statuses, lifecycle stages and deal types. Makes this the option preselected on new records; the previous default loses the flag."
           },
           "is_converted": {
             "type": "boolean",
@@ -255838,7 +256702,7 @@
           },
           "is_default": {
             "type": "boolean",
-            "description": "Lead sources, lead statuses and lifecycle stages. Makes this the option preselected on new records; the previous default loses the flag."
+            "description": "Lead sources, lead statuses, lifecycle stages and deal types. Makes this the option preselected on new records; the previous default loses the flag."
           },
           "is_converted": {
             "type": "boolean",
@@ -260321,6 +261185,13 @@
             "type": "boolean",
             "description": "Whether a contract follows acceptance. Available to approval rules as a condition."
           },
+          "number": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "example": "PRO-2027-0042",
+            "description": "Proposal number (1–40 characters: letters, digits, `.`, `_`, `/`, `-`). Must be unique in the organization. Can be changed in any status."
+          },
           "valid_until": {
             "type": "object",
             "nullable": true,
@@ -260555,17 +261426,20 @@
           "body"
         ]
       },
-      "ResolveCommentDto": {
+      "ProposalUpdateCommentDto": {
         "type": "object",
         "properties": {
           "resolved": {
             "type": "boolean",
             "description": "`true` resolves the comment; `false` reopens it."
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000,
+            "description": "New text. Only the staff author can change a comment; customer comments cannot be edited."
           }
-        },
-        "required": [
-          "resolved"
-        ]
+        }
       },
       "ConvertProposalDto": {
         "type": "object",
@@ -261064,6 +261938,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "signature_type": {
+            "enum": [
+              "TYPED",
+              "DRAWN"
+            ],
+            "type": "string",
+            "description": "How the customer signs an acceptance: `TYPED` (the typed `signer_name`, default) or `DRAWN` (a drawn image in `signature_data_url`)."
+          },
+          "signature_data_url": {
+            "type": "string",
+            "maxLength": 400000,
+            "description": "PNG data URL of the drawn signature (`data:image/png;base64,...`). Required with `signature_type: DRAWN`; stored with the acceptance record."
           }
         },
         "required": [
@@ -261087,6 +261974,13 @@
             "maxLength": 200,
             "description": "Your name.",
             "example": "Lena Kovac"
+          },
+          "author_email": {
+            "type": "string",
+            "maxLength": 320,
+            "format": "email",
+            "description": "Your email, shown to the team with your comment.",
+            "example": "lena@acme.com"
           },
           "section_id": {
             "type": "string",
@@ -261911,7 +262805,7 @@
             "type": "string",
             "maxLength": 10,
             "example": "en",
-            "description": "Language of the document wording (section titles, PDF labels). Defaults to the template or proposal language, else `en`."
+            "description": "Language of the document wording (section titles, PDF labels), the signing page and the signing emails. Defaults to the language of the proposal it comes from, else the template language, else `en`."
           },
           "effective_date": {
             "type": "string",
@@ -261993,7 +262887,7 @@
           },
           "customer_visible": {
             "type": "boolean",
-            "description": "Whether the customer can see the contract in the customer portal (default `false`)."
+            "description": "Whether the customer can see the contract in the customer portal (default `false`). Contracts sent for signature or signed are shown there regardless."
           },
           "processes_personal_data": {
             "type": "boolean",
@@ -262071,7 +262965,7 @@
             "type": "string",
             "maxLength": 10,
             "example": "en",
-            "description": "Language of the document wording (section titles, PDF labels). Defaults to the template or proposal language, else `en`."
+            "description": "Language of the document wording (section titles, PDF labels), the signing page and the signing emails. Defaults to the language of the proposal it comes from, else the template language, else `en`."
           },
           "effective_date": {
             "type": "string",
@@ -262153,7 +263047,7 @@
           },
           "customer_visible": {
             "type": "boolean",
-            "description": "Whether the customer can see the contract in the customer portal (default `false`)."
+            "description": "Whether the customer can see the contract in the customer portal (default `false`). Contracts sent for signature or signed are shown there regardless."
           },
           "processes_personal_data": {
             "type": "boolean",
@@ -262592,6 +263486,18 @@
         },
         "required": [
           "body"
+        ]
+      },
+      "ResolveCommentDto": {
+        "type": "object",
+        "properties": {
+          "resolved": {
+            "type": "boolean",
+            "description": "`true` resolves the comment; `false` reopens it."
+          }
+        },
+        "required": [
+          "resolved"
         ]
       },
       "CreateObligationDto": {
@@ -267046,17 +267952,16 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 300,
-            "description": "Subject of the conversation (1–300 characters)."
+            "description": "Subject when the company's chat is created (1–300 characters). Defaults to the company name; ignored when the chat exists."
           },
           "body": {
             "type": "string",
             "minLength": 1,
             "maxLength": 20000,
-            "description": "Your first message (1–20,000 characters)."
+            "description": "Your message (1–20,000 characters)."
           }
         },
         "required": [
-          "subject",
           "body"
         ]
       },
@@ -288845,8 +289750,13 @@
             "type": "string",
             "nullable": true
           },
+          "country": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO 3166-1 alpha-2 country of the person."
+          },
           "address": {
-            "description": "Postal address { line1, line2, city, region, postal_code, country }."
+            "description": "Postal address { line1, line2, city, region, postal_code }."
           },
           "deleted_at": {
             "type": "string",
@@ -288969,6 +289879,7 @@
           "job_title",
           "updated_at",
           "website",
+          "country",
           "address",
           "deleted_at",
           "roles",
@@ -289415,6 +290326,22 @@
           "primary_contact": {
             "$ref": "#/components/schemas/CrmContactSummary3"
           },
+          "deal_type": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "id"
+            ],
+            "nullable": true
+          },
           "loss_reason": {
             "type": "object",
             "properties": {
@@ -289640,7 +290567,7 @@
             "format": "date-time",
             "nullable": true
           },
-          "deal_type": {
+          "deal_type_id": {
             "type": "string",
             "nullable": true
           },
@@ -289692,6 +290619,7 @@
           "pipeline",
           "stage",
           "primary_contact",
+          "deal_type",
           "loss_reason",
           "discount_approved_by",
           "stage_history",
@@ -289736,7 +290664,7 @@
           "forecast_category",
           "expected_close_date",
           "actual_close_date",
-          "deal_type",
+          "deal_type_id",
           "competitor",
           "lost_reason_id",
           "won_note",
@@ -290032,7 +290960,7 @@
             "format": "date-time",
             "nullable": true
           },
-          "deal_type": {
+          "deal_type_id": {
             "type": "string",
             "nullable": true
           },
@@ -290106,7 +291034,7 @@
           "forecast_category",
           "expected_close_date",
           "actual_close_date",
-          "deal_type",
+          "deal_type_id",
           "competitor",
           "lost_reason_id",
           "won_note",
@@ -290586,6 +291514,11 @@
             "type": "string",
             "nullable": true
           },
+          "country": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO 3166-1 alpha-2; copied to the company and contact on conversion."
+          },
           "deleted_at": {
             "type": "string",
             "format": "date-time",
@@ -290714,11 +291647,6 @@
             "type": "number",
             "nullable": true
           },
-          "next_follow_up_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
           "converted_company_id": {
             "type": "string",
             "nullable": true
@@ -290741,6 +291669,7 @@
           "organization_id",
           "updated_at",
           "website",
+          "country",
           "deleted_at",
           "phone",
           "branch_id",
@@ -290770,7 +291699,6 @@
           "qualification_notes",
           "lead_score",
           "manual_score",
-          "next_follow_up_at",
           "converted_company_id",
           "converted_contact_id",
           "converted_deal_id"
@@ -291021,6 +291949,11 @@
             "type": "string",
             "nullable": true
           },
+          "country": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO 3166-1 alpha-2; copied to the company and contact on conversion."
+          },
           "deleted_at": {
             "type": "string",
             "format": "date-time",
@@ -291149,11 +292082,6 @@
             "type": "number",
             "nullable": true
           },
-          "next_follow_up_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
           "converted_company_id": {
             "type": "string",
             "nullable": true
@@ -291188,6 +292116,7 @@
           "organization_id",
           "updated_at",
           "website",
+          "country",
           "deleted_at",
           "phone",
           "branch_id",
@@ -291217,7 +292146,6 @@
           "qualification_notes",
           "lead_score",
           "manual_score",
-          "next_follow_up_at",
           "converted_company_id",
           "converted_contact_id",
           "converted_deal_id"
@@ -292247,13 +293175,20 @@
             "items": {
               "$ref": "#/components/schemas/CrmLossReasonSummary"
             }
+          },
+          "deal_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrmLeadSource"
+            }
           }
         },
         "required": [
           "lead_sources",
           "lead_statuses",
           "lifecycle_stages",
-          "loss_reasons"
+          "loss_reasons",
+          "deal_types"
         ]
       },
       "CustomerPortalClientSettings": {
@@ -296276,6 +297211,10 @@
             "format": "uri",
             "nullable": true
           },
+          "country": {
+            "type": "string",
+            "nullable": true
+          },
           "default_currency": {
             "type": "string"
           },
@@ -296292,6 +297231,7 @@
           "slug",
           "logo_url",
           "logo_dark_url",
+          "country",
           "default_currency",
           "default_timezone",
           "branding"
@@ -296357,6 +297297,10 @@
             "format": "uri",
             "nullable": true
           },
+          "country": {
+            "type": "string",
+            "nullable": true
+          },
           "default_currency": {
             "type": "string"
           },
@@ -296373,6 +297317,7 @@
           "slug",
           "logo_url",
           "logo_dark_url",
+          "country",
           "default_currency",
           "default_timezone",
           "branding"
@@ -315487,42 +316432,6 @@
           "outcome"
         ]
       },
-      "PortalAdminApprovalsDataReviews": {
-        "type": "object",
-        "properties": {
-          "decision": {
-            "type": "string",
-            "enum": [
-              "REJECTED",
-              "IN_PROGRESS",
-              "CANCELLED",
-              "PLANNED",
-              "ACCEPTED",
-              "CHANGES_REQUESTED",
-              "SUBMITTED",
-              "READY_FOR_REVIEW"
-            ]
-          },
-          "decided_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "comment": {
-            "type": "string",
-            "nullable": true
-          },
-          "reviewer_user_id": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "decision",
-          "decided_at",
-          "comment",
-          "reviewer_user_id"
-        ]
-      },
       "PortalAdminClient": {
         "type": "object",
         "properties": {
@@ -315836,6 +316745,43 @@
           "project_id"
         ]
       },
+      "PortalAttentionCounts": {
+        "type": "object",
+        "properties": {
+          "approvals": {
+            "type": "number",
+            "nullable": true,
+            "description": "Deliverables waiting for your review that you may decide on."
+          },
+          "requests": {
+            "type": "number",
+            "nullable": true,
+            "description": "Your company's requests waiting for your reply (status category `PENDING_CUSTOMER`)."
+          },
+          "messages": {
+            "type": "number",
+            "nullable": true,
+            "description": "Conversations with a team reply you have not read yet."
+          },
+          "agreements": {
+            "type": "number",
+            "nullable": true,
+            "description": "Proposals waiting for your answer plus contracts waiting for your signature."
+          },
+          "billing": {
+            "type": "number",
+            "nullable": true,
+            "description": "Invoices with an amount due (open, pending, partially paid or overdue)."
+          }
+        },
+        "required": [
+          "approvals",
+          "requests",
+          "messages",
+          "agreements",
+          "billing"
+        ]
+      },
       "PortalCustomerApprovalsData": {
         "type": "object",
         "properties": {
@@ -315891,7 +316837,7 @@
           "reviews": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PortalAdminApprovalsDataReviews"
+              "$ref": "#/components/schemas/PortalCustomerApprovalsDataReviews"
             }
           },
           "due_date": {
@@ -315925,6 +316871,70 @@
           "due_date",
           "submitted_at",
           "approval_mode"
+        ]
+      },
+      "PortalCustomerApprovalsDataReviews": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "REJECTED",
+              "IN_PROGRESS",
+              "CANCELLED",
+              "PLANNED",
+              "ACCEPTED",
+              "CHANGES_REQUESTED",
+              "SUBMITTED",
+              "READY_FOR_REVIEW"
+            ]
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "reviewer_user_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "reviewer_user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "display_name": {
+                "type": "string",
+                "nullable": true
+              },
+              "first_name": {
+                "type": "string",
+                "nullable": true
+              },
+              "last_name": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "display_name",
+              "first_name",
+              "last_name"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "decision",
+          "decided_at",
+          "comment",
+          "reviewer_user_id",
+          "reviewer_user"
         ]
       },
       "PortalCustomerConversation": {
@@ -320380,6 +321390,26 @@
           "frequency"
         ]
       },
+      "ProposalProjectResult": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string"
+          },
+          "project_name": {
+            "type": "string"
+          },
+          "linked_to_proposal": {
+            "type": "boolean",
+            "description": "Whether the proposal now points at this project (it did not have one before)."
+          }
+        },
+        "required": [
+          "project_id",
+          "project_name",
+          "linked_to_proposal"
+        ]
+      },
       "ProposalsAiApply": {
         "type": "object",
         "properties": {
@@ -321759,6 +322789,9 @@
               "SUPERSEDED"
             ]
           },
+          "language": {
+            "type": "string"
+          },
           "title": {
             "type": "string"
           },
@@ -321771,6 +322804,7 @@
           "number",
           "id",
           "status",
+          "language",
           "title",
           "owner_membership_id"
         ],
@@ -321980,6 +323014,95 @@
           "received_at",
           "processed_at",
           "provider_event_id"
+        ]
+      },
+      "PublicOrganization": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "legal_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "logo_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "logo_dark_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "website": {
+            "type": "string",
+            "nullable": true
+          },
+          "contact_email": {
+            "type": "string",
+            "nullable": true
+          },
+          "contact_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO 3166-1 alpha-2."
+          },
+          "address": {
+            "type": "object",
+            "properties": {
+              "line1": {
+                "type": "string"
+              },
+              "line2": {
+                "type": "string"
+              },
+              "postal_code": {
+                "type": "string"
+              },
+              "city": {
+                "type": "string"
+              },
+              "region": {
+                "type": "string"
+              }
+            },
+            "nullable": true
+          },
+          "tax_identifiers": {
+            "type": "object",
+            "properties": {
+              "vat_number": {
+                "type": "string"
+              },
+              "registration_number": {
+                "type": "string"
+              }
+            },
+            "nullable": true
+          },
+          "footer_text": {
+            "type": "string",
+            "nullable": true,
+            "description": "Footer text from /admin/branding."
+          }
+        },
+        "required": [
+          "name",
+          "legal_name",
+          "logo_url",
+          "logo_dark_url",
+          "website",
+          "contact_email",
+          "contact_phone",
+          "country",
+          "address",
+          "tax_identifiers",
+          "footer_text"
         ]
       },
       "PublicProposalsComment": {
@@ -322323,6 +323446,253 @@
           "page_of"
         ]
       },
+      "PublicProposalsViewPageLabels": {
+        "type": "object",
+        "properties": {
+          "cancelled_title": {
+            "type": "string"
+          },
+          "cancelled_text": {
+            "type": "string"
+          },
+          "expired_banner": {
+            "type": "string"
+          },
+          "accepted_by": {
+            "type": "string"
+          },
+          "declined_by": {
+            "type": "string"
+          },
+          "verify_title": {
+            "type": "string"
+          },
+          "verify_text": {
+            "type": "string"
+          },
+          "verify_text_hint": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "send_code": {
+            "type": "string"
+          },
+          "code_sent": {
+            "type": "string"
+          },
+          "dev_code": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "open_proposal": {
+            "type": "string"
+          },
+          "use_another_email": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "version_sent": {
+            "type": "string"
+          },
+          "version_updated": {
+            "type": "string"
+          },
+          "dismiss": {
+            "type": "string"
+          },
+          "nav_label": {
+            "type": "string"
+          },
+          "nav_proposal": {
+            "type": "string"
+          },
+          "nav_pricing": {
+            "type": "string"
+          },
+          "nav_comments": {
+            "type": "string"
+          },
+          "nav_decision": {
+            "type": "string"
+          },
+          "show_pricing": {
+            "type": "string"
+          },
+          "include_item": {
+            "type": "string"
+          },
+          "optional_not_selected": {
+            "type": "string"
+          },
+          "download_pdf": {
+            "type": "string"
+          },
+          "your_decision": {
+            "type": "string"
+          },
+          "accept_proposal": {
+            "type": "string"
+          },
+          "request_changes": {
+            "type": "string"
+          },
+          "decline": {
+            "type": "string"
+          },
+          "bar_changes": {
+            "type": "string"
+          },
+          "bar_accept": {
+            "type": "string"
+          },
+          "changes_text": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "job_title": {
+            "type": "string"
+          },
+          "accept_terms": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "what_should_change": {
+            "type": "string"
+          },
+          "accept_and_sign": {
+            "type": "string"
+          },
+          "decline_proposal": {
+            "type": "string"
+          },
+          "send_change_request": {
+            "type": "string"
+          },
+          "back": {
+            "type": "string"
+          },
+          "error_name": {
+            "type": "string"
+          },
+          "error_email": {
+            "type": "string"
+          },
+          "error_terms": {
+            "type": "string"
+          },
+          "error_reason": {
+            "type": "string"
+          },
+          "error_changes": {
+            "type": "string"
+          },
+          "done_accepted": {
+            "type": "string"
+          },
+          "done_declined": {
+            "type": "string"
+          },
+          "done_changes": {
+            "type": "string"
+          },
+          "done_notified": {
+            "type": "string"
+          },
+          "comments_title": {
+            "type": "string"
+          },
+          "you": {
+            "type": "string"
+          },
+          "your_question": {
+            "type": "string"
+          },
+          "question_placeholder": {
+            "type": "string"
+          },
+          "your_name": {
+            "type": "string"
+          },
+          "send": {
+            "type": "string"
+          },
+          "footer_note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cancelled_title",
+          "cancelled_text",
+          "expired_banner",
+          "accepted_by",
+          "declined_by",
+          "verify_title",
+          "verify_text",
+          "verify_text_hint",
+          "email",
+          "send_code",
+          "code_sent",
+          "dev_code",
+          "code",
+          "open_proposal",
+          "use_another_email",
+          "version",
+          "version_sent",
+          "version_updated",
+          "dismiss",
+          "nav_label",
+          "nav_proposal",
+          "nav_pricing",
+          "nav_comments",
+          "nav_decision",
+          "show_pricing",
+          "include_item",
+          "optional_not_selected",
+          "download_pdf",
+          "your_decision",
+          "accept_proposal",
+          "request_changes",
+          "decline",
+          "bar_changes",
+          "bar_accept",
+          "changes_text",
+          "full_name",
+          "job_title",
+          "accept_terms",
+          "reason",
+          "what_should_change",
+          "accept_and_sign",
+          "decline_proposal",
+          "send_change_request",
+          "back",
+          "error_name",
+          "error_email",
+          "error_terms",
+          "error_reason",
+          "error_changes",
+          "done_accepted",
+          "done_declined",
+          "done_changes",
+          "done_notified",
+          "comments_title",
+          "you",
+          "your_question",
+          "question_placeholder",
+          "your_name",
+          "send",
+          "footer_note"
+        ]
+      },
       "PublicProposalsViewProposal": {
         "type": "object",
         "properties": {
@@ -322371,6 +323741,45 @@
           "valid_until",
           "status",
           "requires_contract"
+        ]
+      },
+      "PublicProposalsViewSignatureLabels": {
+        "type": "object",
+        "properties": {
+          "pad_label": {
+            "type": "string"
+          },
+          "pad_hint": {
+            "type": "string"
+          },
+          "pad_done": {
+            "type": "string"
+          },
+          "pad_undo": {
+            "type": "string"
+          },
+          "pad_clear": {
+            "type": "string"
+          },
+          "sign_type": {
+            "type": "string"
+          },
+          "sign_draw": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pad_label",
+          "pad_hint",
+          "pad_done",
+          "pad_undo",
+          "pad_clear",
+          "sign_type",
+          "sign_draw",
+          "full_name"
         ]
       },
       "PublicSigningCertificate": {
@@ -322606,20 +324015,7 @@
             "type": "string"
           },
           "organization": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string"
-              },
-              "logo_url": {
-                "type": "string",
-                "nullable": true
-              }
-            },
-            "required": [
-              "name",
-              "logo_url"
-            ]
+            "$ref": "#/components/schemas/PublicOrganization"
           },
           "contract": {
             "type": "object",
@@ -322634,6 +324030,28 @@
             "required": [
               "number",
               "title"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "description": "The contract's language: the page, the emails and the consent text use it."
+          },
+          "labels": {
+            "$ref": "#/components/schemas/PublicSigningDeclineLabels"
+          },
+          "footer_labels": {
+            "type": "object",
+            "properties": {
+              "vat": {
+                "type": "string"
+              },
+              "registration": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "vat",
+              "registration"
             ]
           },
           "version": {
@@ -322753,6 +324171,9 @@
           "state",
           "organization",
           "contract",
+          "language",
+          "labels",
+          "footer_labels",
           "version",
           "parties",
           "message",
@@ -322761,6 +324182,361 @@
           "signers",
           "consent_text",
           "sections"
+        ]
+      },
+      "PublicSigningDeclineLabels": {
+        "type": "object",
+        "properties": {
+          "page_title": {
+            "type": "string"
+          },
+          "link_invalid_title": {
+            "type": "string"
+          },
+          "link_invalid_text": {
+            "type": "string"
+          },
+          "load_failed_title": {
+            "type": "string"
+          },
+          "cancelled_title": {
+            "type": "string"
+          },
+          "cancelled_text": {
+            "type": "string"
+          },
+          "expired_title": {
+            "type": "string"
+          },
+          "expired_text": {
+            "type": "string"
+          },
+          "declined_title": {
+            "type": "string"
+          },
+          "declined_text": {
+            "type": "string"
+          },
+          "waiting_title": {
+            "type": "string"
+          },
+          "waiting_text": {
+            "type": "string"
+          },
+          "completed_title": {
+            "type": "string"
+          },
+          "completed_text": {
+            "type": "string"
+          },
+          "signed_title": {
+            "type": "string"
+          },
+          "signed_text": {
+            "type": "string"
+          },
+          "view_certificate": {
+            "type": "string"
+          },
+          "hide_certificate": {
+            "type": "string"
+          },
+          "signed_pdf": {
+            "type": "string"
+          },
+          "certificate_pdf": {
+            "type": "string"
+          },
+          "signers": {
+            "type": "string"
+          },
+          "you": {
+            "type": "string"
+          },
+          "status_signed": {
+            "type": "string"
+          },
+          "status_declined": {
+            "type": "string"
+          },
+          "status_pending": {
+            "type": "string"
+          },
+          "step_verify": {
+            "type": "string"
+          },
+          "step_review": {
+            "type": "string"
+          },
+          "step_done": {
+            "type": "string"
+          },
+          "verify_intro": {
+            "type": "string"
+          },
+          "target_sms": {
+            "type": "string"
+          },
+          "target_email": {
+            "type": "string"
+          },
+          "text_me_code": {
+            "type": "string"
+          },
+          "email_code_instead": {
+            "type": "string"
+          },
+          "email_me_code": {
+            "type": "string"
+          },
+          "code_sent_email": {
+            "type": "string"
+          },
+          "code_sent_sms": {
+            "type": "string"
+          },
+          "sms_fallback": {
+            "type": "string"
+          },
+          "new_code_sent": {
+            "type": "string"
+          },
+          "dev_code": {
+            "type": "string"
+          },
+          "code_label": {
+            "type": "string"
+          },
+          "verify": {
+            "type": "string"
+          },
+          "send_new_code": {
+            "type": "string"
+          },
+          "code_by_email": {
+            "type": "string"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "appendix": {
+            "type": "string"
+          },
+          "your_signature": {
+            "type": "string"
+          },
+          "sign_type": {
+            "type": "string"
+          },
+          "sign_draw": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "pad_label": {
+            "type": "string"
+          },
+          "pad_hint": {
+            "type": "string"
+          },
+          "pad_done": {
+            "type": "string"
+          },
+          "pad_undo": {
+            "type": "string"
+          },
+          "pad_clear": {
+            "type": "string"
+          },
+          "sign_document": {
+            "type": "string"
+          },
+          "decline_to_sign": {
+            "type": "string"
+          },
+          "decline_title": {
+            "type": "string"
+          },
+          "decline_text": {
+            "type": "string"
+          },
+          "decline_reason": {
+            "type": "string"
+          },
+          "decline_placeholder": {
+            "type": "string"
+          },
+          "back": {
+            "type": "string"
+          },
+          "decline": {
+            "type": "string"
+          },
+          "secured_note": {
+            "type": "string"
+          },
+          "error_verification_invalid": {
+            "type": "string"
+          },
+          "error_verification_expired": {
+            "type": "string"
+          },
+          "error_verification_locked": {
+            "type": "string"
+          },
+          "error_verification_rate_limited": {
+            "type": "string"
+          },
+          "error_document_changed": {
+            "type": "string"
+          },
+          "error_consent_text_invalid": {
+            "type": "string"
+          },
+          "hello": {
+            "type": "string"
+          },
+          "invite_subject": {
+            "type": "string"
+          },
+          "invite_body": {
+            "type": "string"
+          },
+          "invite_identity": {
+            "type": "string"
+          },
+          "review_and_sign": {
+            "type": "string"
+          },
+          "code_subject": {
+            "type": "string"
+          },
+          "code_body": {
+            "type": "string"
+          },
+          "code_expiry": {
+            "type": "string"
+          },
+          "code_sms": {
+            "type": "string"
+          },
+          "reminder_subject": {
+            "type": "string"
+          },
+          "reminder_last_subject": {
+            "type": "string"
+          },
+          "reminder_expires": {
+            "type": "string"
+          },
+          "completed_subject": {
+            "type": "string"
+          },
+          "completed_body": {
+            "type": "string"
+          },
+          "completed_note": {
+            "type": "string"
+          },
+          "declined_subject": {
+            "type": "string"
+          },
+          "declined_body": {
+            "type": "string"
+          },
+          "consent": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "page_title",
+          "link_invalid_title",
+          "link_invalid_text",
+          "load_failed_title",
+          "cancelled_title",
+          "cancelled_text",
+          "expired_title",
+          "expired_text",
+          "declined_title",
+          "declined_text",
+          "waiting_title",
+          "waiting_text",
+          "completed_title",
+          "completed_text",
+          "signed_title",
+          "signed_text",
+          "view_certificate",
+          "hide_certificate",
+          "signed_pdf",
+          "certificate_pdf",
+          "signers",
+          "you",
+          "status_signed",
+          "status_declined",
+          "status_pending",
+          "step_verify",
+          "step_review",
+          "step_done",
+          "verify_intro",
+          "target_sms",
+          "target_email",
+          "text_me_code",
+          "email_code_instead",
+          "email_me_code",
+          "code_sent_email",
+          "code_sent_sms",
+          "sms_fallback",
+          "new_code_sent",
+          "dev_code",
+          "code_label",
+          "verify",
+          "send_new_code",
+          "code_by_email",
+          "fingerprint",
+          "appendix",
+          "your_signature",
+          "sign_type",
+          "sign_draw",
+          "full_name",
+          "pad_label",
+          "pad_hint",
+          "pad_done",
+          "pad_undo",
+          "pad_clear",
+          "sign_document",
+          "decline_to_sign",
+          "decline_title",
+          "decline_text",
+          "decline_reason",
+          "decline_placeholder",
+          "back",
+          "decline",
+          "secured_note",
+          "error_verification_invalid",
+          "error_verification_expired",
+          "error_verification_locked",
+          "error_verification_rate_limited",
+          "error_document_changed",
+          "error_consent_text_invalid",
+          "hello",
+          "invite_subject",
+          "invite_body",
+          "invite_identity",
+          "review_and_sign",
+          "code_subject",
+          "code_body",
+          "code_expiry",
+          "code_sms",
+          "reminder_subject",
+          "reminder_last_subject",
+          "reminder_expires",
+          "completed_subject",
+          "completed_body",
+          "completed_note",
+          "declined_subject",
+          "declined_body",
+          "consent"
         ]
       },
       "PublicSigningDeclineSigner": {
@@ -328012,6 +329788,43 @@
           "provider_item_id"
         ]
       },
+      "SupportAiSuggestReplyArticles": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "INTERNAL",
+              "PUBLIC",
+              "CUSTOMERS"
+            ]
+          },
+          "score": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "summary",
+          "visibility",
+          "score"
+        ]
+      },
       "SupportCannedResponseSummary": {
         "type": "object",
         "properties": {
@@ -330530,6 +332343,21 @@
           },
           "has_recurrence": {
             "type": "boolean"
+          },
+          "subtask_progress": {
+            "type": "object",
+            "properties": {
+              "done": {
+                "type": "number"
+              },
+              "total": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "done",
+              "total"
+            ]
           }
         },
         "required": [
@@ -330582,7 +332410,8 @@
           "identifier",
           "labels",
           "assignees",
-          "has_recurrence"
+          "has_recurrence",
+          "subtask_progress"
         ]
       },
       "TasksGetRecurrence": {
@@ -336106,6 +337935,31 @@
             "type": "string",
             "nullable": true
           },
+          "contact_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "contact": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "first_name": {
+                "type": "string"
+              },
+              "last_name": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "first_name",
+              "last_name"
+            ],
+            "nullable": true
+          },
           "notes": {
             "type": "string",
             "nullable": true
@@ -336173,6 +338027,8 @@
           "company_id",
           "company",
           "project_id",
+          "contact_id",
+          "contact",
           "notes",
           "portal_visible",
           "file_name",

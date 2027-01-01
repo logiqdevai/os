@@ -11,11 +11,21 @@ import { TaskConfigService } from './services/task-config.service';
 import { TaskReportsService } from './services/task-reports.service';
 import { TaskReportQuerySchema } from './dto/task-reports.schema';
 import { ReleaseNotesService } from './services/release-notes.service';
-import { AssignTaskSchema, BulkTaskSchema, CommentTaskSchema, CreateTaskSchema, UpdateTaskSchema } from './dto/create-task.dto';
-import { CycleQuerySchema, TaskLookupSchema, TaskQuerySchema, TaskWorkloadSchema } from './dto/task-query.schema';
+import { ReleasesService } from './services/releases.service';
+import {
+    AssignTaskSchema, BulkTaskSchema, CommentTaskSchema, CreateChecklistItemSchema, CreateDependencySchema, CreateTaskSchema, MoveTaskSchema, UpdateChecklistItemSchema,
+    UpdateCommentSchema, UpdateTaskSchema, WatcherSchema,
+} from './dto/create-task.dto';
+import { BoardQuerySchema, CycleQuerySchema, ReleaseQuerySchema, StatusQuerySchema, TaskLookupSchema, TaskQuerySchema, TaskWorkloadSchema } from './dto/task-query.schema';
 import { PublishReleaseNotesToolSchema, ReleaseIdToolSchema } from './dto/release-notes.dto';
+import {
+    ArchiveTaskStatusSchema, CompleteCycleSchema, CreateCycleSchema, CreateDeploymentSchema, CreateReleaseSchema, CreateTaskLabelSchema, CreateTaskStatusSchema, CreateTaskTypeSchema,
+    ReleaseTasksSchema, ReorderStatusesSchema, UpdateCycleSchema, UpdateReleaseSchema, UpdateTaskLabelSchema, UpdateTaskStatusSchema, UpdateTaskTypeSchema,
+} from './dto/task-config.dto';
+import { ArchivedSchema } from './dto/task-planning.dto';
 
 const key = z.object({ id: z.string().min(1).describe('Task uuid or identifier such as WEB-142') });
+const uuidKey = z.object({ id: z.string().uuid() });
 
 /** MCP tools for 06 Tasks — same service methods and validation as REST. */
 @Injectable()
@@ -29,6 +39,7 @@ export class TasksMcp implements OnModuleInit {
         private readonly reports: TaskReportsService,
         private readonly releaseNotes: ReleaseNotesService,
         private readonly recurrence: TaskRecurrenceService,
+        private readonly releases: ReleasesService,
     ) { }
 
     onModuleInit() {
@@ -44,7 +55,7 @@ export class TasksMcp implements OnModuleInit {
             },
             { ...base, name: 'tasks_tasks_assign', description: 'Set the assignees of a task (list of member ids; empty list unassigns).', permission: 'tasks.tasks.assign', input: AssignTaskSchema, handler: (ctx, a) => this.tasks.assign(ctx, a.id, { assignee_ids: a.assignee_ids }) },
             {
-                ...base, name: 'tasks_comments_create', description: 'Comment on a task (visibility INTERNAL or CUSTOMER_VISIBLE; mentions are membership ids).', permission: 'tasks.tasks.update', input: CommentTaskSchema,
+                ...base, name: 'tasks_comments_create', description: 'Comment on a task (visibility INTERNAL or CUSTOMER_VISIBLE; mentions are membership ids).', permission: 'tasks.tasks.update', any_permissions: ['tasks.tasks.create'], input: CommentTaskSchema,
                 handler: (ctx, { id, ...dto }) => this.details.createComment(ctx, id, dto),
             },
             { ...base, name: 'tasks_tasks_archive', description: 'Archive a task (hidden from lists and boards; list archived ones with tasks_tasks_list archived=true).', permission: 'tasks.tasks.archive', input: key, handler: (ctx, a) => this.tasks.archive(ctx, a.id) },
@@ -69,6 +80,126 @@ export class TasksMcp implements OnModuleInit {
             },
             { ...base, resource_type: 'cycle', name: 'tasks_cycles_list', description: 'List cycles (sprints) with progress.', permission: 'tasks.tasks.read', input: CycleQuerySchema, handler: (ctx, a) => this.cycles.list(ctx, a) },
             { ...base, resource_type: 'task_status', name: 'tasks_workflows_read', description: 'Statuses of every team workflow (use the ids for status_id).', permission: 'tasks.tasks.read', input: z.object({}), handler: (ctx) => this.config.workflows(ctx) },
+
+            // Board, people, activity.
+            { ...base, name: 'tasks_tasks_board', description: 'Kanban board of a team: workflow statuses (columns) and tasks in board order (omit team_id or send none for tasks without a team). Same filters as tasks_tasks_list; limit default 500, max 1000.', permission: 'tasks.tasks.read', input: BoardQuerySchema, handler: (ctx, a) => this.tasks.board(ctx, a) },
+            {
+                ...base, name: 'tasks_tasks_move', description: 'Move a task on the board: place it between after_task_id and before_task_id, optionally in another column (status_id; same workflow rules as a status change).', permission: 'tasks.tasks.update', input: MoveTaskSchema.extend(key.shape),
+                handler: (ctx, { id, ...dto }) => this.tasks.move(ctx, id, dto),
+            },
+            { ...base, name: 'tasks_tasks_activity', description: 'History of a task: status changes with time spent in each status, and audit events (actor, channel, before/changes). Up to 100 of each.', permission: 'tasks.tasks.read', input: key, handler: (ctx, a) => this.tasks.activity(ctx, a.id) },
+            { ...base, resource_type: 'membership', name: 'tasks_people_list', description: 'Up to 50 active members for assignee and watcher fields (membership id, name, photo); search matches name or email. Use the ids in assignee_ids.', permission: 'tasks.tasks.read', input: z.object({ search: TaskLookupSchema.shape.search }), handler: async (ctx, a) => this.tasks.people(ctx, a.search) },
+
+            // Comments.
+            { ...base, resource_type: 'task_comment', name: 'tasks_comments_list', description: 'Comments of a task, oldest first. Internal comments only with tasks.comments.internal.read (otherwise customer-visible ones and your own).', permission: 'tasks.tasks.read', input: key, handler: (ctx, a) => this.details.listComments(ctx, a.id) },
+            {
+                ...base, resource_type: 'task_comment', name: 'tasks_comments_update', description: 'Replace the text of one of your own comments on a task.', permission: 'tasks.tasks.update', any_permissions: ['tasks.tasks.create'],
+                input: UpdateCommentSchema.extend({ id: key.shape.id, comment_id: z.string().uuid() }),
+                handler: (ctx, { id, comment_id, ...dto }) => this.details.updateComment(ctx, id, comment_id, dto),
+            },
+            {
+                ...base, resource_type: 'task_comment', name: 'tasks_comments_delete', description: 'Delete a comment on a task (your own; other people\'s need tasks.tasks.delete).', permission: 'tasks.tasks.update', any_permissions: ['tasks.tasks.create'], sensitive: true,
+                input: z.object({ id: key.shape.id, comment_id: z.string().uuid() }),
+                handler: (ctx, a) => this.details.deleteComment(ctx, a.id, a.comment_id),
+            },
+
+            // Checklist.
+            {
+                ...base, resource_type: 'task_checklist_item', name: 'tasks_checklist_items_create', description: 'Add an item at the end of a task checklist.', permission: 'tasks.tasks.update',
+                input: CreateChecklistItemSchema.extend(key.shape), handler: (ctx, { id, ...dto }) => this.details.addChecklistItem(ctx, id, dto),
+            },
+            {
+                ...base, resource_type: 'task_checklist_item', name: 'tasks_checklist_items_update', description: 'Rename, tick (is_completed) or reorder a checklist item of a task.', permission: 'tasks.tasks.update',
+                input: UpdateChecklistItemSchema.extend({ id: key.shape.id, item_id: z.string().uuid() }),
+                handler: (ctx, { id, item_id, ...dto }) => this.details.updateChecklistItem(ctx, id, item_id, dto),
+            },
+            {
+                ...base, resource_type: 'task_checklist_item', name: 'tasks_checklist_items_delete', description: 'Remove an item from a task checklist permanently.', permission: 'tasks.tasks.update', sensitive: true,
+                input: z.object({ id: key.shape.id, item_id: z.string().uuid() }), handler: (ctx, a) => this.details.deleteChecklistItem(ctx, a.id, a.item_id),
+            },
+
+            // Dependencies, watchers, attachments.
+            {
+                ...base, resource_type: 'task_dependency', name: 'tasks_dependencies_create', description: 'Link this task to target_task_id: type BLOCKS (default, this task blocks the target), RELATED or DUPLICATE_OF.', permission: 'tasks.tasks.update',
+                input: CreateDependencySchema.extend(key.shape), handler: (ctx, { id, ...dto }) => this.details.addDependency(ctx, id, dto),
+            },
+            {
+                ...base, resource_type: 'task_dependency', name: 'tasks_dependencies_delete', description: 'Remove a task link (dependency id from dependencies_from / dependencies_to of tasks_tasks_get).', permission: 'tasks.tasks.update', sensitive: true,
+                input: z.object({ id: key.shape.id, dependency_id: z.string().uuid() }), handler: (ctx, a) => this.details.removeDependency(ctx, a.id, a.dependency_id),
+            },
+            { ...base, name: 'tasks_watchers_add', description: 'Watch a task (notified of updates and comments). Without membership_id you watch it yourself; adding someone else needs tasks.tasks.update.', permission: 'tasks.tasks.read', input: WatcherSchema.extend(key.shape), handler: (ctx, a) => this.details.watch(ctx, a.id, a.membership_id) },
+            { ...base, name: 'tasks_watchers_remove', description: 'Stop watching a task yourself, or remove another watcher (membership_id; needs tasks.tasks.update).', permission: 'tasks.tasks.read', input: WatcherSchema.extend(key.shape), handler: (ctx, a) => this.details.unwatch(ctx, a.id, a.membership_id) },
+            {
+                ...base, resource_type: 'task_attachment', name: 'tasks_attachments_url', description: 'Short-lived signed download URL of a task attachment (disposition inline to display, attachment to download).', permission: 'tasks.tasks.read',
+                input: z.object({ id: key.shape.id, attachment_id: z.string().uuid(), disposition: z.enum(['inline', 'attachment']).optional() }),
+                handler: (ctx, a) => this.details.attachmentUrl(ctx, a.id, a.attachment_id, a.disposition === 'inline' ? 'inline' : 'attachment'),
+            },
+            {
+                ...base, resource_type: 'task_attachment', name: 'tasks_attachments_delete', description: 'Remove an attachment from a task (the document stays in Documents).', permission: 'tasks.tasks.update', sensitive: true,
+                input: z.object({ id: key.shape.id, attachment_id: z.string().uuid() }), handler: (ctx, a) => this.details.removeAttachment(ctx, a.id, a.attachment_id),
+            },
+
+            // Cycles.
+            { ...base, resource_type: 'cycle', name: 'tasks_cycles_get', description: 'Get a cycle with progress, its tasks in board order and a daily burndown.', permission: 'tasks.tasks.read', input: uuidKey, handler: (ctx, a) => this.cycles.get(ctx, a.id) },
+            { ...base, resource_type: 'cycle', name: 'tasks_cycles_create', description: 'Create a cycle (sprint) for a team and optionally a project: starts_at, ends_at (YYYY-MM-DD), name (default Cycle <n>), goal.', permission: 'tasks.cycles.manage', input: CreateCycleSchema, handler: (ctx, a) => this.cycles.create(ctx, a) },
+            {
+                ...base, resource_type: 'cycle', name: 'tasks_cycles_update', description: 'Change the name, goal or dates of a cycle, or its status (ACTIVE starts it, PLANNED, CANCELLED). Complete it with tasks_cycles_complete.', permission: 'tasks.cycles.manage',
+                input: UpdateCycleSchema.extend(uuidKey.shape), handler: (ctx, { id, ...dto }) => this.cycles.update(ctx, id, dto),
+            },
+            {
+                ...base, resource_type: 'cycle', name: 'tasks_cycles_complete', description: 'Complete a cycle; unfinished tasks go to the team\'s next cycle (carry_over next) or the backlog (backlog).', permission: 'tasks.cycles.manage',
+                input: CompleteCycleSchema.extend(uuidKey.shape), handler: (ctx, { id, ...dto }) => this.cycles.complete(ctx, id, dto),
+            },
+
+            // Releases.
+            { ...base, resource_type: 'release', name: 'tasks_releases_list', description: 'List releases with team, project, latest deployments and task progress. Filters: team_id, project_id, status (PLANNED, IN_PROGRESS, RELEASED, CANCELLED), search.', permission: 'tasks.tasks.read', input: ReleaseQuerySchema, handler: (ctx, a) => this.releases.list(ctx, a) },
+            { ...base, resource_type: 'release', name: 'tasks_releases_get', description: 'Get a release with notes, deployments and its tasks.', permission: 'tasks.tasks.read', input: uuidKey, handler: (ctx, a) => this.releases.get(ctx, a.id) },
+            { ...base, resource_type: 'release', name: 'tasks_releases_create', description: 'Create a release (name, version, team, project, milestone, status, target_date, Markdown notes, customer_visible).', permission: 'tasks.releases.manage', input: CreateReleaseSchema, handler: (ctx, a) => this.releases.create(ctx, a) },
+            {
+                ...base, resource_type: 'release', name: 'tasks_releases_update', description: 'Change a release. status RELEASED marks it shipped (announced to customers when customer_visible); editing notes turns published notes back into a draft (publish with tasks_releases_notes_publish).', permission: 'tasks.releases.manage', sensitive: true,
+                input: UpdateReleaseSchema.extend(uuidKey.shape), handler: (ctx, { id, ...dto }) => this.releases.update(ctx, id, dto),
+            },
+            {
+                ...base, resource_type: 'release', name: 'tasks_releases_tasks_add', description: 'Put tasks in a release (moves them from any other release). Needs edit access to every task.', permission: 'tasks.releases.manage',
+                input: ReleaseTasksSchema.extend(uuidKey.shape), handler: (ctx, { id, ...dto }) => this.releases.setTasks(ctx, id, dto, true),
+            },
+            {
+                ...base, resource_type: 'release', name: 'tasks_releases_tasks_remove', description: 'Take tasks out of a release.', permission: 'tasks.releases.manage',
+                input: ReleaseTasksSchema.extend(uuidKey.shape), handler: (ctx, { id, ...dto }) => this.releases.setTasks(ctx, id, dto, false),
+            },
+            {
+                ...base, resource_type: 'release', name: 'tasks_releases_deployments_create', description: 'Record a deployment of a release to an environment (status PENDING, IN_PROGRESS, SUCCEEDED, FAILED, ROLLED_BACK; url, external_ref, notes).', permission: 'tasks.releases.manage',
+                input: CreateDeploymentSchema.extend(uuidKey.shape), handler: (ctx, { id, ...dto }) => this.releases.addDeployment(ctx, id, dto),
+            },
+
+            // Workflow setup: statuses, types, labels (06 §3).
+            {
+                ...base, resource_type: 'task_status', name: 'tasks_statuses_list', description: 'Statuses of one workflow in board order with category, transitions and task counts. team_id for a team workflow; omit or none for the organization-wide one. include_archived=true adds archived statuses.', permission: 'tasks.tasks.read', input: StatusQuerySchema,
+                handler: (ctx, q) => this.config.listStatuses(ctx, q.team_id && q.team_id !== 'none' ? q.team_id : null, !!q.include_archived),
+            },
+            { ...base, resource_type: 'task_status', name: 'tasks_statuses_create', description: 'Add a status to a team workflow (team_id) or the organization-wide one: name, category, color, sort_order, is_default, allowed_transitions (slugs).', permission: 'tasks.workflows.manage', input: CreateTaskStatusSchema, handler: (ctx, a) => this.config.createStatus(ctx, a) },
+            { ...base, resource_type: 'task_status', name: 'tasks_statuses_reorder', description: 'Set the board order of one workflow: status_ids in the new order.', permission: 'tasks.workflows.manage', input: ReorderStatusesSchema, handler: (ctx, a) => this.config.reorderStatuses(ctx, a) },
+            {
+                ...base, resource_type: 'task_status', name: 'tasks_statuses_update', description: 'Change a status: name, category, color, order, default flag or allowed_transitions.', permission: 'tasks.workflows.manage',
+                input: UpdateTaskStatusSchema.extend(uuidKey.shape), handler: (ctx, { id, ...dto }) => this.config.updateStatus(ctx, id, dto),
+            },
+            {
+                ...base, resource_type: 'task_status', name: 'tasks_statuses_archive', description: 'Archive an active status, or restore an archived one (toggle). When tasks use it, send replacement_status_id to move them first.', permission: 'tasks.workflows.manage',
+                input: ArchiveTaskStatusSchema.extend(uuidKey.shape), handler: (ctx, { id, ...dto }) => this.config.archiveStatus(ctx, id, dto),
+            },
+            { ...base, resource_type: 'task_type', name: 'tasks_types_create', description: 'Create a task type (name, icon, color, is_default).', permission: 'tasks.workflows.manage', input: CreateTaskTypeSchema, handler: (ctx, a) => this.config.createType(ctx, a) },
+            {
+                ...base, resource_type: 'task_type', name: 'tasks_types_update', description: 'Change the name, icon, color or default flag of a task type.', permission: 'tasks.workflows.manage',
+                input: UpdateTaskTypeSchema.extend(uuidKey.shape), handler: (ctx, { id, ...dto }) => this.config.updateType(ctx, id, dto),
+            },
+            { ...base, resource_type: 'task_type', name: 'tasks_types_archive', description: 'Archive an active task type, or restore an archived one (toggle). Tasks keep archived types.', permission: 'tasks.workflows.manage', input: uuidKey, handler: (ctx, a) => this.config.archiveType(ctx, a.id) },
+            { ...base, resource_type: 'task_label', name: 'tasks_labels_list', description: 'Task labels in name order with color, group (parent) and task counts; include_archived=true adds archived ones. Use the ids for label_ids.', permission: 'tasks.tasks.read', input: ArchivedSchema, handler: (ctx, a) => this.config.listLabels(ctx, !!a.include_archived) },
+            { ...base, resource_type: 'task_label', name: 'tasks_labels_create', description: 'Create a task label (name, color, parent_label_id for a label group).', permission: 'tasks.workflows.manage', input: CreateTaskLabelSchema, handler: (ctx, a) => this.config.createLabel(ctx, a) },
+            {
+                ...base, resource_type: 'task_label', name: 'tasks_labels_update', description: 'Change the name, color or group of a label.', permission: 'tasks.workflows.manage',
+                input: UpdateTaskLabelSchema.extend(uuidKey.shape), handler: (ctx, { id, ...dto }) => this.config.updateLabel(ctx, id, dto),
+            },
+            { ...base, resource_type: 'task_label', name: 'tasks_labels_archive', description: 'Archive an active label, or restore an archived one (toggle). Tasks keep archived labels.', permission: 'tasks.workflows.manage', input: uuidKey, handler: (ctx, a) => this.config.archiveLabel(ctx, a.id) },
         ]);
     }
 }

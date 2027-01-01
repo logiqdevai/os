@@ -82,3 +82,40 @@ export const PublicSlotsQuerySchema = z.object({
     duration: z.coerce.number().int().min(5).max(480).optional().meta({ description: 'Meeting length in minutes when the link offers several durations, 5 to 480. Defaults to the link\'s duration.' }),
 });
 export type PublicSlotsQuery = z.infer<typeof PublicSlotsQuerySchema>;
+
+/** Zod twins of the booking link DTOs for MCP tools (same fields and limits). */
+export const CreateBookingLinkSchema = z.object({
+    slug: z.string().regex(/^[a-z0-9][a-z0-9-]{1,59}$/, 'Use 2–60 lowercase letters, digits and dashes').describe('Unique in the organization; public path /book/<organization slug>/<slug>.'),
+    name: z.string().min(1).max(120),
+    description: z.string().max(5000).optional(),
+    status: z.nativeEnum(BookingLinkStatus).optional().describe('ACTIVE (default) takes bookings; DRAFT and PAUSED do not; ARCHIVED retires the link.'),
+    audience: z.nativeEnum(BookingLinkAudience).optional().describe('Default PUBLIC; only public links are served on the public booking page.'),
+    event_type_id: z.string().uuid().optional().describe('Defaults to the system booking type.'),
+    company_id: z.string().uuid().optional().describe('CRM company bookings are linked to.'),
+    host_assignment: z.nativeEnum(BookingHostAssignment).optional().describe('SINGLE (default, first host), ROUND_ROBIN (any free host) or COLLECTIVE (every host must be free).'),
+    hosts: z.array(z.object({
+        membership_id: z.string().uuid(),
+        priority: z.number().int().min(0).max(100).optional().describe('Lowest first; defaults to the position in the list.'),
+    })).min(1).max(20).describe('Hosts, 1 to 20, each listed once.'),
+    duration_minutes: z.number().int().min(5).max(480).optional().describe('Default 30.'),
+    duration_options: z.array(z.number().int().min(5).max(480)).max(10).optional().describe('Other lengths the invitee may pick, in minutes.'),
+    slot_interval_minutes: z.number().int().min(5).max(240).optional().describe('Minutes between offered start times; defaults to the duration.'),
+    buffer_before_minutes: z.number().int().min(0).max(240).optional(),
+    buffer_after_minutes: z.number().int().min(0).max(240).optional(),
+    min_notice_minutes: z.number().int().min(0).max(43200).optional().describe('Default 60.'),
+    max_days_ahead: z.number().int().min(1).max(365).optional().describe('Default 60.'),
+    max_bookings_per_day: z.number().int().min(1).max(100).nullable().optional().describe('null: no limit.'),
+    requires_confirmation: z.boolean().optional().describe('Bookings start PENDING until a host confirms. Default false.'),
+    timezone: z.string().max(64).optional().describe('IANA time zone; defaults to yours.'),
+    location: z.string().max(500).optional(),
+    questions: z.array(z.object({
+        key: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),
+        label: z.string().max(120),
+        type: z.enum(['text', 'textarea']).optional(),
+        required: z.boolean().optional(),
+    })).max(10).optional().describe('Extra questions on the booking form, up to 10.'),
+    confirmation_message: z.string().max(2000).optional(),
+    redirect_url: z.union([z.literal(''), z.string().url()]).optional().describe('Page the invitee is sent to after booking; empty string clears it.'),
+    cancellation_notice_minutes: z.number().int().min(0).max(43200).nullable().optional().describe('Hosts cannot cancel bookings starting sooner than this; null: no limit.'),
+});
+export const UpdateBookingLinkSchema = CreateBookingLinkSchema.partial().extend({ id: z.string().uuid() });

@@ -4,7 +4,7 @@ summary: Publish a draft as a new version, turn the workflow on or off, and rest
 order: 40
 keywords: [publish workflow, enable workflow, turn on automation, disable, versions, rollback, discard changes, export workflow]
 permissions: [automation.rules.enable, automation.rules.update, automation.rules.delete, automation.trash.manage]
-mcp_tools: [automation_rules_publish, automation_rules_enable, automation_rules_delete, automation_trash_list, automation_trash_restore]
+mcp_tools: [automation_rules_publish, automation_rules_enable, automation_rules_delete, automation_trash_list, automation_trash_restore, automation_rules_discard_draft, automation_rules_archive, automation_rules_restore, automation_rules_versions_list, automation_rules_versions_restore]
 related: [test-a-workflow, create-a-workflow, review-workflow-runs-and-fix-errors, restore-from-the-trash]
 ---
 

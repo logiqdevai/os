@@ -4,7 +4,7 @@ summary: See hours by project, customer, person or activity, billable vs non-bil
 order: 70
 keywords: [time report, hours report, utilization, export timesheet, csv, billable ratio, scheduled report]
 permissions: [time.reports.read, time.entries.export]
-mcp_tools: [time_reports_read, time_reports_utilization, time_report_schedules_create, time_report_schedules_list]
+mcp_tools: [time_reports_read, time_reports_utilization, time_report_schedules_create, time_report_schedules_list, time_entries_export, time_exports_list, time_report_schedules_reports, time_report_schedules_update, time_report_schedules_delete, time_report_schedules_run, time_members_lookup]
 related: [bill-tracked-time-to-a-client, approve-timesheets]
 ---
 

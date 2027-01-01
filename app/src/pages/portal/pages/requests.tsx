@@ -14,8 +14,10 @@ import { formatDate, formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { PortalPriorityOptions, PortalRequestStateOptions, PortalRequestTypeOptions } from "@/config/constants/dropdowns/portal/portal.options";
 import { useCreatePortalRequest, useDiscardPortalOutgoing, usePortalOutbox, usePortalProjects, usePortalRequest, usePortalRequests, useRatePortalRequest, useReplyToPortalRequest } from "@/features/portal/hooks/use-portal";
+import { usePortalThreadLive } from "@/features/portal/hooks/use-portal-live";
 import { usePortal } from "../components/portal-context";
 import { PortalCard, PortalHeader, PortalThread, RequestStatusBadge } from "../components/portal-ui";
+import { SupportHeader } from "../components/support-tabs";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { Routes } from "@/routes/routes";
 
@@ -29,7 +31,7 @@ export function PortalRequestsPage() {
     const canCreate = usePortal().can("portal.requests.create");
     return (
         <>
-            <PortalHeader title="Requests" description="Questions, bugs and changes you asked the team about." actions={canCreate && <Button asChild><Link to={Routes.portal.newRequest}><Plus /> New request</Link></Button>} />
+            <SupportHeader tab="requests" actions={canCreate && <Button asChild><Link to={Routes.portal.newRequest}><Plus /> New request</Link></Button>} />
             <div className="mb-4 flex flex-col gap-2 sm:flex-row">
                 <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search requests…" className="h-9 sm:max-w-xs" aria-label="Search requests" />
                 <Select value={state} onValueChange={(v) => { setState(v); setPage(1); }}>
@@ -109,6 +111,7 @@ export function PortalRequestPage() {
     const { reference } = useParams();
     const { session } = usePortal();
     const req = usePortalRequest(reference);
+    usePortalThreadLive({ request_id: reference });
     const reply = useReplyToPortalRequest();
     const rate = useRatePortalRequest();
     const discard = useDiscardPortalOutgoing();

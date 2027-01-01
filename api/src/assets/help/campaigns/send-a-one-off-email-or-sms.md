@@ -4,7 +4,7 @@ summary: Send a single email or SMS to one person from the Message log, with or 
 order: 10
 keywords: [send email, send sms, text message, one-off message, single email, compose, message log, delivery status]
 permissions: [communications.messages.send, communications.messages.read, communications.messages.archive]
-mcp_tools: [communications_messages_send, communications_messages_read, communications_messages_get]
+mcp_tools: [communications_messages_send, communications_messages_read, communications_messages_get, communications_messages_send_draft, communications_messages_resend, communications_messages_cancel, communications_messages_archive, communications_messages_restore]
 related: [create-an-email-or-sms-template, reply-to-customer-email-threads, set-up-email-and-sms-senders]
 ---
 

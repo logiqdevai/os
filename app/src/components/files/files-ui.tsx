@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { Archive, Check, ChevronsUpDown, CheckCircle2, ChevronRight, CircleAlert, File, FileImage, FileSpreadsheet, FileText, FileVideo, Folder, FolderOpen, Music, Presentation, Upload, X } from "lucide-react";
+import { Archive, Check, ChevronsUpDown, CheckCircle2, ChevronRight, CircleAlert, File, FileImage, FileSpreadsheet, FileText, FileVideo, Folder, FolderCog, FolderOpen, Music, Presentation, Upload, X } from "lucide-react";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
+import { fileTypeGroup } from "@/lib/file-type";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { personName } from "@/lib/format";
@@ -20,6 +22,7 @@ import { useFolderTree, useShareDirectory, useUploadFile } from "@/features/file
 import type { DocumentTypeGroup, FolderNode } from "@/features/files/interfaces/files.interfaces";
 import { PersonAvatarImage } from "@/components/ui/member-avatar";
 import { apiUrl } from "@/lib/api-url";
+import { useFileDragSource, useFolderDropTarget } from "@/components/files/file-drag";
 import { Routes } from "@/routes/routes";
 
 export const formatBytes = (n: number | null | undefined) => {
@@ -62,16 +65,16 @@ export async function openDocument(id: string, disposition: "inline" | "attachme
 export { CopyButton } from "@/components/ui/copy-button";
 
 /**
- * Grid tile preview (17 §8): images load a lazy thumbnail through a signed inline URL once the tile scrolls into view;
- * every other type (and any error) shows the file-type icon. No server-side thumbnail generation is needed.
+ * Grid tile preview (17 §8): images and videos (first frame) load lazily through a signed inline URL once the tile
+ * scrolls into view; every other type (and any error) shows the file-type icon. No server-side thumbnails are needed.
  */
 export function DocumentThumbnail({ id, type, title }: { id: string; type: DocumentTypeGroup | string | null | undefined; title: string }) {
     const ref = useRef<HTMLDivElement>(null);
     const [src, setSrc] = useState<string | null>(null);
     const [failed, setFailed] = useState(false);
-    const isImage = type === "image";
+    const visual = type === "image" || type === "video";
     useEffect(() => {
-        if (!isImage || !ref.current) return;
+        if (!visual || !ref.current) return;
         let cancelled = false;
         const el = ref.current;
         const io = new IntersectionObserver((entries) => {
@@ -81,11 +84,13 @@ export function DocumentThumbnail({ id, type, title }: { id: string; type: Docum
         }, { rootMargin: "200px" });
         io.observe(el);
         return () => { cancelled = true; io.disconnect(); };
-    }, [id, isImage]);
+    }, [id, visual]);
     return (
-        <div ref={ref} className="flex size-full items-center justify-center overflow-hidden">
+        <div ref={ref} className="pointer-events-none flex size-full items-center justify-center overflow-hidden">
             {src && !failed
-                ? <img src={src} alt={title} loading="lazy" className="size-full object-cover" onError={() => setFailed(true)} />
+                ? type === "video"
+                    ? <video src={`${src}#t=0.1`} preload="metadata" muted playsInline aria-label={title} className="size-full object-cover" onError={() => setFailed(true)} />
+                    : <img src={src} alt={title} loading="lazy" draggable={false} className="size-full object-cover" onError={() => setFailed(true)} />
                 : <FileIcon type={type} className="size-10" />}
         </div>
     );
@@ -93,9 +98,16 @@ export function DocumentThumbnail({ id, type, title }: { id: string; type: Docum
 
 interface TreeItem extends FolderNode { children: TreeItem[] }
 
-/** Folder tree (left column of the browser; in a sheet on phones). */
+/** Folder icon: system folders (created by the app, e.g. client uploads) get a cog folder so they stand out. */
+export function FolderGlyph({ folder, className }: { folder: { is_system?: boolean; color?: string | null }; className?: string }) {
+    const Icon = folder.is_system ? FolderCog : Folder;
+    return <Icon className={cn("size-4 shrink-0", folder.is_system && "text-info", className)} style={!folder.is_system && folder.color ? { color: folder.color } : undefined} aria-hidden />;
+}
+
+/** Folder tree (left column of the browser; in a sheet on phones). Files and folders can be dropped on any folder or on "All files". */
 export function FolderTree({ activeId, onNavigate }: { activeId: string | null; onNavigate?: () => void }) {
     const tree = useFolderTree();
+    const rootDrop = useFolderDropTarget(null);
     const roots = useMemo(() => {
         const map = new Map<string, TreeItem>((tree.data ?? []).map((f) => [f.id, { ...f, children: [] }]));
         const out: TreeItem[] = [];
@@ -107,7 +119,7 @@ export function FolderTree({ activeId, onNavigate }: { activeId: string | null; 
     if (tree.error) return <p className="text-xs text-danger">{getApiErrorMessage(tree.error)}</p>;
     return (
         <nav aria-label="Folders">
-            <NavLink to={Routes.files.root} end onClick={onNavigate} className={({ isActive }) => cn("flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px]", isActive && !activeId ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground")}>
+            <NavLink {...rootDrop.props} to={Routes.files.root} end onClick={onNavigate} className={({ isActive }) => cn("flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px]", rootDrop.isOver ? "bg-info-soft text-foreground ring-1 ring-info" : isActive && !activeId ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground")}>
                 <FolderOpen className="size-4" /> All files
             </NavLink>
             <ul className="mt-1">{roots.map((f) => <FolderTreeNode key={f.id} node={f} depth={0} activeId={activeId} activePath={activePath} onNavigate={onNavigate} />)}</ul>
@@ -118,14 +130,16 @@ export function FolderTree({ activeId, onNavigate }: { activeId: string | null; 
 
 function FolderTreeNode({ node, depth, activeId, activePath, onNavigate }: { node: TreeItem; depth: number; activeId: string | null; activePath: Set<string>; onNavigate?: () => void }) {
     const [open, setOpen] = useState(activePath.has(node.id) || node.id === activeId);
+    const drop = useFolderDropTarget(node.id);
+    const drag = useFileDragSource();
     return (
         <li>
-            <div className={cn("flex items-center rounded-md text-[13px]", node.id === activeId ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground")} style={{ paddingLeft: depth * 12 }}>
+            <div {...drop.props} {...drag({ kind: "folder", id: node.id, name: node.name, parent_folder_id: node.parent_folder_id }, !node.is_system)} className={cn("flex items-center rounded-md text-[13px]", drop.isOver ? "bg-info-soft text-foreground ring-1 ring-info" : node.id === activeId ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground")} style={{ paddingLeft: depth * 12 }}>
                 <button type="button" className={cn("grid size-6 place-items-center", !node.children.length && "invisible")} onClick={() => setOpen((o) => !o)} aria-label={open ? `Collapse ${node.name}` : `Expand ${node.name}`}>
                     <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} />
                 </button>
-                <NavLink to={`${Routes.files.root}?folder=${node.id}`} onClick={onNavigate} className="flex min-w-0 flex-1 items-center gap-1.5 py-1">
-                    <Folder className="size-4 shrink-0" style={node.color ? { color: node.color } : undefined} />
+                <NavLink to={`${Routes.files.root}?folder=${node.id}`} onClick={onNavigate} draggable={false} className="flex min-w-0 flex-1 items-center gap-1.5 py-1">
+                    <FolderGlyph folder={node} />
                     <span className="truncate">{node.name}</span>
                     {node._count.documents > 0 && <span className="ml-auto pr-2 text-xs tabular text-muted-foreground">{node._count.documents}</span>}
                 </NavLink>
@@ -135,14 +149,19 @@ function FolderTreeNode({ node, depth, activeId, activePath, onNavigate }: { nod
     );
 }
 
-interface QueueItem { id: string; file: File; progress: number; status: "queued" | "uploading" | "done" | "error"; error?: string }
+interface QueueItem { id: string; file: File; title: string; progress: number; status: "queued" | "uploading" | "done" | "error"; error?: string }
+
+/** Default title of an upload: the file name without its extension (same default as the API). */
+const defaultTitle = (name: string) => name.replace(/\.[^.]+$/, "") || name;
 
 /**
- * Upload dialog: drag & drop or pick several files; uploads one by one with a progress bar each (errors show on the
- * file's row). When every file is uploaded the dialog closes by itself: the files appear in the list (no toast).
- * `documentId` uploads a new version of that document instead.
+ * Upload dialog: drag & drop or pick several files; each file gets a title (prefilled from the file name, editable
+ * before the upload starts), then uploads one by one with a progress bar each (errors show on the file's row). When
+ * every file is uploaded the dialog closes by itself: the files appear in the list (no toast). `documentId` uploads a
+ * new version of that document instead (no title: the document keeps its own). `initialFiles` (files dropped on the
+ * page) are queued when the dialog opens.
  */
-export function UploadDialog({ open, onOpenChange, folderId, documentId, title }: { open: boolean; onOpenChange: (o: boolean) => void; folderId?: string | null; documentId?: string; title?: string }) {
+export function UploadDialog({ open, onOpenChange, folderId, documentId, title, initialFiles }: { open: boolean; onOpenChange: (o: boolean) => void; folderId?: string | null; documentId?: string; title?: string; initialFiles?: File[] | null }) {
     const upload = useUploadFile();
     const inputRef = useRef<HTMLInputElement>(null);
     const [queue, setQueue] = useState<QueueItem[]>([]);
@@ -151,15 +170,17 @@ export function UploadDialog({ open, onOpenChange, folderId, documentId, title }
 
     const add = useCallback((files: FileList | File[]) => {
         const list = Array.from(files).slice(0, documentId ? 1 : 20);
-        setQueue((q) => [...(documentId ? [] : q.filter((x) => x.status !== "done")), ...list.map((file) => ({ id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`, file, progress: 0, status: "queued" as const }))]);
+        setQueue((q) => [...(documentId ? [] : q.filter((x) => x.status !== "done")), ...list.map((file) => ({ id: `${file.name}-${file.size}-${crypto.randomUUID()}`, file, title: defaultTitle(file.name), progress: 0, status: "queued" as const }))]);
     }, [documentId]);
+
+    useEffect(() => { if (open && initialFiles?.length) add(initialFiles); }, [open, initialFiles, add]);
 
     const start = async () => {
         let failed = 0;
         for (const item of queue.filter((q) => q.status === "queued" || q.status === "error")) {
             setQueue((q) => q.map((x) => (x.id === item.id ? { ...x, status: "uploading", progress: 0, error: undefined } : x)));
             try {
-                await upload.mutateAsync({ file: item.file, folder_id: folderId ?? undefined, document_id: documentId, onProgress: (pct) => setQueue((q) => q.map((x) => (x.id === item.id ? { ...x, progress: pct } : x))) });
+                await upload.mutateAsync({ file: item.file, title: documentId ? undefined : item.title.trim() || defaultTitle(item.file.name), folder_id: folderId ?? undefined, document_id: documentId, onProgress: (pct) => setQueue((q) => q.map((x) => (x.id === item.id ? { ...x, progress: pct } : x))) });
                 setQueue((q) => q.map((x) => (x.id === item.id ? { ...x, status: "done", progress: 100 } : x)));
             } catch (e) {
                 failed++;
@@ -176,7 +197,7 @@ export function UploadDialog({ open, onOpenChange, folderId, documentId, title }
             <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
                     <DialogTitle>{title ?? (documentId ? "Upload a new version" : "Upload files")}</DialogTitle>
-                    <DialogDescription>{documentId ? "The new file becomes the current version; older versions are kept." : "Drop files here or choose them. Size and type limits come from the organization settings."}</DialogDescription>
+                    <DialogDescription>{documentId ? "The new file becomes the current version; older versions are kept." : "Drop files here or choose them, and give each a title. Size and type limits come from the organization settings."}</DialogDescription>
                 </DialogHeader>
                 <div
                     role="button"
@@ -193,15 +214,18 @@ export function UploadDialog({ open, onOpenChange, folderId, documentId, title }
                     <input ref={inputRef} type="file" multiple={!documentId} className="hidden" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = ""; }} />
                 </div>
                 {queue.length > 0 && (
-                    <ul className="max-h-64 space-y-2 overflow-y-auto">
+                    <ul className="max-h-72 space-y-2 overflow-y-auto">
                         {queue.map((q) => (
                             <li key={q.id} className="rounded-md border border-border p-2">
                                 <div className="flex items-center gap-2 text-[13px]">
-                                    {q.status === "done" ? <CheckCircle2 className="size-4 shrink-0 text-success" /> : q.status === "error" ? <CircleAlert className="size-4 shrink-0 text-danger" /> : <File className="size-4 shrink-0 text-muted-foreground" />}
-                                    <span className="min-w-0 flex-1 truncate">{q.file.name}</span>
-                                    <span className="text-xs tabular text-muted-foreground">{formatBytes(q.file.size)}</span>
+                                    {q.status === "done" ? <CheckCircle2 className="size-4 shrink-0 text-success" /> : q.status === "error" ? <CircleAlert className="size-4 shrink-0 text-danger" /> : <FileIcon type={fileTypeGroup(q.file.type, q.file.name)} />}
+                                    {documentId || q.status === "done" || q.status === "uploading"
+                                        ? <span className="min-w-0 flex-1 truncate">{documentId ? q.file.name : q.title}</span>
+                                        : <Input value={q.title} maxLength={255} aria-label={`Title for ${q.file.name}`} placeholder={defaultTitle(q.file.name)} className="h-8 min-w-0 flex-1" onChange={(e) => { const v = e.target.value; setQueue((list) => list.map((x) => (x.id === q.id ? { ...x, title: v } : x))); }} />}
+                                    <span className="shrink-0 text-xs tabular text-muted-foreground">{formatBytes(q.file.size)}</span>
                                     {q.status === "queued" && <Button variant="ghost" size="icon-sm" aria-label={`Remove ${q.file.name}`} onClick={() => setQueue((list) => list.filter((x) => x.id !== q.id))}><X /></Button>}
                                 </div>
+                                {!documentId && <p className="mt-1 truncate pl-6 text-xs text-muted-foreground" title={q.file.name}>{q.file.name}</p>}
                                 {q.status === "uploading" && <Progress value={q.progress} className="mt-2 h-1.5" />}
                                 {q.error && <p className="mt-1 text-xs text-danger">{q.error}</p>}
                             </li>

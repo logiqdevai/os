@@ -4,6 +4,7 @@ summary: Turn email, push and SMS on for the organization, pick senders, set dig
 order: 65
 keywords: [notification settings, email sender, sms sender, push, digest time, retention, retries, channels, hide previews]
 permissions: [notifications.settings.manage]
+mcp_tools: [notifications_org_settings_get, notifications_org_settings_update]
 related: [set-organization-notification-defaults, connect-email, connect-sms, turn-on-browser-push]
 ---
 

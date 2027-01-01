@@ -3,7 +3,7 @@ import { ModuleKey } from 'generated/prisma';
 import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { CrmActivitiesService } from './activities.service';
-import { ActivityQuerySchema, CreateActivitySchema } from './dto/activity.dto';
+import { ActivityQuerySchema, CreateActivitySchema, UpdateActivitySchema } from './dto/activity.dto';
 
 @Injectable()
 export class CrmActivitiesMcp implements OnModuleInit {
@@ -29,6 +29,30 @@ export class CrmActivitiesMcp implements OnModuleInit {
                 description: 'Mark an activity completed with an optional outcome.',
                 input: z.object({ id: z.string().uuid(), outcome: z.string().max(2000).optional() }),
                 handler: (ctx, args) => this.activities.complete(ctx, args.id, args.outcome),
+            },
+            {
+                ...base, name: 'crm_activities_summary', permission: 'crm.activities.read',
+                description: 'Counts of the planned activities I own: open, overdue (due before now) and today.',
+                input: z.object({}),
+                handler: (ctx) => this.activities.summary(ctx),
+            },
+            {
+                ...base, name: 'crm_activities_get', permission: 'crm.activities.read',
+                description: 'Get one activity with owner, linked company, deal, lead, contact and participants.',
+                input: z.object({ id: z.string().uuid() }),
+                handler: (ctx, args) => this.activities.findOne(ctx, args.id),
+            },
+            {
+                ...base, name: 'crm_activities_update', permission: 'crm.activities.update',
+                description: 'Update activity fields by id (title, type, status, times, links, outcome…). Participant lists replace the current ones. Use crm_activities_complete to complete it.',
+                input: UpdateActivitySchema.extend({ id: z.string().uuid() }),
+                handler: (ctx, { id, ...dto }) => this.activities.update(ctx, id, dto),
+            },
+            {
+                ...base, name: 'crm_activities_delete', permission: 'crm.activities.delete', sensitive: true,
+                description: 'Move an activity to the CRM trash; it can be restored from the trash until purge_at.',
+                input: z.object({ id: z.string().uuid() }),
+                handler: (ctx, args) => this.activities.remove(ctx, args.id),
             },
         ]);
     }

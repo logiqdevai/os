@@ -4,7 +4,7 @@ summary: Switch whole apps on or off for everyone, or block a single app for one
 order: 50
 keywords: [modules, apps, enable app, disable app, hide app, turn off crm, features, products, module access]
 permissions: [organizations.modules.manage, users.members.manage]
-mcp_tools: [organizations_modules_list]
+mcp_tools: [organizations_modules_list, organizations_modules_set]
 related: [set-up-your-workspace, check-someones-access, create-a-custom-role]
 ---
 

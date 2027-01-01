@@ -1,7 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OrgMailService } from '@/modules/communications/delivery/org-mail.service';
-import { escapeHtml } from '@/shared/utils/html/escape-html.utils';
+import { EmailBrandingService } from '@/shared/email/email-branding.service';
+import { renderEmail } from '@/shared/email/email-layout';
 import { appBaseUrl } from '@/shared/config/app-urls';
 
 /**
@@ -16,6 +17,7 @@ export class ContractMailerService {
     constructor(
         private readonly config: ConfigService,
         private readonly mail: OrgMailService,
+        private readonly branding: EmailBrandingService,
     ) { }
 
     configured(organizationId: string) {
@@ -27,10 +29,17 @@ export class ContractMailerService {
         return `${base}${path}`;
     }
 
-    async send(organizationId: string, to: string, subject: string, lines: string[], cta?: { label: string; url: string }): Promise<boolean> {
-        const html = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#1f2328">${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join('')}${cta ? `<p><a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:10px 16px;background:#1f2328;color:#fff;border-radius:6px;text-decoration:none">${escapeHtml(cta.label)}</a></p><p style="font-size:12px;color:#57606a">${escapeHtml(cta.url)}</p>` : ''}</div>`;
+    /** The sender's name as the emails show it (branding name, cached by EmailBrandingService). */
+    async organizationName(organizationId: string): Promise<string> {
+        return (await this.branding.forOrganization(organizationId)).branding.name;
+    }
+
+    /** The lines are the email's content; the shared branded layout (shared/email) wraps them, in `language` (the contract's). */
+    async send(organizationId: string, to: string, subject: string, lines: string[], cta?: { label: string; url: string }, opts: { language?: string | null } = {}): Promise<boolean> {
         try {
-            await this.mail.send(organizationId, { to, subject, html, text: [...lines, cta ? `${cta.label}: ${cta.url}` : ''].join('\n\n') });
+            const { branding, language } = await this.branding.forOrganization(organizationId);
+            const { html, text } = renderEmail(branding, opts.language ?? language, { paragraphs: lines }, cta);
+            await this.mail.send(organizationId, { to, subject, html, text, from_name: branding.name });
             return true;
         } catch (error) {
             this.logger.warn(`email to ${to} failed: ${(error as Error).message}`);

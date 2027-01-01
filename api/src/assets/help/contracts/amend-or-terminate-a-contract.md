@@ -4,7 +4,7 @@ summary: Add an amendment, change order or statement of work to a signed contrac
 order: 60
 keywords: [amendment, change order, sow, statement of work, terminate, cancel contract, end contract]
 permissions: [contracts.contracts.amend, contracts.contracts.terminate]
-mcp_tools: [contracts_contracts_create, contracts_contracts_terminate]
+mcp_tools: [contracts_contracts_create, contracts_contracts_terminate, contracts_contracts_amend, contracts_contracts_archive, contracts_contracts_unarchive, contracts_contract_history_get]
 related: [contract-renewals, send-contract-for-signature]
 ---
 

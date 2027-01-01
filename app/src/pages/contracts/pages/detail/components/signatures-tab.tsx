@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Check, Copy, Download, FileCheck2, Link2, RotateCw, Send, XCircle } from "lucide-react";
+import { Check, Copy, Download, ExternalLink, FileCheck2, Link2, RotateCw, Send, XCircle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,25 +25,41 @@ import { SignatureStatusBadge, SignerStatusBadge } from "@/components/contracts/
 const ACTIVE = ["NOT_SENT", "SENT", "DELIVERED", "VIEWED", "PARTIALLY_SIGNED"];
 
 /** Copy button that says "Copied" for a moment instead of a toast (a failed copy is still toasted). */
-function CopyButton({ text, label }: { text: string; label: string }) {
+function CopyButton({ text, label, children }: { text: string; label: string; children?: React.ReactNode }) {
     const [copied, setCopied] = useState(false);
     const copy = async () => {
         try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); }
         catch { toast({ variant: "destructive", title: "Copy failed", description: text }); }
     };
-    return <Button size="sm" variant="outline" aria-label={copied ? "Copied" : label} onClick={copy}>{copied ? <Check /> : <Copy />}</Button>;
+    return <Button type="button" size="sm" variant="outline" aria-label={children ? undefined : copied ? "Copied" : label} onClick={copy}>{copied ? <Check className="text-success" /> : <Copy />}{children && (copied ? "Copied" : children)}</Button>;
 }
 
+/** One row per signer: order, name and email, delivery status, then the link with Copy and Open. */
 export function LinksList({ links }: { links: SigningLink[] }) {
+    const all = links.map((l) => `${l.name} <${l.email}>: ${l.url}`).join("\n");
     return (
-        <ul className="space-y-2">
-            {links.map((l) => (
-                <li key={l.signer_id} className="space-y-1 rounded-md border border-border p-2">
-                    <div className="text-[13px] text-foreground">{l.name} <span className="text-xs text-muted-foreground">{l.email}{l.active === false ? " · waits for earlier signers" : ""}</span></div>
-                    <div className="flex gap-2"><Input readOnly value={l.url} aria-label={`Signing link for ${l.name}`} onFocus={(e) => e.currentTarget.select()} className="h-8 text-xs" /><CopyButton text={l.url} label={`Copy the link for ${l.name}`} /></div>
-                </li>
-            ))}
-        </ul>
+        <div className="space-y-3">
+            <ul className="divide-y divide-border overflow-hidden rounded-md border border-border">
+                {links.map((l, i) => (
+                    <li key={l.signer_id} className="space-y-2 bg-card p-3">
+                        <div className="flex items-start gap-3">
+                            <span className="grid size-6 flex-none place-items-center rounded-full bg-secondary text-xs tabular text-muted-foreground">{l.order ?? i + 1}</span>
+                            <div className="min-w-0 flex-1">
+                                <div className="truncate text-[13px] font-medium text-foreground">{l.name}</div>
+                                <div className="truncate text-xs text-muted-foreground">{l.email}</div>
+                            </div>
+                            {l.active === false ? <Badge variant="neutral">Waits for earlier signers</Badge> : l.emailed ? <Badge variant="success">Emailed</Badge> : <Badge variant="info">Share the link</Badge>}
+                        </div>
+                        <div className="flex items-center gap-2 pl-9">
+                            <span title={l.url} aria-label={`Signing link for ${l.name}`} className="flex h-8 min-w-0 flex-1 items-center rounded-md border border-border bg-secondary px-2.5"><span className="truncate select-all font-mono text-xs text-foreground">{l.url}</span></span>
+                            <CopyButton text={l.url} label={`Copy the link for ${l.name}`} />
+                            <Button asChild size="sm" variant="ghost" aria-label={`Open the link for ${l.name}`}><a href={l.url} target="_blank" rel="noreferrer noopener"><ExternalLink /></a></Button>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+            {links.length > 1 && <div className="flex justify-end"><CopyButton text={all} label="Copy all links">Copy all links</CopyButton></div>}
+        </div>
     );
 }
 
@@ -113,9 +130,9 @@ export function SignaturesTab({ contract, version }: { contract: ContractDetail;
                     </div>
                 ))
             )}
-            {version && <SendDialog contract={contract} version={version} open={sendOpen} onOpenChange={setSendOpen} onSent={(res) => setLinks({ title: "Signing links", links: res.links, note: res.email_sent ? "Signers were emailed. You can also share the links." : "Email is not configured; share these links with each signer." })} />}
+            {version && <SendDialog contract={contract} version={version} open={sendOpen} onOpenChange={setSendOpen} onSent={(res) => setLinks({ title: "Signing links", links: res.links, note: res.email_sent ? "Signers whose turn it is were emailed. You can also share the links." : res.mail_configured ? "The email could not be sent; share these links with each signer." : "Email is not configured; share these links with each signer." })} />}
             <Dialog open={!!links} onOpenChange={(o) => !o && setLinks(null)}>
-                <DialogContent className="sm:max-w-lg">
+                <DialogContent className="sm:max-w-xl">
                     <DialogHeader><DialogTitle>{links?.title}</DialogTitle><DialogDescription>{links?.note}</DialogDescription></DialogHeader>
                     {links && <LinksList links={links.links} />}
                     <DialogFooter><Button onClick={() => setLinks(null)}>Done</Button></DialogFooter>
@@ -196,7 +213,7 @@ function ResendDialog({ request, onClose, onSent }: { request: SignatureRequest 
     );
 }
 
-function SendDialog({ contract, version, open, onOpenChange, onSent }: { contract: ContractDetail; version: ContractVersionDetail; open: boolean; onOpenChange: (o: boolean) => void; onSent: (r: { links: SigningLink[]; email_sent: boolean }) => void }) {
+function SendDialog({ contract, version, open, onOpenChange, onSent }: { contract: ContractDetail; version: ContractVersionDetail; open: boolean; onOpenChange: (o: boolean) => void; onSent: (r: { links: SigningLink[]; email_sent: boolean; mail_configured: boolean }) => void }) {
     const send = useSendForSignature();
     const signatories = contract.parties.flatMap((p) => p.signatories.filter((s) => s.is_required).map((s) => ({ ...s, party: p.legal_name, agency: p.party_type === "AGENCY" })));
     const [order, setOrder] = useState<SigningOrder>("SEQUENTIAL");

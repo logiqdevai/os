@@ -27,6 +27,7 @@ export interface Lead {
     email: string | null;
     phone: string | null;
     website: string | null;
+    country: string | null;
     industry: string | null;
     estimated_company_size: string | null;
     estimated_value: Money;
@@ -39,7 +40,6 @@ export interface Lead {
     manual_score: number | null;
     qualification_notes: string | null;
     description: string | null;
-    next_follow_up_at: string | null;
     last_activity_at: string | null;
     converted_at: string | null;
     lost_reason: string | null;
@@ -74,6 +74,7 @@ export interface CreateLeadDto {
     email?: string;
     phone?: string;
     website?: string;
+    country?: string;
     industry?: string;
     estimated_value?: number;
     currency?: string;
@@ -83,7 +84,6 @@ export interface CreateLeadDto {
     manual_score?: number;
     description?: string;
     qualification_notes?: string;
-    next_follow_up_at?: string;
     allow_duplicate?: boolean;
 }
 export type UpdateLeadDto = Partial<CreateLeadDto>;
@@ -93,8 +93,8 @@ export interface ConvertPreview {
     company_matches: { id: string; name: string; website?: string | null; match: string }[];
     contact_matches: { id: string; first_name: string; last_name: string | null; email: string | null; match: string }[];
     defaults: {
-        company: { name: string; website: string | null; industry: string | null; company_size: string | null };
-        contact: { first_name: string; last_name?: string; email: string | null; phone: string | null };
+        company: { name: string; website: string | null; industry: string | null; company_size: string | null; country: string | null };
+        contact: { first_name: string; last_name?: string; email: string | null; phone: string | null; country: string | null };
         deal: { name: string; value: Money; currency: string | null; pipeline_id?: string; stage_id?: string; owner_membership_id: string | null };
     };
     allowed: { company: boolean; contact: boolean; deal: boolean; financials: boolean };

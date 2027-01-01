@@ -12,7 +12,9 @@ import { useListParams } from "@/hooks/use-list-params";
 import { usePermission } from "@/hooks/use-permission";
 import { useProjects, useSetProjectFavorite } from "@/features/projects/hooks/use-projects";
 import type { ProjectListItem } from "@/features/projects/interfaces/projects.interfaces";
-import { ProjectHealthFilterOptions, ProjectStageFilterOptions } from "@/config/constants/dropdowns/projects/project-form.options";
+import { ProjectStageFilterOptions } from "@/config/constants/dropdowns/projects/project-form.options";
+import { ActiveFilters, FilterMenu } from "@/components/ui/filter-menu";
+import { PROJECT_FILTER_KEYS, startRange, useProjectFilters } from "./use-project-filters";
 import { formatDate, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { HealthBadge, ProgressBar, ProjectDot, ProjectStatusBadge } from "@/components/projects/project-badges";
@@ -21,16 +23,19 @@ import { Routes } from "@/routes/routes";
 /**
  * /projects — all projects in the caller's scope, list or grid, with filters and favorites.
  * @perm VIEW projects.projects.read · create projects.projects.create · budget column projects.finance.read
- * @api GET /projects · POST/DELETE /projects/:id/favorite
+ * Filters (Filter menu + chips, all in the URL): status, health, priority, type, customer, contact (stakeholder), owner, member, tags, target date, start date.
+ * @api GET /projects?status_id=&health=&priority=&type_id=&company_id=&contact_id=&owner_id=&member_id=&tag_id=&due=&start_from=&start_to= · POST/DELETE /projects/:id/favorite
  * @states loading · empty · empty-filtered · error / 403
  */
 export default function ProjectsListPage() {
-    const { params, setPage, search, setSearch, filters, setFilter } = useListParams({ limit: 24 });
+    const { params, setPage, search, setSearch, filters, setFilter, setFilters } = useListParams({ limit: 24 });
     const stage = filters.stage ?? "active";
     const view = filters.view === "grid" ? "grid" : "list";
-    const query: Record<string, unknown> = { ...params, order_by: "updated_at" };
+    const filterDefs = useProjectFilters(filters);
+    const query: Record<string, unknown> = { ...params, order_by: "updated_at", ...startRange(filters.start) };
     delete query.stage;
     delete query.view;
+    delete query.start;
     // GET /projects hides completed / cancelled projects unless a status filter or include_closed asks for them.
     if (stage === "all") query.include_closed = true;
     else if (stage === "archived") { query.archived = true; query.include_closed = true; }
@@ -38,7 +43,8 @@ export default function ProjectsListPage() {
     const projects = useProjects(query);
     const favorite = useSetProjectFavorite();
     const canFinance = usePermission("projects.finance.read");
-    const filtered = !!search || !!filters.health || !!filters.favorites || stage !== "active";
+    const filtered = !!search || !!filters.favorites || stage !== "active" || PROJECT_FILTER_KEYS.some((k) => filters[k] && filters[k] !== "all");
+    const clearFilters = () => setFilters(Object.fromEntries(PROJECT_FILTER_KEYS.map((k) => [k, null])));
 
     const star = (p: ProjectListItem) => (
         <button
@@ -113,10 +119,7 @@ export default function ProjectsListPage() {
                     <SelectTrigger className="h-8 w-36" aria-label="Filter by stage"><SelectValue /></SelectTrigger>
                     <SelectContent>{ProjectStageFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                 </Select>
-                <Select value={filters.health ?? "all"} onValueChange={(v) => setFilter("health", v)}>
-                    <SelectTrigger className="h-8 w-36" aria-label="Filter by health"><SelectValue /></SelectTrigger>
-                    <SelectContent>{ProjectHealthFilterOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
-                </Select>
+                <FilterMenu filters={filterDefs} values={filters} onChange={setFilter} onClear={clearFilters} />
                 <Button variant={filters.favorites ? "secondary" : "ghost"} size="sm" aria-pressed={!!filters.favorites} onClick={() => setFilter("favorites", filters.favorites ? null : "true")}>
                     <Star className={cn(filters.favorites && "fill-current text-warning")} /> Starred
                 </Button>
@@ -125,6 +128,7 @@ export default function ProjectsListPage() {
                     <Button variant={view === "grid" ? "secondary" : "ghost"} size="icon-sm" className="size-6" aria-label="Grid view" aria-pressed={view === "grid"} onClick={() => setFilter("view", "grid")}><LayoutGrid /></Button>
                 </div>
             </TableToolbar>
+            <ActiveFilters filters={filterDefs} values={filters} onRemove={(k) => setFilter(k, null)} onClear={clearFilters} />
 
             {view === "list" ? (
                 <DataTable
@@ -140,7 +144,7 @@ export default function ProjectsListPage() {
                     empty={{
                         icon: FolderKanban,
                         title: filtered ? "No projects match these filters" : "No projects yet",
-                        description: filtered ? "Try another stage or clear the search." : "Create your first project, or start from a template.",
+                        description: filtered ? "Try other filters, another stage or clear the search." : "Create your first project, or start from a template.",
                     }}
                 />
             ) : projects.isPending ? (

@@ -4,7 +4,7 @@ summary: Send a bulk email or SMS to your lists and segments in four steps: audi
 order: 50
 keywords: [campaign, newsletter, bulk email, mass email, email blast, sms campaign, marketing email, send campaign]
 permissions: [communications.campaigns.create, communications.campaigns.update, communications.campaigns.send, communications.campaigns.archive, communications.campaigns.delete, communications.trash.manage]
-mcp_tools: [communications_campaigns_create, communications_campaigns_update, communications_campaigns_set_audience, communications_campaigns_preflight, communications_campaigns_send, communications_campaigns_archive, communications_campaigns_restore, communications_trash_list, communications_trash_restore]
+mcp_tools: [communications_campaigns_create, communications_campaigns_update, communications_campaigns_set_audience, communications_campaigns_preflight, communications_campaigns_send, communications_campaigns_archive, communications_campaigns_restore, communications_trash_list, communications_trash_restore, communications_campaigns_audience_resolve, communications_campaigns_test_send, communications_campaigns_duplicate, communications_campaigns_delete, communications_overview_read, communications_settings_get, communications_settings_update]
 related: [build-an-audience-segment, create-a-recipient-list, schedule-repeat-or-ab-test-a-campaign, approve-a-campaign, track-campaign-results, restore-from-the-trash]
 ---
 

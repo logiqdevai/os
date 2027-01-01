@@ -68,6 +68,27 @@ export function TaskRepeatMarker({ task, className }: { task: { has_recurrence?:
     );
 }
 
+/**
+ * Progress of a parent task's sub-tasks: a small ring plus "done/total" (nested task rows, board cards).
+ * @data Task.subtask_progress (live sub-tasks; cancelled ones count in neither number)
+ */
+export function SubtaskProgress({ progress, className }: { progress: { done: number; total: number } | undefined; className?: string }) {
+    if (!progress?.total) return null;
+    const ratio = Math.min(1, progress.done / progress.total);
+    const r = 5;
+    const c = 2 * Math.PI * r;
+    const label = `${progress.done} of ${progress.total} sub-tasks done`;
+    return (
+        <span className={cn("inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground tabular", className)} title={label} aria-label={label}>
+            <svg viewBox="0 0 14 14" className="size-3.5 -rotate-90" aria-hidden>
+                <circle cx="7" cy="7" r={r} fill="none" strokeWidth="2" className="stroke-border" />
+                <circle cx="7" cy="7" r={r} fill="none" strokeWidth="2" strokeDasharray={c} strokeDashoffset={c * (1 - ratio)} strokeLinecap="round" className={ratio === 1 ? "stroke-success" : "stroke-info"} />
+            </svg>
+            {progress.done}/{progress.total}
+        </span>
+    );
+}
+
 /** Small colored dot for labels. */
 export function LabelDot({ color }: { color: string | null | undefined }) {
     return <ColorDot color={color} />;

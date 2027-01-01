@@ -72,6 +72,20 @@ export const TemplateQuerySchema = BaseListQuerySchema.extend({
 });
 export type TemplateQuery = z.infer<typeof TemplateQuerySchema>;
 
+/** Zod twins of CreateTemplateDto / UpdateTemplateDto, for MCP tools. */
+export const CreateTemplateSchema = z.object({
+    name: z.string().min(1).max(120),
+    description: z.string().max(1000).optional(),
+    icon: z.string().max(16).optional(),
+    page_type: z.nativeEnum(WikiPageType).optional(),
+    category: z.nativeEnum(WikiTemplateCategory).optional().describe('Gallery section. Defaults to OTHER.'),
+    is_featured: z.boolean().optional(),
+    content_markdown: z.string().max(200_000).optional().describe('Template body in Markdown, same dialect as page bodies.'),
+    space_id: z.string().uuid().optional().describe('Offer the template only inside this space.'),
+    default_review_interval_days: z.number().int().min(1).max(730).optional(),
+});
+export const UpdateTemplateSchema = CreateTemplateSchema.partial().extend({ id: z.string().uuid() });
+
 /** Save an existing page as an organization template (Notion: "Save as template"). Name defaults to the page title. */
 export const TemplateFromPageSchema = z.object({
     page_id: z.string().uuid().describe('ID of the page to save as a template (UUID). You must be able to read it.'),

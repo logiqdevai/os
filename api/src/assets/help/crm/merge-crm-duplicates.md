@@ -4,7 +4,7 @@ summary: Review companies, contacts and leads that look the same, merge the real
 order: 100
 keywords: [duplicate, dedupe, merge, clean up, double record, same company]
 permissions: [crm.companies.merge, crm.contacts.merge, crm.leads.merge]
-mcp_tools: [crm_duplicates_read, crm_duplicates_dismiss, crm_records_merge_preview, crm_records_merge]
+mcp_tools: [crm_duplicates_read, crm_duplicates_dismiss, crm_records_merge_preview, crm_records_merge, crm_duplicate_rules_list, crm_duplicate_rules_set]
 related: [companies-and-contacts, import-crm-records]
 ---
 

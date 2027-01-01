@@ -31,3 +31,5 @@ export const StartTimerSchema = z.object({
     is_billable: z.boolean().nullable().optional(),
     stop_current: z.boolean().optional(),
 });
+
+export const UpdateTimerSchema = StartTimerSchema.omit({ stop_current: true }).extend({ id: z.string().uuid() });

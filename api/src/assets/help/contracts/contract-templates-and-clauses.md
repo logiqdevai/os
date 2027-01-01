@@ -4,7 +4,7 @@ summary: Keep approved contract language in a clause library, build templates fr
 order: 70
 keywords: [template, clause library, boilerplate, contract type, standard terms, approval rules, legal language]
 permissions: [contracts.templates.manage, contracts.clauses.manage, contracts.types.manage, contracts.approval_rules.manage]
-mcp_tools: [contracts_templates_list, contracts_clauses_list]
+mcp_tools: [contracts_templates_list, contracts_clauses_list, contracts_templates_get, contracts_templates_create, contracts_templates_update, contracts_template_versions_create, contracts_template_versions_publish, contracts_templates_deprecate, contracts_clauses_get, contracts_clauses_usage, contracts_clauses_create, contracts_clauses_update, contracts_clause_versions_create, contracts_types_list, contracts_types_get, contracts_types_create, contracts_types_update, contracts_types_archive, contracts_types_unarchive, contracts_approval_rules_list, contracts_approval_rules_create, contracts_approval_rules_update, contracts_approval_rules_delete]
 related: [create-a-contract, review-and-approve-a-contract]
 ---
 

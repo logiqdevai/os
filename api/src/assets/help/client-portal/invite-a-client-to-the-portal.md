@@ -4,7 +4,7 @@ summary: Give people from a customer company access to the client portal by invi
 order: 10
 keywords: [invite client, customer login, portal access, give client access, add portal user, client account]
 permissions: [portal.users.manage, portal.users.read]
-mcp_tools: [portal_clients_read, portal_client_contacts_read, portal_invitations_manage]
+mcp_tools: [portal_clients_read, portal_client_contacts_read, portal_invitations_manage, portal_roles_list, portal_invitations_list, portal_invitations_resend, portal_invitations_cancel]
 related: [portal-roles-and-permissions, manage-portal-users, what-clients-see-in-the-portal, enable-the-portal-for-a-client]
 ---
 
@@ -18,6 +18,8 @@ CRM. Each person gets a link to create their portal account, or to sign in if th
 
 ## Steps
 1. Go to [Portal users](/client-portal/users) and click **Invite**. (Or open the client in [Clients](/client-portal/clients) and click **Invite** there.)
+   To invite one person, open their contact in the [CRM](/crm/contacts) and pick **Invite to client portal** in the
+   **More actions** menu (⋯). The client and the contact are picked for you. The contact needs a company and an email.
 2. Pick the **Client**.
 3. Under **Contacts**, tick the people to invite. Contacts already in the portal, already invited or without an email cannot be picked.
 4. For each person, keep **Default role** or choose a portal role, such as Customer Finance for someone who pays invoices.

@@ -1,24 +1,40 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { ForbiddenException, Injectable, OnModuleInit } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
 import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
+import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
 import { TimeEntriesService } from './entries/time-entries.service';
 import { TimersService } from './timers/timers.service';
 import { TimesheetsService } from './timesheets/timesheets.service';
 import { BillingRatesService } from './rates/billing-rates.service';
 import { TimeReportsService } from './reports/time-reports.service';
-import { CreateTimeEntrySchema, UpdateTimeEntrySchema } from './entries/dto/time-entry.dto';
+import { CreateTimeEntrySchema, OptionalReasonSchema, ReasonSchema, UpdateTimeEntrySchema, WeekGridSchema } from './entries/dto/time-entry.dto';
 import { TimeEntryQuerySchema } from './entries/dto/time-entry-query.schema';
-import { StartTimerSchema } from './timers/dto/timer.dto';
-import { DecideTimesheetSchema, RejectTimesheetSchema, SubmitTimesheetSchema, TimesheetQuerySchema } from './timesheets/dto/timesheet.dto';
-import { BillingRateQuerySchema, ResolveRateQuerySchema } from './rates/dto/billing-rate.dto';
+import { StartTimerSchema, UpdateTimerSchema } from './timers/dto/timer.dto';
+import { BulkTimesheetSchema, DecideTimesheetSchema, ReasonTimesheetSchema, RejectTimesheetSchema, SubmitTimesheetSchema, TimesheetQuerySchema, WeekQuerySchema } from './timesheets/dto/timesheet.dto';
+import { BillingRateQuerySchema, CreateBillingRateSchema, ResolveRateQuerySchema, UpdateBillingRateSchema } from './rates/dto/billing-rate.dto';
 import { TimeReportQuerySchema, UnbilledQuerySchema } from './reports/dto/time-report.dto';
 import { TimeSuggestionsService } from './suggestions/time-suggestions.service';
 import { TimeReportSchedulesService } from './schedules/time-report-schedules.service';
-import { ScheduleSchema } from './schedules/dto/time-report-schedules.dto';
-import { AcceptSuggestionSchema, GenerateSuggestionsSchema, SuggestionQuerySchema } from './suggestions/dto/time-suggestions.dto';
+import { ScheduleInput, ScheduleSchema, UpdateScheduleSchema } from './schedules/dto/time-report-schedules.dto';
+import { AcceptSuggestionSchema, BulkSchema, GenerateSuggestionsSchema, SuggestionQuerySchema } from './suggestions/dto/time-suggestions.dto';
+import { TimeSettingsService } from './settings/time-settings.service';
+import { CreateActivityTypeSchema, LookupQuerySchema, UpdateActivityTypeSchema, UpdateProjectTimeSettingsSchema, UpdateTimeSettingsSchema } from './settings/dto/time-settings.dto';
+import { TimeLookupsService } from './common/time-lookups.service';
+import { TIME_IMPORT_FIELDS, TimeImportService } from './imports/time-import.service';
+import { TimeImportMappingSchema, UploadTimeImportSchema } from './imports/dto/time-import.dto';
+import { TIME_ANY_READ } from './common/time-permissions';
 
 const M = ModuleKey.TIME_TRACKING;
+const id = z.object({ id: z.string().uuid() });
+/** Keys besides `permission` of the other time.entries.read_* keys (REST `@RequireAnyPermission(...TIME_ANY_READ)`). */
+const READ_WIDER = TIME_ANY_READ.filter((k) => k !== 'time.entries.read_own');
+
+/** REST `@RequirePermission(a, b)` needs every key: the tool's `permission` covers `a`, this checks the others. */
+function needs(ctx: OrgContext, ...keys: string[]) {
+    for (const key of keys) if (!ctx.can(key)) throw new ForbiddenException({ message: `You need the permission ${key}.`, code: 'permission_denied', permission: key });
+}
 
 /** 18 Time Tracking MCP tools — thin adapters over the same services as REST; scope is narrowed inside the services. */
 @Injectable()
@@ -32,6 +48,9 @@ export class TimeMcp implements OnModuleInit {
         private readonly reports: TimeReportsService,
         private readonly suggestions: TimeSuggestionsService,
         private readonly schedules: TimeReportSchedulesService,
+        private readonly settings: TimeSettingsService,
+        private readonly lookups: TimeLookupsService,
+        private readonly imports: TimeImportService,
     ) { }
 
     onModuleInit() {
@@ -58,10 +77,64 @@ export class TimeMcp implements OnModuleInit {
             { name: 'time_suggestions_generate', description: 'Scan my task activity (and my calendar when the organization turns on calendar capture) for new suggestions (last 14 days by default).', permission: 'time.entries.create_own', module: M, resource_type: 'time_suggestion', input: GenerateSuggestionsSchema, handler: (ctx, a) => this.suggestions.generate(ctx, a) },
             { name: 'time_suggestions_accept', description: 'Accept a suggestion (optionally edited); creates a draft time entry.', permission: 'time.entries.create_own', module: M, resource_type: 'time_suggestion', input: AcceptSuggestionSchema.extend({ id: z.string().uuid() }), handler: (ctx, { id, ...dto }) => this.suggestions.accept(ctx, id, dto) },
             { name: 'time_suggestions_dismiss', description: 'Dismiss a suggestion so it is not proposed again.', permission: 'time.entries.create_own', module: M, resource_type: 'time_suggestion', input: z.object({ id: z.string().uuid() }), handler: (ctx, a) => this.suggestions.dismiss(ctx, a.id) },
-            { name: 'time_report_schedules_list', description: 'Scheduled e-mailed time reports.', permission: 'time.entries.export', module: M, resource_type: 'time_report_schedule', input: z.object({}), handler: (ctx) => this.schedules.list(ctx) },
-            { name: 'time_report_schedules_create', description: 'Schedule an e-mailed time report (runs as you).', permission: 'time.entries.export', module: M, resource_type: 'time_report_schedule', sensitive: true, input: ScheduleSchema, handler: (ctx, a) => this.schedules.create(ctx, a) },
+            { name: 'time_report_schedules_list', description: 'Scheduled e-mailed time reports.', permission: 'time.entries.export', module: M, resource_type: 'time_report_schedule', input: z.object({}), handler: async (ctx) => { needs(ctx, 'time.reports.read'); return this.schedules.list(ctx); } },
+            { name: 'time_report_schedules_create', description: 'Schedule an e-mailed time report (runs as you).', permission: 'time.entries.export', module: M, resource_type: 'time_report_schedule', sensitive: true, input: ScheduleSchema, handler: async (ctx, a) => { needs(ctx, 'time.reports.read'); return this.schedules.create(ctx, a); } },
             { name: 'time_unbilled_list', description: 'Approved billable time not yet invoiced, grouped by customer and project.', permission: 'time.entries.read_all', module: M, resource_type: 'time_entry', input: UnbilledQuerySchema, handler: (ctx, a) => this.reports.unbilled(ctx, a) },
             { name: 'time_unbilled_entries_list', description: 'Approved billable time not yet invoiced, one row per entry (date, project, person, activity, task, hours, rate); filter by company_id, project_id or to. Pass the ids to finance_invoices_create_from_time or finance_invoices_add_time.', permission: 'time.entries.read_all', module: M, resource_type: 'time_entry', input: UnbilledQuerySchema, handler: (ctx, a) => this.reports.unbilledEntries(ctx, a) },
+            // Entries
+            { name: 'time_entries_week_save', description: 'Save a week grid in one go (period_start = any day of the week, rows by project / task / activity / billable with minutes per day; 0 deletes that cell). Omit membership_id for my own week.', permission: 'time.entries.update_own', any_permissions: ['time.entries.update_team'], module: M, resource_type: 'time_entry', input: WeekGridSchema, handler: (ctx, a) => this.entries.saveWeek(ctx, a) },
+            { name: 'time_entries_approve', description: 'Approve one submitted time entry (optional reason). For a whole week use time_timesheets_approve.', permission: 'time.entries.approve', module: M, resource_type: 'time_entry', sensitive: true, input: OptionalReasonSchema.extend({ id: z.string().uuid() }), handler: (ctx, a) => this.entries.decide(ctx, a.id, true, a.reason) },
+            { name: 'time_entries_reject', description: 'Reject one submitted time entry with a reason (3-1,000 characters); the member can fix and resubmit it.', permission: 'time.entries.approve', module: M, resource_type: 'time_entry', sensitive: true, input: ReasonSchema.extend({ id: z.string().uuid() }), handler: (ctx, a) => this.entries.decide(ctx, a.id, false, a.reason) },
+            { name: 'time_entries_unlock', description: 'Unlock an approved or locked time entry with a reason so it can be edited again (invoiced entries stay locked).', permission: 'time.entries.unlock', module: M, resource_type: 'time_entry', sensitive: true, input: ReasonSchema.extend({ id: z.string().uuid() }), handler: (ctx, a) => this.entries.unlock(ctx, a.id, a.reason) },
+            { name: 'time_entries_export', description: 'Export time entries as CSV text ({ filename, row_count, csv }) with the same filters as time_reports_read. Recorded in the export history (time_exports_list).', permission: 'time.entries.export', module: M, resource_type: 'time_export', sensitive: true, input: TimeReportQuerySchema, handler: (ctx, a) => this.reports.exportCsv(ctx, a) },
+            { name: 'time_exports_list', description: 'The 50 most recent time exports, manual and scheduled (filters, row count, status, who). Mine, or everyone\'s with time.entries.read_all.', permission: 'time.entries.export', module: M, resource_type: 'time_export', input: z.object({}), handler: (ctx) => this.reports.exports(ctx) },
+            // Timers
+            { name: 'time_timers_update', description: 'Change what my running timer is for (project, task, ticket, activity type, description, is_billable) without touching its elapsed time.', permission: 'time.entries.create_own', module: M, resource_type: 'timer', input: UpdateTimerSchema, handler: (ctx, { id, ...dto }) => this.timers.update(ctx, id, dto) },
+            { name: 'time_timers_pause', description: 'Pause my running timer; paused time is not counted.', permission: 'time.entries.create_own', module: M, resource_type: 'timer', input: id, handler: (ctx, a) => this.timers.pause(ctx, a.id) },
+            { name: 'time_timers_resume', description: 'Resume my paused timer.', permission: 'time.entries.create_own', module: M, resource_type: 'timer', input: id, handler: (ctx, a) => this.timers.resume(ctx, a.id) },
+            { name: 'time_timers_discard', description: 'Throw my running timer away without creating a time entry (use time_timers_stop to save it).', permission: 'time.entries.create_own', module: M, resource_type: 'timer', sensitive: true, input: id, handler: (ctx, a) => this.timers.discard(ctx, a.id) },
+            // Timesheets
+            { name: 'time_timesheets_get', description: 'One timesheet with member, approver, totals, entries and its action history; can_approve says whether I may decide it now.', permission: 'time.entries.read_own', any_permissions: [...READ_WIDER, 'time.timesheets.approve'], module: M, resource_type: 'timesheet', input: id, handler: (ctx, a) => this.sheets.findOne(ctx, a.id) },
+            { name: 'time_timesheets_team_read', description: 'Timesheet status of every member in my team scope for one week (period_start; optional scope team|all, team_id, status incl. NOT_STARTED).', permission: 'time.entries.read_team', any_permissions: ['time.entries.read_all'], module: M, resource_type: 'timesheet', input: WeekQuerySchema.omit({ membership_id: true }), handler: (ctx, a) => this.sheets.team(ctx, a) },
+            { name: 'time_timesheets_bulk_decide', description: 'Approve or reject up to 200 timesheets (action approve|reject; comment required to reject). Failures do not stop the others; returns results per id.', permission: 'time.timesheets.approve', module: M, resource_type: 'timesheet', sensitive: true, input: BulkTimesheetSchema, handler: (ctx, a) => this.sheets.bulk(ctx, a) },
+            { name: 'time_timesheets_reopen', description: 'Reopen a submitted or rejected timesheet so it can be edited again (my own, or as its approver). Optional comment.', permission: 'time.timesheets.submit_own', any_permissions: ['time.timesheets.approve'], module: M, resource_type: 'timesheet', input: DecideTimesheetSchema, handler: (ctx, a) => this.sheets.reopen(ctx, a.id, a.comment) },
+            { name: 'time_timesheets_unlock', description: 'Unlock an approved or locked timesheet with a reason: it becomes OPEN and its entries go back to draft, except invoiced ones.', permission: 'time.entries.unlock', module: M, resource_type: 'timesheet', sensitive: true, input: ReasonTimesheetSchema, handler: (ctx, a) => this.sheets.unlock(ctx, a.id, a.reason) },
+            // Suggestions
+            { name: 'time_suggestions_accept_many', description: 'Accept up to 100 pending suggestions as proposed, each creating a draft time entry; failures do not stop the others.', permission: 'time.entries.create_own', module: M, resource_type: 'time_suggestion', input: BulkSchema, handler: (ctx, a) => this.suggestions.acceptMany(ctx, a.ids) },
+            // Rates
+            { name: 'time_rates_get', description: 'One billing or cost rate with its target and how many entries use it (a rate in use can only change name, notes and end date).', permission: 'time.rates.read', module: M, resource_type: 'billing_rate', input: id, handler: (ctx, a) => this.rates.findOne(ctx, a.id) },
+            { name: 'time_rates_create', description: 'Create a rate: kind BILLING|COST, scope (ORGANIZATION, PROJECT, MEMBER, PROJECT_MEMBER, PRODUCT) with its target, optional activity type, currency, hourly_rate, effective_from / effective_to.', permission: 'time.rates.manage', module: M, resource_type: 'billing_rate', sensitive: true, input: CreateBillingRateSchema, handler: (ctx, a) => this.rates.create(ctx, a) },
+            { name: 'time_rates_update', description: 'Update a rate. Once entries use it only name, notes and effective_to may change (end-date it and create a new rate).', permission: 'time.rates.manage', module: M, resource_type: 'billing_rate', sensitive: true, input: UpdateBillingRateSchema, handler: (ctx, { id, ...dto }) => this.rates.update(ctx, id, dto) },
+            { name: 'time_rates_archive', description: 'Archive a rate so it no longer applies to new or edited entries; entries keep their snapshot.', permission: 'time.rates.manage', module: M, resource_type: 'billing_rate', sensitive: true, input: id, handler: (ctx, a) => this.rates.archive(ctx, a.id) },
+            { name: 'time_rates_restore', description: 'Restore an archived rate (refused with rate_overlap when a live rate now covers its days).', permission: 'time.rates.manage', module: M, resource_type: 'billing_rate', sensitive: true, input: id, handler: (ctx, a) => this.rates.restore(ctx, a.id) },
+            // Report schedules
+            { name: 'time_report_schedules_reports', description: 'Reports a schedule can send (key for report_key, label, grouping).', permission: 'time.entries.export', module: M, resource_type: 'time_report_schedule', input: z.object({}), handler: async (ctx) => { needs(ctx, 'time.reports.read'); return this.schedules.reportKeys(); } },
+            { name: 'time_report_schedules_update', description: 'Change a report schedule (same fields as time_report_schedules_create; left-out fields keep their value). is_active false pauses it.', permission: 'time.entries.export', module: M, resource_type: 'time_report_schedule', sensitive: true, input: UpdateScheduleSchema.extend({ id: z.string().uuid() }), handler: async (ctx, { id, ...dto }) => { needs(ctx, 'time.reports.read'); return this.schedules.update(ctx, id, dto as Partial<ScheduleInput>); } },
+            { name: 'time_report_schedules_delete', description: 'Delete a report schedule permanently; exports it produced stay in the history.', permission: 'time.entries.export', module: M, resource_type: 'time_report_schedule', sensitive: true, input: id, handler: async (ctx, a) => { needs(ctx, 'time.reports.read'); return this.schedules.remove(ctx, a.id); } },
+            { name: 'time_report_schedules_run', description: 'Send a scheduled report to its recipients now.', permission: 'time.entries.export', module: M, resource_type: 'time_report_schedule', sensitive: true, input: id, handler: async (ctx, a) => { needs(ctx, 'time.reports.read'); return this.schedules.runNow(ctx, a.id); } },
+            // Settings
+            { name: 'time_settings_get', description: 'Organization time-tracking settings: week start, approval policy, rounding, entry rules, timers, reminders, utilization.', permission: 'time.entries.read_own', any_permissions: [...READ_WIDER, 'time.settings.manage'], module: M, resource_type: 'time_settings', input: z.object({}), handler: (ctx) => this.settings.get(ctx) },
+            { name: 'time_settings_update', description: 'Update organization time-tracking settings; send only the fields to change.', permission: 'time.settings.manage', module: M, resource_type: 'time_settings', input: UpdateTimeSettingsSchema, handler: (ctx, a) => this.settings.update(ctx, a) },
+            { name: 'time_activity_types_list', description: 'Activity types (Development, Meeting …) in display order with colour and billable default. include_archived "true" adds archived ones.', permission: 'time.entries.read_own', any_permissions: [...READ_WIDER, 'time.settings.manage'], module: M, resource_type: 'time_activity_type', input: LookupQuerySchema.pick({ include_archived: true }), handler: (ctx, a) => this.settings.listActivityTypes(ctx, a.include_archived === 'true') },
+            { name: 'time_activity_types_create', description: 'Create an activity type (name, description, color, default_billable, default_non_billable_category, is_default, sort_order).', permission: 'time.settings.manage', module: M, resource_type: 'time_activity_type', input: CreateActivityTypeSchema, handler: (ctx, a) => this.settings.createActivityType(ctx, a) },
+            { name: 'time_activity_types_update', description: 'Update an activity type; send only the fields to change.', permission: 'time.settings.manage', module: M, resource_type: 'time_activity_type', input: UpdateActivityTypeSchema, handler: (ctx, { id, ...dto }) => this.settings.updateActivityType(ctx, id, dto) },
+            { name: 'time_activity_types_archive', description: 'Archive an activity type; existing entries keep it.', permission: 'time.settings.manage', module: M, resource_type: 'time_activity_type', input: id, handler: (ctx, a) => this.settings.archiveActivityType(ctx, a.id) },
+            { name: 'time_activity_types_restore', description: 'Restore an archived activity type.', permission: 'time.settings.manage', module: M, resource_type: 'time_activity_type', input: id, handler: (ctx, a) => this.settings.archiveActivityType(ctx, a.id, true) },
+            { name: 'time_project_settings_list', description: 'Projects with their time settings, default activity type, approver, budget hours and logged minutes (up to 300; optional search).', permission: 'time.settings.manage', module: M, resource_type: 'time_project_settings', input: LookupQuerySchema.pick({ search: true }), handler: (ctx, a) => this.settings.listProjectSettings(ctx, a.search) },
+            { name: 'time_project_settings_get', description: 'A project\'s time settings and whether new time on it starts billable (resolved_default_billable, resolved_from).', permission: 'time.settings.manage', any_permissions: ['projects.projects.read'], module: M, resource_type: 'time_project_settings', input: z.object({ project_id: z.string().uuid() }), handler: (ctx, a) => this.settings.getProjectSettings(ctx, a.project_id) },
+            { name: 'time_project_settings_update', description: 'Update a project\'s time settings (default_billable, default activity type, approver, time_tracking_enabled, members_only, require_task, hours_alert_percent).', permission: 'time.settings.manage', module: M, resource_type: 'time_project_settings', input: UpdateProjectTimeSettingsSchema, handler: (ctx, { project_id, ...dto }) => this.settings.updateProjectSettings(ctx, project_id, dto) },
+            // Lookups for logging time
+            { name: 'time_projects_lookup', description: 'Projects I can log time on (up to 100; optional search) with their time defaults.', permission: 'time.entries.create_own', any_permissions: ['time.entries.create_team', ...TIME_ANY_READ], module: M, resource_type: 'project', input: LookupQuerySchema.pick({ search: true }), handler: (ctx, a) => this.lookups.projects(ctx, a.search) },
+            { name: 'time_tasks_lookup', description: 'Tasks to log time on (up to 100, open first; optional project_id, search).', permission: 'time.entries.create_own', any_permissions: ['time.entries.create_team', ...TIME_ANY_READ], module: M, resource_type: 'task', input: LookupQuerySchema.pick({ project_id: true, search: true }), handler: (ctx, a) => this.lookups.tasks(ctx, a.project_id, a.search) },
+            { name: 'time_tickets_lookup', description: 'Support tickets to log time on (up to 100, open first; optional project_id, search).', permission: 'time.entries.create_own', any_permissions: ['time.entries.create_team', ...TIME_ANY_READ], module: M, resource_type: 'support_ticket', input: LookupQuerySchema.pick({ project_id: true, search: true }), handler: (ctx, a) => this.lookups.tickets(ctx, a.project_id, a.search) },
+            { name: 'time_members_lookup', description: 'Members whose time I can see (scope mine|team|all, default all, capped at my read permission).', permission: 'time.entries.read_own', any_permissions: READ_WIDER, module: M, resource_type: 'membership', input: LookupQuerySchema.pick({ scope: true }), handler: (ctx, a) => this.lookups.members(ctx, a.scope ?? 'all') },
+            // CSV import (CSV sent as text)
+            { name: 'time_imports_list', description: 'Time CSV import jobs, newest first, with status and row counts.', permission: 'time.imports.manage', module: M, resource_type: 'time_import', input: BaseListQuerySchema, handler: (ctx, a) => this.imports.list(ctx, a) },
+            { name: 'time_imports_fields', description: 'Target fields a CSV column can be mapped to in a time import.', permission: 'time.imports.manage', module: M, resource_type: 'time_import', input: z.object({}), handler: async () => TIME_IMPORT_FIELDS },
+            { name: 'time_imports_get', description: 'One import job with columns, sample rows, current mapping, available fields and row errors.', permission: 'time.imports.manage', module: M, resource_type: 'time_import', input: id, handler: (ctx, a) => this.imports.findOne(ctx, a.id) },
+            { name: 'time_imports_upload', description: 'Start a time import from CSV text (header row first, up to 10,000 rows). Then map columns with time_imports_map and run it with time_imports_run.', permission: 'time.imports.manage', module: M, resource_type: 'time_import', sensitive: true, input: UploadTimeImportSchema, handler: async (ctx, a) => { needs(ctx, 'time.entries.create_own'); return this.imports.upload(ctx, a); } },
+            { name: 'time_imports_map', description: 'Set the column mapping of an import (CSV header → field key from time_imports_fields) and get a preview of what would be imported.', permission: 'time.imports.manage', module: M, resource_type: 'time_import', sensitive: true, input: TimeImportMappingSchema.extend({ id: z.string().uuid() }), handler: async (ctx, a) => { needs(ctx, 'time.entries.create_own'); return this.imports.preview(ctx, a.id, a.columns); } },
+            { name: 'time_imports_run', description: 'Run a mapped import: creates the time entries.', permission: 'time.imports.manage', module: M, resource_type: 'time_import', sensitive: true, input: id, handler: async (ctx, a) => { needs(ctx, 'time.entries.create_own'); return this.imports.run(ctx, a.id); } },
         ]);
     }
 }

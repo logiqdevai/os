@@ -9,6 +9,7 @@ import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { displayName } from '@/shared/utils/people/display-name.utils';
 import { CalendarAccessService, atLeast } from './calendar-access.service';
+import { ResourcesService } from './resources.service';
 import { CalendarEventQuery, CancelCalendarEventDto, CreateCalendarEventDto, EventAttendeeInputDto, RespondCalendarEventDto, UpdateCalendarEventDto, UpdateOccurrenceDto } from './dto/calendar-event.dto';
 import { buildRRule, describeRule, expandOccurrences, nextOccurrence, seriesEndsAt } from './utils/recurrence.utils';
 import { isValidZone } from './utils/availability.utils';
@@ -46,6 +47,7 @@ export class CalendarEventsService {
         private readonly events: EventsService,
         private readonly access: CalendarAccessService,
         private readonly trash: TrashService,
+        private readonly resourceBookings: ResourcesService,
     ) { }
 
     // ------------------------------------------------------------------ permissions on one event
@@ -288,6 +290,7 @@ export class CalendarEventsService {
             },
             ...(visibility !== CalendarEventVisibility.PRIVATE && { activity: { summary: opts.activitySummary ?? `${who} scheduled ${title}`, entity_label: title, project_id: event.project_id, company_id: event.company_id } }),
         });
+        await this.resourceBookings.requestApproval(ctx, { id: event.id, title }, resources.filter((r) => r.status === CalendarResourceBookingStatus.REQUESTED).map((r) => r.id));
         // Background / public callers (no membership) get the id only; members get the full detail they may see.
         if (!ctx.membership_id) return { id: event.id } as Awaited<ReturnType<CalendarEventsService['findOne']>>;
         return this.findOne(ctx, event.id);
@@ -383,6 +386,8 @@ export class CalendarEventsService {
             changes: dto as Record<string, unknown>,
             ...(updated.visibility !== CalendarEventVisibility.PRIVATE && { activity: { summary: `${who} ${timeChanged ? 'rescheduled' : 'updated'} ${title}`, entity_label: title, project_id: updated.project_id, company_id: updated.company_id } }),
         });
+        // Only newly added resources start a request (existing bookings keep their status).
+        if (resources) await this.resourceBookings.requestApproval(ctx, { id, title }, resources.filter((r) => r.status === CalendarResourceBookingStatus.REQUESTED && !e.resources.some((x) => x.resource_id === r.id)).map((r) => r.id));
         return this.findOne(ctx, id);
     }
 
@@ -490,6 +495,7 @@ export class CalendarEventsService {
             },
             changes: dto as unknown as Record<string, unknown>,
         });
+        await this.resourceBookings.requestApproval(ctx, { id: created.id, title: created.title }, resources.filter((r) => r.status === CalendarResourceBookingStatus.REQUESTED).map((r) => r.id));
         return this.findOne(ctx, created.id);
     }
 

@@ -203,6 +203,49 @@ export const RunQuerySchema = BaseListQuerySchema.extend({
 });
 export type RunQuery = z.infer<typeof RunQuerySchema>;
 
+/** Zod twins of the class DTOs above, for MCP tools (same fields and limits). */
+const ChecklistItemInputSchema = z.object({
+    id: z.string().uuid().optional().describe('ID of an existing item to keep and update, when replacing items. Omit for a new item.'),
+    title: z.string().min(1).max(200),
+    description: z.string().max(2000).optional(),
+    page_id: z.string().uuid().optional().describe('Docs page to read for this item.'),
+    requires_acknowledgement: z.boolean().optional().describe('With page_id: the member must acknowledge the page; acknowledging completes the item.'),
+    form_id: z.string().uuid().optional().describe('Form to fill in for this item.'),
+    due_offset_days: z.number().int().min(0).max(365).optional().describe('Days after the run starts by which the item is due.'),
+    assignee_kind: z.nativeEnum(WikiChecklistAssigneeKind).optional().describe('SUBJECT (default), MANAGER, CHECKLIST_OWNER or SPECIFIC_MEMBER (with assignee_membership_id).'),
+    assignee_membership_id: z.string().uuid().optional(),
+    is_required: z.boolean().optional().describe('Defaults to true.'),
+});
+
+export const CreateChecklistSchema = z.object({
+    kind: z.nativeEnum(WikiChecklistKind),
+    kind_label: z.string().max(60).optional().describe('Own name of the kind. Required when kind is OTHER.'),
+    name: z.string().min(1).max(120),
+    description: z.string().max(2000).optional(),
+    department_id: z.string().uuid().optional(),
+    role_id: z.string().uuid().optional(),
+    team_id: z.string().uuid().optional(),
+    branch_id: z.string().uuid().optional(),
+    guide_page_id: z.string().uuid().optional().describe('Docs page that explains the process, shown on every run.'),
+    owner_membership_id: z.string().uuid().optional().describe('Defaults to the caller.'),
+    auto_assign: z.boolean().optional(),
+    is_active: z.boolean().optional().describe('Only active checklists can start runs.'),
+    items: z.array(ChecklistItemInputSchema).optional().describe('Initial items, in order.'),
+});
+
+export const UpdateChecklistSchema = CreateChecklistSchema.omit({ items: true }).partial().extend({ id: z.string().uuid() });
+
+export const ReplaceChecklistItemsSchema = z.object({
+    id: z.string().uuid(),
+    items: z.array(ChecklistItemInputSchema).describe('The complete item list, in order. Existing items left out are deleted.'),
+});
+
+export const SkipRunItemSchema = z.object({
+    id: z.string().uuid().describe('ID of the checklist run.'),
+    item_id: z.string().uuid().describe('ID of the run item (or of the checklist item it came from).'),
+    reason: z.string().min(1).max(500),
+});
+
 export const StartChecklistRunSchema = z.object({
     checklist_id: z.string().uuid(),
     subject_membership_id: z.string().uuid().optional().describe('The member the run is about. Required for employee onboarding / offboarding.'),

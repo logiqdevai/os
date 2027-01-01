@@ -27,6 +27,10 @@ export interface TicketCreateDefaults {
     project?: { id: string; name: string; code?: string | null } | null;
     /** Handling team (no field in the form): passed through as is. */
     team_id?: string | null;
+    /** Customer to start from, with its name so the picker shows it before the list loads. */
+    company?: { id: string; name: string } | null;
+    /** Requester to start from, e.g. a CRM contact (`contact_id` links the ticket to the contact while the email is unchanged). */
+    requester?: { name?: string; email?: string | null; contact_id?: string } | null;
 }
 
 /** Body handed to `onSubmit`: POST /support/tickets fields, with no project / team as explicit nulls. */
@@ -64,7 +68,8 @@ export function TicketCreateForm({ defaults, conversationId, hideRequester, onCr
         resolver: zodResolver(ticketFormSchema),
         defaultValues: {
             subject: defaults?.subject ?? "", description: defaults?.description ?? "", type: defaults?.type ?? "QUESTION", priority: defaults?.priority ?? "NORMAL",
-            category_id: NONE, inbox_id: NONE, assignee_membership_id: null, company_id: null, project_id: defaults?.project?.id ?? null, requester_email: "", requester_name: "",
+            category_id: NONE, inbox_id: NONE, assignee_membership_id: null, company_id: defaults?.company?.id ?? null, project_id: defaults?.project?.id ?? null,
+            requester_email: defaults?.requester?.email ?? "", requester_name: defaults?.requester?.name ?? "",
         },
     });
     const companyId = form.watch("company_id");
@@ -94,7 +99,9 @@ export function TicketCreateForm({ defaults, conversationId, hideRequester, onCr
             }
             return;
         }
-        create.mutate({ ...body, project_id: v.project_id ?? undefined, conversation_id: conversationId }, { onSuccess: (t) => onCreated?.(t) });
+        const requester = defaults?.requester;
+        const requester_contact_id = showRequester && requester?.contact_id && (v.requester_email || "") === (requester.email ?? "") ? requester.contact_id : undefined;
+        create.mutate({ ...body, project_id: v.project_id ?? undefined, conversation_id: conversationId, requester_contact_id }, { onSuccess: (t) => onCreated?.(t) });
     });
 
     const error = customError ?? (create.error ? getApiErrorMessage(create.error) : null);
@@ -140,7 +147,7 @@ export function TicketCreateForm({ defaults, conversationId, hideRequester, onCr
                     {showRequester && (
                         <FormField control={form.control} name="company_id" render={({ field }) => (
                             <FormItem><FormLabel>Customer</FormLabel>
-                                <TicketCustomerPicker value={field.value ?? null} onChange={(v) => { field.onChange(v); form.setValue("project_id", null); }} />
+                                <TicketCustomerPicker value={field.value ?? null} known={field.value && field.value === defaults?.company?.id ? defaults.company : undefined} onChange={(v) => { field.onChange(v); form.setValue("project_id", null); }} />
                                 <FormMessage /></FormItem>
                         )} />
                     )}

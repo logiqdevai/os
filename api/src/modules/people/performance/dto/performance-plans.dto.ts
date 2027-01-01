@@ -94,6 +94,9 @@ export const PipSchema = z.object({
     start_date: z.string().date(),
     end_date: z.string().date(),
     check_in_frequency_days: z.number().int().min(1).max(90).optional(),
+    manager_membership_id: z.string().uuid().optional().describe('Member who runs the plan. Defaults to the employee\'s manager, otherwise you.'),
+    hr_membership_id: z.string().uuid().optional(),
+    review_id: z.string().uuid().optional(),
     items: z.array(z.object({ title: z.string().min(1).max(200), description: z.string().max(2000).optional(), due_date: z.string().date().optional() })).max(30).optional(),
 });
 export const FeedbackRequestSchema = z.object({
@@ -106,3 +109,23 @@ export const FeedbackRequestSchema = z.object({
     cycle_id: z.string().uuid().optional(),
 });
 export const CalibrateSchema = z.object({ review_id: z.string().uuid(), calibrated_rating: z.number().min(0).max(10), reason: z.string().min(3).max(2000) });
+
+const PipItemSchema = z.object({ title: z.string().min(1).max(200), description: z.string().max(2000).optional(), due_date: z.string().date().optional() });
+export const UpdatePipSchema = PipSchema.omit({ employee_id: true, items: true }).partial().extend({
+    next_check_in_on: z.string().date().optional(),
+});
+export const AddPipItemSchema = PipItemSchema;
+export const UpdatePipItemSchema = PipItemSchema.partial().extend({
+    status: z.nativeEnum(PerformanceImprovementItemStatus).optional().describe('MET or NOT_MET stamps evaluated_at; OPEN clears it.'),
+    note: z.string().max(2000).optional(),
+});
+export const ClosePipSchema = z.object({
+    outcome: z.enum(['COMPLETED_SUCCESSFUL', 'COMPLETED_UNSUCCESSFUL', 'CANCELLED']).describe('A draft plan can only be CANCELLED.'),
+    outcome_note: z.string().min(3).max(5000),
+});
+export const SubmitFeedbackRequestSchema = z.object({
+    title: z.string().max(200).optional(),
+    body: z.string().min(1).max(10000),
+    rating: z.number().min(0).max(10).optional(),
+});
+export const DeclineFeedbackRequestSchema = z.object({ reason: z.string().max(1000).optional() });

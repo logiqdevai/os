@@ -4,7 +4,7 @@ summary: Give people, teams, branches or projects access to a board, or make it 
 order: 30
 keywords: [invite, access, permissions, collaborator, viewer, editor, commenter, public, organization, request access, link]
 permissions: [boards.boards.share]
-mcp_tools: [boards_shares_list, boards_shares_create, boards_shares_delete, boards_access_update, boards_shares_update, boards_access_request_create, boards_access_requests_list, boards_access_request_decide]
+mcp_tools: [boards_shares_list, boards_shares_create, boards_shares_delete, boards_access_update, boards_shares_update, boards_access_request_create, boards_access_requests_list, boards_access_request_decide, boards_directory_search]
 related: [create-a-board, edit-a-board-together, manage-board-spaces]
 ---
 

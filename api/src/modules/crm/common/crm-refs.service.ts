@@ -3,7 +3,7 @@ import { RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 
-type RefKind = 'membership' | 'team' | 'branch' | 'company' | 'contact' | 'lead_source' | 'lifecycle_stage' | 'lead_status' | 'loss_reason' | 'pipeline';
+type RefKind = 'membership' | 'team' | 'branch' | 'company' | 'contact' | 'lead_source' | 'lifecycle_stage' | 'lead_status' | 'loss_reason' | 'pipeline' | 'deal_type';
 
 /**
  * Tenant checks for every id a CRM write receives (ids never cross organizations) and small shared lookups
@@ -35,6 +35,7 @@ export class CrmRefsService {
                 case 'lead_status': add(kind, ids, (i) => this.prisma.crmLeadStatus.count({ where: { id: { in: i }, organization_id: org } })); break;
                 case 'loss_reason': add(kind, ids, (i) => this.prisma.crmLossReason.count({ where: { id: { in: i }, organization_id: org } })); break;
                 case 'pipeline': add(kind, ids, (i) => this.prisma.crmPipeline.count({ where: { id: { in: i }, organization_id: org } })); break;
+                case 'deal_type': add(kind, ids, (i) => this.prisma.crmDealType.count({ where: { id: { in: i }, organization_id: org } })); break;
             }
         }
         const results = await Promise.all(checks);

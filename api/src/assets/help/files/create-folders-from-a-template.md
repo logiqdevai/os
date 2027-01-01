@@ -4,7 +4,7 @@ summary: Save the folder structure you use for every project or client once, the
 order: 75
 keywords: [folder template, folder structure, standard folders, project folders, client folders]
 permissions: [documents.folders.manage]
-mcp_tools: [documents_folder_templates_list, documents_folder_templates_apply]
+mcp_tools: [documents_folder_templates_list, documents_folder_templates_apply, documents_folder_templates_get, documents_folder_templates_create, documents_folder_templates_update, documents_folder_templates_archive, documents_folder_templates_restore]
 related: [organize-files-in-folders, generate-a-document-from-a-template]
 ---
 

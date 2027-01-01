@@ -164,6 +164,11 @@ export class DocumentsService {
         }
         if (query.favorites) and.push({ favorites: { some: { membership_id: ctx.membership_id ?? '' } } });
         if (query.legal_hold !== undefined) and.push({ legal_hold: query.legal_hold });
+        if (query.source?.length) and.push({ source: { in: query.source } });
+        if (query.source_module?.length) {
+            const modules = query.source_module.filter((m): m is ModuleKey => m !== 'none');
+            and.push({ OR: [...(modules.length ? [{ source_module: { in: modules } }] : []), ...(query.source_module.includes('none') ? [{ source_module: null }] : [])] });
+        }
 
         const where: Prisma.DocumentWhereInput = {
             organization_id: ctx.organization_id,
@@ -216,7 +221,7 @@ export class DocumentsService {
         }
         await this.prisma.document.update({ where: { id }, data: { last_accessed_at: new Date() } });
         if (doc.is_sensitive) this.audit.recordAsync(ctx, 'document.viewed', { resource_type: 'document', resource_id: id, branch_id: doc.branch_id });
-        return { ...this.listRow(doc), effective_legal_hold: hold, breadcrumbs };
+        return { ...this.listRow(doc), effective_legal_hold: hold.held, breadcrumbs };
     }
 
     private async breadcrumbs(ctx: OrgContext, folder: { id: string; name: string; path: string } | null) {

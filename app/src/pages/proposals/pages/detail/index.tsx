@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, ArchiveRestore, Check, Copy, Download, Eye, FileSignature, GitBranch, Link2, Lock, MoreHorizontal, Pencil, RotateCw, Send, Sparkles, ThumbsDown, Users, XCircle } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronDown, Copy, Download, Eye, FileSignature, FolderKanban, FolderPlus, GitBranch, Hash, Link2, Lock, Pencil, RotateCw, Send, Sparkles, ThumbsDown, Users, XCircle } from "lucide-react";
 import { Page } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +28,7 @@ import { VersionsTab } from "./components/versions-tab";
 import { ActivityTab } from "./components/activity-tab";
 import { RequestReviewDialog } from "./components/request-review-dialog";
 import { SendDialog } from "./components/send-dialog";
-import { ConvertDialog, DetailsDialog, MarkLostDialog } from "./components/record-dialogs";
+import { ConvertDialog, CreateProjectDialog, DetailsDialog, MarkLostDialog, NumberDialog } from "./components/record-dialogs";
 import { TotalsCard } from "./components/totals-card";
 import { AiDraftDialog } from "./components/ai-draft-dialog";
 import { Routes } from "@/routes/routes";
@@ -52,7 +52,7 @@ export default function ProposalDetailPage() {
     const q = useProposal(id, versionId);
     const p = usePermissions();
     const [dirty, setDirty] = useState<Record<string, boolean>>({});
-    const [dialog, setDialog] = useState<"review" | "send" | "details" | "lost" | "convert" | "cancel" | "archive" | "preview" | "ai" | null>(null);
+    const [dialog, setDialog] = useState<"review" | "send" | "details" | "number" | "project" | "lost" | "convert" | "cancel" | "archive" | "preview" | "ai" | null>(null);
     const createVersion = useCreateProposalVersion();
     const duplicate = useDuplicateProposal();
     const cancel = useCancelProposal();
@@ -60,7 +60,7 @@ export default function ProposalDetailPage() {
     const rotate = useRotateShareLink();
     const pdf = useDownloadProposalPdf();
     const update = useUpdateProposal();
-    // New customer link: copied to the clipboard (the button says so); shown in a banner when copying is not allowed.
+    // New customer link (from More): shown in a banner and copied to the clipboard when allowed.
     const [linkCopied, setLinkCopied] = useState(false);
     const [newLinkUrl, setNewLinkUrl] = useState<string | null>(null);
     const markDirty = useCallback((key: string) => (d: boolean) => setDirty((all) => (all[key] === d ? all : { ...all, [key]: d })), []);
@@ -93,11 +93,13 @@ export default function ProposalDetailPage() {
     const newLink = () =>
         rotate.mutate(proposal.id, {
             onSuccess: async (r) => {
-                try { await navigator.clipboard.writeText(r.public_url); setNewLinkUrl(null); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2500); }
-                catch { setNewLinkUrl(r.public_url); }
+                setNewLinkUrl(r.public_url);
+                try { await navigator.clipboard.writeText(r.public_url); setLinkCopied(true); }
+                catch { setLinkCopied(false); }
             },
         });
 
+    const canNewLink = isCurrent && currentStatus === "SENT" && live && p.can("proposals.proposals.send");
     const primary = (() => {
         if (!isCurrent || closed) {
             if (proposal.status === "ACCEPTED" && p.can("proposals.proposals.convert")) {
@@ -113,7 +115,6 @@ export default function ProposalDetailPage() {
         if (currentStatus === "SENT" && live) {
             // Resend: emails the sent version again (same send dialog, "Send again"); the customer keeps the same content.
             if (p.can("proposals.proposals.send")) out.push(<Button key="resend" variant="outline" disabled={anyDirty} onClick={() => setDialog("send")}><RotateCw /> Resend</Button>);
-            if (p.can("proposals.proposals.send")) out.push(<Button key="link" variant="outline" loading={rotate.isPending} onClick={newLink}>{linkCopied ? <><Check /> New link copied</> : <><Link2 /> New customer link</>}</Button>);
             if (p.can("proposals.proposals.update")) out.push(<Button key="rev" loading={createVersion.isPending} onClick={newRevision}><GitBranch /> Create revision</Button>);
         }
         return out;
@@ -156,25 +157,35 @@ export default function ProposalDetailPage() {
                         {editable && p.can("proposals.ai.generate") && <Button variant="ghost" disabled={anyDirty} title={anyDirty ? "Save your changes first" : undefined} onClick={() => setDialog("ai")}><Sparkles /> AI draft</Button>}
                         <Button variant="ghost" onClick={() => setDialog("preview")}><Eye /> Preview</Button>
                         {primary}
+                        {/* Less common actions live in "More". */}
                         <DropdownMenu>
-                            <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
+                            <DropdownMenuTrigger asChild><Button variant="outline">More <ChevronDown className="opacity-60" /></Button></DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-56">
                                 {v && (
-                                    <DropdownMenuItem
-                                        disabled={pdf.isPending}
-                                        onSelect={() => pdf.mutate({ id: proposal.id, versionId: v.id })}
-                                    >
+                                    <DropdownMenuItem disabled={pdf.isPending} onSelect={() => pdf.mutate({ id: proposal.id, versionId: v.id })}>
                                         <Download /> Download PDF (v{v.version_number})
                                     </DropdownMenuItem>
                                 )}
-                                {p.can("proposals.proposals.update") && !closed && <DropdownMenuItem onSelect={() => setDialog("details")}><Pencil /> Edit details</DropdownMenuItem>}
+                                {canNewLink && (
+                                    <DropdownMenuItem disabled={rotate.isPending} onSelect={newLink}><Link2 /> New customer link</DropdownMenuItem>
+                                )}
+                                {proposal.project_id
+                                    ? <DropdownMenuItem onSelect={() => navigate(Routes.projects.project(proposal.project_id as string))}><FolderKanban /> Open project</DropdownMenuItem>
+                                    : p.can("proposals.proposals.convert") && p.can("projects.projects.create") && <DropdownMenuItem onSelect={() => setDialog("project")}><FolderPlus /> Create project</DropdownMenuItem>}
                                 {p.can("proposals.proposals.create") && (
                                     <DropdownMenuItem onSelect={() => duplicate.mutate(proposal.id, { onSuccess: (n) => navigate(Routes.proposals.proposal(n.id)) })}>
                                         <Copy /> Duplicate
                                     </DropdownMenuItem>
                                 )}
-                                {p.can("proposals.proposals.update") && !["ACCEPTED", "CANCELLED", "REJECTED"].includes(proposal.status) && <DropdownMenuItem onSelect={() => setDialog("lost")}><ThumbsDown /> Mark lost</DropdownMenuItem>}
-                                <DropdownMenuSeparator />
+                                {p.can("proposals.proposals.update") && (
+                                    <>
+                                        <DropdownMenuSeparator />
+                                        {!closed && <DropdownMenuItem onSelect={() => setDialog("details")}><Pencil /> Edit details</DropdownMenuItem>}
+                                        <DropdownMenuItem onSelect={() => setDialog("number")}><Hash /> Change number</DropdownMenuItem>
+                                        {!["ACCEPTED", "CANCELLED", "REJECTED"].includes(proposal.status) && <DropdownMenuItem onSelect={() => setDialog("lost")}><ThumbsDown /> Mark lost</DropdownMenuItem>}
+                                    </>
+                                )}
+                                {((p.can("proposals.proposals.cancel") && !closed) || p.can("proposals.proposals.archive")) && <DropdownMenuSeparator />}
                                 {p.can("proposals.proposals.cancel") && !closed && <DropdownMenuItem onSelect={() => setDialog("cancel")}><XCircle /> Cancel proposal</DropdownMenuItem>}
                                 {p.can("proposals.proposals.archive") && (proposal.archived_at
                                     ? <DropdownMenuItem onSelect={() => archive.mutate({ id: proposal.id, restore: true })}><ArchiveRestore /> Restore</DropdownMenuItem>
@@ -185,7 +196,7 @@ export default function ProposalDetailPage() {
                 </div>
             </div>
 
-            {newLinkUrl && <Banner tone="info">New customer link (the previous one no longer works): <span className="select-all break-all font-mono">{newLinkUrl}</span></Banner>}
+            {newLinkUrl && <Banner tone="info">New customer link{linkCopied ? ", copied to the clipboard" : ""} (the previous one no longer works): <span className="select-all break-all font-mono">{newLinkUrl}</span></Banner>}
             {!isCurrent && v && (
                 <Banner tone="info">
                     You are looking at v{v.version_number} ({v.status.toLowerCase()}), not the working version.{" "}
@@ -237,6 +248,8 @@ export default function ProposalDetailPage() {
             <DetailsDialog proposal={proposal} open={dialog === "details"} onOpenChange={(o) => setDialog(o ? "details" : null)} />
             <MarkLostDialog proposal={proposal} open={dialog === "lost"} onOpenChange={(o) => setDialog(o ? "lost" : null)} />
             <ConvertDialog proposal={proposal} open={dialog === "convert"} onOpenChange={(o) => setDialog(o ? "convert" : null)} />
+            <NumberDialog proposal={proposal} open={dialog === "number"} onOpenChange={(o) => setDialog(o ? "number" : null)} />
+            <CreateProjectDialog proposal={proposal} open={dialog === "project"} onOpenChange={(o) => setDialog(o ? "project" : null)} />
             <AiDraftDialog proposal={proposal} open={dialog === "ai"} onOpenChange={(o) => setDialog(o ? "ai" : null)} />
             <PreviewSheet proposal={proposal} open={dialog === "preview"} onOpenChange={(o) => setDialog(o ? "preview" : null)} />
             <ConfirmationDialog

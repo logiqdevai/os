@@ -18,11 +18,14 @@ import { ContractMailerService } from '../shared/contract-mailer.service';
 import { ContractPdfService } from '../shared/contract-pdf.service';
 import { assertNoUnresolvedVariables, maskEmail, maskPhone, newToken, sectionsHash } from '../shared/contracts.utils';
 import { CancelSignatureRequestDto, ResendSignatureRequestDto, CreateSignatureRequestDto, DeclineDto, SignDto, SignatureRequestQuery, VerifyCodeDto } from './dto/signature.dto';
-import { organizationLogoUrl } from '@/shared/media/media-urls';
 import { externalContext } from '@/shared/authorization/utils/system-context.utils';
 import { PublicMeta } from './interfaces/signatures.interface';
 import { sha256, newVerificationCode } from '@/shared/utils/crypto/hash.utils';
 import { addDays, todayUtc } from '@/shared/utils/dates/date.utils';
+import { PUBLIC_ORGANIZATION_SELECT, publicOrganization } from '@/shared/utils/organization/public-organization.utils';
+import { signingLabels } from '@/shared/i18n/signing-labels';
+import { documentLanguage, fillLabel, publicFooterLabels } from '@/shared/i18n/document-labels';
+import { ContractVariablesService } from '../shared/contract-variables.service';
 
 const ACTIVE_REQUEST: SignatureRequestStatus[] = [SignatureRequestStatus.NOT_SENT, SignatureRequestStatus.SENT, SignatureRequestStatus.DELIVERED, SignatureRequestStatus.VIEWED, SignatureRequestStatus.PARTIALLY_SIGNED];
 const CODE_TTL_MS = 10 * 60_000;
@@ -30,11 +33,9 @@ const LOCKOUT_MS = 15 * 60_000;
 const IDENTITY_FRESH_MS = 12 * 3_600_000;
 const MAX_CODES_PER_WINDOW = 5;
 
-const DEFAULT_CONSENT = [
-    'By signing electronically you agree that your electronic signature is the legal equivalent of your handwritten signature on this document.',
-    'You confirm that you are the person named as signer, that you are authorised to sign on behalf of the party you represent, and that you have reviewed the full document.',
-    'A record of this signing (date, time, IP address, device and the document fingerprint) is kept as evidence and included in the completion certificate.',
-].join('\n\n');
+
+/** What the signing emails need of the contract. */
+type SigningContract = { title: string; number: string | null; language: string };
 
 type SignerRow = Prisma.SignerGetPayload<{ include: { request: { include: { contract: true; contract_version: true } } } }>;
 
@@ -60,6 +61,7 @@ export class SignaturesService {
         private readonly documents: DocumentsService,
         private readonly pdfs: ContractPdfService,
         private readonly smsProviders: CommProviderService,
+        private readonly variables: ContractVariablesService,
     ) { }
 
     /**
@@ -149,8 +151,9 @@ export class SignaturesService {
             return r;
         });
 
-        const links = request.signers.map((s) => ({ signer_id: s.id, name: s.name, email: s.email, order: s.order, active: s.order === firstOrder, url: this.signUrl(tokens[normalized.findIndex((n) => n.email === s.email)]) }));
-        const emailed = await Promise.all(links.filter((l) => l.active).map((l) => this.emailInvite(ctx.organization_id, contract.title, contract.number, l.name, l.email, l.url, dto.message)));
+        const drafts = request.signers.map((s) => ({ signer_id: s.id, name: s.name, email: s.email, order: s.order, active: s.order === firstOrder, url: this.signUrl(tokens[normalized.findIndex((n) => n.email === s.email)]) }));
+        // Only the signers whose turn it is are emailed now; later ones get their email when the earlier ones have signed.
+        const links = await Promise.all(drafts.map(async (l) => ({ ...l, emailed: l.active ? await this.emailInvite(ctx.organization_id, contract, l.name, l.email, l.url, dto.message) : false })));
 
         await this.audit.record(ctx, 'contract.signature_requested', {
             resource_type: 'contract', resource_id: contractId,
@@ -161,7 +164,7 @@ export class SignaturesService {
             payload: { contract_id: contractId, number: contract.number, title: contract.title, version_id: versionId, owner_membership_id: contract.owner_membership_id, signer_emails: links.map((l) => l.email) },
             activity: { summary: `Contract ${contract.number} sent for signature`, entity_label: contract.title, company_id: contract.primary_company_id },
         });
-        return { request: await this.findOne(ctx, request.id), links, email_sent: emailed.some(Boolean), mail_configured: await this.mailer.configured(ctx.organization_id) };
+        return { request: await this.findOne(ctx, request.id), links, email_sent: links.some((l) => l.emailed), mail_configured: await this.mailer.configured(ctx.organization_id) };
     }
 
     async findAll(ctx: OrgContext, query: SignatureRequestQuery) {
@@ -196,7 +199,7 @@ export class SignaturesService {
         const r = await this.prisma.signatureRequest.findFirst({
             where: { id, organization_id: ctx.organization_id, contract: { organization_id: ctx.organization_id, ...this.contracts.scopeWhere(ctx, 'contracts.signatures.read') } },
             include: {
-                contract: { select: { id: true, number: true, title: true, status: true, owner_membership_id: true } },
+                contract: { select: { id: true, number: true, title: true, status: true, owner_membership_id: true, language: true } },
                 contract_version: { select: { id: true, label: true, content_hash: true, status: true } },
                 signers: {
                     orderBy: { order: 'asc' },
@@ -229,7 +232,7 @@ export class SignaturesService {
             throw new ConflictException({ message: 'Only unfinished signers whose turn it is can receive the contract now', code: 'signer_not_eligible' });
         }
         const links = [];
-        for (const s of targets) links.push(await this.rotate(ctx.organization_id, r.id, s.id, s.name, s.email, r.contract.title, r.contract.number, true, dto.message));
+        for (const s of targets) links.push(await this.rotate(ctx.organization_id, r.id, s, r.contract, true, dto.message));
         await this.prisma.signatureRequest.update({ where: { id }, data: { reminders_sent: { increment: 1 } } });
         await this.prisma.signatureEvent.createMany({ data: links.map((l) => ({ request_id: id, signer_id: l.signer_id, type: SignatureEventType.REMINDER_SENT, ip_address: ctx.ip_address ?? null, payload: { manual: true, resend: auditType === 'contract.signature_resent', message: !!dto.message } })) });
         await this.audit.record(ctx, auditType, { resource_type: 'contract', resource_id: r.contract.id, metadata: { request_id: id, signers: links.map((l) => l.email), message: !!dto.message } });
@@ -243,7 +246,7 @@ export class SignaturesService {
         const s = r.signers.find((x) => x.id === signerId);
         if (!s) throw new NotFoundException({ message: 'Signer not found', code: 'signer_not_found' });
         if (s.status === SignerStatus.SIGNED || s.status === SignerStatus.DECLINED) throw new ConflictException({ message: 'This signer already finished', code: 'signer_finished' });
-        const link = await this.rotate(ctx.organization_id, r.id, s.id, s.name, s.email, r.contract.title, r.contract.number, true);
+        const link = await this.rotate(ctx.organization_id, r.id, s, r.contract, true);
         await this.audit.record(ctx, 'contract.signature_link_reissued', { resource_type: 'contract', resource_id: r.contract.id, metadata: { request_id: id, signer_id: signerId } });
         return { ...link, mail_configured: await this.mailer.configured(ctx.organization_id) };
     }
@@ -318,17 +321,19 @@ export class SignaturesService {
         const signer = await this.resolve(token);
         const r = signer.request;
         const [org, parties, all, consent] = await Promise.all([
-            this.prisma.organization.findUniqueOrThrow({ where: { id: r.organization_id }, select: { display_name: true, legal_name: true, logo_key: true } }),
+            this.prisma.organization.findUniqueOrThrow({ where: { id: r.organization_id }, select: PUBLIC_ORGANIZATION_SELECT }),
             this.prisma.contractParty.findMany({ where: { contract_id: r.contract!.id }, orderBy: { sort_order: 'asc' }, select: { party_type: true, legal_name: true } }),
             this.prisma.signer.findMany({ where: { request_id: r.id }, orderBy: { order: 'asc' }, select: { id: true, name: true, status: true, order: true, signed_at: true } }),
-            this.consentText(r.organization_id),
+            this.consentText(r.organization_id, r.contract!.language),
         ]);
         const state = this.stateOf(signer, all);
         const verified = this.identityFresh(signer);
         const smsAvailable = !verified && state === 'ACTIVE' && (await this.smsAvailable(r.organization_id, signer.phone));
         let sections: { key: string; title: string; body: string | null; is_appendix: boolean }[] | null = null;
         if (verified && (state === 'ACTIVE' || state === 'SIGNED' || state === 'COMPLETED')) {
-            sections = await this.prisma.contractSection.findMany({ where: { version_id: r.contract_version!.id }, orderBy: { sort_order: 'asc' }, select: { key: true, title: true, body: true, is_appendix: true } });
+            const raw = await this.prisma.contractSection.findMany({ where: { version_id: r.contract_version!.id }, orderBy: { sort_order: 'asc' }, select: { key: true, title: true, body: true, is_appendix: true } });
+            // Shown with placeholders filled, exactly like the PDF; the stored (hashed) text is not changed.
+            sections = await this.variables.fillSections(r.contract!.id, raw, r.contract_version!.variables);
             if (!signer.viewed_at && state === 'ACTIVE') {
                 const ctx = externalContext(r.organization_id, meta);
                 await this.prisma.$transaction([
@@ -341,8 +346,15 @@ export class SignaturesService {
         }
         return {
             state,
-            organization: { name: org.display_name || org.legal_name, logo_url: organizationLogoUrl(org.logo_key) },
+            /** The agency's public details for the page header and footer. */
+            organization: publicOrganization(org),
             contract: { number: r.contract!.number, title: r.contract!.title },
+            /** The contract's language: the page, the emails and the consent text use it. */
+            language: documentLanguage(r.contract!.language),
+            /** Wording of the signing page in that language (api `shared/i18n/signing-labels.ts`). */
+            labels: signingLabels(r.contract!.language),
+            /** Captions of the agency details in the page footer (VAT, registration number). */
+            footer_labels: publicFooterLabels(r.contract!.language),
             version: { label: r.contract_version!.label, content_hash: r.contract_version!.content_hash },
             parties,
             message: r.message,
@@ -376,6 +388,8 @@ export class SignaturesService {
 
         const orgId = signer.request.organization_id;
         const title = signer.request.contract!.title;
+        const language = signer.request.contract!.language;
+        const t = signingLabels(language);
         const code = newVerificationCode();
         const phone = signer.phone?.replace(/[\s-]/g, '') ?? null;
         let channel: VerificationChannel = VerificationChannel.EMAIL;
@@ -384,7 +398,7 @@ export class SignaturesService {
         if (requested !== 'EMAIL' && phone && (await this.smsAvailable(orgId, phone))) {
             const provider = await this.smsProviders.resolve(orgId, CommChannel.SMS);
             try {
-                await this.smsProviders.sendSms(provider!, { to: phone, body: `${code} is your code to sign "${title.slice(0, 60)}". It expires in 10 minutes.` });
+                await this.smsProviders.sendSms(provider!, { to: phone, body: fillLabel(t.code_sms, { code, title: title.slice(0, 60) }) });
                 channel = VerificationChannel.SMS;
                 delivered = true;
             } catch (error) {
@@ -401,11 +415,11 @@ export class SignaturesService {
             },
         });
         if (channel === VerificationChannel.EMAIL) {
-            delivered = await this.mailer.send(orgId, signer.email, `Your signing code: ${code}`, [
-                `Hello ${signer.name},`,
-                `Your one-time code to sign "${title}" is ${code}.`,
-                'It expires in 10 minutes. If you did not request it, you can ignore this email.',
-            ]);
+            delivered = await this.mailer.send(orgId, signer.email, fillLabel(t.code_subject, { code }), [
+                fillLabel(t.hello, { name: signer.name }),
+                fillLabel(t.code_body, { title, code }),
+                t.code_expiry,
+            ], undefined, { language });
         }
         await this.audit.record(externalContext(orgId, meta), 'contract.signature_code_sent', { resource_type: 'contract', resource_id: signer.request.contract!.id, metadata: { request_id: signer.request_id, signer_id: signer.id, channel, delivered, fallback } });
         // Without a delivery channel outside production the code is returned so the flow can be tested. Never in production:
@@ -512,6 +526,18 @@ export class SignaturesService {
             await this.unlock(tx, r.contract!.id, r.contract_version!.id);
         });
         await this.audit.record(ctx, 'contract.signature_declined', { resource_type: 'contract', resource_id: r.contract!.id, metadata: { request_id: r.id, signer_id: signer.id, reason: dto.reason } });
+        // Everyone else who already received the document learns that signing stopped (in the contract's language).
+        const others = await this.prisma.signer.findMany({ where: { request_id: r.id, id: { not: signer.id }, sent_at: { not: null } }, select: { name: true, email: true } });
+        if (others.length) {
+            const t = signingLabels(r.contract!.language);
+            const org = await this.mailer.organizationName(r.organization_id);
+            for (const o of others) {
+                void this.mailer.send(r.organization_id, o.email, fillLabel(t.declined_subject, { title: r.contract!.title }), [
+                    fillLabel(t.hello, { name: o.name }),
+                    fillLabel(t.declined_body, { name: signer.name, title: r.contract!.title, number: r.contract!.number ?? '', org }),
+                ], undefined, { language: r.contract!.language });
+            }
+        }
         this.events.publish(ctx, {
             event_key: 'contracts.signature.declined', module: ModuleKey.CONTRACTS, entity_kind: 'signature_request', entity_id: r.id,
             payload: { contract_id: r.contract!.id, number: r.contract!.number, title: r.contract!.title, signer_name: signer.name, reason: dto.reason, owner_membership_id: r.contract!.owner_membership_id },
@@ -570,8 +596,13 @@ export class SignaturesService {
                 activity: { summary: `Contract ${contract.number} fully signed`, entity_label: contract.title, company_id: contract.primary_company_id, branch_id: contract.branch_id },
             });
             void this.pdfs.storeSignedArtifacts(requestId);
+            const t = signingLabels(contract.language);
             for (const s of r.signers) {
-                void this.mailer.send(ctx.organization_id, s.email, `Signed: ${contract.title}`, [`Hello ${s.name},`, `All parties have signed "${contract.title}" (${contract.number}).`, 'The sender keeps the signed document and the completion certificate.']);
+                void this.mailer.send(ctx.organization_id, s.email, fillLabel(t.completed_subject, { title: contract.title }), [
+                    fillLabel(t.hello, { name: s.name }),
+                    fillLabel(t.completed_body, { title: contract.title, number: contract.number ?? '' }),
+                    t.completed_note,
+                ], undefined, { language: contract.language });
             }
             return;
         }
@@ -584,28 +615,31 @@ export class SignaturesService {
             const mailConfigured = await this.mailer.configured(ctx.organization_id);
             for (const s of remaining.filter((x) => x.order === turn && x.status === SignerStatus.PENDING)) {
                 // Rotate only when the invitation can actually be emailed; otherwise staff hand out the link from the request page.
-                if (mailConfigured) await this.rotate(ctx.organization_id, requestId, s.id, s.name, s.email, r.contract!.title, r.contract!.number, true);
+                if (mailConfigured) await this.rotate(ctx.organization_id, requestId, s, r.contract!, true);
                 await this.prisma.signer.update({ where: { id: s.id }, data: { status: SignerStatus.SENT, sent_at: now } });
                 await this.prisma.signatureEvent.create({ data: { request_id: requestId, signer_id: s.id, type: SignatureEventType.SENT } });
             }
         }
     }
 
-    private async rotate(organizationId: string, requestId: string, signerId: string, name: string, email: string, title: string, number: string, sendEmail: boolean, message?: string | null) {
+    private async rotate(organizationId: string, requestId: string, signer: { id: string; name: string; email: string }, contract: SigningContract, sendEmail: boolean, message?: string | null) {
         const token = newToken();
-        await this.prisma.signer.update({ where: { id: signerId }, data: { access_token_hash: sha256(token) } });
+        await this.prisma.signer.update({ where: { id: signer.id }, data: { access_token_hash: sha256(token) } });
         const url = this.signUrl(token);
-        const emailed = sendEmail ? await this.emailInvite(organizationId, title, number, name, email, url, message) : false;
-        return { signer_id: signerId, name, email, url, emailed, request_id: requestId };
+        const emailed = sendEmail ? await this.emailInvite(organizationId, contract, signer.name, signer.email, url, message) : false;
+        return { signer_id: signer.id, name: signer.name, email: signer.email, url, emailed, request_id: requestId };
     }
 
-    private emailInvite(organizationId: string, title: string, number: string, name: string, email: string, url: string, message?: string | null) {
-        return this.mailer.send(organizationId, email, `Please sign: ${title}`, [
-            `Hello ${name},`,
-            `You have been asked to sign "${title}" (${number}).`,
+    /** Invitation to sign, in the contract's language. */
+    private async emailInvite(organizationId: string, contract: SigningContract, name: string, email: string, url: string, message?: string | null) {
+        const t = signingLabels(contract.language);
+        const org = await this.mailer.organizationName(organizationId);
+        return this.mailer.send(organizationId, email, fillLabel(t.invite_subject, { title: contract.title }), [
+            fillLabel(t.hello, { name }),
+            fillLabel(t.invite_body, { org, title: contract.title, number: contract.number ?? '' }),
             ...(message ? [message] : []),
-            'You will confirm your identity with a one-time code sent to this email address before signing.',
-        ], { label: 'Review and sign', url });
+            t.invite_identity,
+        ], { label: t.review_and_sign, url }, { language: contract.language });
     }
 
     /** Return a locked version to APPROVED (editable via a new version) when signing stops without completion. */
@@ -614,14 +648,19 @@ export class SignaturesService {
         await tx.contract.updateMany({ where: { id: contractId, status: { in: [ContractStatus.READY_FOR_SIGNATURE, ContractStatus.PARTIALLY_SIGNED] } }, data: { status: ContractStatus.READY_FOR_SIGNATURE } });
     }
 
-    /** Org consent text (latest effective, locale en); seeded with the platform default on first use. */
-    private async consentText(organizationId: string) {
-        const existing = await this.prisma.signatureConsentText.findFirst({ where: { organization_id: organizationId, locale: 'en', retired_at: null, effective_date: { lte: new Date() } }, orderBy: { effective_date: 'desc' } });
+    /**
+     * Org consent text in the contract's language (latest effective for that locale); the platform default in that
+     * language is seeded on first use. Signers accept the version they were shown (Signer.consent_text_id).
+     */
+    private async consentText(organizationId: string, language: string | null | undefined) {
+        const locale = documentLanguage(language);
+        const existing = await this.prisma.signatureConsentText.findFirst({ where: { organization_id: organizationId, locale, retired_at: null, effective_date: { lte: new Date() } }, orderBy: { effective_date: 'desc' } });
         if (existing) return existing;
         try {
-            return await this.prisma.signatureConsentText.create({ data: { organization_id: organizationId, version: `${new Date().getUTCFullYear()}-1`, locale: 'en', body: DEFAULT_CONSENT, effective_date: todayUtc() } });
+            return await this.prisma.signatureConsentText.create({ data: { organization_id: organizationId, version: `${new Date().getUTCFullYear()}-1`, locale, body: signingLabels(locale).consent, effective_date: todayUtc() } });
         } catch {
-            return this.prisma.signatureConsentText.findFirstOrThrow({ where: { organization_id: organizationId, locale: 'en' }, orderBy: { created_at: 'desc' } });
+            // A parallel request seeded it first (unique organization + version + locale).
+            return this.prisma.signatureConsentText.findFirstOrThrow({ where: { organization_id: organizationId, locale }, orderBy: { created_at: 'desc' } });
         }
     }
 
@@ -660,8 +699,8 @@ export class SignaturesService {
      */
     async portalSigningLink(input: { organization_id: string; company_id: string; contract_id: string; user_id: string; email: string; ip?: string | null }) {
         const contract = await this.prisma.contract.findFirst({
-            where: { id: input.contract_id, organization_id: input.organization_id, primary_company_id: input.company_id, customer_visible: true, archived_at: null },
-            select: { id: true, number: true, title: true },
+            where: { ...this.contracts.customerVisibleWhere(input.organization_id, input.company_id), id: input.contract_id },
+            select: { id: true, number: true, title: true, language: true },
         });
         if (!contract) throw new NotFoundException({ message: 'Contract not found', code: 'contract_not_found' });
         const request = await this.prisma.signatureRequest.findFirst({
@@ -675,7 +714,7 @@ export class SignaturesService {
         if (mine.status === SignerStatus.SIGNED || mine.status === SignerStatus.DECLINED) throw new ConflictException({ message: 'You already finished signing', code: 'signer_finished' });
         const pending = request.signers.filter((s) => s.status !== SignerStatus.SIGNED && s.status !== SignerStatus.DECLINED);
         if (mine.order > Math.min(...pending.map((s) => s.order))) throw new ConflictException({ message: 'Another signer has to sign first', code: 'signing_waiting' });
-        const link = await this.rotate(input.organization_id, request.id, mine.id, mine.name, mine.email, contract.title, contract.number, false);
+        const link = await this.rotate(input.organization_id, request.id, mine, contract, false);
         await this.prisma.signatureEvent.create({ data: { request_id: request.id, signer_id: mine.id, type: SignatureEventType.SENT, ip_address: input.ip ?? null, payload: { via: 'portal', user_id: input.user_id } } });
         await this.audit.record(
             { organization_id: input.organization_id, user_id: input.user_id, membership_id: null, service_account_id: null, api_key_id: null, actor_type: 'USER', channel: 'ui', ip_address: input.ip ?? null, effective: { permissions: {}, modules: [] }, can: () => false, scopeOf: () => null },

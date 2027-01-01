@@ -79,3 +79,58 @@ export const PeopleQuerySchema = z.object({
     limit: z.coerce.number().int().min(1).max(100).optional().default(50).meta({ description: 'Maximum number of members to return, 1 to 100. Default 50.' }),
 });
 export type PeopleQuery = z.infer<typeof PeopleQuerySchema>;
+
+/** Zod twins of the calendar, share, event type and preference DTOs for MCP tools (same fields and limits). */
+const reminderDefault = z.object({
+    minutes_before: z.number().int().min(0).max(40320),
+    method: z.nativeEnum(CalendarReminderMethod).optional().describe('Default NOTIFICATION.'),
+});
+export const CreateCalendarSchema = z.object({
+    kind: z.enum(CREATABLE_KINDS).describe('PERSONAL needs only calendar.events.create; the other kinds need calendar.calendars.manage. Cannot change later.'),
+    name: z.string().min(1).max(120),
+    description: z.string().max(1000).optional(),
+    color: z.string().max(20).optional().describe('info, success, warning, danger, violet or neutral.'),
+    timezone: z.string().max(64).optional(),
+    team_id: z.string().uuid().optional().describe('Required for TEAM.'),
+    project_id: z.string().uuid().optional().describe('Required for PROJECT.'),
+    company_id: z.string().uuid().optional().describe('Required for CUSTOMER.'),
+    branch_id: z.string().uuid().optional().describe('Required for BRANCH.'),
+    default_visibility: z.nativeEnum(CalendarEventVisibility).optional(),
+    free_busy_only: z.boolean().optional().describe('Readers see only busy time, never titles or details.'),
+});
+export const UpdateCalendarSchema = CreateCalendarSchema.partial().extend({ id: z.string().uuid() });
+
+export const ShareCalendarSchema = z.object({
+    id: z.string().uuid().describe('Calendar ID.'),
+    membership_id: z.string().uuid().optional().describe('Member to share with. Send exactly one of membership_id and team_id.'),
+    team_id: z.string().uuid().optional().describe('Team to share with.'),
+    role: z.nativeEnum(CalendarShareRole).describe('FREE_BUSY (times only), READ, WRITE (add and edit events) or MANAGE (also settings and sharing).'),
+    expires_at: z.string().datetime({ offset: true }).nullable().optional().describe('When the share ends; null or left out: never.'),
+});
+
+export const CreateEventTypeSchema = z.object({
+    name: z.string().min(1).max(80),
+    slug: z.string().regex(/^[a-z0-9][a-z0-9-]{1,59}$/).optional().describe('Derived from the name when left out.'),
+    description: z.string().max(500).optional(),
+    color: z.string().max(20).optional(),
+    default_duration_minutes: z.number().int().min(5).max(1440).optional(),
+    default_visibility: z.nativeEnum(CalendarEventVisibility).optional(),
+    shows_as_busy: z.boolean().optional().describe('Default true.'),
+    is_customer_facing: z.boolean().optional(),
+    default_reminders: z.array(reminderDefault).max(5).optional(),
+});
+export const UpdateEventTypeSchema = CreateEventTypeSchema.partial().extend({ id: z.string().uuid() });
+
+export const UpdateCalendarPreferenceSchema = z.object({
+    default_calendar_id: z.string().uuid().nullable().optional().describe('Calendar new events go to; null resets to your personal calendar.'),
+    timezone: z.string().max(64).nullable().optional().describe('IANA time zone; null falls back to your profile, then the organization.'),
+    default_view: z.enum(['day', 'week', 'month', 'agenda']).optional(),
+    week_start: z.number().int().min(0).max(6).nullable().optional().describe('0 = Sunday to 6 = Saturday; null resets to Monday.'),
+    show_weekends: z.boolean().optional(),
+    show_declined_events: z.boolean().optional(),
+    default_event_duration: z.number().int().min(5).max(480).optional(),
+    default_reminders: z.array(reminderDefault).max(5).optional(),
+    overlay_calendar_ids: z.array(z.string().uuid()).max(50).optional(),
+    calendar_sources: z.array(z.string().max(60)).max(50).optional().describe('Optional source keys from calendar_sources_read.'),
+    availability_schedule_id: z.string().uuid().nullable().optional().describe('null uses your default schedule.'),
+});

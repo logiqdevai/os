@@ -4,7 +4,7 @@ summary: Upload a supplier invoice or receipt, let your AI connection read it, c
 order: 15
 keywords: [invoice import, upload invoice, scan receipt, ocr, ai invoice, read receipt, extract invoice, supplier bill, automatic expense, receipt photo, duplicate invoice]
 permissions: [finance.invoice_imports.review, finance.expenses.create, finance.income.create]
-mcp_tools: [finance_invoice_imports_read, finance_invoice_imports_get, finance_invoice_imports_upload, finance_invoice_imports_update, finance_invoice_imports_approve, finance_invoice_imports_reject, finance_invoice_imports_retry]
+mcp_tools: [finance_invoice_imports_read, finance_invoice_imports_get, finance_invoice_imports_upload, finance_invoice_imports_update, finance_invoice_imports_approve, finance_invoice_imports_reject, finance_invoice_imports_retry, finance_invoice_imports_file_url, finance_invoice_imports_mark_duplicate, finance_invoice_imports_delete]
 related: [record-an-expense, set-supplier-defaults, approve-expense-records, manage-categories-and-payment-methods]
 ---
 

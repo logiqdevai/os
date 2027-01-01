@@ -65,9 +65,9 @@ export class DocsPagesController {
     @ApiOperation({
         summary: 'Search pages',
         description: [
-            'Case-insensitive keyword search over page titles and Markdown content. Only pages you can read are returned; archived pages are excluded.',
+            'Searches the pages you can read; archived pages are excluded. By default (`mode=auto`) the search is semantic: pages are ranked by meaning against the AI knowledge index (embeddings from the organization\'s OpenAI connection), so a question phrased in other words still finds the page. Each item has a `score` (cosine similarity) and the best matching passage as `snippet`.',
             '',
-            'Results are paginated and ordered by last update, with title matches moved to the top of each page of results. Each item includes `title_match` and a `snippet` of plain text around the first match.',
+            'Keyword search (case-insensitive match in titles and Markdown, ordered by last update with title matches first, `snippet` around the first match, `score` null) runs with `mode=keyword`, or as the fallback when no OpenAI connection exists or nothing is indexed yet; then `fallback_reason` says why (`ai_not_configured`, `index_empty`, `ai_provider_error`, `ai_spend_limit_reached`). The response `mode` is `semantic` or `keyword`. Each item includes `title_match`.',
             '',
             'Narrow the search with `space_id`, `page_type`, `owner_id` and `updated_after`. The first page of every search is logged for search analytics (top and zero-result queries).',
         ].join('\n'),

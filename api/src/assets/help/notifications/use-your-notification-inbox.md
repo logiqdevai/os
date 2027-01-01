@@ -3,7 +3,7 @@ title: Use your notification inbox
 summary: Read, snooze, archive and act on notifications from the bell or the full inbox.
 order: 10
 keywords: [notifications, inbox, bell, unread, mark as read, snooze, archive, mentions, approvals, alerts]
-mcp_tools: [notifications_notifications_list, notifications_notifications_counts, notifications_notifications_mark_read, notifications_notifications_read_all]
+mcp_tools: [notifications_notifications_list, notifications_notifications_counts, notifications_notifications_mark_read, notifications_notifications_read_all, notifications_notifications_get, notifications_notifications_open, notifications_notifications_bulk_update, notifications_notifications_act]
 related: [set-notification-preferences, turn-on-browser-push, use-your-home-page]
 ---
 
@@ -11,8 +11,9 @@ Mentions, assignments, approvals, reminders and other updates from every app arr
 
 ## Quick look from the bell
 1. Click the bell in the top bar. A red badge shows how many unread notifications you have (**99+** above 99).
-2. Click a notification to open the record it is about.
-3. Click **Mark all read** to clear the badge, or **View all** to open the full inbox.
+2. Click a notification to open it in a window. It is marked read. Use the **‹** and **›** arrows (or the ← and → keys) to go through the list; each one you view is marked read. When nothing unread is left it says **You're all caught up**.
+3. To go to the record a notification is about, click its button, such as **Open deal** or **Open proposal**. **Open full page** shows the notification on its own page, with the same buttons.
+4. Click **Mark all read** to clear the badge, or **View all** to open the full inbox.
 
 ## The full inbox
 Open [Inbox](/notifications). Use the tabs to switch views:

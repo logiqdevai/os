@@ -4,7 +4,7 @@ summary: Review and approve invoices and refunds that need a second person befor
 order: 130
 keywords: [approval, approve invoice, four eyes, separation of duties, pending approval, reject invoice, approve refund]
 permissions: [finance.invoices.approve, finance.refunds.approve, finance.adjustments.approve]
-mcp_tools: [finance_approvals_read, finance_invoices_approve]
+mcp_tools: [finance_approvals_read, finance_invoices_approve, finance_invoices_reject, finance_refunds_approve, finance_refunds_reject, finance_approval_rules_list, finance_approval_rules_create, finance_approval_rules_update, finance_approval_rules_delete]
 related: [create-an-invoice, refund-a-payment]
 ---
 
@@ -28,4 +28,6 @@ be sent or paid out. Approvers never approve their own items.
 The invoice's **Activity** tab shows each approval step and decision.
 
 ## Good to know
+- Approvers get a notification that links to the item when a refund waits for them and when an invoice moves to their
+  approval step. A step that names a member asks only that member; a step without one asks everyone who may approve.
 - Editing a draft after approval cancels the approval; it has to be approved again.

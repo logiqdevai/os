@@ -4,7 +4,7 @@ summary: See every event a module can send, its defaults, templates and rules, a
 order: 75
 keywords: [event catalog, event types, notification events, custom event, register event, what notifications exist]
 permissions: [notifications.event_types.manage, notifications.defaults.manage, notifications.templates.manage]
-mcp_tools: [notifications_event_types_list]
+mcp_tools: [notifications_event_types_list, notifications_event_types_get, notifications_event_types_create, notifications_event_types_update, notifications_event_types_deprecate]
 related: [set-organization-notification-defaults, edit-notification-templates, create-notification-delivery-rules]
 ---
 

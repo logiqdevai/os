@@ -108,7 +108,7 @@ export class ApprovalsService {
             module: ModuleKey.DOCUMENTS,
             entity_type: RecordEntityType.DOCUMENT,
             entity_id: doc.id,
-            payload: { approval_id: approval.id, title: approval.title, version_number: version.version_number, approver_membership_ids: ids, due_at: approval.due_at },
+            payload: { approval_id: approval.id, title: approval.title, version_number: version.version_number, approver_membership_ids: ids, due_at: approval.due_at, link: '/files/approvals?tab=mine' },
             activity: { summary: `requested approval of ${doc.title ?? doc.filename}`, entity_label: doc.title, project_id: doc.project_id, company_id: doc.company_id, branch_id: doc.branch_id },
         });
         return this.present(ctx, approval);

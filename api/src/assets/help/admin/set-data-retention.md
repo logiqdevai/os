@@ -4,7 +4,7 @@ summary: Choose how long audit events, sessions, invitations, webhook deliveries
 order: 90
 keywords: [retention, gdpr, delete old data, keep data, legal hold, anonymize, archive, data policy, privacy, trash period, recycle bin]
 permissions: [organizations.retention.manage]
-mcp_tools: [organizations_retention_list, organizations_retention_update, organizations_trash_retention_get, organizations_trash_retention_update]
+mcp_tools: [organizations_retention_list, organizations_retention_update, organizations_trash_retention_get, organizations_trash_retention_update, organizations_retention_legal_hold_set, organizations_retention_run]
 related: [review-the-audit-log, edit-organization-profile, restore-from-the-trash]
 ---
 

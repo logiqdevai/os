@@ -4,7 +4,7 @@ summary: Create a draft invoice for a customer, add line items and taxes, then a
 order: 10
 keywords: [invoice, bill, new invoice, charge a client, draft invoice, line items, due date, vat, pdf, issue invoice]
 permissions: [finance.invoices.create, finance.invoices.update, finance.invoices.approve, finance.invoices.send, finance.catalog.read]
-mcp_tools: [finance_invoices_create, finance_invoices_create_from_time, finance_invoices_add_time, finance_invoices_approve, finance_invoices_send, finance_invoices_get, finance_billing_profiles_read, finance_invoice_proposal_sources_read]
+mcp_tools: [finance_invoices_create, finance_invoices_create_from_time, finance_invoices_add_time, finance_invoices_approve, finance_invoices_send, finance_invoices_get, finance_billing_profiles_read, finance_invoice_proposal_sources_read, finance_invoices_update, finance_invoices_duplicate, finance_invoices_delete, finance_project_billing_list, finance_project_billing_set]
 related: [set-up-a-customer-billing-profile, send-an-invoice-and-get-paid, record-a-payment, invoice-an-accepted-proposal, bill-tracked-time-to-a-client, manage-products-and-prices, set-up-tax-rates]
 ---
 
@@ -29,15 +29,17 @@ approved or sent, so deleted drafts never leave gaps in your numbering.
 2. Under **Customer**, pick the billing profile in **Customer**. The currency comes from the customer.
 3. Optional: in **From proposal**, pick one of the customer's proposals to copy its lines. See
    [Invoice an accepted proposal](/guide/billing/invoice-an-accepted-proposal).
-4. Optional: pick a **Project** to link the invoice to a project.
+4. Optional: pick a **Project** to link the invoice to a project. The list shows the projects of the chosen customer.
+   Changing the customer clears the project.
 5. Check the **Issue date**. Leave **Due date** empty to use the customer's payment terms (issue date + the terms in
    days, 14 by default), or pick a date.
 6. Optional: pick a **Discount** (a coupon from your catalog), or leave **No discount**.
 7. Under **Line items**, fill in each line:
-   - **Product**: pick a product to fill in the description, price and default tax, or keep **Custom line**.
+   - **Catalog item** (the picker before the description): search your [products and services](/billing/catalog) to
+     fill in the description, price and default tax, or keep **Custom line** and type the line yourself.
    - **Description**, **Qty** and **Unit price**.
    - **Discount**: an amount taken off this line.
-   - **Tax**: a tax rate, or **No tax**. Your default tax rate is filled in for new lines.
+   - **Tax**: one of your [tax rates](/billing/tax), or **No tax**. Your default tax rate is filled in for new lines.
    Click **Add line** for more lines. The **Subtotal**, **Discount**, **Tax** and **Total** update as you type.
 8. Under **Notes**, add **Notes to the customer** and **Payment instructions** (for example your IBAN) if you want them
    on the invoice.

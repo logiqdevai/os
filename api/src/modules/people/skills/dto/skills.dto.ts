@@ -50,3 +50,33 @@ export class CertificationDto {
     @ApiPropertyOptional({ description: 'Expiry date, `YYYY-MM-DD`.' }) @IsOptional() @IsDateString() expires_on?: string;
     @ApiPropertyOptional({ description: 'Free-text notes.' }) @IsOptional() @IsString() @MaxLength(1000) notes?: string;
 }
+
+/** Zod twins for MCP tools (same rules as the class DTOs). */
+export const SkillSchema = z.object({
+    name: z.string().min(1).max(80),
+    category: z.nativeEnum(SkillCategory).optional(),
+    description: z.string().max(500).optional(),
+    parent_skill_id: z.string().uuid().optional(),
+});
+export const UpdateSkillSchema = SkillSchema.partial();
+
+export const EmployeeSkillSchema = z.object({
+    skill_id: z.string().uuid().describe('Catalogue skill.'),
+    proficiency: z.nativeEnum(SkillProficiency).optional(),
+    years_experience: z.number().min(0).max(60).optional(),
+    is_primary: z.boolean().optional(),
+    last_used_on: z.string().date().optional(),
+    notes: z.string().max(500).optional(),
+});
+export const UpdateEmployeeSkillSchema = EmployeeSkillSchema.omit({ skill_id: true }).partial();
+
+export const CertificationSchema = z.object({
+    name: z.string().min(1).max(160),
+    skill_id: z.string().uuid().optional(),
+    issuer: z.string().max(120).optional(),
+    credential_id: z.string().max(120).optional(),
+    credential_url: z.string().url().optional(),
+    issued_on: z.string().date().optional(),
+    expires_on: z.string().date().optional(),
+    notes: z.string().max(1000).optional(),
+});

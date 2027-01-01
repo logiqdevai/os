@@ -7,6 +7,7 @@ import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { TrashService } from '@/shared/trash/trash.service';
 import { EventsService } from '@/shared/events/events.service';
+import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
 import { branchScopeWhere, extractVariables, htmlToText, normalizeAddress, notFound, renderTemplate, SAMPLE_CONTEXT, smsSegments } from '../common/comm.utils';
@@ -48,6 +49,7 @@ export class CampaignsService {
         private readonly runner: CampaignRunnerService,
         private readonly queue: CommQueueService,
         private readonly trash: TrashService,
+        private readonly authorization: AuthorizationService,
     ) { }
 
     private scope(ctx: OrgContext): Prisma.CampaignWhereInput {
@@ -312,9 +314,11 @@ export class CampaignsService {
             if (approvers.length) await tx.campaignApproval.createMany({ data: approvers.map((a) => ({ campaign_id: id, approver_membership_id: a.id, comment: dto.comment ?? null })) });
         });
         await this.audit.record(ctx, 'communications.campaign.submitted', { resource_type: 'campaign', resource_id: id, branch_id: campaign.branch_id, metadata: { approvers: approvers.map((a) => a.id), comment: dto.comment } });
+        // Nobody named: anyone holding the approve permission over the campaign's branch decides, so they are asked.
+        const asked = approvers.length ? approvers.map((a) => a.id) : await this.authorization.membersWithPermission(ctx.organization_id, 'communications.campaigns.approve', { record: { branch_id: campaign.branch_id }, exclude: [ctx.membership_id] });
         this.events.publish(ctx, {
             event_key: 'communications.campaign.approval_requested', module: ModuleKey.COMMUNICATION, entity_type: RecordEntityType.CAMPAIGN, entity_id: id,
-            payload: { name: campaign.name, approver_membership_ids: approvers.map((a) => a.id) }, activity: { summary: `Campaign "${campaign.name}" submitted for approval`, entity_label: campaign.name },
+            payload: { name: campaign.name, approver_membership_ids: asked, link: `/campaigns/${id}` }, activity: { summary: `Campaign "${campaign.name}" submitted for approval`, entity_label: campaign.name },
         });
         return this.findOne(ctx, id);
     }

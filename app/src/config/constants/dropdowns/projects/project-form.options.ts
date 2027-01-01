@@ -57,6 +57,26 @@ export const ProjectStatusCategoryFormOptions: DropdownOption<ProjectStatusCateg
     { id: "ARCHIVED", label: "Archived" },
 ];
 
+/** Target-date presets of the project list filter (`due` on GET /projects). */
+export const ProjectDueFilterOptions: DropdownOption<"all" | "overdue" | "week" | "month" | "next_30_days" | "quarter" | "none">[] = [
+    { id: "all", label: "Any target date" },
+    { id: "overdue", label: "Overdue" },
+    { id: "week", label: "Due this week" },
+    { id: "month", label: "Due this month" },
+    { id: "next_30_days", label: "Due in the next 30 days" },
+    { id: "quarter", label: "Due this quarter" },
+    { id: "none", label: "No target date" },
+];
+
+/** Planned-start presets of the project list filter (turned into `start_from` / `start_to`). */
+export const ProjectStartFilterOptions: DropdownOption<"all" | "last_30_days" | "this_month" | "next_month" | "next_90_days">[] = [
+    { id: "all", label: "Any start date" },
+    { id: "last_30_days", label: "Started in the last 30 days" },
+    { id: "this_month", label: "Starts this month" },
+    { id: "next_month", label: "Starts next month" },
+    { id: "next_90_days", label: "Starts in the next 90 days" },
+];
+
 /** Status-category presets for the project list filter ("Archived" lists archived projects of every stage). */
 export const ProjectStageFilterOptions: DropdownOption<"all" | "active" | "PLANNED" | "IN_PROGRESS" | "ON_HOLD" | "COMPLETED" | "archived">[] = [
     { id: "active", label: "Active" },

@@ -4,7 +4,7 @@ summary: See who booked time through your booking links, confirm requests, cance
 order: 80
 keywords: [appointments, booked meetings, confirm booking, no show, cancel booking, invitee, reservations]
 permissions: [calendar.bookings.read, calendar.bookings.manage]
-mcp_tools: [calendar_bookings_read, calendar_bookings_manage]
+mcp_tools: [calendar_bookings_read, calendar_bookings_manage, calendar_bookings_get]
 related: [create-a-booking-link, edit-or-cancel-an-event]
 ---
 

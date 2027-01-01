@@ -1,10 +1,10 @@
 ---
 title: Organize files in folders
-summary: Create, rename, move and delete folders, move files between folders, and find your way with the folder tree and breadcrumbs.
+summary: Create, rename, move and delete folders, move files and folders by drag and drop or with Move to…, and find your way with the folder tree, tiles and breadcrumbs.
 order: 20
-keywords: [new folder, subfolder, directory, folder tree, rename folder, move folder, move file, delete folder]
+keywords: [new folder, subfolder, directory, folder tree, rename folder, move folder, move file, delete folder, drag and drop, system folder, grid view]
 permissions: [documents.folders.manage, documents.documents.update]
-mcp_tools: [documents_folders_list, documents_folders_create, documents_folders_update, documents_folders_move, documents_documents_move]
+mcp_tools: [documents_folders_list, documents_folders_create, documents_folders_update, documents_folders_move, documents_documents_move, documents_folders_get, documents_folders_delete, documents_folders_favorite, documents_folders_unfavorite]
 related: [upload-files, create-folders-from-a-template, find-and-open-files]
 ---
 
@@ -21,7 +21,8 @@ Folders keep files grouped by client, project or topic. Folders can hold other f
 
 ## Move around
 - The folder tree on the left shows every folder you can see, with the number of files in each. Click the arrow next to a folder to expand it. On a phone, tap **Folders** to open the tree.
-- Inside a folder, sub-folders show as tiles above the file list.
+- Folders of the place you are in show as tiles above the files, also at the top level. In **Grid view** they are large tiles with the number of sub-folders and files.
+- **System** folders are created by the app (for example **Client uploads**). They have a cog icon, a blue outline and a **System** badge.
 - The breadcrumb above the list takes you back up. **All files** is the top level.
 
 ## Rename a folder
@@ -33,20 +34,28 @@ Files inside the folder stay where they are, and links to them keep working.
 
 ## Move a folder
 1. Open the folder and click **Folder** next to the breadcrumb. Or open the **…** menu on the folder's tile.
-2. Choose **Move…**.
-3. Pick the destination in the list. Type to search by folder name. Choose **All files (top level)** to move it to the top.
+2. Choose **Move to…**.
+3. Pick the destination in the folder tree. Type to search by folder name. Choose **All files (top level)** to move it to the top.
 4. Click **Move to** and the folder name.
 
 The folder's sub-folders and files move with it.
 
+## Move with drag and drop
+Drag a file (its row in the list, or its tile in the grid) or a folder tile, and drop it on:
+- a folder tile,
+- a folder in the folder tree on the left, or **All files** there for the top level,
+- a folder in the breadcrumb above the list, to move it up.
+
+The place you can drop on is highlighted. Places where the item cannot go (where it already is, the folder itself, one of its sub-folders, or a folder that already has a folder with the same name) are not highlighted. System folders cannot be dragged.
+
 ## Move a file to another folder
-1. In [Files](/files), open the file row's **…** menu and choose **Move to folder…**. Or open the file and click **Move** under **Details**.
+1. In [Files](/files), open the file's **…** menu and choose **Move to…**. Or open the file and click **Move** under **Details**.
 2. Pick the destination folder, or **All files (top level)**.
 3. Click **Move to** and the folder name.
 
 ## Delete a folder
-1. Open the folder.
-2. Click **Folder** next to the breadcrumb and choose **Delete folder**.
+1. Open the folder and click **Folder** next to the breadcrumb, or open the **…** menu on the folder's tile.
+2. Choose **Delete folder**.
 3. Confirm with **Delete folder**.
 
 ## Good to know

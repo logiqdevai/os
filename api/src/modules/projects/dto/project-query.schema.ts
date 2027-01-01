@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DeliverableStatus, ProjectHealth, ProjectIssueKind, ProjectItemStatus, ProjectPriority, ProjectStatusCategory, RiskStatus, Severity } from 'generated/prisma';
 import { BaseListQuerySchema, boolish, csv } from '@/shared/utils/pagination/pagination.utils';
+import { dateString } from '@/shared/utils/zod/zod-fields.utils';
 
 const uuidOrMe = z.union([z.string().uuid(), z.literal('me')]);
 
@@ -14,6 +15,13 @@ export const ProjectQuerySchema = BaseListQuerySchema.extend({
     member_id: uuidOrMe.optional().meta({ description: 'Only projects where this membership (UUID) is an active member, or `me` for yourself.', example: 'me' }),
     company_id: z.string().uuid().optional().describe('Only projects for this customer (CRM company UUID).'),
     team_id: z.string().uuid().optional().describe('Only projects of this team (UUID).'),
+    contact_id: z.string().uuid().optional().describe('Only projects where this CRM contact (UUID) is a stakeholder.'),
+    tag_id: csv(z.string().uuid()).meta({ description: 'Only projects carrying one of these tags. Comma-separated tag IDs.' }),
+    due: z.enum(['overdue', 'week', 'month', 'next_30_days', 'quarter', 'none']).optional().describe('Target completion date: `overdue` (in the past and the project is not completed), `week` / `month` / `quarter` (in the current calendar week, month or quarter, UTC), `next_30_days` (today to 30 days ahead) or `none` (no target date).'),
+    target_from: dateString.optional().describe('Only projects whose target completion date is on or after this day (YYYY-MM-DD).'),
+    target_to: dateString.optional().describe('Only projects whose target completion date is on or before this day (YYYY-MM-DD).'),
+    start_from: dateString.optional().describe('Only projects whose planned start is on or after this day (YYYY-MM-DD).'),
+    start_to: dateString.optional().describe('Only projects whose planned start is on or before this day (YYYY-MM-DD).'),
     favorites: boolish.describe('Set to `true` to return only projects you have starred.'),
     archived: boolish.describe('Set to `true` to return only archived projects. By default archived projects are excluded.'),
     /** COMPLETED / CANCELLED / ARCHIVED-category projects are hidden unless asked. */

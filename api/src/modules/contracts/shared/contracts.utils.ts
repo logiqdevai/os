@@ -4,6 +4,8 @@ import { Prisma } from 'generated/prisma';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { RuleCondition } from './interfaces/contracts.interface';
 import { sha256 } from '@/shared/utils/crypto/hash.utils';
+import { fillTemplateVariables, templateVariablesIn } from '@/shared/utils/templates/template-variables.utils';
+import { isoDateOrNull } from '@/shared/utils/dates/date.utils';
 
 export const CONTRACT_READ = 'contracts.contracts.read';
 export const CONFIDENTIAL_READ = 'contracts.confidential_terms.read';
@@ -45,17 +47,27 @@ export function sectionsHash(sections: { key: string; title: string; body: strin
     return sha256(JSON.stringify(canonical));
 }
 
-/** Replace {{path.to.value}} tokens with resolved variables; unknown tokens stay visible so authors notice them. */
-export function resolveVariables(text: string | null | undefined, vars: Record<string, string | null | undefined>) {
-    if (!text) return text ?? null;
-    return text.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (m, key: string) => (vars[key] !== undefined && vars[key] !== null && vars[key] !== '' ? String(vars[key]) : m));
+/** Replace {{path.to.value}} tokens with resolved variables (shared renderer, also repairs auto-linked ones); unknown tokens stay visible. */
+export const resolveVariables = fillTemplateVariables;
+
+/** Values for `{{…}}` placeholders in contract templates and clauses. */
+export function contractVariables(
+    c: { title: string; number: string | null; currency: string; start_date: Date | null; end_date: Date | null; effective_date: Date | null; payment_terms: string | null; total_value: { toString(): string } | null },
+    org: { display_name: string; legal_name: string },
+    company: { name: string; legal_name: string | null } | null,
+): Record<string, string | null | undefined> {
+    return {
+        'contract.title': c.title, 'contract.number': c.number, 'contract.currency': c.currency,
+        'contract.start_date': isoDateOrNull(c.start_date), 'contract.end_date': isoDateOrNull(c.end_date), 'contract.effective_date': isoDateOrNull(c.effective_date),
+        'contract.payment_terms': c.payment_terms, 'contract.total_value': c.total_value?.toString(),
+        'agency.name': org.display_name, 'agency.legal_name': org.legal_name,
+        'customer.name': company?.name, 'customer.legal_name': company?.legal_name || company?.name,
+    };
 }
 
 /** Template placeholders still present in the document (e.g. `contract.start_date`), deduplicated. */
 export function unresolvedVariables(sections: { body: string | null }[]): string[] {
-    const found = new Set<string>();
-    for (const s of sections) for (const m of (s.body ?? '').matchAll(/\{\{\s*([\w.]+)\s*\}\}/g)) found.add(m[1]);
-    return [...found];
+    return [...new Set(sections.flatMap((s) => templateVariablesIn(s.body)))];
 }
 
 /** A document must never reach approvers or signers with unfilled `{{…}}` placeholders. */

@@ -4,7 +4,7 @@ summary: See open deals by expected close month weighted by probability, and tra
 order: 60
 keywords: [forecast, quota, goal, target, weighted pipeline, commit, best case, sales goal]
 permissions: [crm.forecast.read, crm.targets.read, crm.targets.manage, crm.financials.read]
-mcp_tools: [crm_forecast_read, crm_targets_read, crm_targets_create, crm_targets_update]
+mcp_tools: [crm_forecast_read, crm_targets_read, crm_targets_create, crm_targets_update, crm_targets_list, crm_targets_delete]
 related: [manage-deals, set-up-pipelines, crm-reports]
 ---
 

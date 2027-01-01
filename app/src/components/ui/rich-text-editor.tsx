@@ -5,6 +5,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import { Markdown } from "tiptap-markdown";
+import { TemplateVariable } from "./rich-text-template-variable";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { Bold, Check, ChevronDown, Code, Code2, Heading1, Heading2, Heading3, Italic, Link2, List, ListChecks, ListOrdered, Pilcrow, Quote, Strikethrough, Unlink } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -63,6 +64,8 @@ export function RichTextEditor({ value, onChange, placeholder = "Write something
             TableRow,
             TableHeader,
             TableCell,
+            // {{variables}} are chips, so auto-linking never touches them (`contact.name` looks like a web address).
+            TemplateVariable,
             Markdown.configure({ html: false, breaks: true, linkify: true, transformPastedText: true, tightLists: true }),
         ],
         content: value ?? "",

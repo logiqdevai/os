@@ -14,6 +14,7 @@ export class ApiKeysMcp implements OnModuleInit {
         const base = { module: ModuleKey.ADMINISTRATION, resource_type: 'api_key', permission: 'organizations.api_keys.manage' };
         this.registry.registerMany([
             { ...base, name: 'organizations_api_keys_list', description: 'List API keys (metadata only, never secrets).', input: ApiKeyQuerySchema, handler: (ctx, a) => this.keys.findAll(ctx, a) },
+            { ...base, name: 'organizations_api_keys_get', description: 'Get one API key: name, prefix, scopes, owner, expiry and last use (never the secret).', input: z.object({ id: z.string().uuid() }), handler: (ctx, a) => this.keys.findOne(ctx, a.id) },
             { ...base, name: 'organizations_api_keys_revoke', description: 'Revoke an API key.', sensitive: true, input: z.object({ id: z.string().uuid() }), handler: (ctx, a) => this.keys.revoke(ctx, a.id) },
         ]);
     }

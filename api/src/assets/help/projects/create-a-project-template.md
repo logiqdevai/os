@@ -4,7 +4,7 @@ summary: Save a project's structure as a template, or build one from scratch, so
 order: 110
 keywords: [template, project template, reuse, blueprint, standard project, playbook]
 permissions: [projects.settings.manage]
-mcp_tools: [projects_templates_create_from_project]
+mcp_tools: [projects_templates_create_from_project, projects_templates_list, projects_templates_get, projects_templates_create, projects_templates_update, projects_template_versions_publish]
 related: [create-a-project, plan-project-milestones, set-up-project-statuses-and-types]
 ---
 

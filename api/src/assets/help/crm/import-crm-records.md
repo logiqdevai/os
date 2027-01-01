@@ -4,7 +4,7 @@ summary: Upload a CSV, map its columns to CRM fields, preview the result and imp
 order: 90
 keywords: [import, csv, spreadsheet, excel, migrate, upload contacts, hubspot, bulk add]
 permissions: [crm.records.import]
-mcp_tools: [crm_records_import_start, crm_records_import_map, crm_records_import_preview, crm_records_import_get, crm_records_import_list, crm_records_import_rollback]
+mcp_tools: [crm_records_import_start, crm_records_import_map, crm_records_import_preview, crm_records_import_get, crm_records_import_list, crm_records_import_rollback, crm_records_import_fields, crm_records_import_mappings_list, crm_records_import_mappings_delete, crm_records_import_errors_read]
 related: [merge-crm-duplicates, crm-custom-fields, companies-and-contacts]
 ---
 

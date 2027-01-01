@@ -40,6 +40,7 @@ export interface Activity {
     duration_minutes: number | null;
     location: string | null;
     meeting_url: string | null;
+    calendar_event_id: string | null;
     outcome: string | null;
     completed_at: string | null;
     created_at: string;
@@ -74,6 +75,7 @@ export interface CreateActivityDto {
     duration_minutes?: number;
     location?: string;
     meeting_url?: string;
+    calendar_event_id?: string;
     outcome?: string;
 }
 export type UpdateActivityDto = Partial<CreateActivityDto>;

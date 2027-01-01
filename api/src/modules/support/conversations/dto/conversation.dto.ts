@@ -311,3 +311,16 @@ export const LogCallConversationSchema = z.object({
     customer_phone: z.string().regex(PHONE_PATTERN).optional(),
     priority: z.nativeEnum(TicketPriority).optional(),
 });
+
+/** MCP: same rules as POST /support/conversations/:id/snooze. */
+export const SnoozeConversationSchema = z.object({
+    id: z.string().uuid(),
+    until: z.string().datetime({ offset: true }).describe('When the conversation reopens (ISO 8601); must be in the future'),
+});
+
+/** MCP: same rules as POST /support/conversations/:id/participants. */
+export const AddParticipantSchema = z.object({
+    id: z.string().uuid(),
+    membership_id: z.string().uuid().describe('Member to add (membership ID of an active member)'),
+    role: z.nativeEnum(SupportParticipantRole).optional().describe('Role on the conversation. Default COLLABORATOR'),
+});

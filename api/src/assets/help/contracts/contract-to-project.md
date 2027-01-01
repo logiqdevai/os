@@ -4,7 +4,7 @@ summary: Recipe - start the delivery project from a contract, so the project and
 order: 90
 keywords: [contract to project, start project, delivery, kickoff, link project, create project]
 permissions: [contracts.contracts.update, projects.projects.create]
-mcp_tools: [projects_projects_create, contracts_contracts_update]
+mcp_tools: [projects_projects_create, contracts_contracts_update, contracts_projects_link, contracts_projects_unlink]
 related: [deal-to-project, proposal-to-contract, contract-parties-and-signers, create-a-project]
 ---
 

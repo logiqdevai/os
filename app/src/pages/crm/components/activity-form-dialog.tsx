@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { CalendarPlus, Video } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
@@ -16,6 +18,10 @@ import type { Activity, ActivityType, CreateActivityDto, CrmRecordLink } from "@
 import { ContactPicker, LeadPicker, MemberSelect } from "@/components/crm/crm-pickers";
 import { usePermission } from "@/hooks/use-permission";
 import { ActivityRelatedKindOptions } from "@/config/constants/dropdowns/crm/activity-form.options";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ConferencingProviderOptions } from "@/config/constants/dropdowns/calendar/calendar.options";
+import { useConferencingOptions, useCreateEvent, useDeleteEvent } from "@/features/calendar/hooks/use-calendar";
+import { Routes } from "@/routes/routes";
 
 const defaultStart = () => {
     const d = new Date(Date.now() + 86400_000);
@@ -46,6 +52,10 @@ export function ActivityFormDialog({ open, onOpenChange, link, activity, default
     const canContacts = usePermission("crm.contacts.read");
     const pickRelated = !link && !activity && (canLeads || canContacts);
     const [related, setRelated] = useState<{ kind: "contact" | "lead"; id?: string; label?: string }>({ kind: "contact" });
+    const createEvent = useCreateEvent();
+    const deleteEvent = useDeleteEvent();
+    /** Calendar event made with "Create meeting" that the activity has not been saved with yet (removed again on cancel). */
+    const unsavedEvent = useRef<string | null>(null);
 
     useEffect(() => {
         if (!open) return;
@@ -61,6 +71,7 @@ export function ActivityFormDialog({ open, onOpenChange, link, activity, default
             owner_membership_id: activity?.owner_membership_id ?? undefined,
             location: activity?.location ?? "",
             meeting_url: activity?.meeting_url ?? "",
+            calendar_event_id: activity?.calendar_event_id ?? undefined,
             description: activity?.description ?? "",
             outcome: activity?.outcome ?? "",
         });
@@ -81,17 +92,61 @@ export function ActivityFormDialog({ open, onOpenChange, link, activity, default
             owner_membership_id: v.owner_membership_id || undefined,
             location: v.location || undefined,
             meeting_url: v.meeting_url || undefined,
+            calendar_event_id: v.calendar_event_id || undefined,
             description: v.description || undefined,
             outcome: v.outcome || undefined,
         };
         // Edit is optimistic (the row changes at once), so the dialog closes immediately; a refused save rolls back and toasts.
+        unsavedEvent.current = null;
         if (activity) { update.mutate({ id: activity.id, ...dto }); onOpenChange(false); return; }
         const picked: CrmRecordLink | undefined = pickRelated && related.id ? (related.kind === "lead" ? { lead_id: related.id } : { contact_id: related.id }) : undefined;
         create.mutate({ ...dto, ...(link ?? picked), status: v.mode === "log" ? "COMPLETED" : "PLANNED" }, { onSuccess: () => onOpenChange(false) });
     });
 
+    /**
+     * "Create meeting": a calendar event (19) with a Google Meet / Teams link made through my connected calendar; the link
+     * fills the field and the activity is saved linked to the event (so the calendar shows it once).
+     * @perm calendar.events.create · @api GET /calendar/connections/conferencing · POST /calendar/events
+     */
+    const createMeeting = (conferencing: "GOOGLE_MEET" | "MICROSOFT_TEAMS") => {
+        const v = form.getValues();
+        if (!v.title.trim()) { form.setError("title", { message: "Enter a title: it becomes the meeting's name" }); return; }
+        if (!v.starts_at) { form.setError("starts_at", { message: "Pick when the meeting starts" }); return; }
+        const start = new Date(v.starts_at);
+        const minutes = Number(v.duration_minutes) || 30;
+        const about: CrmRecordLink = link ?? (activity ? { company_id: activity.company_id ?? undefined, contact_id: activity.contact_id ?? undefined, lead_id: activity.lead_id ?? undefined } : related.id ? (related.kind === "lead" ? { lead_id: related.id } : { contact_id: related.id }) : {});
+        createEvent.mutate(
+            {
+                title: v.title.trim(),
+                description: v.description || undefined,
+                location: v.location || undefined,
+                starts_at: start.toISOString(),
+                ends_at: new Date(start.getTime() + minutes * 60_000).toISOString(),
+                conferencing,
+                company_id: about.company_id,
+                contact_id: about.contact_id,
+                lead_id: about.lead_id,
+            },
+            {
+                onSuccess: (e) => {
+                    if (unsavedEvent.current) deleteEvent.mutate({ id: unsavedEvent.current });
+                    unsavedEvent.current = e.id;
+                    form.setValue("calendar_event_id", e.id, { shouldDirty: true });
+                    form.setValue("meeting_url", e.meeting_url ?? "", { shouldDirty: true });
+                },
+            },
+        );
+    };
+    const close = (o: boolean) => {
+        if (o) return onOpenChange(o);
+        // Cancelled after creating a meeting: take the event off the calendar again.
+        if (unsavedEvent.current) deleteEvent.mutate({ id: unsavedEvent.current });
+        unsavedEvent.current = null;
+        onOpenChange(false);
+    };
+
     return (
-        <Dialog open={open} onOpenChange={(o) => !pending && onOpenChange(o)}>
+        <Dialog open={open} onOpenChange={(o) => !pending && !createEvent.isPending && close(o)}>
             <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-xl">
                 <Form {...form}>
                     <form onSubmit={submit} className="space-y-4">
@@ -165,10 +220,17 @@ export function ActivityFormDialog({ open, onOpenChange, link, activity, default
                             {(type === "MEETING" || type === "APPOINTMENT") && (
                                 <>
                                     <FormField control={form.control} name="location" render={({ field }) => (
-                                        <FormItem><FormLabel>Location</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem className="sm:col-span-2"><FormLabel>Location</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                                     )} />
                                     <FormField control={form.control} name="meeting_url" render={({ field }) => (
-                                        <FormItem><FormLabel>Meeting link</FormLabel><FormControl><Input placeholder="https://meet…" {...field} /></FormControl><FormMessage /></FormItem>
+                                        <FormItem className="sm:col-span-2">
+                                            <FormLabel>Meeting link</FormLabel>
+                                            <div className="flex gap-2">
+                                                <FormControl><Input placeholder="https://meet…" {...field} /></FormControl>
+                                                {!field.value && <CreateMeetingMenu pending={createEvent.isPending} onCreate={createMeeting} />}
+                                            </div>
+                                            <FormMessage />
+                                        </FormItem>
                                     )} />
                                 </>
                             )}
@@ -185,12 +247,44 @@ export function ActivityFormDialog({ open, onOpenChange, link, activity, default
                             )}
                         </div>
                         <DialogFooter>
-                            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>Cancel</Button>
+                            <Button type="button" variant="ghost" onClick={() => close(false)} disabled={pending || createEvent.isPending}>Cancel</Button>
                             <Button type="submit" loading={pending}>{activity ? "Save changes" : mode === "log" ? "Log activity" : "Schedule"}</Button>
                         </DialogFooter>
                     </form>
                 </Form>
             </DialogContent>
         </Dialog>
+    );
+}
+
+/**
+ * Menu next to the meeting link: Google Meet / Microsoft Teams through the member's connected calendar (Calendar →
+ * Connections); without one it points there. Hidden without calendar.events.create.
+ */
+function CreateMeetingMenu({ pending, onCreate }: { pending: boolean; onCreate: (provider: "GOOGLE_MEET" | "MICROSOFT_TEAMS") => void }) {
+    const canCreate = usePermission("calendar.events.create");
+    const [menuOpen, setMenuOpen] = useState(false);
+    const options = useConferencingOptions(canCreate && menuOpen);
+    if (!canCreate) return null;
+    const available = ConferencingProviderOptions.filter((o) => (o.id === "GOOGLE_MEET" ? options.data?.google_meet : options.data?.microsoft_teams));
+    return (
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+            <DropdownMenuTrigger asChild>
+                <Button type="button" variant="outline" className="shrink-0" loading={pending}><Video /> Create meeting</Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Adds the meeting to your calendar with a video link</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {options.isPending ? (
+                    <DropdownMenuItem disabled>Loading…</DropdownMenuItem>
+                ) : available.length ? (
+                    available.map((o) => <DropdownMenuItem key={o.id} onSelect={() => onCreate(o.id)}><Video /> {o.label}</DropdownMenuItem>)
+                ) : (
+                    <DropdownMenuItem asChild>
+                        <Link to={Routes.calendar.connections}><CalendarPlus /> Connect Google or Microsoft calendar</Link>
+                    </DropdownMenuItem>
+                )}
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }

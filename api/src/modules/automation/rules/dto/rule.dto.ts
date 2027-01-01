@@ -245,7 +245,20 @@ export class CreateTemplateDto {
     category?: string;
 }
 
-export const RuleQuerySchema = BaseListQuerySchema.extend({
+/** Zod twins of DatePreviewDto, ImportRuleDto and CreateTemplateDto (MCP inputs). */
+export const DatePreviewSchema = z.object({
+    trigger_key: z.string().max(160).describe('Date trigger key from the trigger catalog, e.g. date.tasks.task.due_date'),
+    trigger_config: z.record(z.string(), z.unknown()).optional().describe('{ offset_days (0–365), direction: before | after | on }'),
+});
+export const ImportRuleSchema = z.object({ rule: z.record(z.string(), z.unknown()).describe('The document returned by automation_rules_export (or just its rule object)') });
+export const CreateTemplateSchema = z.object({
+    from_rule_id: z.string().uuid().describe('Workflow whose live definition becomes the template'),
+    name: z.string().min(1).max(160),
+    description: z.string().max(2000).optional(),
+    category: z.string().max(60).optional(),
+});
+
+export const RuleQuerySchema =BaseListQuerySchema.extend({
     status: z.nativeEnum(AutomationRuleStatus).optional().describe('Only workflows in this status. Archived workflows are excluded unless you ask for `ARCHIVED`.'),
     enabled: boolish.describe('`true` for workflows that are on, `false` for those that are off.'),
     module: z.nativeEnum(ModuleKey).optional().describe('Only workflows grouped under this module.'),

@@ -19,6 +19,7 @@ import { usePermissions } from "@/hooks/use-permission";
 import { InlineText } from "@/components/ui/inline-edit";
 import { MarkdownField } from "@/components/ui/markdown-field";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { countryName } from "@/lib/locale-codes.utils";
 import { useArchiveLead, useDeleteLead, useLead, useRestoreLead, useSetLeadStatus, useUpdateLead } from "@/features/crm/leads/hooks/use-leads";
 import { leadLostSchema, type LeadLostValues } from "@/features/crm/leads/validation-schemas/leads.schema";
 import { useCrmSettings } from "@/features/crm/settings/hooks/use-crm-settings";
@@ -150,6 +151,7 @@ export default function LeadDetailPage() {
                                 { label: "Email", value: l.email && <a href={`mailto:${l.email}`} className="underline-offset-2 hover:underline">{l.email}</a> },
                                 { label: "Phone", value: l.phone },
                                 { label: "Website", value: l.website },
+                                { label: "Country", value: l.country ? countryName(l.country) : null },
                                 { label: "Industry", value: l.industry ? getDropdownOptionLabel(IndustryOptions, l.industry) : null },
                                 { label: "Estimated value", value: l.estimated_value === null && !l.financials_hidden ? null : <Money value={l.estimated_value} currency={l.currency} /> },
                                 { label: "Score", value: l.manual_score ?? l.lead_score },
@@ -161,7 +163,6 @@ export default function LeadDetailPage() {
                                         ? <MemberSelect value={l.owner_membership_id} className="h-8" onChange={(id, owner) => id && update.mutate({ id: l.id, owner_membership_id: id, optimistic: { owner } })} />
                                         : <MemberChip member={l.owner} />,
                                 },
-                                { label: "Next follow-up", value: l.next_follow_up_at ? formatDate(l.next_follow_up_at) : null },
                                 ...(l.loss_reason ? [{ label: "Lost reason", value: [l.loss_reason.name, l.lost_reason].filter(Boolean).join(" — ") }] : []),
                             ]}
                         />

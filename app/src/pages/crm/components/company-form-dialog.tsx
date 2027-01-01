@@ -23,6 +23,7 @@ import { IndustrySelect } from "@/components/ui/industry-select";
 import { FromLeadField, useFromLead } from "./from-lead-field";
 import type { Lead } from "@/features/crm/leads/interfaces/leads.interfaces";
 import { Routes } from "@/routes/routes";
+import { useSessionData } from "@/features/session/hooks/use-session";
 
 const NONE = "__none";
 
@@ -48,6 +49,7 @@ export function CompanyFormDialog({ open, onOpenChange, company, defaultType = "
     const settings = useCrmSettings(false, open);
     const canMoney = usePermission("crm.financials.read");
     const canAssign = usePermission("crm.companies.assign");
+    const orgCountry = useSessionData()?.active_organization?.country ?? "";
     const [duplicates, setDuplicates] = useState<DuplicateMatch[] | null>(null);
     const [formError, setFormError] = useState<string | null>(null);
     const form = useForm<CompanyFormValues>({ resolver: zodResolver(companyFormSchema), defaultValues: { name: "", type: defaultType } });
@@ -62,6 +64,7 @@ export function CompanyFormDialog({ open, onOpenChange, company, defaultType = "
         set("website", lead.website);
         set("email", lead.email);
         set("phone", lead.phone);
+        set("country", lead.country);
         set("industry", lead.industry);
         set("company_size", lead.estimated_company_size);
         set("lead_source_id", lead.lead_source_id);
@@ -81,7 +84,8 @@ export function CompanyFormDialog({ open, onOpenChange, company, defaultType = "
             phone: company?.phone ?? "",
             industry: company?.industry ?? "",
             company_size: company?.company_size ?? "",
-            country: company?.country ?? "",
+            // New companies start in the organization's country.
+            country: company ? company.country ?? "" : orgCountry,
             vat_number: company?.vat_number ?? "",
             lifecycle_stage_id: company?.lifecycle_stage_id ?? undefined,
             lead_source_id: company?.lead_source_id ?? undefined,
@@ -89,7 +93,7 @@ export function CompanyFormDialog({ open, onOpenChange, company, defaultType = "
             annual_revenue: company?.annual_revenue != null ? String(Number(company.annual_revenue)) : "",
             description: company?.description ?? "",
         });
-    }, [open, company, defaultType, form]);
+    }, [open, company, defaultType, form, orgCountry]);
 
     const pending = create.isPending || update.isPending;
 
@@ -104,7 +108,8 @@ export function CompanyFormDialog({ open, onOpenChange, company, defaultType = "
                 phone: v.phone || undefined,
                 industry: v.industry || undefined,
                 company_size: v.company_size || undefined,
-                country: v.country ? v.country.toUpperCase() : undefined,
+                // "" clears the country of an existing company.
+                country: v.country ? v.country.toUpperCase() : company?.country ? "" : undefined,
                 vat_number: v.vat_number || undefined,
                 lifecycle_stage_id: v.lifecycle_stage_id || undefined,
                 lead_source_id: v.lead_source_id || undefined,

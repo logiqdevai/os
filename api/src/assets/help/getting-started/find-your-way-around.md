@@ -24,8 +24,8 @@ When you open an app, its own menu appears in the panel next to the rail. Sectio
 - Items you are not allowed to open are hidden.
 
 ## Favorites
-- **Favorite pages:** hover any item in the app panel and click the star. It appears under **Favorites** at the top of the panel in every app. Drag favorites to reorder them.
-- **Favorite apps:** click the star next to the app's name at the top of the panel. The app moves to its own group at the top of the rail. Drag to reorder.
+- **Favorite pages:** hover any item in the app panel and click the pin. It appears under **Favorites** at the top of the panel in every app. Your favorite apps are listed there too, first, with a line between them and the pages. Drag favorites to reorder them.
+- **Favorite apps:** hover the rail and click the pin next to an app, or click the pin next to the app's name at the top of the panel. The app moves to its own group at the top of the rail; click the pin again to remove it. To reorder them, hover the rail and drag an app by the grip handle next to its name.
 - Favorites are saved to your account, so they follow you to other devices.
 
 ## The top bar

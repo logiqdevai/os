@@ -12,10 +12,12 @@ import { cn } from "@/lib/utils";
  * `onSave` must return a promise (e.g. `mutateAsync`) so a refused save shows "Couldn't save · Retry".
  */
 export function MarkdownField({
-    value, onSave, canEdit = true, placeholder = "Add a description…", rows = 8, className, "aria-label": ariaLabel = "Description",
+    value, onSave, canEdit = true, placeholder = "Add a description…", rows = 8, className, "aria-label": ariaLabel = "Description", toolbar = false,
 }: {
     value: string | null | undefined; onSave: (next: string) => Promise<unknown>; canEdit?: boolean; placeholder?: string; rows?: number;
     className?: string; "aria-label"?: string;
+    /** Edit in the full editor with its fixed formatting toolbar (as when the text was written, e.g. notes) instead of the bare inline one. */
+    toolbar?: boolean;
 }) {
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState(value ?? "");
@@ -27,11 +29,11 @@ export function MarkdownField({
     if (editing) {
         return (
             <div className={cn("space-y-1", className)} onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); close(); } }}>
-                <div className="-mx-2 rounded-md px-2 py-1 ring-1 ring-border" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null) && !(e.relatedTarget as HTMLElement | null)?.closest("[data-radix-popper-content-wrapper]")) close(); }}>
-                    <RichTextEditor bare autoFocus value={draft} onChange={setDraft} rows={rows} placeholder={placeholder} aria-label={ariaLabel} />
+                <div className={cn(!toolbar && "-mx-2 rounded-md px-2 py-1 ring-1 ring-border")} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null) && !(e.relatedTarget as HTMLElement | null)?.closest("[data-radix-popper-content-wrapper]")) close(); }}>
+                    <RichTextEditor bare={!toolbar} autoFocus value={draft} onChange={setDraft} rows={rows} placeholder={placeholder} aria-label={ariaLabel} />
                 </div>
                 <div className="flex min-h-4 items-center justify-between text-xs text-muted-foreground">
-                    <span>Select text to format · saves automatically · Esc to close</span>
+                    <span>{toolbar ? "Saves automatically · Esc to close" : "Select text to format · saves automatically · Esc to close"}</span>
                     <SaveStatus state={autosave} />
                 </div>
             </div>

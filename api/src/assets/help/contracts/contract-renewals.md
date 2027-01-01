@@ -4,7 +4,7 @@ summary: See contracts coming up for renewal, decide in time, and draft the rene
 order: 50
 keywords: [renew, renewal, notice period, expiring contracts, auto renew, evergreen, price increase]
 permissions: [contracts.contracts.read, contracts.contracts.renew]
-mcp_tools: [contracts_renewals_list, contracts_contracts_get]
+mcp_tools: [contracts_renewals_list, contracts_contracts_get, contracts_renewals_decide, contracts_contracts_renew]
 related: [amend-or-terminate-a-contract, create-a-contract, contract-obligations]
 ---
 

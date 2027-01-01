@@ -4,6 +4,7 @@ summary: Tell the calendar when you are available, which days you are off and yo
 order: 60
 keywords: [working hours, office hours, availability, schedule, day off, holiday, time zone, timezone]
 permissions: [calendar.availability.read, calendar.availability.manage]
+mcp_tools: [calendar_availability_schedules_list, calendar_availability_schedules_create, calendar_availability_schedules_update, calendar_availability_schedules_archive, calendar_preferences_update]
 related: [create-a-booking-link, find-a-time-with-team-availability]
 ---
 

@@ -4,7 +4,7 @@ summary: See deliveries, opens, clicks and failures for each campaign, and compa
 order: 100
 keywords: [campaign analytics, open rate, click rate, bounce rate, delivery rate, report, statistics, top links]
 permissions: [communications.campaigns.read, communications.analytics.read]
-mcp_tools: [communications_campaigns_stats, communications_analytics_read, communications_campaigns_get]
+mcp_tools: [communications_campaigns_stats, communications_analytics_read, communications_campaigns_get, communications_campaigns_recipients_list, communications_overview_read]
 related: [create-and-send-a-campaign, schedule-repeat-or-ab-test-a-campaign]
 ---
 

@@ -26,6 +26,7 @@ export interface Contact {
     mobile: string | null;
     linkedin_url: string | null;
     website: string | null;
+    country: string | null;
     roles: ContactRole[];
     lifecycle_stage_id: string | null;
     lead_source_id: string | null;
@@ -68,6 +69,7 @@ export interface CreateContactDto {
     phone?: string;
     mobile?: string;
     linkedin_url?: string;
+    country?: string;
     roles?: ContactRole[];
     lifecycle_stage_id?: string;
     owner_membership_id?: string;

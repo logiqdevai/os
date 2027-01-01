@@ -4,7 +4,7 @@ summary: Have managers certify, revoke or modify each member's access, then appl
 order: 70
 keywords: [access review, certification, recertify, audit access, quarterly review, compliance, who has access, iso, soc 2]
 permissions: [organizations.access_reviews.read, organizations.access_reviews.manage, organizations.access_reviews.decide]
-mcp_tools: [organizations_access_reviews_create, organizations_access_reviews_start, organizations_access_reviews_list, organizations_access_reviews_get, organizations_access_review_items_list, organizations_access_review_items_decide, organizations_access_reviews_apply, organizations_access_reviews_complete]
+mcp_tools: [organizations_access_reviews_create, organizations_access_reviews_start, organizations_access_reviews_list, organizations_access_reviews_get, organizations_access_review_items_list, organizations_access_review_items_decide, organizations_access_reviews_apply, organizations_access_reviews_complete, organizations_access_reviews_cancel, organizations_access_review_items_reassign]
 related: [assign-roles-to-a-member, add-a-permission-exception, review-the-audit-log, offboard-or-remove-a-member]
 ---
 

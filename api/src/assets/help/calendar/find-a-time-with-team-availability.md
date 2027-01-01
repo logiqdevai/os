@@ -4,7 +4,7 @@ summary: Compare colleagues' free and busy time for a day and see suggested comm
 order: 50
 keywords: [free busy, free/busy, scheduling assistant, common time, availability, find a slot, when is everyone free]
 permissions: [calendar.availability.read]
-mcp_tools: [calendar_availability_read, calendar_availability_suggest]
+mcp_tools: [calendar_availability_read, calendar_availability_suggest, calendar_people_list, calendar_teams_list]
 related: [set-your-availability, create-a-calendar-event]
 ---
 

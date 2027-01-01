@@ -20,7 +20,7 @@ const STARTER_CRM_TAGS: { name: string; color: string }[] = [
 ];
 const CRM_TAG_TYPES = [RecordEntityType.CRM_COMPANY, RecordEntityType.CRM_CONTACT, RecordEntityType.CRM_LEAD, RecordEntityType.CRM_DEAL];
 
-/** Module 02 starter data: sales pipeline, lead sources and statuses, lifecycle stages, loss reasons, CRM tags. */
+/** Module 02 starter data: sales pipelines, deal types, lead sources and statuses, lifecycle stages, loss reasons, CRM tags. */
 @Injectable()
 export class CrmStarterData implements OnModuleInit {
     constructor(
@@ -34,7 +34,7 @@ export class CrmStarterData implements OnModuleInit {
             {
                 key: 'crm.settings',
                 module: ModuleKey.CRM,
-                description: 'Sales pipeline, lead sources, lead statuses, lifecycle stages and loss reasons',
+                description: 'Sales pipelines, deal types, lead sources, lead statuses, lifecycle stages and loss reasons',
                 seed: async ({ organization_id }) => { await this.defaults.ensure(organization_id); },
             },
             {

@@ -204,7 +204,7 @@ export class ContractVersionsService {
         await this.audit.record(ctx, 'contract.review_requested', { resource_type: 'contract', resource_id: contractId, metadata: { version_id: versionId, reviewer_membership_ids: members, reviewer_contact_ids: contacts, due_at: dto.due_at } });
         this.events.publish(ctx, {
             event_key: 'contracts.contract.review_requested', module: ModuleKey.CONTRACTS, entity_kind: 'contract', entity_id: contractId,
-            payload: { number: contract.number, title: contract.title, version_id: versionId, label: version.label, owner_membership_id: contract.owner_membership_id, approver_membership_ids: members, reviewer_contact_ids: contacts },
+            payload: { number: contract.number, title: contract.title, version_id: versionId, label: version.label, owner_membership_id: contract.owner_membership_id, approver_membership_ids: members, reviewer_contact_ids: contacts, link: `/contracts/${contractId}?tab=document&version=${versionId}` },
         });
         return this.getVersion(ctx, contractId, versionId);
     }
@@ -316,7 +316,7 @@ export class ContractVersionsService {
             const first = Math.min(...steps.map((s) => s.step));
             this.events.publish(ctx, {
                 event_key: 'contracts.contract.approval_requested', module: ModuleKey.CONTRACTS, entity_kind: 'contract', entity_id: contractId,
-                payload: { number: contract.number, title: contract.title, version_id: versionId, label: version.label, step: first, owner_membership_id: contract.owner_membership_id, approver_membership_ids: steps.filter((s) => s.step === first).map((s) => s.approver_membership_id) },
+                payload: { number: contract.number, title: contract.title, version_id: versionId, label: version.label, step: first, owner_membership_id: contract.owner_membership_id, approver_membership_ids: steps.filter((s) => s.step === first).map((s) => s.approver_membership_id), link: `/contracts/${contractId}?tab=document&version=${versionId}` },
             });
         } else {
             this.events.publish(ctx, { event_key: 'contracts.contract.approved', module: ModuleKey.CONTRACTS, entity_kind: 'contract', entity_id: contractId, payload: { number: contract.number, title: contract.title, version_id: versionId, owner_membership_id: contract.owner_membership_id, auto: true } });
@@ -362,7 +362,7 @@ export class ContractVersionsService {
         const base = { number: contract.number, title: contract.title, version_id: approval.version_id, owner_membership_id: contract.owner_membership_id };
         if (outcome === 'rejected') this.events.publish(ctx, { event_key: 'contracts.contract.approval_rejected', module: ModuleKey.CONTRACTS, entity_kind: 'contract', entity_id: contractId, payload: { ...base, comment: dto.comment } });
         if (outcome === 'approved') this.events.publish(ctx, { event_key: 'contracts.contract.approved', module: ModuleKey.CONTRACTS, entity_kind: 'contract', entity_id: contractId, payload: base, activity: { summary: `Contract ${contract.number} approved`, entity_label: contract.title, company_id: contract.primary_company_id } });
-        if (nextApprovers.length) this.events.publish(ctx, { event_key: 'contracts.contract.approval_requested', module: ModuleKey.CONTRACTS, entity_kind: 'contract', entity_id: contractId, payload: { ...base, step: nextStep, approver_membership_ids: nextApprovers } });
+        if (nextApprovers.length) this.events.publish(ctx, { event_key: 'contracts.contract.approval_requested', module: ModuleKey.CONTRACTS, entity_kind: 'contract', entity_id: contractId, payload: { ...base, step: nextStep, approver_membership_ids: nextApprovers, link: `/contracts/${contractId}?tab=document&version=${approval.version_id}` } });
         return this.getVersion(ctx, contractId, approval.version_id);
     }
 

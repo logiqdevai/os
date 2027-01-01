@@ -4,7 +4,7 @@ summary: Add a bank transfer, cash or card payment you received outside a paymen
 order: 40
 keywords: [payment received, bank transfer, mark as paid, cash, partial payment, allocate payment, unallocated]
 permissions: [finance.payments.record, finance.payments.read]
-mcp_tools: [finance_payments_record, finance_payments_read]
+mcp_tools: [finance_payments_record, finance_payments_read, finance_invoices_record_payment, finance_payments_get, finance_payment_receipts_get, finance_payments_allocate]
 related: [send-an-invoice-and-get-paid, refund-a-payment, create-an-invoice]
 ---
 

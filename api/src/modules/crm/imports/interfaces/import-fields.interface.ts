@@ -6,7 +6,7 @@
  *  - lead_source / lifecycle_stage / lead_status / stage / pipeline: an option name → its id
  *  - full_name: split into first_name + last_name (contacts)
  */
-export type ImportFieldKind = 'text' | 'email' | 'url' | 'int' | 'number' | 'date' | 'enum' | 'owner' | 'company' | 'lead_source' | 'lifecycle_stage' | 'lead_status' | 'stage' | 'pipeline' | 'full_name';
+export type ImportFieldKind = 'text' | 'email' | 'url' | 'int' | 'number' | 'date' | 'enum' | 'owner' | 'company' | 'lead_source' | 'lifecycle_stage' | 'lead_status' | 'deal_type' | 'stage' | 'pipeline' | 'full_name';
 
 export interface ImportField {
     key: string;

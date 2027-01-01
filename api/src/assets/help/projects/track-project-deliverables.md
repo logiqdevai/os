@@ -4,6 +4,7 @@ summary: List what the customer receives, submit each deliverable for review and
 order: 70
 keywords: [deliverable, sign-off, acceptance, approval, customer approval, handover item]
 permissions: [projects.deliverables.manage, projects.deliverables.accept_on_behalf]
+mcp_tools: [projects_deliverables_list, projects_deliverables_get, projects_deliverables_create, projects_deliverables_update, projects_deliverables_submit, projects_deliverables_review, projects_deliverables_delete]
 related: [plan-project-milestones, handle-project-change-requests, complete-and-close-a-project, restore-from-the-trash]
 ---
 

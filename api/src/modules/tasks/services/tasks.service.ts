@@ -175,7 +175,7 @@ export class TasksService {
             this.prisma.task.findMany({ where, ...skipTake(query), orderBy: sort as Prisma.TaskOrderByWithRelationInput[], include: TASK_LIST_INCLUDE }),
             this.prisma.task.count({ where }),
         ]);
-        return paginate(await this.withRecurrence(ctx.organization_id, items.map(serializeTask)), total, query);
+        return paginate(await this.withSubtaskProgress(await this.withRecurrence(ctx.organization_id, items.map(serializeTask))), total, query);
     }
 
     /** Kanban: one column per status of the team workflow (06 §4), cards ordered by rank. */
@@ -191,7 +191,7 @@ export class TasksService {
             orderBy: [{ rank: { sort: 'asc', nulls: 'last' } }, { created_at: 'asc' }],
             include: TASK_LIST_INCLUDE,
         });
-        return { team, statuses, tasks: await this.withRecurrence(ctx.organization_id, tasks.map(serializeTask)) };
+        return { team, statuses, tasks: await this.withSubtaskProgress(await this.withRecurrence(ctx.organization_id, tasks.map(serializeTask))) };
     }
 
     people(ctx: OrgContext, search?: string) {
@@ -727,6 +727,25 @@ export class TasksService {
      * `has_recurrence` on list rows, board cards and the detail: the task is the original of a repeat rule that is still running
      * (20 ScheduledJob `tasks.recurrence.<id>`, ACTIVE or PAUSED; see TaskRecurrenceService). One indexed query per page.
      */
+    /**
+     * Progress of each task's sub-tasks for the nested list rows: live (not archived, not trashed) sub-tasks and how many of
+     * them are done. Cancelled sub-tasks count in neither, like the project progress.
+     */
+    private async withSubtaskProgress<T extends { id: string; _count: { subtasks: number } }>(tasks: T[]): Promise<(T & { subtask_progress: { done: number; total: number } })[]> {
+        const parents = tasks.filter((t) => t._count.subtasks > 0).map((t) => t.id);
+        const live = { parent_task_id: { in: parents }, archived_at: null, deleted_at: null };
+        const [totals, done] = parents.length
+            ? await Promise.all([
+                this.prisma.task.groupBy({ by: ['parent_task_id'], where: { ...live, OR: [{ status_id: null }, { status: { category: { not: TaskStatusCategory.CANCELLED } } }] }, _count: { _all: true } }),
+                this.prisma.task.groupBy({ by: ['parent_task_id'], where: { ...live, status: { category: TaskStatusCategory.DONE } }, _count: { _all: true } }),
+            ])
+            : [[], []];
+        const count = (rows: { parent_task_id: string | null; _count: { _all: number } }[]) => new Map(rows.map((r) => [r.parent_task_id, r._count._all]));
+        const totalOf = count(totals);
+        const doneOf = count(done);
+        return tasks.map((t) => ({ ...t, subtask_progress: { done: doneOf.get(t.id) ?? 0, total: totalOf.get(t.id) ?? 0 } }));
+    }
+
     private async withRecurrence<T extends { id: string }>(organizationId: string, tasks: T[]): Promise<(T & { has_recurrence: boolean })[]> {
         if (!tasks.length) return [];
         const jobs = await this.prisma.scheduledJob.findMany({

@@ -3,7 +3,7 @@ import { ModuleKey } from 'generated/prisma';
 import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { AccessReviewsService } from './access-reviews.service';
-import { AccessReviewItemQuerySchema, AccessReviewQuerySchema, CreateAccessReviewSchema, DecideItemSchema } from './dto/access-review.dto';
+import { AccessReviewItemQuerySchema, AccessReviewQuerySchema, CreateAccessReviewSchema, DecideItemSchema, ReassignItemSchema } from './dto/access-review.dto';
 
 @Injectable()
 export class AccessReviewsMcp implements OnModuleInit {
@@ -44,6 +44,17 @@ export class AccessReviewsMcp implements OnModuleInit {
             },
             { ...base, name: 'organizations_access_reviews_apply', description: 'Apply every revoke / modify decision of a review (removes roles, grants or module access).', permission: 'organizations.access_reviews.manage', sensitive: true, input: id, handler: (ctx, args) => this.reviews.apply(ctx, args.id) },
             { ...base, name: 'organizations_access_reviews_complete', description: 'Complete an access review once every item is decided and applied.', permission: 'organizations.access_reviews.manage', input: id, handler: (ctx, args) => this.reviews.complete(ctx, args.id) },
+            { ...base, name: 'organizations_access_reviews_cancel', description: 'Cancel a draft or in-progress access review. Decisions already applied are not rolled back.', permission: 'organizations.access_reviews.manage', sensitive: true, input: id, handler: (ctx, args) => this.reviews.cancel(ctx, args.id) },
+            {
+                ...base,
+                resource_type: 'access_review_item',
+                name: 'organizations_access_review_items_reassign',
+                description: 'Assign an access review item to another reviewer (an active member who is not the member under review). The new reviewer is notified.',
+                permission: 'organizations.access_reviews.manage',
+                sensitive: true,
+                input: ReassignItemSchema.extend({ item_id: z.string().uuid() }),
+                handler: (ctx, { item_id, ...dto }) => this.reviews.reassign(ctx, item_id, dto),
+            },
         ]);
     }
 }

@@ -133,3 +133,8 @@ export const CreateTemplateSchema = TemplateContentSchema.extend({
     default_sender_identity_id: z.string().uuid().optional(),
     branch_id: z.string().uuid().optional(),
 });
+
+export const UpdateTemplateSchema = CreateTemplateSchema.extend({
+    design: z.record(z.string(), z.unknown()).optional().describe('Editor design state, stored with the version; not used for sending.'),
+    use_branded_layout: z.boolean().optional().describe('Wrap the content in the organization branded email layout.'),
+}).partial();

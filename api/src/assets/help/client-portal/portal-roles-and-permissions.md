@@ -4,7 +4,7 @@ summary: Understand the customer portal roles, such as Customer Owner, Finance o
 order: 40
 keywords: [portal role, client permissions, customer role, who can pay, who can sign, restrict client, access level]
 permissions: [portal.users.manage, portal.settings.manage]
-mcp_tools: [portal_users_read]
+mcp_tools: [portal_users_read, portal_roles_list]
 related: [invite-a-client-to-the-portal, manage-portal-users, what-clients-see-in-the-portal]
 ---
 

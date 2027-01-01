@@ -4,7 +4,7 @@ summary: Discuss a task with internal or customer-visible comments, and attach f
 order: 40
 keywords: [comment, reply, discuss, mention, internal note, attachment, attach file, upload, customer comment]
 permissions: [tasks.tasks.update, tasks.comments.internal.read]
-mcp_tools: [tasks_comments_create, tasks_tasks_get]
+mcp_tools: [tasks_comments_create, tasks_tasks_get, tasks_comments_list, tasks_comments_update, tasks_comments_delete, tasks_attachments_url, tasks_attachments_delete, tasks_watchers_add, tasks_watchers_remove]
 related: [update-and-assign-a-task, turn-a-support-ticket-into-a-task]
 ---
 

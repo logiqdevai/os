@@ -21,6 +21,7 @@ export class CreateActivityDto {
     @ApiProperty({ required: false, description: 'Duration in minutes (0–1440).' }) @IsOptional() @IsInt() @Min(0) @Max(1440) duration_minutes?: number;
     @ApiProperty({ required: false, description: 'Physical location of a meeting.' }) @IsOptional() @IsString() @MaxLength(300) location?: string;
     @ApiProperty({ required: false, description: 'Video call link.' }) @IsOptional() @IsString() @MaxLength(500) meeting_url?: string;
+    @ApiProperty({ required: false, description: 'Calendar event of the meeting (for example one created with a Google Meet or Teams link through `POST /calendar/events`). A linked activity is not shown a second time in the calendar.' }) @IsOptional() @IsUUID() calendar_event_id?: string;
     @ApiProperty({ required: false, description: 'What came out of the activity, up to 2,000 characters.' }) @IsOptional() @IsString() @MaxLength(2000) outcome?: string;
     @ApiProperty({ required: false, type: [String], description: 'Membership IDs of teammates taking part. On update, replaces the current internal participants.' }) @IsOptional() @IsArray() @IsUUID('4', { each: true }) participant_membership_ids?: string[];
     @ApiProperty({ required: false, type: [String], description: 'IDs of CRM contacts taking part. On update, replaces the current contact participants.' }) @IsOptional() @IsArray() @IsUUID('4', { each: true }) participant_contact_ids?: string[];
@@ -49,10 +50,12 @@ export const CreateActivitySchema = z.object({
     duration_minutes: z.number().int().min(0).max(1440).optional(),
     location: z.string().max(300).optional(),
     meeting_url: z.string().max(500).optional(),
+    calendar_event_id: z.string().uuid().optional().describe('Calendar event of the meeting, e.g. from calendar_events_create with conferencing'),
     outcome: z.string().max(2000).optional(),
     participant_membership_ids: z.array(z.string().uuid()).optional(),
     participant_contact_ids: z.array(z.string().uuid()).optional(),
 });
+export const UpdateActivitySchema = CreateActivitySchema.partial();
 
 export const ActivityQuerySchema = BaseListQuerySchema.extend({
     type: csv(z.nativeEnum(CrmActivityType)).meta({ description: 'Only these activity types, comma-separated.', example: 'CALL,MEETING' }),

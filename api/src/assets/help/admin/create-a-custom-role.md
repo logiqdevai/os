@@ -4,7 +4,7 @@ summary: Build your own role from a template or from scratch, choose its permiss
 order: 35
 keywords: [accountant, legal, lawyer, bookkeeper, role groups, custom role, new role, permissions, role editor, clone role, edit role, system role, reset role, deprecate role, delete role, remove role, replace role, access level]
 permissions: [users.roles.read, users.roles.manage]
-mcp_tools: [users_roles_create, users_roles_update, users_roles_publish, users_roles_reset, users_roles_get, users_roles_version_get, users_roles_usage, users_roles_delete]
+mcp_tools: [users_roles_create, users_roles_update, users_roles_publish, users_roles_reset, users_roles_get, users_roles_version_get, users_roles_usage, users_roles_delete, users_roles_deprecate]
 related: [assign-roles-to-a-member, check-someones-access, add-a-permission-exception]
 ---
 

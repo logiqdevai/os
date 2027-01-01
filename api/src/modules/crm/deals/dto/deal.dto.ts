@@ -21,7 +21,7 @@ export class CreateDealDto {
     @ApiProperty({ required: false, description: "ISO 4217 currency code. Defaults to the pipeline's currency, then the organization's.", example: 'EUR' }) @IsOptional() @IsString() @Length(3, 3) currency?: string;
     @ApiProperty({ required: false, description: 'Win probability in percent. Defaults to the probability of the stage.' }) @IsOptional() @IsInt() @Min(0) @Max(100) probability?: number;
     @ApiProperty({ required: false, example: '2026-12-31', description: 'Expected close date (YYYY-MM-DD). Drives the forecast. Send an empty value on update to clear it.' }) @IsOptional() @IsDateString() expected_close_date?: string;
-    @ApiProperty({ required: false, example: 'new_business', description: 'Free-form deal type, for example `new_business`, `upsell` or `renewal`.' }) @IsOptional() @IsString() @MaxLength(60) deal_type?: string;
+    @ApiProperty({ required: false, description: 'Deal type ID (new business, upsell, renewal …), from `deal_types` of the CRM settings.' }) @IsOptional() @IsUUID() deal_type_id?: string;
     @ApiProperty({ required: false, description: 'Where the deal came from (a lead source ID).' }) @IsOptional() @IsUUID() lead_source_id?: string;
     @ApiProperty({ required: false, description: 'Main competitor for the deal.' }) @IsOptional() @IsString() @MaxLength(120) competitor?: string;
     @ApiProperty({ required: false, description: 'Next step, up to 500 characters.' }) @IsOptional() @IsString() @MaxLength(500) next_step?: string;
@@ -99,7 +99,7 @@ export const CreateDealSchema = z.object({
     currency: z.string().length(3).optional(),
     probability: z.number().int().min(0).max(100).optional(),
     expected_close_date: z.string().optional().describe('YYYY-MM-DD'),
-    deal_type: z.string().max(60).optional(),
+    deal_type_id: z.string().uuid().optional().describe('Deal type id (deal_types in crm_settings_list)'),
     lead_source_id: z.string().uuid().optional(),
     competitor: z.string().max(120).optional(),
     next_step: z.string().max(500).optional(),
@@ -118,6 +118,39 @@ export const ChangeStageSchema = z.object({
     won_note: z.string().max(1000).optional(),
     actual_close_date: z.string().optional(),
     set_customer: z.boolean().optional(),
+});
+export const WonDealSchema = z.object({
+    won_note: z.string().max(1000).optional().describe('Note about the win.'),
+    actual_close_date: z.string().optional().describe('Close date (YYYY-MM-DD). Defaults to today.'),
+    set_customer: z.boolean().optional().describe('Turn a prospect company into a customer. Default true.'),
+});
+export const LostDealSchema = z.object({
+    lost_reason_id: z.string().uuid().describe('Loss reason ID from the CRM settings (crm_settings_list).'),
+    lost_reason: z.string().max(1000).optional().describe('Free-text explanation.'),
+    competitor: z.string().max(120).optional().describe('Competitor the deal was lost to.'),
+    actual_close_date: z.string().optional().describe('Close date (YYYY-MM-DD). Defaults to today.'),
+});
+export const ReopenDealSchema = z.object({
+    stage_id: z.string().uuid().optional().describe('Open stage of the same pipeline. Defaults to the last open stage the deal was in.'),
+});
+export const LineItemInputSchema = z.object({
+    product_id: z.string().uuid().optional().describe('Catalog product or service the line is based on.'),
+    name: z.string().min(1).max(200),
+    description: z.string().max(2000).optional(),
+    quantity: z.number().min(0),
+    unit_price: z.number().min(0).describe('Price per unit before discount and tax, in the deal currency.'),
+    discount_percent: z.number().min(0).max(100).optional(),
+    tax_percent: z.number().min(0).max(100).optional().describe('Tax rate applied to the net amount.'),
+    is_recurring: z.boolean().optional(),
+    billing_frequency: z.string().max(20).optional().describe('Recurring lines: monthly (default), quarterly, annual or custom.'),
+});
+export const ReplaceLineItemsSchema = z.object({
+    items: z.array(LineItemInputSchema).describe('The complete list of line items in display order. An empty list removes all lines.'),
+    discount_percent: z.number().min(0).max(100).optional().describe('Order discount in percent after line discounts. Defaults to the current discount.'),
+});
+export const DealContactSchema = z.object({
+    contact_id: z.string().uuid(),
+    role: z.string().max(60).optional().describe('Role of the contact on this deal, e.g. "Decision maker".'),
 });
 
 export const DealQuerySchema = BaseListQuerySchema.extend({

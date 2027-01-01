@@ -4,6 +4,7 @@ summary: Test a connection, make it the default, replace its key, limit it to a 
 order: 50
 keywords: [integration, connection, test connection, rotate key, replace key, default provider, disconnect, disable, usage, verification failed, error, spend limit, budget, cap, ai cost, usage limit, spend alert, 80%, limit reached email]
 permissions: [organizations.integrations.read, organizations.integrations.manage]
+mcp_tools: [organizations_integrations_list, organizations_integrations_get, organizations_integrations_providers_list, organizations_integrations_update, organizations_integrations_usage_limits_set, organizations_integrations_verify, organizations_integrations_default_set, organizations_integrations_enable, organizations_integrations_disable, organizations_integrations_disconnect]
 related: [connect-an-ai-provider, track-ai-usage-and-spend, connect-email, connect-sms, connect-payment-providers, set-notification-preferences]
 ---
 

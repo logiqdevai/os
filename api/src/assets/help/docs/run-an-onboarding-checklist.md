@@ -4,7 +4,7 @@ summary: Build a reusable checklist for onboarding, client work, releases, revie
 order: 100
 keywords: [onboarding, offboarding, checklist, new hire, leaver, run, steps, employee onboarding, client onboarding, project kickoff, closeout, release, launch, quality check, compliance, security review, maintenance, training, event, sop, process]
 permissions: [docs.checklists.manage, docs.pages.read, crm.companies.read, projects.projects.read]
-mcp_tools: [docs_checklists_list, docs_checklists_run_start, docs_checklist_runs_list]
+mcp_tools: [docs_checklists_list, docs_checklists_run_start, docs_checklist_runs_list, docs_checklists_get, docs_checklists_create, docs_checklists_update, docs_checklists_items_set, docs_checklists_archive, docs_checklists_unarchive, docs_checklist_runs_get, docs_checklist_runs_item_complete, docs_checklist_runs_item_reopen, docs_checklist_runs_item_skip, docs_checklist_runs_cancel]
 related: [build-a-form, make-a-page-required-reading]
 ---
 

@@ -80,7 +80,7 @@ export class ContractsController {
     @ApiOperation({
         summary: 'Look up records for contract forms',
         description: [
-            'Returns up to 20 options for contract pickers (owner, customer, signatories, linked projects) as `{ data: [{ id, label, ... }] }`. Only active members and non-archived companies, contacts and projects are returned, with minimal fields (members add `email` and `sub` = job title; companies add `sub` = legal name and `currency`; contacts add `email` and `company_id`; projects add `sub` = code).',
+            'Returns up to 20 options for contract pickers (owner, customer, signatories, linked projects) as `{ data: [{ id, label, ... }] }`. Only active members and non-archived companies, contacts and projects are returned, with minimal fields (members add `email`, `sub` = job title and `person` (name, email, profile photo URL) for the avatar; companies add `sub` = legal name and `currency`; contacts add `email` and `company_id`; projects add `sub` = code).',
             '',
             'Errors: `400` `unknown_lookup` for any other `kind`.',
         ].join('\n'),
@@ -131,7 +131,7 @@ export class ContractsController {
             '',
             "**Text.** The first version's sections come from, in this order: the template (`template_id`, or the default template of `type_id`), the customer-visible sections of an accepted proposal version (`proposal_version_id`), or a standard set of sections. `{{variables}}` such as `{{contract.start_date}}` or `{{customer.name}}` are filled from the contract, and `variables` adds or overrides values.",
             '',
-            '**Defaults.** Language: given, else the template language, else the proposal language, else `en`. Currency: given, else the customer company currency, else the organization default. Parties: given, else the agency plus the primary company. Renewal type and notice days default from the contract type; the notice deadline is computed from `end_date` and `notice_days` when not given.',
+            '**Defaults.** Language: given, else the language of the proposal it comes from, else the template language, else `en`; it sets the wording of the PDF, the signing page and every signing email. Currency: given, else the customer company currency, else the organization default. Parties: given, else the agency plus the primary company; blank registration numbers, VAT numbers and addresses are filled from the organization profile (agency) or the party\'s CRM company. Renewal type and notice days default from the contract type; the notice deadline is computed from `end_date` and `notice_days` when not given.',
             '',
             'Errors: `404` `reference_not_found` for an unknown type, company, owner, branch, proposal, project or party reference; `404` `contract_template_not_found`; `400` `template_deprecated`; `404` `proposal_version_not_found`. Records an audit event and publishes `contracts.contract.created`.',
         ].join('\n'),
@@ -157,7 +157,7 @@ export class ContractsController {
     @ApiOperation({
         summary: 'Replace the parties of a contract',
         description: [
-            'Replaces all parties and their signatories with the list you send, in that order. Required signatories (`is_required`, default `true`) become the default signers when you send the contract for signature.',
+            'Replaces all parties and their signatories with the list you send, in that order. Required signatories (`is_required`, default `true`) become the default signers when you send the contract for signature. Blank `registration_number`, `vat_number` and `address` are filled from the organization profile for the `AGENCY` party and from the CRM company (`company_id`, else the company of a contact signatory) for the others.',
             '',
             'Errors: `409` `parties_locked` while a signature request is in progress, after the contract is fully signed or active, or once it is closed (create an amendment instead); `404` `reference_not_found` when a party company, member or contact is unknown. Records an audit event and publishes `contracts.contract.parties_updated`.',
         ].join('\n'),

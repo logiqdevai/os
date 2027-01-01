@@ -4,7 +4,7 @@ summary: Send your week of time to your approver, and fix and resubmit it if it 
 order: 30
 keywords: [submit timesheet, send hours, weekly timesheet, timesheet approval, returned timesheet, resubmit]
 permissions: [time.timesheets.submit_own, time.entries.read_own]
-mcp_tools: [time_timesheets_submit, time_timesheets_week, time_timesheets_list]
+mcp_tools: [time_timesheets_submit, time_timesheets_week, time_timesheets_list, time_timesheets_get, time_timesheets_reopen]
 related: [log-time-manually, approve-timesheets]
 ---
 

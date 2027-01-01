@@ -4,7 +4,7 @@ summary: Turn a support address such as support@yourcompany.com into an email ch
 order: 20
 keywords: [email channel, support email, forward email, inbound email, resend, sendgrid, inbound parse, mx record, subdomain, alias, webhook secret, helpdesk email]
 permissions: [support.inboxes.manage]
-mcp_tools: [support_channels_email_setup]
+mcp_tools: [support_channels_email_setup, support_channels_create, support_channels_update, support_channels_verify]
 related: [set-up-support-inboxes, reply-to-support-conversations, connect-email]
 ---
 

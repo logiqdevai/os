@@ -4,7 +4,7 @@ summary: Allow or deny one permission for one member, outside their roles. A den
 order: 40
 keywords: [grant, deny, block permission, exception, override, one permission, extra access, explicit deny]
 permissions: [users.permissions.grant, users.permissions.read]
-mcp_tools: [users_permissions_grant, users_permissions_list]
+mcp_tools: [users_permissions_grant, users_permissions_list, users_permission_grants_list, users_permission_grants_revoke]
 related: [assign-roles-to-a-member, check-someones-access, create-a-custom-role]
 ---
 

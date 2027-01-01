@@ -52,6 +52,8 @@ export const addProposalComment = async ({ id, ...dto }: { id: string; body: str
 export const createTaskFromComment = async ({ id, commentId, ...dto }: CreateTaskFromCommentDto & { id: string; commentId: string }): Promise<{ id: string; identifier: string; title: string }> =>
     (await axiosInstance.post(R().commentTask(id, commentId), dto)).data;
 export const resolveProposalComment = async ({ id, commentId, resolved }: { id: string; commentId: string; resolved: boolean }) => (await axiosInstance.patch(R().comment(id, commentId), { resolved })).data;
+export const editProposalComment = async ({ id, commentId, body }: { id: string; commentId: string; body: string }): Promise<ProposalComment> => (await axiosInstance.patch(R().comment(id, commentId), { body })).data;
+export const createProjectFromProposal = async ({ id, ...dto }: { id: string; name?: string; template_id?: string; planned_start?: string }): Promise<{ project_id: string; project_name: string; linked_to_proposal: boolean }> => (await axiosInstance.post(R().project(id), dto)).data;
 export const convertProposal = async ({ id, ...dto }: { id: string; contract_template_id?: string; contract_type_id?: string; contract_title?: string }): Promise<{ contract_id: string; contract_number: string }> =>
     (await axiosInstance.post(R().convert(id), dto)).data;
 

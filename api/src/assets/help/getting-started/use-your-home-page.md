@@ -24,4 +24,4 @@ You only see the cards for apps your organization uses and your role lets you re
 
 ## Good to know
 - Click the logo at the top of the rail to come back to Home from anywhere.
-- To pin pages you use often, star them in any app's panel. See [Find your way around](/guide/getting-started/find-your-way-around).
+- To pin pages you use often, pin them in any app's panel. See [Find your way around](/guide/getting-started/find-your-way-around).

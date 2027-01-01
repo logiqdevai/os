@@ -3,6 +3,7 @@ import { IsDateString, IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLengt
 import { AttendanceBreakKind, AttendanceSource, AttendanceStatus, EmployeeWorkLocation } from 'generated/prisma';
 import { z } from 'zod';
 import { BaseListQuerySchema } from '@/shared/utils/pagination/pagination.utils';
+import { zDateOrDateTime } from '../../common/people.params';
 
 export class ClockInDto {
     @ApiPropertyOptional({ enum: EmployeeWorkLocation, description: 'Where you work today. Defaults to your usual work location.' }) @IsOptional() @IsEnum(EmployeeWorkLocation) work_location?: EmployeeWorkLocation;
@@ -54,3 +55,29 @@ export const AttendanceBoardQuerySchema = z.object({
     team_id: z.string().uuid().optional().describe('Only employees in this department (team ID).'),
 });
 export type AttendanceBoardQuery = z.infer<typeof AttendanceBoardQuerySchema>;
+
+/** Zod twins for MCP tools (same rules as the class DTOs). */
+export const BreakSchema = z.object({
+    kind: z.nativeEnum(AttendanceBreakKind).optional().describe('Defaults to UNPAID. Unpaid breaks are subtracted from worked time.'),
+});
+
+export const ManualAttendanceSchema = z.object({
+    employee_id: z.string().uuid(),
+    clock_in_at: zDateOrDateTime.describe('ISO 8601; its date picks the attendance day.'),
+    clock_out_at: zDateOrDateTime.describe('ISO 8601; must be after `clock_in_at`.'),
+    work_location: z.nativeEnum(EmployeeWorkLocation).optional(),
+    reason: z.string().min(3).max(500).describe('Why the entry is made by hand; stored as the session note and in the audit log.'),
+});
+
+export const EditSessionSchema = z.object({
+    clock_in_at: zDateOrDateTime.optional(),
+    clock_out_at: zDateOrDateTime.optional().describe('Setting it on an open session closes it.'),
+    reason: z.string().min(3).max(500),
+});
+
+export const EditRecordSchema = z.object({
+    status: z.nativeEnum(AttendanceStatus).optional(),
+    work_location: z.nativeEnum(EmployeeWorkLocation).optional(),
+    note: z.string().max(1000).optional(),
+    reason: z.string().min(3).max(500),
+});

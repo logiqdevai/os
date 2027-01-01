@@ -1,12 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useCreateTaskFromComment } from "@/features/proposals/hooks/use-proposals";
+import { commentTaskFormSchema, type CommentTaskFormValues } from "@/features/proposals/validation-schemas/proposals.schema";
 import type { ProposalComment, ProposalDetail } from "@/features/proposals/interfaces/proposals.interfaces";
-import type { MemberRef, TaskPriority } from "@/features/tasks/interfaces/tasks.interfaces";
+import type { MemberRef } from "@/features/tasks/interfaces/tasks.interfaces";
 import { AssigneesPicker, PriorityPicker, ProjectPicker } from "@/components/tasks/task-pickers";
 import { usePermission } from "@/hooks/use-permission";
 
@@ -24,56 +27,73 @@ const firstLine = (body: string) => {
 export function CommentTaskDialog({ proposal, comment, onClose }: { proposal: ProposalDetail; comment: ProposalComment | null; onClose: () => void }) {
     const create = useCreateTaskFromComment();
     const canAssign = usePermission("tasks.tasks.assign");
-    const [title, setTitle] = useState("");
-    const [description, setDescription] = useState("");
-    const [priority, setPriority] = useState<TaskPriority>("NONE");
-    const [projectId, setProjectId] = useState<string | null>(null);
-    const [assignees, setAssignees] = useState<{ ids: string[]; members: MemberRef[] }>({ ids: [], members: [] });
-    const [dueDate, setDueDate] = useState("");
-    const [key, setKey] = useState<string | null>(null);
-    if (comment && key !== comment.id) {
-        setKey(comment.id);
-        setTitle(firstLine(comment.body));
-        setDescription(comment.body);
-        setPriority("NONE");
-        setProjectId(proposal.project_id ?? null);
-        setAssignees({ ids: [], members: [] });
-        setDueDate("");
-    }
-    const submit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!comment || !title.trim()) return;
+    // Picked people stay visible in the picker even when its search hides them.
+    const [members, setMembers] = useState<MemberRef[]>([]);
+    const form = useForm<CommentTaskFormValues>({
+        resolver: zodResolver(commentTaskFormSchema),
+        defaultValues: { title: "", description: "", priority: "NONE", due_date: "", project_id: null, assignee_ids: [] },
+    });
+
+    useEffect(() => {
+        if (!comment) return;
+        form.reset({ title: firstLine(comment.body), description: comment.body, priority: "NONE", due_date: "", project_id: proposal.project_id ?? null, assignee_ids: [] });
+        setMembers([]);
+    }, [comment, proposal.project_id, form]);
+
+    const submit = form.handleSubmit((v) => {
+        if (!comment) return;
         create.mutate(
             {
-                id: proposal.id, commentId: comment.id, title: title.trim(), description: description.trim() || undefined, priority,
-                project_id: projectId ?? undefined, assignee_ids: assignees.ids.length ? assignees.ids : undefined, due_date: dueDate || undefined,
+                id: proposal.id, commentId: comment.id, title: v.title.trim(), description: v.description.trim() || undefined, priority: v.priority,
+                project_id: v.project_id ?? undefined, assignee_ids: v.assignee_ids.length ? v.assignee_ids : undefined, due_date: v.due_date || undefined,
             },
-            { onSuccess: () => { setKey(null); onClose(); } },
+            { onSuccess: onClose },
         );
-    };
+    });
+
     return (
         <Dialog open={!!comment} onOpenChange={(o) => !o && !create.isPending && onClose()}>
-            <DialogContent className="sm:max-w-lg">
-                <form onSubmit={submit} className="space-y-4">
-                    <DialogHeader>
-                        <DialogTitle>Create task from comment</DialogTitle>
-                        <DialogDescription>The task links back to {proposal.number} and this comment.</DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-1.5"><Label htmlFor="ct-title">Title</Label><Input id="ct-title" autoFocus value={title} maxLength={500} onChange={(e) => setTitle(e.target.value)} /></div>
-                    <div className="space-y-1.5"><Label htmlFor="ct-desc">Description</Label><Textarea id="ct-desc" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="space-y-1.5"><Label>Priority</Label><PriorityPicker value={priority} onChange={setPriority} /></div>
-                        <div className="space-y-1.5"><Label htmlFor="ct-due">Due date</Label><Input id="ct-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></div>
-                        <div className="space-y-1.5"><Label>Project</Label><ProjectPicker value={projectId} onChange={setProjectId} /></div>
-                        {canAssign && (
-                            <div className="space-y-1.5"><Label>Assignees</Label><AssigneesPicker value={assignees.ids} selected={assignees.members} onChange={(ids, members) => setAssignees({ ids, members })} /></div>
-                        )}
-                    </div>
-                    <DialogFooter>
-                        <Button type="button" variant="ghost" onClick={onClose} disabled={create.isPending}>Cancel</Button>
-                        <Button type="submit" disabled={!title.trim()} loading={create.isPending}>Create task</Button>
-                    </DialogFooter>
-                </form>
+            <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
+                <Form {...form}>
+                    <form onSubmit={submit} className="space-y-4">
+                        <DialogHeader>
+                            <DialogTitle>Create task from comment</DialogTitle>
+                            <DialogDescription>The task links back to {proposal.number} and this comment.</DialogDescription>
+                        </DialogHeader>
+                        <FormField control={form.control} name="title" render={({ field }) => (
+                            <FormItem><FormLabel>Title</FormLabel><FormControl><Input autoFocus maxLength={500} {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                        <FormField control={form.control} name="description" render={({ field }) => (
+                            <FormItem><FormLabel>Description</FormLabel><FormControl><RichTextEditor aria-label="Description" rows={4} value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <FormField control={form.control} name="priority" render={({ field }) => (
+                                <FormItem><FormLabel>Priority</FormLabel><FormControl><PriorityPicker className="h-9" value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={form.control} name="due_date" render={({ field }) => (
+                                <FormItem><FormLabel>Due date</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={form.control} name="project_id" render={({ field }) => (
+                                <FormItem><FormLabel>Project</FormLabel><FormControl><ProjectPicker className="h-9" value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            {canAssign && (
+                                <FormField control={form.control} name="assignee_ids" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Assignees</FormLabel>
+                                        <FormControl>
+                                            <AssigneesPicker className="h-9 w-full" value={field.value} selected={members} onChange={(ids, picked) => { field.onChange(ids); setMembers(picked); }} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )} />
+                            )}
+                        </div>
+                        <DialogFooter className="pt-2">
+                            <Button type="button" variant="ghost" onClick={onClose} disabled={create.isPending}>Cancel</Button>
+                            <Button type="submit" loading={create.isPending}>Create task</Button>
+                        </DialogFooter>
+                    </form>
+                </Form>
             </DialogContent>
         </Dialog>
     );

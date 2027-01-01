@@ -36,6 +36,8 @@ import { ContractStatusBadge, contractValue } from "@/components/contracts/contr
 import { InvoiceStatusBadge } from "@/components/billing/billing-badges";
 import { BillingProfileDialog } from "@/components/billing/billing-profile-dialog";
 import { PriorityBadge, SlaChip, TicketStatusBadge } from "@/components/support/support-badges";
+import { TicketCreateDialog } from "@/components/support/ticket-create-dialog";
+import type { TicketCreateDefaults } from "@/components/support/ticket-create-form";
 import { Routes } from "@/routes/routes";
 import { todayIso } from "@/lib/datetime-input";
 
@@ -331,8 +333,9 @@ export function CustomerBillingTab({ company, viaCompany }: { company: CompanyRe
  * Support tickets of the company, or raised by the contact (13).
  * @perm VIEW support.tickets.read · @api GET /support/tickets?company_id= | ?requester_contact_id=
  */
-export function CustomerTicketsTab({ companyId, contactId }: { companyId?: string; contactId?: string }) {
+export function CustomerTicketsTab({ companyId, contactId, createDefaults }: { companyId?: string; contactId?: string; createDefaults?: TicketCreateDefaults }) {
     const canRead = usePermission("support.tickets.read");
+    const [creating, setCreating] = useState(false);
     const [page, setPage] = useState(1);
     const [state, setState] = useState<"open" | "all">("open");
     const filter = contactId ? { requester_contact_id: contactId } : { company_id: companyId };
@@ -355,7 +358,9 @@ export function CustomerTicketsTab({ companyId, contactId }: { companyId?: strin
                             <SelectItem value="all">All</SelectItem>
                         </SelectContent>
                     </Select>
+                    {createDefaults && <Can permission="support.tickets.create"><Button size="sm" variant="outline" onClick={() => setCreating(true)}><Plus /> Ticket</Button></Can>}
             </Toolbar>
+            {createDefaults && <TicketCreateDialog open={creating} onOpenChange={setCreating} defaults={createDefaults} />}
             <DataTable
                 columns={columns}
                 data={tickets.data?.data}

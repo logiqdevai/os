@@ -4,7 +4,7 @@ summary: Check revenue, outstanding balances, tax collected and payments, and ex
 order: 140
 keywords: [report, revenue, receivables, aging, mrr, tax collected, export csv, top customers, dashboard]
 permissions: [finance.reports.read, finance.reports.export, finance.dashboard.read]
-mcp_tools: [finance_reports_read, finance_dashboard_read]
+mcp_tools: [finance_reports_read, finance_dashboard_read, finance_billing_reports_export]
 related: [send-an-invoice-and-get-paid, view-profit-and-loss]
 ---
 

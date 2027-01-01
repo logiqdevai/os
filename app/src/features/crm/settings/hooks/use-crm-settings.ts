@@ -7,7 +7,7 @@ import type { CrmSettings, SettingKind, SettingOption } from "../interfaces/sett
 import * as service from "../services/settings.services";
 
 const KEY = crmKeys.settings;
-export const SETTING_LIST_KEY: Record<SettingKind, keyof CrmSettings> = { "lead-sources": "lead_sources", "lead-statuses": "lead_statuses", "lifecycle-stages": "lifecycle_stages", "loss-reasons": "loss_reasons" };
+export const SETTING_LIST_KEY: Record<SettingKind, keyof CrmSettings> = { "lead-sources": "lead_sources", "lead-statuses": "lead_statuses", "lifecycle-stages": "lifecycle_stages", "loss-reasons": "loss_reasons", "deal-types": "deal_types" };
 
 /** Active options (pickers). `archived=true` also returns archived ones (settings screen). */
 export const useCrmSettings = (archived = false, enabled = true) =>

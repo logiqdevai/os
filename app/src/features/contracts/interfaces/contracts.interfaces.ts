@@ -1,4 +1,6 @@
 import type { ChannelInfo } from "@/interfaces/access-channel/access-channel.interface";
+import type { PublicFooterLabels, PublicOrganization } from "@/interfaces/public-organization/public-organization.interface";
+import type { UserSummary } from "@/interfaces/person/person.interface";
 
 export const ContractStatuses = {
     DRAFT: "DRAFT",
@@ -71,6 +73,8 @@ export interface LookupItem {
     email?: string | null;
     currency?: string | null;
     company_id?: string | null;
+    /** Members: the person for the avatar (photo or initials). */
+    person?: UserSummary | null;
 }
 
 export interface ContractListItem {
@@ -320,7 +324,10 @@ export interface SigningLink {
     email: string;
     url: string;
     order?: number;
+    /** False while an earlier signer (sequential order) still has to sign. */
     active?: boolean;
+    /** The link was emailed to the signer. */
+    emailed?: boolean;
 }
 
 export interface CreateSignatureResult {
@@ -518,9 +525,89 @@ export type UpdateObligationDto = Partial<Omit<CreateObligationDto, "contract_id
 
 export type SigningState = "ACTIVE" | "WAITING" | "SIGNED" | "COMPLETED" | "DECLINED" | "EXPIRED" | "CANCELLED";
 
+/** Keys of the signing page wording the API returns in the contract's language (api `shared/i18n/signing-labels.ts`). */
+export type SigningLabelKey =
+    | "page_title"
+    | "link_invalid_title"
+    | "link_invalid_text"
+    | "load_failed_title"
+    | "cancelled_title"
+    | "cancelled_text"
+    | "expired_title"
+    | "expired_text"
+    | "declined_title"
+    | "declined_text"
+    | "waiting_title"
+    | "waiting_text"
+    | "completed_title"
+    | "completed_text"
+    | "signed_title"
+    | "signed_text"
+    | "view_certificate"
+    | "hide_certificate"
+    | "signed_pdf"
+    | "certificate_pdf"
+    | "signers"
+    | "you"
+    | "status_signed"
+    | "status_declined"
+    | "status_pending"
+    | "step_verify"
+    | "step_review"
+    | "step_done"
+    | "verify_intro"
+    | "target_sms"
+    | "target_email"
+    | "text_me_code"
+    | "email_code_instead"
+    | "email_me_code"
+    | "code_sent_email"
+    | "code_sent_sms"
+    | "sms_fallback"
+    | "new_code_sent"
+    | "dev_code"
+    | "code_label"
+    | "verify"
+    | "send_new_code"
+    | "code_by_email"
+    | "fingerprint"
+    | "appendix"
+    | "your_signature"
+    | "sign_type"
+    | "sign_draw"
+    | "full_name"
+    | "pad_label"
+    | "pad_hint"
+    | "pad_done"
+    | "pad_undo"
+    | "pad_clear"
+    | "sign_document"
+    | "decline_to_sign"
+    | "decline_title"
+    | "decline_text"
+    | "decline_reason"
+    | "decline_placeholder"
+    | "back"
+    | "decline"
+    | "secured_note"
+    | "error_verification_invalid"
+    | "error_verification_expired"
+    | "error_verification_locked"
+    | "error_verification_rate_limited"
+    | "error_document_changed"
+    | "error_consent_text_invalid";
+export type SigningLabels = Record<SigningLabelKey, string>;
+
 export interface PublicSigningState {
     state: SigningState;
-    organization: { name: string; logo_url: string | null };
+    /** The contract's language (base code, e.g. `el`). */
+    language: string;
+    /** The page wording in that language. */
+    labels: SigningLabels;
+    /** Captions of the agency details in the footer (VAT, registration number), in that language. */
+    footer_labels: PublicFooterLabels;
+    /** The agency's public details (header and footer). */
+    organization: PublicOrganization;
     contract: { number: string; title: string };
     version: { label: string; content_hash: string | null };
     parties: { party_type: ContractPartyType; legal_name: string }[];

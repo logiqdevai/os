@@ -4,7 +4,7 @@ summary: Record when you start and stop work and your breaks, and see who is wor
 order: 60
 keywords: [attendance, clock in, clock out, check in, break, presence, who is in, punch]
 permissions: [employees.attendance.record_own, employees.attendance.read_own, employees.attendance.read_all]
-mcp_tools: [employees_attendance_clock_in, employees_attendance_clock_out, employees_attendance_read]
+mcp_tools: [employees_attendance_clock_in, employees_attendance_clock_out, employees_attendance_read, employees_attendance_my_card_get, employees_attendance_break_start, employees_attendance_break_end, employees_attendance_records_list, employees_attendance_records_create, employees_attendance_records_update, employees_attendance_sessions_update, employees_attendance_overtime_approve]
 related: [request-leave, start-a-timer]
 ---
 

@@ -4,6 +4,7 @@ summary: Create or update many employee records at once by uploading a CSV file.
 order: 120
 keywords: [import employees, csv, bulk add, migrate hr, upload staff list]
 permissions: [employees.employees.import, employees.employees.create]
+mcp_tools: [employees_imports_list, employees_imports_fields, employees_imports_get, employees_imports_upload, employees_imports_map, employees_imports_run]
 related: [add-an-employee]
 ---
 

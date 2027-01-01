@@ -96,3 +96,24 @@ export const AssignRoleSchema = z.object({
     valid_until: z.string().datetime().optional(),
     reason: z.string().max(500).optional(),
 });
+
+export const UpdateMemberSchema = z.object({
+    job_title: z.string().max(120).optional(),
+    type: z.nativeEnum(MembershipType).optional().describe('INTERNAL, EXTERNAL_COLLABORATOR or GUEST. Changing to or from external types also needs users.external_collaborators.manage.'),
+    default_branch_id: z.string().uuid().optional().describe('Default branch preselected in navigation; never restricts permissions.'),
+    default_team_id: z.string().uuid().optional().describe('Default team preselected for new records; never restricts permissions.'),
+});
+
+export const MemberBranchSchema = z.object({
+    branch_id: z.string().uuid(),
+    is_primary: z.boolean().optional().describe('Make this the primary branch (clears the flag on the others).'),
+    include_children: z.boolean().optional().describe('Access to this branch also covers its child branches.'),
+});
+
+export const ModuleAccessSchema = z.object({
+    enabled: z.boolean().describe('true enables the module for this member; false blocks it even when the organization has it enabled.'),
+});
+
+export const OffboardMemberSchema = z.object({
+    reason: z.string().max(500).optional().describe('Why the member is offboarded; stored in the offboarding summary and the audit log.'),
+});

@@ -4,7 +4,7 @@ summary: Follow every run of your workflows, see why one failed or was skipped, 
 order: 50
 keywords: [runs, execution history, failed run, error, retry, dead letter, skipped, cancel run, event log, debug automation]
 permissions: [automation.runs.read, automation.runs.manage]
-mcp_tools: [automation_runs_list, automation_runs_get, automation_runs_retry, automation_events_list]
+mcp_tools: [automation_runs_list, automation_runs_get, automation_runs_retry, automation_events_list, automation_runs_cancel, automation_dead_letter_list, automation_events_get, automation_events_reprocess]
 related: [test-a-workflow, publish-and-turn-on-a-workflow, configure-automation-settings]
 ---
 

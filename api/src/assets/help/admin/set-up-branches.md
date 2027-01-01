@@ -4,7 +4,7 @@ summary: Add offices, regions or units, set a headquarters, and limit roles and 
 order: 60
 keywords: [branch, office, location, region, subsidiary, headquarters, hq, multi-location, country office]
 permissions: [organizations.branches.read, organizations.branches.manage, organizations.branches.members.manage]
-mcp_tools: [organizations_branches_list, organizations_branches_get, organizations_branches_create]
+mcp_tools: [organizations_branches_list, organizations_branches_get, organizations_branches_create, organizations_branches_update, organizations_branches_archive, organizations_branches_restore, users_members_branches_add, users_members_branches_remove]
 related: [set-up-teams, assign-roles-to-a-member, edit-organization-profile]
 ---
 

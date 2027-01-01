@@ -14,7 +14,7 @@ import { BoardLinksService } from './services/board-links.service';
 import { BoardSettingsService } from './services/board-settings.service';
 import {
     BatchSchema, BoardListQuerySchema, CodeQuerySchema, CommentQuerySchema, ConnectorSchema, CreateBoardSchema, CreateCommentSchema, CreateNodeSchema,
-    CreateShareSchema, CreateVersionSchema, DiagramSchema, DocumentQuerySchema, DuplicateBoardSchema, ExportSchema, GeneralAccessSchema, ImportSchema,
+    CreateShareSchema, CreateVersionSchema, DiagramSchema, DirectoryQuerySchema, DocumentQuerySchema, DuplicateBoardSchema, ExportSchema, GeneralAccessSchema, ImportSchema,
     RenderSchema, StickiesBulkSchema, ToolCallSchema, UpdateBoardSchema, UpdateNodeSchema,
     CreateAccessRequestSchema, CreateFolderSchema, CreateLinkSchema, CreateSpaceSchema, DecideAccessRequestSchema, FavoriteSchema, LinkQuerySchema, ReactionSchema,
     SpaceMemberSchema, TransferBoardSchema, UpdateBoardSettingsSchema, UpdateCommentSchema, UpdateFolderSchema, UpdateShareSchema, UpdateSpaceSchema,
@@ -202,6 +202,11 @@ export class BoardsMcp implements OnModuleInit {
                 name: 'boards_shares_list', description: 'Who has access to a board (owner, general access, shares).',
                 permission: P.read, module: M, resource_type: R, input: board,
                 handler: (ctx, args) => this.shares.list(ctx, args.board_id),
+            },
+            {
+                name: 'boards_directory_search', description: 'Find share recipients: members (with membership type), teams, branches and projects. q matches names and emails; without q it lists the organization. Use the ids with boards_shares_create.',
+                permission: P.read, module: M, resource_type: R, input: DirectoryQuerySchema,
+                handler: (ctx, args) => this.shares.directory(ctx, args.q),
             },
             {
                 name: 'boards_shares_create', description: 'Share a board with a member, team, branch, project or service account as EDITOR, COMMENTER or VIEWER.',

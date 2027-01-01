@@ -4,7 +4,7 @@ summary: Lock the version and send it by email with a private customer link; res
 order: 40
 keywords: [send quote, email proposal, share link, customer link, resend, publish proposal]
 permissions: [proposals.proposals.send]
-mcp_tools: [proposals_proposals_send_preview, proposals_proposals_send]
+mcp_tools: [proposals_proposals_send_preview, proposals_proposals_send, proposals_share_link_rotate]
 related: [track-proposal-views, proposal-acceptance, proposal-approval]
 ---
 
@@ -17,16 +17,16 @@ version you sent.
 
 ## Steps
 1. Open the proposal from [Proposals](/proposals) and click **Send**.
-2. Check the list at the top. Anything that blocks sending is shown there.
+2. If something is missing, a collapsed **Not ready to send** (or **Check before sending**) section appears at the top. Open it to see what blocks sending or needs a look. When everything is in order, it is not shown.
 3. Choose the recipients from the customer's contacts and add **Other recipients** if needed.
-4. Edit the **Subject** and **Message**, and check **Valid until**.
+4. Edit the **Subject** and **Message**, and check **Valid until**. The subject, the default message and the **View proposal** button are in the proposal's language. Leave **Message** empty to send the default message shown.
 5. Under **Who can open the link**, choose **Anyone with the link** or **Recipients verify their email**.
 6. Click **Lock and send**.
-7. Copy the customer link if you want to share it yourself. It is shown once.
+7. The **Proposal sent** window shows the **Customer link** with **Copy link** and **Open**, and under **Emailed to** every recipient. Copy the link if you want to share it yourself. It is shown once.
 
 ## After sending
 - **Resend** emails the same version again.
-- **New customer link** replaces the link. The previous link stops working.
+- **New customer link** (in the **More** menu of a sent proposal) replaces the link and copies the new one. The previous link stops working.
 - **Create revision** starts a new draft version if you need to change something.
 
 ## Good to know

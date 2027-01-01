@@ -94,15 +94,26 @@ export class CreateBranchDto {
 
 export class UpdateBranchDto extends PartialType(CreateBranchDto) { }
 
+/** Same fields and limits as `CreateBranchDto` (used by the MCP tools). */
 export const CreateBranchSchema = z.object({
     name: z.string().min(1).max(120),
-    code: z.string().regex(/^[A-Za-z0-9_-]{1,20}$/).optional(),
+    code: z.string().regex(/^[A-Za-z0-9_-]{1,20}$/).optional().describe('Short code, unique within the organization.'),
     kind: z.nativeEnum(BranchKind).optional(),
-    parent_branch_id: z.string().uuid().optional(),
-    country: z.string().max(2).optional(),
+    status: z.nativeEnum(BranchStatus).optional().describe('Operating status. Use organizations_branches_archive to archive.'),
+    parent_branch_id: z.string().uuid().nullable().optional().describe('Parent branch; null for a top-level branch.'),
+    is_headquarters: z.boolean().optional().describe('true moves the headquarters flag to this branch.'),
+    country: z.string().max(2).optional().describe('ISO 3166-1 alpha-2 code.'),
+    region: z.string().max(120).optional(),
     city: z.string().max(120).optional(),
-    timezone: z.string().max(64).optional(),
+    phone: z.string().max(40).optional(),
+    email: z.union([z.string().email(), z.literal('')]).optional().describe('Empty string clears it.'),
+    timezone: z.string().max(64).optional().describe('IANA time zone.'),
+    currency: z.string().regex(/^[A-Z]{3}$/).optional().describe('3-letter ISO 4217 code.'),
+    cost_center_code: z.string().max(40).optional(),
+    week_start: z.number().int().min(1).max(7).optional().describe('1 = Monday through 7 = Sunday.'),
 });
+/** Same fields as `UpdateBranchDto`. */
+export const UpdateBranchSchema = CreateBranchSchema.partial();
 
 export const BranchQuerySchema = BaseListQuerySchema.extend({
     status: z.nativeEnum(BranchStatus).optional().describe('Only branches with this status.'),

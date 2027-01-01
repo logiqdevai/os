@@ -166,7 +166,7 @@ export default function CompanyDetailPage() {
                     <TabsContent value="proposals" className="mt-4"><CustomerProposalsTab company={{ id: c.id, name: c.name }} /></TabsContent>
                     <TabsContent value="contracts" className="mt-4"><CustomerContractsTab company={{ id: c.id, name: c.name }} /></TabsContent>
                     <TabsContent value="billing" className="mt-4"><CustomerBillingTab company={{ id: c.id, name: c.name }} /></TabsContent>
-                    <TabsContent value="tickets" className="mt-4"><CustomerTicketsTab companyId={c.id} /></TabsContent>
+                    <TabsContent value="tickets" className="mt-4"><CustomerTicketsTab companyId={c.id} createDefaults={{ company: { id: c.id, name: c.name } }} /></TabsContent>
                     <TabsContent value="activity" className="mt-4"><RecordActivities link={{ company_id: c.id }} /></TabsContent>
                     <TabsContent value="notes" className="mt-4"><NotesPanel entityType="CRM_COMPANY" entityId={c.id} /></TabsContent>
                 </Tabs>

@@ -11,11 +11,13 @@ import { ProposalsService } from './proposals.service';
 import { ProposalFlowService } from './proposal-flow.service';
 import { ProposalPdfService } from './proposal-pdf.service';
 import {
-    ApprovalDecisionDto, ConvertProposalDto, CreateProposalCommentDto, CreateTaskFromCommentDto, CreateTaskFromCommentSchema, CreateProposalDto, CreateVersionDto, MarkLostDto, ResolveCommentDto, SaveProposalContentDto, SendProposalDto, SubmitForReviewDto, UpdateProposalDto,
+    ApprovalDecisionDto, ConvertProposalDto, CreateProposalCommentDto, CreateTaskFromCommentDto, CreateTaskFromCommentSchema, CreateProposalDto, CreateVersionDto, MarkLostDto, SaveProposalContentDto, SendProposalDto, SubmitForReviewDto, UpdateProposalCommentDto, UpdateProposalDto,
 } from './dto/proposal.dto';
 import { LookupQuery, LookupQuerySchema, ProposalAnalyticsQuery, ProposalAnalyticsQuerySchema, ProposalQuery, ProposalQuerySchema, ProposalTrackingQuery, ProposalTrackingQuerySchema } from './dto/proposal-query.schema';
 import { ProposalTrackingService } from './proposal-tracking.service';
 import { ProposalAiService } from './proposal-ai.service';
+import { ProposalProjectService } from './proposal-project.service';
+import { CreateProjectFromProposalDto, CreateProjectFromProposalSchema } from './dto/proposal-project.dto';
 import { AiApplyProposalDto, AiApplyProposalSchema, AiGenerateProposalDto, AiGenerateProposalSchema } from './dto/proposal-ai.dto';
 import { VersionQuery, CompareQuery, CommentQuery } from './dto/proposals.dto';
 
@@ -33,6 +35,7 @@ export class ProposalsController {
         private readonly pdf: ProposalPdfService,
         private readonly trackingService: ProposalTrackingService,
         private readonly ai: ProposalAiService,
+        private readonly projects: ProposalProjectService,
     ) { }
 
     // --- Collection ----------------------------------------------------------------------------
@@ -166,9 +169,9 @@ export class ProposalsController {
     @ApiOperation({
         summary: 'Update a proposal',
         description: [
-            'Changes header fields: title, customer, contact, deal, project, owner, branch, language, currency, `requires_contract`, `valid_until`, `reminder_days` and `link_access_mode`. Only the fields you send change. Content is edited per version with the version content endpoint, and the template only seeds the first version at creation, so neither is accepted here.',
+            'Changes header fields: number, title, customer, contact, deal, project, owner, branch, language, currency, `requires_contract`, `valid_until`, `reminder_days` and `link_access_mode`. Only the fields you send change. Content is edited per version with the version content endpoint, and the template only seeds the first version at creation, so neither is accepted here.',
             '',
-            'Errors: `409` `proposal_closed` for accepted, rejected, expired or cancelled proposals; `409` `proposal_currency_locked` when changing the currency after a version was sent; `404` `reference_not_found`; `400` `owner_assignment_denied`. Returns the proposal record. Records an audit event and publishes `proposals.proposal.updated`.',
+            'The `number` can be corrected in any status (also after acceptance); when it fits the organization\'s numbering sequence, the sequence moves past it. Errors: `409` `proposal_number_taken` when another proposal (also one in the trash) has the number; `409` `proposal_closed` for other changes to accepted, rejected, expired or cancelled proposals; `409` `proposal_currency_locked` when changing the currency after a version was sent; `404` `reference_not_found`; `400` `owner_assignment_denied`. Returns the proposal record. Records an audit event and publishes `proposals.proposal.updated`.',
         ].join('\n'),
     })
     update(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateProposalDto) {
@@ -465,14 +468,19 @@ export class ProposalsController {
     }
 
     @ApiOperation({
-        summary: 'Resolve or reopen a proposal comment',
-        description: 'Marks the comment resolved (`resolved: true`) or reopens it (`false`). `404` `proposal_comment_not_found`, also for internal comments when you lack `proposals.comments.internal.read`. Returns the comment. Customer-visible comments can be resolved too. Records an audit event.',
+        summary: 'Resolve, reopen or edit a proposal comment',
+        description: [
+            '`resolved: true` marks the comment resolved, `false` reopens it (needs `proposals.proposals.update`; customer comments can be resolved too).',
+            '`body` changes the text of your own staff comment and sets `edited_at` (internal comments need `proposals.comments.internal.read`, customer-visible ones `proposals.proposals.update`). Comments a customer left on the proposal link, and other people\'s comments, cannot be edited: `403` `comment_not_editable`.',
+            '',
+            'Errors: `400` `nothing_to_update`; `403` `permission_denied` or `comment_not_editable`; `404` `proposal_comment_not_found`, also for internal comments when you lack `proposals.comments.internal.read`. Returns the comment. Records an audit event.',
+        ].join('\n'),
     })
     @ApiParam(ID_PARAM) @ApiParam({ name: 'commentId', description: 'ID of the comment (UUID).' })
     @Patch(':id/comments/:commentId')
-    @RequirePermission('proposals.proposals.update')
-    resolveComment(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('commentId', ParseUUIDPipe) commentId: string, @Body() dto: ResolveCommentDto) {
-        return this.flow.resolveComment(ctx, id, commentId, dto.resolved);
+    @RequireAnyPermission('proposals.proposals.update', 'proposals.comments.internal.read')
+    updateComment(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Param('commentId', ParseUUIDPipe) commentId: string, @Body() dto: UpdateProposalCommentDto) {
+        return this.flow.updateComment(ctx, id, commentId, dto);
     }
 
     // --- AI (drafts only; humans apply) ---------------------------------------------------------------
@@ -522,5 +530,22 @@ export class ProposalsController {
     })
     convert(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ConvertProposalDto) {
         return this.flow.convert(ctx, id, dto);
+    }
+
+    @Post(':id/project')
+    @RequirePermission('proposals.proposals.convert')
+    @ApiParam(ID_PARAM)
+    @ApiOperation({
+        summary: 'Create a project from a proposal',
+        description: [
+            'Creates a delivery project from the proposal in any status (accepted or not, e.g. to start work early). It also needs `projects.projects.create`.',
+            '',
+            "The project gets the proposal title (or `name`), customer, owner and branch, the deal when it has no project yet (and you hold `crm.deals.read`), and, with `projects.projects.manage_budgets`, the net total of the accepted version (else the sent, else the current version) as its budget. It records that proposal version as its source, and the proposal's project is set to it. An optional `template_id` copies a project template, with dates from `planned_start`.",
+            '',
+            'Returns `{ project_id, project_name, linked_to_proposal }`. Errors: `403` `permission_denied`; `409` `proposal_has_project` (with `project_id`) when the proposal already has a project; project errors such as `project_template_not_found`. Records an audit event and publishes `proposals.proposal.project_created`.',
+        ].join('\n'),
+    })
+    createProject(@CurrentOrg() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(CreateProjectFromProposalSchema)) dto: CreateProjectFromProposalDto) {
+        return this.projects.createProject(ctx, id, dto);
     }
 }

@@ -3,7 +3,7 @@ import { ApiRoutes } from "@/config/api/routes";
 import { getPortalStoreState } from "@/stores/portal";
 import { downloadFile } from "@/features/files/services/file-download.services";
 import type {
-    HelpArticle, HelpHome, PortalCompany, PortalContract, PortalContractDetail, PortalProfileChangeTarget, PortalConversation, PortalConversationDetail, PortalDashboard, PortalDeliverable, PortalDocument, PortalInvoice, PortalMembershipOption, PortalNotificationPreferences, PortalNotificationPreferencesDto, PortalProject, PortalProjectDetail, PortalProposal, PortalRequest, PortalRequestDetail, PortalSession, PortalTeam,
+    HelpArticle, HelpHome, PortalAttentionCounts, PortalCompany, PortalContract, PortalContractDetail, PortalProfileChangeTarget, PortalConversation, PortalConversationDetail, PortalDashboard, PortalDeliverable, PortalDocument, PortalInvoice, PortalMembershipOption, PortalNotificationPreferences, PortalNotificationPreferencesDto, PortalProject, PortalProjectDetail, PortalProposal, PortalRequest, PortalRequestDetail, PortalSession, PortalTeam,
 } from "../interfaces/portal.interfaces";
 import type { Paginated } from "@/interfaces/pagination/pagination.interface";
 import type { UnknownRecord } from "@/interfaces/api/unknown-record.interface";
@@ -22,6 +22,7 @@ const patch = async <T,>(url: string, body: unknown): Promise<T> => (await axios
 export const getPortalMemberships = async (): Promise<PortalMembershipOption[]> => (await axiosInstance.get(R().memberships)).data;
 export const getPortalSession = () => get<PortalSession>(R().me);
 export const getPortalDashboard = () => get<PortalDashboard>(R().dashboard);
+export const getPortalAttention = () => get<PortalAttentionCounts>(R().attention);
 export const getPortalProjects = (params: UnknownRecord) => get<Paginated<PortalProject>>(R().projects, params);
 export const getPortalProject = (id: string) => get<PortalProjectDetail>(R().project(id));
 export const getPortalApprovals = (params: UnknownRecord) => get<Paginated<PortalDeliverable>>(R().approvals, params);
@@ -34,7 +35,7 @@ export const replyToPortalRequest = ({ id, body }: { id: string; body: string })
 export const ratePortalRequest = ({ id, rating, comment }: { id: string; rating: number; comment?: string }) => post<{ success: boolean }>(R().requestRating(id), { rating, comment });
 export const getPortalConversations = (params: UnknownRecord) => get<Paginated<PortalConversation>>(R().conversations, params);
 export const getPortalConversation = (id: string) => get<PortalConversationDetail>(R().conversation(id));
-export const startPortalConversation = (dto: { subject: string; body: string }) => post<PortalConversationDetail>(R().conversations, dto);
+export const startPortalConversation = (dto: { subject?: string; body: string }) => post<PortalConversationDetail>(R().conversations, dto);
 export const postPortalMessage = ({ id, body }: { id: string; body: string }) => post<PortalConversationDetail>(R().conversationMessages(id), { body });
 export const getPortalDocuments = (params: UnknownRecord) => get<Paginated<PortalDocument>>(R().documents, params);
 export const getPortalProposals = (params: UnknownRecord) => get<Paginated<PortalProposal>>(R().proposals, params);

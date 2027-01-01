@@ -8,7 +8,9 @@ import {
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { CommDispatchService } from '@/modules/communications/delivery/comm-dispatch.service';
 import { displayName } from '@/shared/utils/people/display-name.utils';
-import { emailLayout, nextDigestAt, quietHoursEnd, renderVars, zoneOr } from '../utils/delivery.utils';
+import { nextDigestAt, quietHoursEnd, renderVars, zoneOr } from '../utils/delivery.utils';
+import { EmailBrandingService } from '@/shared/email/email-branding.service';
+import { renderEmail } from '@/shared/email/email-layout';
 import { WebPushSender } from '../push/web-push.sender';
 import { NotificationRulesService } from './notification-rules.service';
 import { NotificationWebhookEvents } from './notification-webhook-events.service';
@@ -68,6 +70,7 @@ export class NotificationDeliveryService {
         private readonly rules: NotificationRulesService,
         private readonly push: WebPushSender,
         private readonly webhooks: NotificationWebhookEvents,
+        private readonly branding: EmailBrandingService,
     ) { }
 
     private appUrl(path: string | null | undefined) {
@@ -371,9 +374,14 @@ export class NotificationDeliveryService {
         const heading = template ? renderVars(template.title, ctx) : n.title;
         const bodyText = previewHidden ? 'You have a new notification. Open it to see the details.' : template ? renderVars(template.body, ctx) : n.body ?? '';
         const cta = { label: template?.cta_label ? renderVars(template.cta_label, ctx) : 'Open', url: template?.cta_url ? renderVars(template.cta_url, ctx) || url : url };
+        const org = await this.branding.forOrganization(d.organization_id);
         const html = !previewHidden && template?.html_body
             ? renderVars(template.html_body, ctx, true)
-            : emailLayout({ orgName: n.organization.display_name, heading: previewHidden ? 'New notification' : heading, paragraphs: [bodyText], cta, footer: 'You get this email because of your notification settings. Change them in Notifications → Preferences.' });
+            : renderEmail(org.branding, lang ?? org.language, {
+                heading: previewHidden ? 'New notification' : heading,
+                paragraphs: [bodyText],
+                reason: 'You get this email because of your notification settings. Change them in Notifications → Preferences.',
+            }, cta).html;
         // SMS: plain text with the link; previews hidden → no content at all.
         const smsCore = previewHidden ? `New notification from ${n.organization.display_name}.` : `${n.organization.display_name}: ${heading}${bodyText ? ` — ${bodyText}` : ''}`;
         const smsLink = ` ${cta.url}`;
@@ -476,7 +484,7 @@ export class NotificationDeliveryService {
         const g = await this.prisma.notificationDigest.findUnique({
             where: { id: digestId },
             include: {
-                membership: { select: { id: true, user: { select: { email: true, display_name: true, first_name: true, last_name: true, timezone: true } } } },
+                membership: { select: { id: true, user: { select: { email: true, display_name: true, first_name: true, last_name: true, timezone: true, language: true } } } },
                 organization: { select: { display_name: true, default_timezone: true } },
                 deliveries: { include: { notification: { select: { id: true, title: true, body: true, action_url: true, created_at: true, read_at: true, archived_at: true } } }, orderBy: { created_at: 'asc' } },
             },
@@ -504,12 +512,12 @@ export class NotificationDeliveryService {
             const fmt = (d: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d);
             const label = g.frequency === NotificationDigestFrequency.WEEKLY ? 'weekly' : g.frequency === NotificationDigestFrequency.HOURLY ? 'hourly' : 'daily';
             const subject = `Your ${label} summary: ${items.length} notification${items.length === 1 ? '' : 's'}`;
-            const html = emailLayout({
-                orgName: g.organization.display_name, heading: subject, paragraphs: [`Here is what happened since ${fmt(g.period_start)}.`],
+            const org = await this.branding.forOrganization(g.organization_id);
+            const { html } = renderEmail(org.branding, g.membership?.user?.language ?? org.language, {
+                heading: subject, paragraphs: [`Here is what happened since ${fmt(g.period_start)}.`],
                 items: items.slice(0, 50).map((d) => ({ title: d.notification.title, body: d.notification.body, url: this.appUrl(d.notification.action_url ?? `/notifications/${d.notification.id}`), when: fmt(d.notification.created_at) })),
-                cta: { label: 'Open notifications', url: this.appUrl('/notifications') },
-                footer: 'You get summaries instead of single emails because of your notification settings (Notifications → Preferences).',
-            });
+                reason: 'You get summaries instead of single emails because of your notification settings (Notifications → Preferences).',
+            }, { label: 'Open notifications', url: this.appUrl('/notifications') });
             const text = `${subject}\n\n${items.slice(0, 50).map((d) => `- ${d.notification.title}`).join('\n')}\n\n${this.appUrl('/notifications')}`;
             const orgSettings = await this.prisma.notificationOrgSettings.findUnique({ where: { organization_id: g.organization_id }, select: { email_sender_identity_id: true } });
             const message = await this.prisma.commMessage.create({

@@ -34,9 +34,9 @@ export const DEAL_REFS: [string, string][] = [
 /** Scalar fields the user picks per field when records differ (money fields need crm.financials.read). */
 export const MERGE_FIELDS = {
     CRM_COMPANY: ['name', 'legal_name', 'type', 'lifecycle_stage_id', 'industry', 'company_size', 'number_of_employees', 'annual_revenue', 'currency', 'website', 'email', 'phone', 'country', 'address', 'tax_id', 'vat_number', 'registration_number', 'description', 'lead_source_id', 'owner_membership_id', 'account_manager_membership_id', 'team_id', 'parent_company_id'],
-    CRM_CONTACT: ['first_name', 'last_name', 'job_title', 'department', 'email', 'phone', 'mobile', 'address', 'website', 'linkedin_url', 'company_id', 'lifecycle_stage_id', 'lead_source_id', 'owner_membership_id', 'timezone', 'language', 'description'],
-    CRM_LEAD: ['name', 'company_name', 'contact_name', 'email', 'phone', 'website', 'industry', 'estimated_company_size', 'estimated_value', 'currency', 'status_id', 'lead_source_id', 'owner_membership_id', 'company_id', 'contact_id', 'description', 'manual_score'],
-    CRM_DEAL: ['name', 'company_id', 'primary_contact_id', 'owner_membership_id', 'value', 'expected_close_date', 'description', 'next_step', 'deal_type', 'lead_source_id', 'competitor'],
+    CRM_CONTACT: ['first_name', 'last_name', 'job_title', 'department', 'email', 'phone', 'mobile', 'country', 'address', 'website', 'linkedin_url', 'company_id', 'lifecycle_stage_id', 'lead_source_id', 'owner_membership_id', 'timezone', 'language', 'description'],
+    CRM_LEAD: ['name', 'company_name', 'contact_name', 'email', 'phone', 'website', 'country', 'industry', 'estimated_company_size', 'estimated_value', 'currency', 'status_id', 'lead_source_id', 'owner_membership_id', 'company_id', 'contact_id', 'description', 'manual_score'],
+    CRM_DEAL: ['name', 'company_id', 'primary_contact_id', 'owner_membership_id', 'value', 'expected_close_date', 'description', 'next_step', 'deal_type_id', 'lead_source_id', 'competitor'],
 } as const;
 
 export const MONEY_FIELDS = new Set(['annual_revenue', 'estimated_value', 'value']);

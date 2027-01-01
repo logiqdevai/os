@@ -4,7 +4,7 @@ summary: Keep a skill catalogue, add skills to your profile, and find available 
 order: 70
 keywords: [skills, expertise, competencies, staffing, find people, skill matrix, certification, archive skill, restore skill]
 permissions: [employees.skills.read, employees.skills.manage, employees.profile.update_own]
-mcp_tools: [employees_skills_search]
+mcp_tools: [employees_skills_search, employees_skills_list, employees_skills_create, employees_skills_update, employees_skills_archive, employees_skills_restore, employees_employee_skills_list, employees_employee_skills_set, employees_employee_skills_update, employees_employee_skills_remove, employees_employee_skills_verify, employees_certifications_create, employees_certifications_delete]
 related: [edit-an-employee-profile, check-team-capacity]
 ---
 

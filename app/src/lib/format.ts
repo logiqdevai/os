@@ -14,19 +14,33 @@ export const formatDate = (value: string | Date | null | undefined, pattern = "d
 
 export const formatDateTime = (value: string | Date | null | undefined) => formatDate(value, "d MMM yyyy, HH:mm");
 
+/**
+ * Date (and time) in a document's language, e.g. on public pages that follow the proposal or contract language
+ * ("el" → "1 Ιαν 2027"). Staff screens use `formatDate`.
+ */
+export const formatDateIn = (value: string | Date | null | undefined, language: string, opts: { time?: boolean } = {}) => {
+    const d = toDate(value);
+    if (!d) return "—";
+    try {
+        return new Intl.DateTimeFormat(language, { day: "numeric", month: "short", year: "numeric", ...(opts.time && { hour: "2-digit", minute: "2-digit" }) }).format(d);
+    } catch {
+        return opts.time ? formatDateTime(d) : formatDate(d);
+    }
+};
+
 export const formatRelative = (value: string | Date | null | undefined) => {
     const d = toDate(value);
     return d ? `${formatDistanceToNowStrict(d)} ago` : "—";
 };
 
-/** Money from a decimal string/number or integer cents (`cents: true`). */
-export const formatMoney = (amount: number | string | null | undefined, currency = "EUR", opts: { cents?: boolean; compact?: boolean } = {}) => {
+/** Money from a decimal string/number or integer cents (`cents: true`); `locale` for pages in a document's language. */
+export const formatMoney = (amount: number | string | null | undefined, currency = "EUR", opts: { cents?: boolean; compact?: boolean; locale?: string } = {}) => {
     if (amount === null || amount === undefined || amount === "") return "—";
     let n = typeof amount === "string" ? Number(amount) : amount;
     if (Number.isNaN(n)) return "—";
     if (opts.cents) n = n / 100;
     try {
-        return new Intl.NumberFormat(undefined, { style: "currency", currency, notation: opts.compact ? "compact" : "standard", maximumFractionDigits: opts.compact ? 1 : 2 }).format(n);
+        return new Intl.NumberFormat(opts.locale, { style: "currency", currency, notation: opts.compact ? "compact" : "standard", maximumFractionDigits: opts.compact ? 1 : 2 }).format(n);
     } catch {
         return `${n.toFixed(2)} ${currency}`;
     }

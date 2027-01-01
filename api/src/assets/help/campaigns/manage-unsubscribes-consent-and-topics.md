@@ -4,7 +4,7 @@ summary: Keep people who must not be contacted on the suppression list, see who 
 order: 90
 keywords: [unsubscribe, opt out, suppression list, bounce, spam complaint, consent, gdpr, opt in, double opt in, topics, preference center, subscription]
 permissions: [communications.suppressions.manage, communications.consents.read, communications.consents.manage]
-mcp_tools: [communications_suppressions_manage, communications_consents_read, communications_consents_manage, communications_topics_list, communications_topics_create, communications_topic_subscriptions_read, communications_topic_subscriptions_manage]
+mcp_tools: [communications_suppressions_manage, communications_consents_read, communications_consents_manage, communications_topics_list, communications_topics_create, communications_topic_subscriptions_read, communications_topic_subscriptions_manage, communications_contact_consents_get, communications_suppressions_list, communications_suppressions_remove, communications_topics_get, communications_topics_update, communications_topics_archive, communications_topics_restore, communications_topics_delete]
 related: [create-and-send-a-campaign, build-an-audience-segment, create-a-recipient-list]
 ---
 

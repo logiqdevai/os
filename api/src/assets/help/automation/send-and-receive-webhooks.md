@@ -4,7 +4,7 @@ summary: Send platform events to other systems with signed outbound webhooks, an
 order: 100
 keywords: [webhook, outbound webhook, inbound webhook, http callback, zapier, make, integration, signature, hmac, secret, deliveries]
 permissions: [automation.webhooks.read, automation.webhooks.manage]
-mcp_tools: [automation_webhooks_list, automation_webhooks_create, automation_webhooks_update, automation_webhooks_test, automation_webhooks_rotate_secret, automation_webhooks_set_enabled, automation_webhooks_delete, automation_webhook_deliveries_list, automation_webhook_deliveries_retry, automation_inbound_webhooks_list, automation_inbound_webhooks_update]
+mcp_tools: [automation_webhooks_list, automation_webhooks_create, automation_webhooks_update, automation_webhooks_test, automation_webhooks_rotate_secret, automation_webhooks_set_enabled, automation_webhooks_delete, automation_webhook_deliveries_list, automation_webhook_deliveries_retry, automation_inbound_webhooks_list, automation_inbound_webhooks_update, automation_webhook_deliveries_get, automation_inbound_webhooks_get, automation_inbound_webhooks_create, automation_inbound_webhooks_rotate_secret, automation_inbound_webhooks_revoke]
 related: [choose-a-trigger-and-conditions, create-a-workflow, review-workflow-runs-and-fix-errors]
 ---
 

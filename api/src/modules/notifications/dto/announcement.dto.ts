@@ -34,9 +34,12 @@ export const CreateAnnouncementSchema = z.object({
     title: z.string().min(1).max(200),
     body: z.string().min(1).max(10000),
     severity: z.nativeEnum(NotificationPriority).optional(),
-    audience: z.object({ membership_ids: z.array(z.string().uuid()).optional(), team_ids: z.array(z.string().uuid()).optional(), branch_ids: z.array(z.string().uuid()).optional() }).nullable().optional(),
+    audience: z.object({ membership_ids: z.array(z.string().uuid()).max(500).optional(), team_ids: z.array(z.string().uuid()).max(100).optional(), branch_ids: z.array(z.string().uuid()).max(100).optional() }).nullable().optional().describe('Members, teams and branches; null or empty addresses every active member'),
     requires_ack: z.boolean().optional(),
     publish_at: z.string().datetime().nullable().optional(),
     expires_at: z.string().datetime().nullable().optional(),
     publish_now: z.boolean().optional().describe('Publish immediately instead of saving a draft (publish_at is ignored)'),
 });
+
+/** MCP: same fields and rules as PATCH /announcements/:id. */
+export const UpdateAnnouncementSchema = CreateAnnouncementSchema.partial().extend({ id: z.string().uuid() });

@@ -324,3 +324,10 @@ export const UpdateTicketSchema = z.object({
     company_id: z.string().uuid().nullable().optional(),
     project_id: z.string().uuid().nullable().optional(),
 });
+
+/** MCP: same rules as POST /support/tickets/:id/relations. */
+export const TicketRelationSchema = z.object({
+    id: z.string().uuid(),
+    target_ticket_id: z.string().uuid().describe('The other ticket of the relation'),
+    type: z.nativeEnum(TicketRelationType).describe('Read from this ticket to the target: RELATED, DUPLICATE_OF, BLOCKS or SAME_INCIDENT'),
+});

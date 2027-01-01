@@ -9,8 +9,11 @@ import { MessagesService } from '@/modules/communications/messages/messages.serv
 import { ContractMailerService } from '../shared/contract-mailer.service';
 import { newToken } from '../shared/contracts.utils';
 import { sha256 } from '@/shared/utils/crypto/hash.utils';
-import { escapeHtml } from '@/shared/utils/html/escape-html.utils';
-import { isoDate } from '@/shared/utils/dates/date.utils';
+import { EmailBrandingService } from '@/shared/email/email-branding.service';
+import { renderEmail } from '@/shared/email/email-layout';
+import { signingLabels } from '@/shared/i18n/signing-labels';
+import { fillLabel } from '@/shared/i18n/document-labels';
+import { pdfDate } from '@/shared/services/pdf/utils/pdf-format.utils';
 
 const SEND = 'contracts.signatures.send';
 const OPEN: SignatureRequestStatus[] = [SignatureRequestStatus.SENT, SignatureRequestStatus.DELIVERED, SignatureRequestStatus.VIEWED, SignatureRequestStatus.PARTIALLY_SIGNED];
@@ -34,6 +37,7 @@ export class SignatureRemindersService {
         private readonly authorization: AuthorizationService,
         private readonly messages: MessagesService,
         private readonly mailer: ContractMailerService,
+        private readonly branding: EmailBrandingService,
     ) { }
 
     @Cron(CronExpression.EVERY_HOUR)
@@ -51,7 +55,7 @@ export class SignatureRemindersService {
         const requests = await this.prisma.signatureRequest.findMany({
             where: { ...(organizationId && { organization_id: organizationId }), status: { in: OPEN }, sent_at: { not: null }, OR: [{ expires_at: null }, { expires_at: { gt: new Date() } }] },
             include: {
-                contract: { select: { id: true, number: true, title: true, owner_membership_id: true, primary_company_id: true, branch_id: true } },
+                contract: { select: { id: true, number: true, title: true, owner_membership_id: true, primary_company_id: true, branch_id: true, language: true } },
                 signers: { orderBy: { order: 'asc' } },
                 events: { where: { type: SignatureEventType.REMINDER_SENT }, orderBy: { occurred_at: 'desc' }, take: 20 },
             },
@@ -75,7 +79,7 @@ export class SignatureRemindersService {
     }
 
     private async remind(
-        r: { id: string; organization_id: string; expires_at: Date | null; contract: { id: string; number: string; title: string; owner_membership_id: string | null; primary_company_id: string | null; branch_id: string | null } | null; signers: { id: string; name: string; email: string; order: number; status: SignerStatus }[] },
+        r: { id: string; organization_id: string; expires_at: Date | null; contract: { id: string; number: string; title: string; owner_membership_id: string | null; primary_company_id: string | null; branch_id: string | null; language: string } | null; signers: { id: string; name: string; email: string; order: number; status: SignerStatus }[] },
         kind: 'periodic' | 'expiry',
     ) {
         const contract = r.contract!;
@@ -84,22 +88,26 @@ export class SignatureRemindersService {
         const pending = r.signers.filter((s) => s.status !== SignerStatus.SIGNED && s.status !== SignerStatus.DECLINED);
         if (!pending.length) return false;
         const turn = Math.min(...pending.map((s) => s.order));
-        const org = await this.prisma.organization.findUnique({ where: { id: r.organization_id }, select: { display_name: true } });
+        const email = await this.branding.forOrganization(r.organization_id, contract.branch_id);
         const results: { signer_id: string; email: string; status: string; reason: string | null }[] = [];
         for (const s of pending.filter((p) => p.order === turn)) {
             const token = newToken();
             await this.prisma.signer.update({ where: { id: s.id }, data: { access_token_hash: sha256(token) } });
             const url = this.mailer.appUrl(`/sign/${token}`);
-            const expiry = r.expires_at ? isoDate(r.expires_at) : null;
-            const subject = kind === 'expiry' ? `Last reminder: please sign "${contract.title}"` : `Reminder: please sign "${contract.title}"`;
-            const lead = `${org?.display_name ?? 'We'} asked you to sign "${contract.title}" (${contract.number}).${expiry ? ` The signing link expires on ${expiry}.` : ''}`;
+            const expiry = r.expires_at ? pdfDate(r.expires_at, contract.language) : null;
+            // Worded in the contract's language, like every signing email.
+            const t = signingLabels(contract.language);
+            const subject = fillLabel(kind === 'expiry' ? t.reminder_last_subject : t.reminder_subject, { title: contract.title });
+            const body = renderEmail(email.branding, contract.language, {
+                paragraphs: [fillLabel(t.hello, { name: s.name }), fillLabel(t.invite_body, { org: email.branding.name, title: contract.title, number: contract.number }), expiry ? fillLabel(t.reminder_expires, { date: expiry }) : null],
+                note: t.invite_identity,
+            }, { label: t.review_and_sign, url });
             let status = 'FAILED';
             let reason: string | null = null;
             try {
                 const msg = await this.messages.create(ctx, {
                     channel: CommChannel.EMAIL, kind: CommMessageKind.TRANSACTIONAL, to_address: s.email, to_name: s.name, company_id: contract.primary_company_id ?? undefined, subject,
-                    body_text: `Hello ${s.name},\n\n${lead}\n\nReview and sign: ${url}\n\nYou will confirm your identity with a one-time code before signing.`,
-                    body_html: `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6"><p>Hello ${escapeHtml(s.name)},</p><p>${escapeHtml(lead)}</p><p><a href="${url}">Review and sign</a></p><p style="font-size:12px;color:#57606a">You will confirm your identity with a one-time code before signing.</p></div>`,
+                    body_html: body.html, body_text: body.text,
                 }, { authorized_by_permission: SEND });
                 status = msg.status;
                 if (msg.status === CommMessageStatus.FAILED || msg.status === CommMessageStatus.CANCELLED) reason = msg.failure_reason ?? null;

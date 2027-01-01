@@ -113,8 +113,14 @@ export class RetentionService {
             data: { organization_id: ctx.organization_id, document_id: doc.id, document_title: doc.title ?? doc.filename, kind: DocumentDeletionKind.PERMANENT, reason: dto.reason, requested_by_user_id: ctx.user_id },
         });
         await this.audit.record(ctx, 'document.permanent_deletion_requested', { resource_type: 'document', resource_id: doc.id, metadata: { request_id: request.id, reason: dto.reason } });
-        this.events.publish(ctx, { event_key: 'documents.deletion.requested', module: ModuleKey.DOCUMENTS, entity_type: RecordEntityType.DOCUMENT, entity_id: doc.id, payload: { request_id: request.id, title: request.document_title, reason: dto.reason } });
+        this.events.publish(ctx, { event_key: 'documents.deletion.requested', module: ModuleKey.DOCUMENTS, entity_type: RecordEntityType.DOCUMENT, entity_id: doc.id, payload: { request_id: request.id, title: request.document_title, reason: dto.reason, ...(await this.deletionApprovers(ctx, request.document_title)) } });
         return request;
+    }
+
+    /** Everyone who may execute a permanent deletion is asked; never the requester (four-eyes). */
+    private async deletionApprovers(ctx: OrgContext, title: string) {
+        const ids = await this.authorization.membersWithPermission(ctx.organization_id, 'documents.deletions.approve', { exclude: [ctx.membership_id] });
+        return { approver_membership_ids: ids, link: '/files/trash', notification_title: `Permanent deletion waiting for approval: ${title}` };
     }
 
     private async getRequest(ctx: OrgContext, id: string) {
@@ -254,7 +260,7 @@ export class RetentionService {
             data: { organization_id: ctx.organization_id, document_id: doc.id, document_title: title, kind: DocumentDeletionKind.RETENTION, retention_policy_id: policy.id, reason: `Retention policy "${policy.name}" ended` },
         });
         await this.audit.record(ctx, 'document.permanent_deletion_requested', { resource_type: 'document', resource_id: doc.id, metadata: { ...metadata, request_id: request.id } });
-        this.events.publish(ctx, { event_key: 'documents.deletion.requested', module: ModuleKey.DOCUMENTS, entity_type: RecordEntityType.DOCUMENT, entity_id: doc.id, payload: { request_id: request.id, title, reason: request.reason, retention_policy_id: policy.id } });
+        this.events.publish(ctx, { event_key: 'documents.deletion.requested', module: ModuleKey.DOCUMENTS, entity_type: RecordEntityType.DOCUMENT, entity_id: doc.id, payload: { request_id: request.id, title, reason: request.reason, retention_policy_id: policy.id, ...(await this.deletionApprovers(ctx, request.document_title)) } });
         return 'deletion_requested' as const;
     }
 }

@@ -1,6 +1,7 @@
 import { ApiProperty, PartialType, ApiSchema } from '@nestjs/swagger';
 import { IsArray, IsBoolean, IsEmail, IsEnum, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 import { SupportAgentAvailability, SupportChannelType, SupportRoutingStrategy } from 'generated/prisma';
+import { z } from 'zod';
 
 export class CreateInboxDto {
     @ApiProperty({ example: 'Web support', description: 'Inbox name. The slug is generated from it.' })
@@ -157,3 +158,44 @@ export class UpdateAgentProfileDto {
     @IsString({ each: true })
     languages?: string[];
 }
+
+// --- Zod twins for MCP (same fields and rules as the REST bodies) ----------------------------------
+
+const inboxFields = {
+    name: z.string().min(1).max(120).describe('Inbox name; the slug is generated from it'),
+    description: z.string().max(1000).optional(),
+    color: z.string().max(30).optional().describe('Color token: info, success, warning, neutral…'),
+    team_id: z.string().uuid().nullable().optional().describe('Team that works this inbox'),
+    branch_id: z.string().uuid().nullable().optional(),
+    default_assignee_membership_id: z.string().uuid().nullable().optional().describe('Member who gets new tickets when no assignee is given'),
+    default_sla_policy_id: z.string().uuid().nullable().optional(),
+    routing_strategy: z.nativeEnum(SupportRoutingStrategy).optional().describe('MANUAL, ROUND_ROBIN, LOAD_BALANCED or SKILL_BASED'),
+    signature: z.string().max(20000).nullable().optional().describe('Added below every email reply from this inbox; empty = organization default'),
+    auto_reply_body: z.string().max(4000).nullable().optional().describe('Automatic reply sent once when a customer opens a conversation here; null for none'),
+    project_id: z.string().uuid().nullable().optional().describe('Project (and its client) this inbox serves'),
+};
+export const CreateInboxSchema = z.object(inboxFields);
+export const UpdateInboxSchema = z.object(inboxFields).partial().extend({ id: z.string().uuid() });
+
+const channelFields = {
+    inbox_id: z.string().uuid().describe('Inbox the channel delivers to'),
+    type: z.nativeEnum(SupportChannelType).describe('Kind of channel; cannot be changed after creation'),
+    name: z.string().min(1).max(120),
+    email_address: z.string().email().optional().describe('EMAIL (required): the support address customers write to'),
+    allowed_origins: z.array(z.string().regex(/^(https:\/\/[^\s/]+|http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?)$/, 'Each origin must look like https://example.com (http is only accepted for localhost)')).optional().describe('WIDGET / LIVE_CHAT: sites allowed to embed the widget'),
+    form_id: z.string().uuid().nullable().optional().describe('FORM (required): the Docs form whose responses open conversations'),
+    phone_number: z.string().max(40).regex(/^\+?[0-9 ()./-]{3,40}$/, 'Enter a phone number like +1 555 010 2000').nullable().optional().describe('PHONE: the support number customers call'),
+    config: z.record(z.string(), z.unknown()).optional().describe('Free-form widget settings (colors, welcome text, form fields); ai, office_hours, page_rules and work_detection are set with their own tools'),
+    is_active: z.boolean().optional(),
+    csat_enabled: z.boolean().optional().describe('Request a CSAT rating when conversations on this channel are resolved'),
+};
+export const CreateChannelSchema = z.object(channelFields);
+export const UpdateChannelSchema = z.object(channelFields).partial().extend({ id: z.string().uuid() });
+
+export const UpdateAgentProfileSchema = z.object({
+    membership_id: z.string().uuid().describe('Agent to update; another agent than yourself needs support.inboxes.manage'),
+    availability: z.nativeEnum(SupportAgentAvailability).optional().describe('ONLINE, AWAY or OFFLINE'),
+    max_open_conversations: z.number().int().min(1).max(500).nullable().optional().describe('null for no limit'),
+    skills: z.array(z.string()).optional().describe('Skills for skill-based routing; replaces the list'),
+    languages: z.array(z.string()).optional().describe('Languages the agent answers in; replaces the list'),
+});

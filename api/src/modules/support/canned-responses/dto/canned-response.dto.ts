@@ -64,3 +64,22 @@ export class RenderCannedResponseDto {
     @IsUUID()
     ticket_id?: string;
 }
+
+// --- Zod twins for MCP (same fields and rules as the REST bodies) ----------------------------------
+
+const cannedFields = {
+    name: z.string().min(1).max(120).describe('Name shown in the reply picker'),
+    shortcut: z.string().regex(/^\/[a-z0-9-]{1,40}$/, 'Shortcut must look like /refund (lowercase letters, digits, dashes)').optional().describe('Composer shortcut such as /refund; unique in the organization'),
+    category: z.string().max(80).optional().describe('Free-text category used to group replies'),
+    body: z.string().min(1).max(20000).describe('Reply text in Markdown; may contain {{customer.name}}, {{customer.first_name}}, {{ticket.reference}}, {{agent.name}}, {{agent.first_name}}, {{organization.name}}'),
+    scope: z.nativeEnum(SupportCannedResponseScope).optional().describe('PERSONAL (only you), TEAM (members of team_id) or ORGANIZATION. Shared scopes need support.canned_responses.manage'),
+    team_id: z.string().uuid().nullable().optional().describe('Team that can use the reply; required for the TEAM scope'),
+    actions: z.record(z.string(), z.unknown()).optional().describe('Macro actions returned with the rendered reply: status_slug, priority, assignee_membership_id, category_id'),
+};
+export const CreateCannedResponseSchema = z.object(cannedFields);
+export const UpdateCannedResponseSchema = z.object(cannedFields).partial().extend({ id: z.string().uuid() });
+export const RenderCannedResponseSchema = z.object({
+    id: z.string().uuid(),
+    conversation_id: z.string().uuid().optional().describe('Conversation to take the customer name and ticket reference from'),
+    ticket_id: z.string().uuid().optional().describe('Ticket to take the reference and requester name from; takes precedence over the conversation'),
+});

@@ -24,7 +24,9 @@ import {
     TrashQuery,
     UpdatePageDto,
 } from '../dto/page.dto';
-import { excerptOf, markdownToText, parseAttachmentRefs, parsePageRefs, removePageReferences, wordCount } from '../utils/docs.utils';
+import { excerptOf, parseAttachmentRefs, parsePageRefs, removePageReferences, wordCount } from '../utils/docs.utils';
+import { markdownToText } from '@/shared/utils/text/markdown-text.utils';
+import { DocsAiService } from './docs-ai.service';
 import { DocsPrincipals } from '../interfaces/docs-access.interface';
 import { IncomingFile } from '@/modules/files/interfaces/documents.interface';
 import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
@@ -80,6 +82,7 @@ export class DocsPagesService {
         private readonly access: DocsAccessService,
         private readonly documents: DocumentsService,
         private readonly trashService: TrashService,
+        private readonly docsAi: DocsAiService,
     ) { }
 
     // ---------------------------------------------------------------------------------------------
@@ -898,33 +901,56 @@ export class DocsPagesService {
     // Search & analytics
     // ---------------------------------------------------------------------------------------------
 
-    /** Keyword search over title + markdown (15 §7), permission-filtered on the server; title hits rank first. */
+    /**
+     * Search (15 §7), permission-filtered on the server. `auto` (default) and `semantic` rank pages by meaning through the
+     * AI knowledge index (best matching passage as snippet); keyword search over title + markdown (title hits first) runs
+     * when `mode=keyword` or when semantic search is unavailable (no OpenAI connection, nothing indexed). `mode` in the
+     * result says which one ran.
+     */
     async search(ctx: OrgContext, query: SearchQuery) {
         const p = await this.access.principals(ctx);
         const q = query.q;
-        const where: Prisma.WikiPageWhereInput = {
+        const filters: Prisma.WikiPageWhereInput = {
             ...this.access.readablePageWhere(ctx, p),
             archived_at: null,
-            OR: [{ title: { contains: q, mode: 'insensitive' } }, { content_markdown: { contains: q, mode: 'insensitive' } }],
             ...(query.space_id && { space_id: query.space_id }),
             ...(query.page_type?.length && { page_type: { in: query.page_type } }),
             ...(query.owner_id && { owner_membership_id: query.owner_id }),
             ...(query.updated_after && { updated_at: { gte: new Date(query.updated_after) } }),
         };
+        const log = (mode: WikiSearchMode, total: number) => {
+            if (query.page !== 1) return;
+            this.prisma.wikiSearchQuery
+                .create({ data: { organization_id: ctx.organization_id, membership_id: ctx.membership_id, query: q.slice(0, 200), mode, filters: { space_id: query.space_id, page_type: query.page_type } as Prisma.InputJsonValue, result_count: total } })
+                .catch(() => undefined);
+        };
+        let fallbackReason: string | null = null;
+        if (query.mode !== 'keyword') {
+            const semantic = await this.docsAi.searchPages(ctx, { q, readable: filters, mode: query.mode, limit: Math.min(query.page * query.limit, 100) });
+            fallbackReason = semantic.fallback_reason;
+            if (semantic.mode === 'semantic') {
+                const hits = semantic.pages.slice((query.page - 1) * query.limit, query.page * query.limit);
+                const rows = hits.length ? await this.prisma.wikiPage.findMany({ where: { ...filters, id: { in: hits.map((h) => h.source_id) } }, select: LIST_SELECT }) : [];
+                const lower = q.toLowerCase();
+                const items = hits.flatMap((h) => {
+                    const r = rows.find((x) => x.id === h.source_id);
+                    return r ? [{ ...r, title_match: r.title.toLowerCase().includes(lower), snippet: h.content_text.split('\n').slice(1).join(' ').slice(0, 280) || null, score: h.score }] : [];
+                });
+                log(WikiSearchMode.SEMANTIC, semantic.pages.length);
+                return { ...paginate(items, semantic.pages.length, query), mode: 'semantic' as const, fallback_reason: null };
+            }
+        }
+        const where: Prisma.WikiPageWhereInput = { ...filters, OR: [{ title: { contains: q, mode: 'insensitive' } }, { content_markdown: { contains: q, mode: 'insensitive' } }] };
         const [rows, total] = await Promise.all([
             this.prisma.wikiPage.findMany({ where, select: { ...LIST_SELECT, content_markdown: true }, ...skipTake(query), orderBy: { updated_at: 'desc' } }),
             this.prisma.wikiPage.count({ where }),
         ]);
         const lower = q.toLowerCase();
         const items = rows
-            .map(({ content_markdown, ...r }) => ({ ...r, title_match: r.title.toLowerCase().includes(lower), snippet: this.snippet(content_markdown, q) }))
+            .map(({ content_markdown, ...r }) => ({ ...r, title_match: r.title.toLowerCase().includes(lower), snippet: this.snippet(content_markdown, q), score: null }))
             .sort((a, b) => Number(b.title_match) - Number(a.title_match));
-        if (query.page === 1) {
-            this.prisma.wikiSearchQuery
-                .create({ data: { organization_id: ctx.organization_id, membership_id: ctx.membership_id, query: q.slice(0, 200), mode: WikiSearchMode.KEYWORD, filters: { space_id: query.space_id, page_type: query.page_type } as Prisma.InputJsonValue, result_count: total } })
-                .catch(() => undefined);
-        }
-        return paginate(items, total, query);
+        log(WikiSearchMode.KEYWORD, total);
+        return { ...paginate(items, total, query), mode: 'keyword' as const, fallback_reason: fallbackReason };
     }
 
     async analytics(ctx: OrgContext, query: AnalyticsQuery) {

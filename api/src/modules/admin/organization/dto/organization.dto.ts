@@ -91,6 +91,17 @@ export const UpdateOrganizationSchema = z.object({
     default_timezone: z.string().max(64).optional(),
 });
 
+/** Same fields as `UpdateBrandingDto` (MCP tool). */
+export const UpdateBrandingSchema = z.object({
+    primary_color: z.union([z.string().regex(/^#[0-9a-fA-F]{6}$/), z.literal('')]).optional().describe('6-digit hex like #2563eb; empty string removes it.'),
+    accent_color: z.union([z.string().regex(/^#[0-9a-fA-F]{6}$/), z.literal('')]).optional().describe('6-digit hex like #0ea5e9; empty string removes it.'),
+    email_footer: z.string().max(300).optional().describe('Footer text on customer-facing documents and emails; empty string removes it.'),
+    apply_to_portal: z.boolean().optional().describe('Also use the logo and colors in the customer portal and on documents.'),
+});
+
+/** Same fields as `ModuleToggleDto` (MCP tool). */
+export const ModuleToggleSchema = z.object({ enabled: z.boolean().describe('true enables the module for the organization, false disables it.') });
+
 /** Path parameters. */
 export const LogoVariantSchema = z.enum(['light', 'dark']);
 export const ModuleKeySchema = z.nativeEnum(ModuleKey);

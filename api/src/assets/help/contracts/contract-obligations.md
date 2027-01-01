@@ -4,7 +4,7 @@ summary: Record what each party must deliver, pay, report or notify under a cont
 order: 80
 keywords: [obligation, deliverable, sla, deadline, commitment, reminder, contract tasks]
 permissions: [contracts.obligations.manage, contracts.contracts.read]
-mcp_tools: [contracts_obligations_create, contracts_obligations_list, contracts_ai_extract_obligations]
+mcp_tools: [contracts_obligations_create, contracts_obligations_list, contracts_ai_extract_obligations, contracts_obligations_get, contracts_obligations_update, contracts_obligations_fulfil, contracts_obligations_waive, contracts_obligations_delete, contracts_ai_obligation_suggestions_list, contracts_ai_obligations_review]
 related: [contract-renewals, create-a-contract, restore-from-the-trash]
 ---
 

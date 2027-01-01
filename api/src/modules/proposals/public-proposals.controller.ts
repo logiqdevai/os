@@ -76,10 +76,10 @@ export class PublicProposalsController {
         description: [
             'Records the customer decision on the sent version with the signer name, email and title, IP address and user agent.',
             '',
-            '- `ACCEPTED` needs `terms_accepted: true` and counts as a typed-name signature. The chosen optional items are stored, totals are recalculated and the proposal becomes `ACCEPTED`, ready to convert into a contract.',
+            '- `ACCEPTED` needs `terms_accepted: true` and is signed with the typed name, or with a drawn signature (`signature_type: DRAWN` + `signature_data_url`, a PNG data URL kept with the acceptance). The chosen optional items are stored, totals are recalculated and the proposal becomes `ACCEPTED`, ready to convert into a contract.',
             '- `REJECTED` and `CHANGES_REQUESTED` need `feedback`, which is also saved as a customer comment. Changes requested keeps the link active.',
             '',
-            'Returns `{ state, decision, recorded_at }`. Publishes `proposals.proposal.accepted`, `rejected` or `changes_requested`. Errors: `400` `terms_not_accepted`, `feedback_required` or `not_optional_item`; `403` `proposal_verification_required`; `409` `proposal_not_active`; `429` `rate_limited`.',
+            'Returns `{ state, decision, recorded_at }`. Publishes `proposals.proposal.accepted`, `rejected` or `changes_requested`. Errors: `400` `terms_not_accepted`, `feedback_required`, `signature_image_required` or `not_optional_item`; `403` `proposal_verification_required`; `409` `proposal_not_active`; `429` `rate_limited`.',
         ].join('\n'),
     })
     decide(@Param('token') token: string, @Body() dto: PublicDecisionDto, @Req() req: Request, @Headers('x-proposal-access') access?: string) {

@@ -4,6 +4,7 @@ summary: See who changed what, when and through which channel - the app, the API
 order: 75
 keywords: [audit, audit trail, history, who changed, log, security log, compliance, track changes, activity log]
 permissions: [organizations.audit.read]
+mcp_tools: [organizations_audit_read, organizations_audit_events_get, organizations_audit_event_types_list]
 related: [review-agent-and-api-activity, set-data-retention, run-an-access-review]
 ---
 

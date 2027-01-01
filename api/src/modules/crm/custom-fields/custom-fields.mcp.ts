@@ -3,7 +3,11 @@ import { ModuleKey } from 'generated/prisma';
 import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { CrmCustomFieldsService } from './custom-fields.service';
-import { CreateCustomFieldSchema, CustomFieldQuerySchema, UpdateCustomFieldSchema } from './dto/custom-field.dto';
+import { CreateCustomFieldSchema, CreateFieldGroupSchema, CustomFieldQuerySchema, ReorderFieldsSchema, UpdateCustomFieldSchema, UpdateFieldGroupSchema } from './dto/custom-field.dto';
+
+const MANAGE = 'platform.custom_fields.manage';
+/** Same readers as GET /custom-fields (any CRM record read key, or the manage key). */
+const OTHER_READERS = ['crm.contacts.read', 'crm.leads.read', 'crm.deals.read', MANAGE];
 
 /** MCP tools for custom field definitions. Values are set with each record's create/update tool (`custom_fields`). */
 @Injectable()
@@ -42,6 +46,48 @@ export class CrmCustomFieldsMcp implements OnModuleInit {
                 description: 'Restore an archived custom field (back on forms, filters and exports with its kept values).',
                 input: z.object({ id: z.string().uuid() }),
                 handler: (ctx, args) => this.fields.archive(ctx, args.id, false),
+            },
+            {
+                ...base, name: 'platform_custom_fields_get', permission: 'crm.companies.read', any_permissions: OTHER_READERS,
+                description: 'Get one custom field definition, archived or not, with its group and usage_count (records with a value).',
+                input: z.object({ id: z.string().uuid() }),
+                handler: (ctx, args) => this.fields.findOne(ctx, args.id),
+            },
+            {
+                ...base, name: 'platform_custom_fields_reorder', permission: MANAGE, sensitive: true,
+                description: 'Set the display order of custom fields: ids in the new order (fields not listed keep their position).',
+                input: ReorderFieldsSchema,
+                handler: (ctx, args) => this.fields.reorder(ctx, args.ids),
+            },
+            {
+                ...base, name: 'platform_custom_fields_delete', permission: MANAGE, sensitive: true,
+                description: 'Permanently delete a custom field that no record uses (fails with custom_field_in_use otherwise; archive it instead with platform_custom_fields_archive).',
+                input: z.object({ id: z.string().uuid() }),
+                handler: (ctx, args) => this.fields.remove(ctx, args.id),
+            },
+            {
+                ...base, resource_type: 'custom_field_group', name: 'platform_custom_field_groups_list', permission: 'crm.companies.read', any_permissions: OTHER_READERS,
+                description: 'Field groups (form sections) of custom fields, sorted by position, with the number of active fields in each. Set group_id on a field with platform_custom_fields_update.',
+                input: z.object({}),
+                handler: (ctx) => this.fields.groups(ctx),
+            },
+            {
+                ...base, resource_type: 'custom_field_group', name: 'platform_custom_field_groups_create', permission: MANAGE, sensitive: true,
+                description: 'Create a field group (name unique, optional description and sort_order).',
+                input: CreateFieldGroupSchema,
+                handler: (ctx, args) => this.fields.createGroup(ctx, args),
+            },
+            {
+                ...base, resource_type: 'custom_field_group', name: 'platform_custom_field_groups_update', permission: MANAGE, sensitive: true,
+                description: 'Rename a field group or change its description or position.',
+                input: UpdateFieldGroupSchema.extend({ id: z.string().uuid() }),
+                handler: (ctx, { id, ...dto }) => this.fields.updateGroup(ctx, id, dto),
+            },
+            {
+                ...base, resource_type: 'custom_field_group', name: 'platform_custom_field_groups_delete', permission: MANAGE, sensitive: true,
+                description: 'Permanently delete a field group; its fields and values are kept and become ungrouped.',
+                input: z.object({ id: z.string().uuid() }),
+                handler: (ctx, args) => this.fields.removeGroup(ctx, args.id),
             },
         ]);
     }

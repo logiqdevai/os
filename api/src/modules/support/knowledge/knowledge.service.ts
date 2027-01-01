@@ -3,6 +3,7 @@ import { KnowledgeVisibility, ModuleKey, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
+import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { orderBy, paginate, skipTake } from '@/shared/utils/pagination/pagination.utils';
@@ -34,6 +35,7 @@ export class KnowledgeService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly trash: TrashService,
+        private readonly authorization: AuthorizationService,
     ) { }
 
     // --- Categories ------------------------------------------------------------------------------
@@ -232,7 +234,9 @@ export class KnowledgeService {
         if (a.status === 'PUBLISHED') throw new BadRequestException({ message: 'The article is already published', code: 'knowledge_article_published' });
         await this.prisma.knowledgeArticle.update({ where: { id }, data: { status: 'IN_REVIEW' } });
         await this.audit.record(ctx, 'knowledge_article.review_requested', { resource_type: 'knowledge_article', resource_id: id });
-        this.events.publish(ctx, { event_key: 'support.knowledge_article.review_requested', module: ModuleKey.SUPPORT, entity_type: 'KNOWLEDGE_ARTICLE', entity_id: id, payload: { title: a.title } });
+        // Whoever may publish decides the review: they are asked (not the author who submitted it).
+        const reviewers = await this.authorization.membersWithPermission(ctx.organization_id, 'support.knowledge.publish', { exclude: [ctx.membership_id] });
+        this.events.publish(ctx, { event_key: 'support.knowledge_article.review_requested', module: ModuleKey.SUPPORT, entity_type: 'KNOWLEDGE_ARTICLE', entity_id: id, payload: { title: a.title, approver_membership_ids: reviewers, link: `/support/knowledge/${id}`, notification_title: `Review requested: ${a.title}` } });
         return this.findOne(ctx, id);
     }
 

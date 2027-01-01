@@ -75,6 +75,18 @@ export class ReplaceSecretsDto {
     secrets: Record<string, string>;
 }
 
+/** Same fields as `UpdateIntegrationDto` (MCP tools). Secrets are never accepted here. */
+export const UpdateIntegrationSchema = z.object({
+    name: z.string().min(2).max(80).optional().describe('New display name, unique within the organization.'),
+    config: z.record(z.string(), z.string()).optional().describe('Non-secret configuration keys to change (see organizations_integrations_providers_list); merged into the stored configuration.'),
+    branch_id: z.string().uuid().nullable().optional().describe('Branch to restrict the connection to, or null for the whole organization.'),
+});
+
+/** Same fields as `UpdateUsageLimitsDto` (MCP tools). */
+export const UpdateUsageLimitsSchema = z.object({
+    usage_limits: z.record(z.string(), z.number().nullable()).describe('The full set of limits keyed by the provider\'s usageLimits keys (e.g. monthly_spend_limit_usd). A number above 0 sets a limit; null or a missing key removes it.'),
+});
+
 export const IntegrationQuerySchema = BaseListQuerySchema.extend({
     category: z.nativeEnum(IntegrationCategory).optional().describe('Only connections of this category.'),
     provider: z.nativeEnum(IntegrationProvider).optional().describe('Only connections of this provider.'),

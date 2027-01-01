@@ -20,7 +20,7 @@ import { Routes } from "@/routes/routes";
  * Create account — /auth/sign-up. Without an invitation it creates the person's agency workspace (agency name + country).
  * `?invitation=<token>` (from /auth/invite/:token when the invited email has no account): the email is the invited one
  * and cannot be changed, no workspace is created, and the person joins the inviting organization. A customer portal
- * invitation shows the client company and its country read-only and starts with the matching CRM contact's name.
+ * invitation shows the client company and its country read-only; a name the invitation carries (the matching CRM contact's) is read-only too.
  * @api GET /auth/invitations/:token · POST /auth/email/register
  */
 export default function SignUpPage() {
@@ -60,6 +60,9 @@ export default function SignUpPage() {
     if (invitationToken && (!invitation.data || invitation.data.status !== "PENDING")) return <Navigate to={Routes.auth.invite(encodeURIComponent(invitationToken))} replace />;
     if (invitationToken && invitation.data?.has_account) return <Navigate to={invitationAuthPath(invitationToken, true)} replace />;
     const inv = invitation.data;
+    // A name the invitation carries (e.g. the CRM contact of a portal invitation) is fixed, like the invited email.
+    const invitedFirstName = inv?.invitee?.first_name?.trim() || null;
+    const invitedLastName = inv?.invitee?.last_name?.trim() || null;
 
     return (
         <AuthCard
@@ -85,12 +88,21 @@ export default function SignUpPage() {
                 <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                         <Label htmlFor="first_name">First name</Label>
-                        <Input id="first_name" autoComplete="given-name" autoFocus {...form.register("first_name")} />
+                        {invitedFirstName ? (
+                            // The invitation names the person: shown, not editable, like the email (the form value comes from the invitation).
+                            <Input id="first_name" value={invitedFirstName} disabled />
+                        ) : (
+                            <Input id="first_name" autoComplete="given-name" autoFocus {...form.register("first_name")} />
+                        )}
                         <FieldError message={form.formState.errors.first_name?.message} />
                     </div>
                     <div className="space-y-1.5">
                         <Label htmlFor="last_name">Last name</Label>
-                        <Input id="last_name" autoComplete="family-name" {...form.register("last_name")} />
+                        {invitedLastName ? (
+                            <Input id="last_name" value={invitedLastName} disabled />
+                        ) : (
+                            <Input id="last_name" autoComplete="family-name" autoFocus={!!invitedFirstName} {...form.register("last_name")} />
+                        )}
                         <FieldError message={form.formState.errors.last_name?.message} />
                     </div>
                 </div>

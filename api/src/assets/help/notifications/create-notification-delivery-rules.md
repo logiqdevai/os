@@ -4,7 +4,7 @@ summary: Deduplicate, coalesce, throttle or suppress notifications before they a
 order: 80
 keywords: [delivery rules, too many notifications, spam, duplicate notifications, throttle, rate limit, coalesce, suppress, noise]
 permissions: [notifications.delivery_rules.manage]
-mcp_tools: [notifications_delivery_rules_list, notifications_delivery_rules_create, notifications_delivery_rules_update]
+mcp_tools: [notifications_delivery_rules_list, notifications_delivery_rules_create, notifications_delivery_rules_update, notifications_delivery_rules_delete]
 related: [set-organization-notification-defaults, check-the-notification-delivery-log]
 ---
 

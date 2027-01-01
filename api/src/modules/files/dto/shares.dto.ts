@@ -169,3 +169,13 @@ export const CreateShareSchema = z.object({
     password: z.string().min(6).max(200).optional().describe('Link password (link shares only).'),
     message: z.string().max(2000).optional().describe('Message shown to the recipient.'),
 });
+
+/** MCP twin of UpdateShareDto. */
+export const UpdateShareSchema = z.object({
+    permission: z.nativeEnum(DocumentSharePermission).optional().describe('New permission level.'),
+    allow_download: z.boolean().optional().describe('Whether the recipient may download the file.'),
+    watermark: z.boolean().optional().describe('Turn the watermark on or off for files served through this share from now on.'),
+    expires_at: z.string().datetime().nullable().optional().describe('New expiry (ISO 8601, in the future), or `null` for no expiry (not allowed for public links).'),
+    max_access_count: z.number().int().min(1).nullable().optional().describe('Maximum number of link opens, or `null` for no limit.'),
+    max_download_count: z.number().int().min(1).nullable().optional().describe('Maximum number of downloads through the link, or `null` for no limit.'),
+});

@@ -4,11 +4,12 @@ summary: Add the VAT rates you charge, choose the default, and set up reverse ch
 order: 120
 keywords: [vat, tax, sales tax, tax rate, reverse charge, inclusive tax, exclusive tax, default vat]
 permissions: [finance.catalog.manage, finance.catalog.read]
-mcp_tools: [finance_tax_rates_read, finance_catalog_manage]
+mcp_tools: [finance_tax_rates_read, finance_catalog_manage, finance_tax_rates_create, finance_tax_rates_update]
 related: [create-an-invoice, set-up-a-customer-billing-profile, manage-products-and-prices]
 ---
 
-Tax rates are used on invoice lines, products and income and expense records.
+Tax rates are used on the line items of invoices, credit notes, deals and proposals, on products and on income and
+expense records. People who price deals or edit proposals can pick them too.
 
 ## Before you start
 - You need permission to manage the catalog.

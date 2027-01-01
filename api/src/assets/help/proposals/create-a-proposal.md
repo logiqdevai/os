@@ -4,7 +4,7 @@ summary: Start a draft proposal for a CRM company, optionally from a template an
 order: 10
 keywords: [quote, quotation, estimate, offer, new proposal, pitch, bid, deal line items, copy products from deal, delete proposal, trash, restore proposal]
 permissions: [proposals.proposals.create, proposals.proposals.update, crm.deals.read, crm.financials.read, proposals.proposals.delete, proposals.trash.manage]
-mcp_tools: [proposals_proposals_create, proposals_proposals_update_content, proposals_ai_generate, proposals_proposals_delete, proposals_trash_list, proposals_trash_restore]
+mcp_tools: [proposals_proposals_create, proposals_proposals_update_content, proposals_ai_generate, proposals_proposals_delete, proposals_trash_list, proposals_trash_restore, proposals_proposals_update, proposals_proposals_duplicate, proposals_proposals_archive, proposals_proposals_unarchive, proposals_form_options_lookup, proposals_proposals_summary, proposals_ai_status]
 related: [proposal-pricing-and-payments, proposal-templates, send-a-proposal, lead-to-proposal, restore-from-the-trash]
 ---
 
@@ -28,13 +28,15 @@ sent proposal stays bound to the exact version the customer saw.
 Changes save automatically while you type.
 
 ## Good to know
-- The number is assigned when you create the draft.
+- The number is assigned when you create the draft. To change it, open **More** > **Change number**. It works in any status, and the number must be unused: if another proposal (also one in the trash) has it, the window says so. A number in your numbering format (for example PRO-2027-0050) moves the numbering on, so new proposals never get a number that is in use.
 - When the customer accepts a proposal linked to a deal, the deal is marked won.
 - Copied deal line items keep the product, name, description, quantity, unit price, discount, tax, recurring billing and order. The deal's order discount is added to each line's discount, so the net total matches the deal. They replace the template's default lines.
 - Deal line items are copied only if you can see deal amounts (CRM financials permission) and the proposal uses the deal's currency.
 - Later edits to the template never change proposals already created from it.
-- **AI draft** writes sections and line items from the linked deal and your notes, using your organization's OpenAI key. Nothing changes until you click **Apply**.
+- In a section, click **Insert keyword** to add a value that is filled in when you send, such as **Contact name** or **Proposal number**. Keywords show as highlighted chips. You can also type one, such as `{{contact.name}}`. They are filled in on the customer page, in the PDF and in the client portal.
+- **AI draft** writes sections and line items from the linked deal and your notes, using your organization's OpenAI key. Notes and the drafted sections use the same text editor as the proposal. Nothing changes until you click **Apply**.
 - **Preview** shows what the customer will see.
 - To delete a draft, click **Move to trash** in its row menu on [Proposals](/proposals). Only proposals that were never sent can be deleted; cancel or archive a sent one instead.
-- **Archive** (in the row menu or the **More actions** menu of a proposal) hides it from the list; nothing is deleted. To find archived proposals, switch the list filter from **Active** to **Archived**. An archived proposal shows an **Archived** badge; click **Restore** in its row menu or **More actions** menu to bring it back.
+- The **More** menu of a proposal holds the less common actions: **Download PDF**, **New customer link**, **Create project** or **Open project**, **Duplicate**, **Edit details**, **Change number**, **Mark lost**, **Cancel proposal** and **Archive**.
+- **Archive** (in the row menu or the **More** menu of a proposal) hides it from the list; nothing is deleted. To find archived proposals, switch the list filter from **Active** to **Archived**. An archived proposal shows an **Archived** badge; click **Restore** in its row menu or **More** menu to bring it back.
 - A trashed draft stays in the [Proposals trash](/proposals/trash) for the trash period (30 days by default). Anyone who can delete proposals can restore it from there; after the period it is deleted permanently with its versions. Deleting it forever right away or emptying the trash needs permission to manage the Proposals trash. See [Restore deleted items from the trash](/guide/getting-started/restore-from-the-trash).

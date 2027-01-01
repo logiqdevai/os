@@ -4,7 +4,7 @@ summary: Create a time-boxed cycle for a team, add tasks to it, follow its burnd
 order: 80
 keywords: [sprint, cycle, iteration, scrum, burndown, velocity, carry over, plan sprint]
 permissions: [tasks.cycles.manage, tasks.tasks.update]
-mcp_tools: [tasks_cycles_list, tasks_tasks_update]
+mcp_tools: [tasks_cycles_list, tasks_tasks_update, tasks_cycles_get, tasks_cycles_create, tasks_cycles_update, tasks_cycles_complete]
 related: [update-and-assign-a-task, task-workload-and-reports]
 ---
 

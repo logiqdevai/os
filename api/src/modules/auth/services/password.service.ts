@@ -1,10 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { ResendMailService } from '@/integrations/notifications/resend/services/resend-mail.service';
 import { EmailConfig } from '@/integrations/notifications/config/email.config';
 import { AppUrls } from '@/shared/config/app-urls';
+import { PLATFORM_EMAIL_BRANDING, renderEmail } from '@/shared/email/email-layout';
 import { ForgotPasswordDto } from '../dto/forgot-password.dto';
 import { ResetPasswordDto } from '../dto/reset-password.dto';
 import { SecurityPolicyService } from '../../admin/security/security-policy.service';
@@ -15,6 +16,8 @@ const RESET_TOKEN_EXPIRY_MS = 60 * 60 * 1000;
 
 @Injectable()
 export class PasswordService {
+    private readonly logger = new Logger(PasswordService.name);
+
     constructor(
         private readonly prisma: PrismaService,
         private readonly mailService: ResendMailService,
@@ -40,17 +43,16 @@ export class PasswordService {
                     this.prisma.passwordResetToken.updateMany({ where: { user_uuid: user.id, used_at: null }, data: { used_at: new Date() } }),
                     this.prisma.passwordResetToken.create({ data: { token_hash: this.hashToken(token), user_uuid: user.id, expires_at: new Date(Date.now() + RESET_TOKEN_EXPIRY_MS) } }),
                 ]);
-                await this.mailService.sendEmail({
-                    to: user.email,
-                    from: EmailConfig.from,
-                    subject: EmailConfig.templates.password_reset.subject,
-                    template_id: EmailConfig.templates.password_reset.template_id,
-                    dynamic_template_data: {
-                        resetUrl: AppUrls.resetPassword(token),
-                    },
-                });
+                const { html, text } = renderEmail(PLATFORM_EMAIL_BRANDING, user.language, {
+                    heading: 'Reset your password',
+                    paragraphs: ['We received a request to reset your password. Click the button below to choose a new one.'],
+                    note: 'This link expires in 1 hour. If you did not request a password reset, you can safely ignore this email.',
+                }, { label: 'Reset password', url: AppUrls.resetPassword(token) });
+                await this.mailService.sendEmail({ to: user.email, from: EmailConfig.from, subject: 'Reset your password', html, text });
                 await this.audit.record(null, 'user.password_reset_requested', { resource_type: 'user', resource_id: user.id });
-            } catch { }
+            } catch (error) {
+                this.logger.warn(`password reset email not sent: ${(error as Error).message}`);
+            }
         });
 
         return {

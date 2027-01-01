@@ -1,9 +1,13 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
-import { FinanceApprovalDecision, FinanceApprovalEntityType, FinanceApprovalRule, Prisma } from 'generated/prisma';
+import { FinanceApprovalDecision, FinanceApprovalEntityType, FinanceApprovalRule, MembershipStatus, Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
+import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { activeWindow } from '@/shared/authorization/utils/active-window.utils';
+import { EventsService } from '@/shared/events/events.service';
 import { dec } from '../../shared/utils/money/money.utils';
-import { RuleStep, ApprovalSubject } from './interfaces/finance-approvals.interface';
+import { RuleStep, ApprovalSubject, ApprovalTarget } from './interfaces/finance-approvals.interface';
+import { APPROVAL_REQUESTED_EVENT, APPROVAL_TARGETS } from './utils/finance-approvals.constants';
 
 /**
  * One approval policy for every money movement (08 "Invoicing" / 09 "Audit Trail"): FinanceApprovalRule decides whether an
@@ -12,7 +16,11 @@ import { RuleStep, ApprovalSubject } from './interfaces/finance-approvals.interf
  */
 @Injectable()
 export class FinanceApprovalsService {
-    constructor(private readonly prisma: PrismaService) { }
+    constructor(
+        private readonly prisma: PrismaService,
+        private readonly authorization: AuthorizationService,
+        private readonly events: EventsService,
+    ) { }
 
     /** First enabled rule (lowest priority) whose amount band, currency, branch and record type match. */
     async matchRule(organizationId: string, entityType: FinanceApprovalEntityType, subject: ApprovalSubject): Promise<FinanceApprovalRule | null> {
@@ -115,6 +123,55 @@ export class FinanceApprovalsService {
             return { approved: false, rejected: true, step: current.step };
         }
         return { approved: open.length === 1, rejected: false, step: current.step };
+    }
+
+    /**
+     * Ask whoever decides the open step of an item: the named member; the active holders of the step's role or members
+     * of its team; or, when the step names nobody, every active member holding the target's approve permission within
+     * the item's scope. Publishes `finance.approval.requested` (APPROVAL notification with a link to the page where
+     * they decide). Call after the request or a non-final approval committed; does nothing when no step is open.
+     */
+    async notifyOpenStep(ctx: OrgContext, entityType: FinanceApprovalEntityType, entityId: string, target: ApprovalTarget): Promise<void> {
+        const current = await this.prisma.financeApproval.findFirst({
+            where: { organization_id: ctx.organization_id, entity_type: entityType, entity_id: entityId, decision: FinanceApprovalDecision.PENDING },
+            orderBy: { step: 'asc' },
+            include: { rule: { select: { require_distinct_user: true, steps: true } } },
+        });
+        if (!current) return;
+        const meta = APPROVAL_TARGETS[entityType];
+        const step = (Array.isArray(current.rule?.steps) ? (current.rule!.steps as RuleStep[]) : []).find((s, i) => (s.step ?? i + 1) === current.step);
+        // The member who asked (or just approved the previous step) already knows; under four-eyes rules the requester cannot decide.
+        const exclude = [ctx.membership_id, current.rule?.require_distinct_user !== false ? current.requested_by_membership_id : null];
+        let approverIds: string[];
+        if (current.approver_membership_id) {
+            approverIds = [current.approver_membership_id];
+        } else if (current.approver_role_id || step?.approver?.team_id) {
+            const among = current.approver_role_id
+                ? await this.prisma.roleAssignment.findMany({ where: { role_id: current.approver_role_id, ...activeWindow(), membership: { organization_id: ctx.organization_id, status: MembershipStatus.ACTIVE } }, select: { membership_id: true } })
+                : await this.prisma.teamMembership.findMany({ where: { team_id: step!.approver!.team_id!, ended_at: null, membership: { organization_id: ctx.organization_id, status: MembershipStatus.ACTIVE } }, select: { membership_id: true } });
+            const ids = among.map((a) => a.membership_id).filter((id): id is string => !!id);
+            approverIds = await this.authorization.membersWithPermission(ctx.organization_id, meta.permission, { among: ids, exclude });
+        } else {
+            approverIds = await this.authorization.membersWithPermission(ctx.organization_id, meta.permission, { record: target.scope, exclude });
+        }
+        if (!approverIds.length) return;
+        this.events.publish(ctx, {
+            event_key: APPROVAL_REQUESTED_EVENT,
+            module: meta.module,
+            entity_kind: meta.kind,
+            entity_id: entityId,
+            payload: {
+                entity_type: entityType,
+                step: current.step,
+                step_name: step?.name ?? null,
+                amount: current.amount?.toString() ?? null,
+                currency: current.currency,
+                entity_label: target.label,
+                approver_membership_ids: approverIds,
+                link: meta.link(entityId),
+                notification_title: `Approval needed: ${target.label}${step?.name ? ` (${step.name})` : ''}`,
+            },
+        });
     }
 
     async cancel(organizationId: string, entityType: FinanceApprovalEntityType, entityId: string, tx?: Prisma.TransactionClient) {

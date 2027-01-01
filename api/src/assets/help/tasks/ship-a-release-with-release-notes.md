@@ -4,7 +4,7 @@ summary: Group finished work into a release, record deployments, draft release n
 order: 90
 keywords: [release, version, changelog, release notes, deploy, deployment, ship, launch, what's new]
 permissions: [tasks.releases.manage]
-mcp_tools: [tasks_releases_notes_draft, tasks_releases_notes_publish]
+mcp_tools: [tasks_releases_notes_draft, tasks_releases_notes_publish, tasks_releases_list, tasks_releases_get, tasks_releases_create, tasks_releases_update, tasks_releases_tasks_add, tasks_releases_tasks_remove, tasks_releases_deployments_create]
 related: [plan-work-in-cycles, task-workload-and-reports]
 ---
 

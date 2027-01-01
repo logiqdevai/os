@@ -4,7 +4,7 @@ summary: See where you were mentioned, save messages for later, and search one c
 order: 60
 keywords: [mentions, at me, saved messages, bookmark, search messages, find message, later, search in channel, search filters, from, has link, exact phrase]
 permissions: [messaging.messages.read]
-mcp_tools: [messaging_mentions_list, messaging_messages_search]
+mcp_tools: [messaging_mentions_list, messaging_messages_search, messaging_mentions_mark_read, messaging_saved_list, messaging_messages_save, messaging_messages_unsave, messaging_messages_get]
 related: [send-messages-in-a-channel, reply-in-a-thread, pin-important-messages, use-end-to-end-encrypted-messages]
 ---
 

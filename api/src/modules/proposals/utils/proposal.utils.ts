@@ -63,15 +63,6 @@ export async function issueAccessToken(db: TokenDb, data: { organization_id: str
 /** Revoke every live public link of a proposal. */
 export const revokeAccessTokens = (db: TokenDb, proposalId: string) =>
     db.proposalAccessToken.updateMany({ where: { proposal_id: proposalId, revoked_at: null }, data: { revoked_at: new Date() } });
-/** Replace {{path.to.value}} with values from a flat map; unknown variables stay visible so reviewers notice them. */
-export function renderVariables(text: string | null | undefined, vars: Record<string, string | null | undefined>) {
-    if (!text) return text ?? null;
-    return text.replace(/\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g, (m, key: string) => {
-        const v = vars[key];
-        return v === undefined || v === null || v === '' ? m : v;
-    });
-}
-
 export const maskEmail = (email: string) => {
     const [user, domain] = email.split('@');
     if (!domain) return email;

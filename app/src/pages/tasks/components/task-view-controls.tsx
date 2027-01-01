@@ -1,14 +1,12 @@
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useSearchParams } from "react-router-dom";
-import { ArrowDownUp, Columns3, Filter, List, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownUp, Columns3, List, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import {
-    DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub,
-    DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { ActiveFilters, FilterMenu, type FilterDef } from "@/components/ui/filter-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useTaskLabels, useTaskPeople, useTaskTypes, useWorkflows } from "@/features/tasks/hooks/use-tasks";
 import { TaskDueFilterOptions, TaskGroupByOptions, TaskPriorityFormOptions, TaskStatusCategoryFormOptions } from "@/config/constants/dropdowns/tasks/task-form.options";
@@ -19,13 +17,7 @@ import { cn } from "@/lib/utils";
 import type { TaskPriority, TaskStatusCategory } from "@/features/tasks/interfaces/tasks.interfaces";
 import type { TaskGroupBy } from "./task-list";
 import { LabelDot, PriorityGlyph, StatusIcon, TaskTypeIcon } from "@/components/tasks/task-badges";
-import { TaskOrderOptions, TaskPropertyOptions, TaskFilterOptions } from "@/config/constants/dropdowns/tasks/task-view.options";
-
-type FilterItem = { id: string; label: string; icon?: ReactNode };
-
-/** Status / priority filter values carry the same glyphs as the task rows and the detail pickers. */
-const statusItems = (): FilterItem[] => TaskStatusCategoryFormOptions.map((o) => ({ id: o.id, label: o.label, icon: <StatusIcon category={o.id as TaskStatusCategory} /> }));
-const priorityItems = (): FilterItem[] => TaskPriorityFormOptions.map((o) => ({ id: o.id, label: o.label, icon: <PriorityGlyph priority={o.id as TaskPriority} /> }));
+import { TaskAnyFilterOption, TaskOrderOptions, TaskPropertyOptions, TaskFilterOptions } from "@/config/constants/dropdowns/tasks/task-view.options";
 
 export type TaskLayout = "list" | "board";
 
@@ -34,7 +26,7 @@ const MULTI = ["status_category", "priority", "label_id"] as const;
 const SINGLE = ["assignee", "team_id", "type_id", "due", "project_id"] as const;
 export const TASK_FILTER_KEYS: string[] = [...MULTI, ...SINGLE];
 /** URL params that are display settings or navigation, never sent to the API as filters. */
-export const TASK_DISPLAY_KEYS = ["layout", "group", "order", "dir", "hide", "closed", "archived", "sv", "project_name", "page", "q"];
+export const TASK_DISPLAY_KEYS = ["layout", "group", "order", "dir", "hide", "closed", "archived", "sub", "sv", "project_name", "page", "q"];
 
 /**
  * URL-backed view state of the unified Tasks page (Linear-style): layout, grouping, ordering, visible properties and filters.
@@ -49,6 +41,8 @@ export function useTaskViewState() {
     const showClosed = sp.get("closed") === "1";
     /** Archived view: archived tasks only (list layout), restored from the row menu or the bulk bar. */
     const archived = sp.get("archived") === "1";
+    /** Sub-tasks are nested under their parent by default; `sub=0` lists top-level tasks only. */
+    const showSubtasks = sp.get("sub") !== "0";
     const hiddenRaw = sp.get("hide") ?? "";
     const hidden = useMemo(() => new Set(hiddenRaw.split(",").filter(Boolean)), [hiddenRaw]);
     const setParam = useCallback((key: string, value: string | null) => setSp((prev) => {
@@ -58,11 +52,6 @@ export function useTaskViewState() {
         n.delete("page");
         return n;
     }, { replace: true }), [setSp]);
-    const list = (key: string) => (sp.get(key) ?? "").split(",").filter(Boolean);
-    const toggleIn = (key: string, id: string) => {
-        const cur = list(key);
-        setParam(key, (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]).join(",") || null);
-    };
     const toggleHidden = (key: string) => {
         const n = new Set(hidden);
         if (n.has(key)) n.delete(key);
@@ -83,106 +72,67 @@ export function useTaskViewState() {
         sp.forEach((v, k) => { if (TASK_FILTER_KEYS.includes(k) && v) q[k] = v; });
         return q;
     }, [sp]);
-    return { sp, layout, group, order, dir, showClosed, archived, hidden, setParam, list, toggleIn, toggleHidden, clearFilters, activeFilters, filterQuery };
+    return { sp, layout, group, order, dir, showClosed, archived, showSubtasks, hidden, setParam, toggleHidden, clearFilters, activeFilters, filterQuery };
 }
 export type TaskViewState = ReturnType<typeof useTaskViewState>;
 
-/** Linear-style filter menu: a field list with sub-menus of values; active filters are shown as removable chips. */
-export function TaskFilterMenu({ view }: { view: TaskViewState }) {
+/**
+ * Filter definitions of the task views for the shared {@link FilterMenu}: status, priority and labels are multi-select
+ * (comma separated in the URL), the others single-select. `omit` drops filters a page fixes itself (My tasks: assignee).
+ */
+function useTaskFilterDefs(omit: string[] = []): FilterDef[] {
     const workflows = useWorkflows();
     const labels = useTaskLabels();
     const types = useTaskTypes();
-    const people = useTaskPeople("");
+    const [peopleSearch, setPeopleSearch] = useState("");
+    const people = useTaskPeople(useDebouncedValue(peopleSearch));
     const teams = (workflows.data ?? []).filter((w) => w.team).map((w) => w.team!);
-    const multi = (key: string, title: string, items: FilterItem[]) => (
-        <DropdownMenuSub>
-            <DropdownMenuSubTrigger>{title}{view.list(key).length > 0 && <span className="ml-auto pr-1 text-xs text-muted-foreground">{view.list(key).length}</span>}</DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
-                {items.length === 0 && <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Nothing to filter by</DropdownMenuLabel>}
-                {items.map((i) => (
-                    <DropdownMenuCheckboxItem key={i.id} checked={view.list(key).includes(i.id)} onSelect={(e) => e.preventDefault()} onCheckedChange={() => view.toggleIn(key, i.id)}>
-                        <span className="flex items-center gap-2">{i.icon}{i.label}</span>
-                    </DropdownMenuCheckboxItem>
-                ))}
-            </DropdownMenuSubContent>
-        </DropdownMenuSub>
-    );
-    const single = (key: string, title: string, items: FilterItem[]) => (
-        <DropdownMenuSub>
-            <DropdownMenuSubTrigger>{title}</DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
-                <DropdownMenuRadioGroup value={view.sp.get(key) ?? ""} onValueChange={(v) => view.setParam(key, v === view.sp.get(key) ? null : v)}>
-                    {items.map((i) => <DropdownMenuRadioItem key={i.id} value={i.id}><span className="flex min-w-0 items-center gap-2">{i.icon}<span className="truncate">{i.label}</span></span></DropdownMenuRadioItem>)}
-                </DropdownMenuRadioGroup>
-            </DropdownMenuSubContent>
-        </DropdownMenuSub>
-    );
-    return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-7 text-muted-foreground" aria-label="Filter"><Filter /> Filter{view.activeFilters.length > 0 && <span className="rounded bg-accent px-1 text-xs tabular">{view.activeFilters.length}</span>}</Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-52">
-                {multi("status_category", "Status", statusItems())}
-                {multi("priority", "Priority", priorityItems())}
-                {single("assignee", "Assignee", [{ id: "me", label: "Assigned to me" }, { id: "none", label: "Unassigned" }, ...(people.data ?? []).map((m) => ({ id: m.id, label: personName(m.user), icon: <PersonAvatarImage person={m.user} size="xs" /> }))])}
-                {single("team_id", "Team", [...teams.map((t) => ({ id: t.id, label: t.name })), { id: "none", label: "No team" }])}
-                {single("type_id", "Type", (types.data ?? []).map((t) => ({ id: t.id, label: t.name, icon: <TaskTypeIcon type={t} /> })))}
-                {multi("label_id", "Labels", (labels.data ?? []).filter((l) => !l.archived_at).map((l) => ({ id: l.id, label: l.name, icon: <LabelDot color={l.color} /> })))}
-                {single("due", "Due date", TaskDueFilterOptions.filter((o) => o.id !== "all").map((o) => ({ id: o.id, label: o.label })))}
-                {view.activeFilters.length > 0 && (
-                    <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-danger focus:text-danger" onSelect={view.clearFilters}><X /> Clear all filters</DropdownMenuItem>
-                    </>
-                )}
-            </DropdownMenuContent>
-        </DropdownMenu>
-    );
+    const title = (key: string) => getDropdownOptionLabel(TaskFilterOptions, key);
+    const defs: FilterDef[] = [
+        { key: "status_category", label: title("status_category"), multiple: true, options: TaskStatusCategoryFormOptions.map((o) => ({ ...o, icon: <StatusIcon category={o.id as TaskStatusCategory} /> })) },
+        { key: "priority", label: title("priority"), multiple: true, options: TaskPriorityFormOptions.map((o) => ({ ...o, icon: <PriorityGlyph priority={o.id as TaskPriority} /> })) },
+        {
+            key: "assignee",
+            label: title("assignee"),
+            onSearch: setPeopleSearch,
+            searchPlaceholder: "Search people…",
+            options: [ANY, { id: "me", label: "Assigned to me" }, { id: "none", label: "Unassigned" }, ...(people.data ?? []).map((m) => ({ id: m.id, label: personName(m.user), icon: <PersonAvatarImage person={m.user} size="xs" /> }))],
+        },
+        { key: "team_id", label: title("team_id"), options: [ANY, ...teams.map((t) => ({ id: t.id, label: t.name })), { id: "none", label: "No team" }] },
+        { key: "type_id", label: title("type_id"), options: [ANY, ...(types.data ?? []).map((t) => ({ id: t.id, label: t.name, icon: <TaskTypeIcon type={t} /> }))] },
+        { key: "label_id", label: title("label_id"), multiple: true, options: (labels.data ?? []).filter((l) => !l.archived_at).map((l) => ({ id: l.id, label: l.name, icon: <LabelDot color={l.color} /> })) },
+        { key: "due", label: title("due"), options: TaskDueFilterOptions },
+    ];
+    return defs.filter((d) => !omit.includes(d.key));
+}
+const ANY = TaskAnyFilterOption;
+
+/** Current filter values of the view for the shared filter components. */
+const filterValues = (view: TaskViewState): Record<string, string | undefined> => view.filterQuery;
+const changeFilter = (view: TaskViewState) => (key: string, value: string) => view.setParam(key, value && value !== "all" ? value : null);
+
+/** The shared Filter menu with the task filters (values live in the URL). */
+export function TaskFilterMenu({ view, omit }: { view: TaskViewState; omit?: string[] }) {
+    const defs = useTaskFilterDefs([...(omit ?? []), "project_id"]);
+    return <FilterMenu filters={defs} values={filterValues(view)} onChange={changeFilter(view)} onClear={view.clearFilters} />;
 }
 
-/** Removable chips for the active filters (shown under the toolbar). */
-export function TaskFilterChips({ view, projectName }: { view: TaskViewState; projectName?: string }) {
-    const workflows = useWorkflows();
-    const labels = useTaskLabels();
-    const types = useTaskTypes();
-    const people = useTaskPeople("");
-    const label = (key: string, id: string): string => {
-        if (key === "status_category") return TaskStatusCategoryFormOptions.find((o) => o.id === id)?.label ?? id;
-        if (key === "priority") return TaskPriorityFormOptions.find((o) => o.id === id)?.label ?? id;
-        if (key === "label_id") return labels.data?.find((l) => l.id === id)?.name ?? "Label";
-        if (key === "type_id") return types.data?.find((t) => t.id === id)?.name ?? "Type";
-        if (key === "team_id") return id === "none" ? "No team" : (workflows.data ?? []).find((w) => w.team?.id === id)?.team?.name ?? "Team";
-        if (key === "assignee") return id === "me" ? "Me" : id === "none" ? "Unassigned" : (() => { const m = people.data?.find((x) => x.id === id); return m ? personName(m.user) : "Member"; })();
-        if (key === "due") return TaskDueFilterOptions.find((o) => o.id === id)?.label ?? id;
-        if (key === "project_id") return projectName ?? "Project";
-        return id;
-    };
-    if (!view.activeFilters.length) return null;
+/** Removable chips for the active filters (shared {@link ActiveFilters}), the project picked in the toolbar included. */
+export function TaskFilterChips({ view, projectName, omit }: { view: TaskViewState; projectName?: string; omit?: string[] }) {
+    const defs = useTaskFilterDefs(omit);
+    const projectId = view.filterQuery.project_id;
+    const chips: FilterDef[] = [
+        ...defs,
+        { key: "project_id", label: getDropdownOptionLabel(TaskFilterOptions, "project_id"), options: projectId ? [{ id: projectId, label: projectId === "none" ? "No project" : projectName ?? "Project" }] : [] },
+    ];
     return (
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-2 md:px-6" aria-label="Active filters">
-            {view.activeFilters.map((k) => (
-                <span key={k} className="inline-flex h-6 items-center gap-1 rounded-md border border-border bg-secondary pl-2 pr-0.5 text-xs">
-                    <span className="text-muted-foreground">{getDropdownOptionLabel(TaskFilterOptions, k)}</span>
-                    <span className="text-muted-foreground">is</span>
-                    {(k === "status_category" || k === "priority") && (
-                        <span className="flex items-center" aria-hidden>
-                            {view.list(k).slice(0, 3).map((id) => (k === "status_category" ? <StatusIcon key={id} category={id as TaskStatusCategory} className="size-3.5" /> : <PriorityGlyph key={id} priority={id as TaskPriority} />))}
-                        </span>
-                    )}
-                    <span className="max-w-48 truncate font-medium text-foreground">{view.list(k).map((id) => label(k, id)).join(", ")}</span>
-                    <button
-                        type="button"
-                        aria-label={`Remove ${getDropdownOptionLabel(TaskFilterOptions, k)} filter`}
-                        className="grid size-5 place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
-                        onClick={() => { view.setParam(k, null); if (k === "project_id") view.setParam("project_name", null); }}
-                    >
-                        <X className="size-3" />
-                    </button>
-                </span>
-            ))}
-            <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={view.clearFilters}>Clear</Button>
-        </div>
+        <ActiveFilters
+            className="mb-0 border-b border-border px-4 py-2 md:px-6"
+            filters={chips}
+            values={filterValues(view)}
+            onRemove={(key) => { view.setParam(key, null); if (key === "project_id") view.setParam("project_name", null); }}
+            onClear={view.clearFilters}
+        />
     );
 }
 
@@ -196,7 +146,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Linear-style Display menu: layout (list / board), grouping, ordering, completed tasks and visible properties. */
-export function TaskDisplayMenu({ view }: { view: TaskViewState }) {
+export function TaskDisplayMenu({ view, omitGroups = [] }: { view: TaskViewState; omitGroups?: TaskGroupBy[] }) {
     const board = view.layout === "board";
     return (
         <Popover>
@@ -222,7 +172,7 @@ export function TaskDisplayMenu({ view }: { view: TaskViewState }) {
                     {board ? <span className="text-[13px] text-foreground">Status columns</span> : (
                         <Select value={view.group} onValueChange={(v) => view.setParam("group", v === "status" ? null : v)}>
                             <SelectTrigger className="h-8" aria-label="Grouping"><SelectValue /></SelectTrigger>
-                            <SelectContent>{TaskGroupByOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label.replace("Group by ", "").replace(/^./, (c) => c.toUpperCase())}</SelectItem>)}</SelectContent>
+                            <SelectContent>{TaskGroupByOptions.filter((o) => !omitGroups.includes(o.id as TaskGroupBy)).map((o) => <SelectItem key={o.id} value={o.id}>{o.label.replace("Group by ", "").replace(/^./, (c) => c.toUpperCase())}</SelectItem>)}</SelectContent>
                         </Select>
                     )}
                 </Row>
@@ -242,6 +192,10 @@ export function TaskDisplayMenu({ view }: { view: TaskViewState }) {
                 <div className="flex items-center justify-between gap-2">
                     <Label htmlFor="show-closed" className="text-[13px] font-normal">Show completed tasks</Label>
                     <Switch id="show-closed" checked={view.showClosed} onCheckedChange={(v) => view.setParam("closed", v ? "1" : null)} />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="show-subtasks" className="text-[13px] font-normal">Show sub-tasks</Label>
+                    <Switch id="show-subtasks" checked={view.showSubtasks} onCheckedChange={(v) => view.setParam("sub", v ? null : "0")} />
                 </div>
                 <div className="flex items-center justify-between gap-2">
                     <Label htmlFor="show-archived" className="text-[13px] font-normal">Archived tasks only</Label>

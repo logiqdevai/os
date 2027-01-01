@@ -27,12 +27,14 @@ import { ContractsStarterData } from './contracts.starter-data';
 import { ContractsTrash } from './contracts.trash';
 import { ContractsSearch } from './contracts.search';
 import { PublicSigningController } from './signatures/public-signing.controller';
+import { ContractVariablesService } from './shared/contract-variables.service';
+import { ContractPartyDefaultsService } from './contracts/contract-party-defaults.service';
 
 /** 04 Contracts — records, library, versions/review/approval, obligations, in-house e-signature (also usable by 03). */
 @Module({
     imports: [ConfigModule, OrgMailModule, NumberingModule, FilesModule, PdfModule, CommunicationsModule],
     controllers: [ContractLibraryController, ContractsController, ContractVersionsController, ContractObligationsController, SignaturesController, PublicSigningController, ContractAiController],
-    providers: [ContractsService, ContractLibraryService, ContractVersionsService, ContractObligationsService, SignaturesService, ContractMailerService, ContractsMcp, ContractsStarterData, ContractPdfService, SignatureRemindersService, ContractAnalyticsService, ContractLifecycleService, ContractAiService, ContractsTrash, ContractsSearch],
-    exports: [ContractsService, SignaturesService, ContractPdfService],
+    providers: [ContractsService, ContractLibraryService, ContractVersionsService, ContractObligationsService, SignaturesService, ContractMailerService, ContractsMcp, ContractsStarterData, ContractPdfService, SignatureRemindersService, ContractAnalyticsService, ContractLifecycleService, ContractAiService, ContractsTrash, ContractsSearch, ContractVariablesService, ContractPartyDefaultsService],
+    exports: [ContractsService, SignaturesService, ContractPdfService, ContractVariablesService],
 })
 export class ContractsModule { }

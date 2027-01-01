@@ -4,7 +4,7 @@ summary: Verify your sending domain, add the addresses and numbers you send from
 order: 80
 keywords: [sender, from address, sending domain, spf, dkim, dns, verify domain, sms number, twilio, footer, deliverability, quiet hours, frequency cap, double opt-in, tracking domain, time zone]
 permissions: [communications.sender_identities.manage, communications.settings.manage, communications.trash.manage]
-mcp_tools: [communications_sender_identities_manage, communications_trash_retention_update]
+mcp_tools: [communications_sender_identities_manage, communications_trash_retention_update, communications_provider_status_get, communications_sender_identities_create, communications_sender_identities_update, communications_sender_identities_verify, communications_sender_identities_delete, communications_sender_domains_list, communications_sender_domains_create, communications_sender_domains_verify, communications_sender_domains_update, communications_sender_domains_delete]
 related: [create-and-send-a-campaign, approve-a-campaign, send-a-one-off-email-or-sms, restore-from-the-trash]
 ---
 

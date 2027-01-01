@@ -4,6 +4,7 @@ summary: Set the ticket prefix, default inbox and SLA, auto-close rules, and the
 order: 130
 keywords: [support settings, ticket status, ticket category, ticket prefix, auto close, reopen, pause sla, default inbox, archive status, restore status, inactive tickets, inactivity]
 permissions: [support.settings.manage]
+mcp_tools: [support_ticket_statuses_list, support_ticket_statuses_create, support_ticket_statuses_reorder, support_ticket_statuses_update, support_ticket_statuses_archive, support_ticket_statuses_restore, support_ticket_categories_list, support_ticket_categories_create, support_ticket_categories_update, support_ticket_categories_archive, support_ticket_categories_restore]
 related: [create-and-manage-support-tickets, set-up-sla-policies, set-up-support-inboxes]
 ---
 

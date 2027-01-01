@@ -47,7 +47,7 @@ export interface Deal {
     forecast_category: ForecastCategory;
     expected_close_date: string | null;
     actual_close_date: string | null;
-    deal_type: string | null;
+    deal_type_id: string | null;
     lead_source_id: string | null;
     competitor: string | null;
     lost_reason: string | null;
@@ -103,6 +103,7 @@ export interface DealDetail extends Deal {
     team?: { id: string; name: string } | null;
     branch?: { id: string; name: string } | null;
     lead_source?: { id: string; name: string } | null;
+    deal_type?: { id: string; name: string } | null;
     loss_reason?: { id: string; name: string } | null;
     contacts: { contact_id: string; role: string | null; contact: ContactRef }[];
     line_items: DealLineItem[];
@@ -146,7 +147,7 @@ export interface CreateDealDto {
     currency?: string;
     probability?: number;
     expected_close_date?: string;
-    deal_type?: string;
+    deal_type_id?: string;
     lead_source_id?: string;
     competitor?: string;
     next_step?: string;
@@ -167,6 +168,7 @@ export interface ChangeStageDto {
 }
 
 export interface LineItemInput {
+    product_id?: string;
     name: string;
     description?: string;
     quantity: number;

@@ -56,3 +56,7 @@ export const CreatePipelineSchema = z.object({
     customer_on_proposal_accept: z.boolean().optional().describe('A deal won by proposal acceptance makes a prospect company a customer (default true)'),
     stages: z.array(PipelineStageInputSchema).optional(),
 });
+export const UpdatePipelineSchema = CreatePipelineSchema.partial();
+export const ReplaceStagesSchema = z.object({
+    stages: z.array(PipelineStageInputSchema).min(3).describe('The complete ordered stage list: exactly one won stage, one lost stage and at least one open stage. Existing stages are matched by id; stages left out are deleted.'),
+});

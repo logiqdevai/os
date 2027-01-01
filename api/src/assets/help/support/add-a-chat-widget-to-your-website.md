@@ -4,7 +4,7 @@ summary: Connect a website widget or live chat channel, paste the snippet on you
 order: 30
 keywords: [widget, live chat, chat bubble, website chat, embed, snippet, office hours, offline message, page rules, javascript api, identify, logged-in users, identity verification, user hash, attributes, remove channel]
 permissions: [support.inboxes.read, support.inboxes.manage, support.ai.configure]
-mcp_tools: [support_channels_automation_get, support_channels_office_hours_update, support_channels_page_rules_update, support_channels_delete]
+mcp_tools: [support_channels_automation_get, support_channels_office_hours_update, support_channels_page_rules_update, support_channels_delete, support_channels_get, support_channels_create, support_channels_update, support_channels_widget_key_rotate, support_channels_identity_secret_remove]
 related: [set-up-support-inboxes, let-the-ai-assistant-answer-customers, reply-to-support-conversations]
 ---
 

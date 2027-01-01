@@ -3,6 +3,7 @@ import { DeliverableStatus, ModuleKey, Prisma, ProjectChangeRequestStatus, Proje
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
+import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { TrashService } from '@/shared/trash/trash.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ProjectsService } from './projects.service';
@@ -12,7 +13,7 @@ import { Delegate } from '../interfaces/project-items.interface';
 import { startOfUtcDay } from '@/shared/utils/dates/date.utils';
 import { defined } from '@/shared/utils/objects/defined.utils';
 import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
-import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { MEMBER_SUMMARY_SELECT, USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
 /** Child resources of a project that share the same list / create / update / delete shape. */
 const PROJECT_CHILDREN = {
@@ -46,7 +47,14 @@ export class ProjectItemsService {
         private readonly events: EventsService,
         private readonly projects: ProjectsService,
         private readonly trash: TrashService,
+        private readonly authorization: AuthorizationService,
     ) { }
+
+    /** Who decides a change request (projects.change_requests.approve over the project), and where they decide it. */
+    private async changeApprovers(ctx: OrgContext, project: { id: string; branch_id: string | null; company_id: string | null }) {
+        const ids = await this.authorization.membersWithPermission(ctx.organization_id, 'projects.change_requests.approve', { record: { branch_id: project.branch_id, project_id: project.id, customer_id: project.company_id }, exclude: [ctx.membership_id] });
+        return { approver_membership_ids: ids, link: `/projects/${project.id}?tab=updates` };
+    }
 
     private delegate(kind: ProjectChildKind): Delegate {
         return this.prisma[PROJECT_CHILDREN[kind].model] as unknown as Delegate;
@@ -57,7 +65,7 @@ export class ProjectItemsService {
             case 'milestones':
                 return { _count: { select: { tasks: true, deliverables: true } }, workstream: { select: { id: true, name: true } } };
             case 'deliverables':
-                return { milestone: { select: { id: true, name: true } }, reviews: { orderBy: { decided_at: 'desc' }, take: 5, include: { reviewer: { select: MEMBER_SUMMARY_SELECT } } } };
+                return { milestone: { select: { id: true, name: true } }, reviews: { orderBy: { decided_at: 'desc' }, take: 5, include: { reviewer: { select: MEMBER_SUMMARY_SELECT }, reviewer_user: { select: USER_SUMMARY_SELECT } } } };
             case 'issues':
                 return { task: { select: { id: true, number: true, title: true } } };
             case 'allocations':
@@ -117,7 +125,7 @@ export class ProjectItemsService {
             event_key: `projects.${cfg.resource.replace('project_', '')}.created`, module: ModuleKey.PROJECTS,
             entity_type: kind === 'milestones' ? RecordEntityType.PROJECT_MILESTONE : kind === 'change-requests' ? RecordEntityType.PROJECT_CHANGE_REQUEST : RecordEntityType.PROJECT,
             entity_id: kind === 'milestones' || kind === 'change-requests' ? row.id : projectId,
-            payload: { project_id: projectId, project_name: project.name, id: row.id, title, assignee_membership_ids: row[cfg.owner] ? [row[cfg.owner]] : [] },
+            payload: { project_id: projectId, project_name: project.name, id: row.id, title, assignee_membership_ids: row[cfg.owner] ? [row[cfg.owner]] : [], ...(kind === 'change-requests' && (await this.changeApprovers(ctx, project))) },
             activity: { summary: `added ${cfg.label} "${title}" to ${project.name}`, entity_label: title, project_id: projectId, company_id: project.company_id, customer_visible: kind !== 'status-updates' && !!row.customer_visible },
         });
         if (kind === 'status-updates' && row.published_at) await this.afterPublish(ctx, project, row);
@@ -145,7 +153,10 @@ export class ProjectItemsService {
             module: ModuleKey.PROJECTS,
             entity_type: kind === 'milestones' ? RecordEntityType.PROJECT_MILESTONE : RecordEntityType.PROJECT,
             entity_id: kind === 'milestones' ? id : projectId,
-            payload: { project_id: projectId, project_name: project.name, id, title, from: before.status ?? null, to: row.status ?? null },
+            payload: {
+                project_id: projectId, project_name: project.name, id, title, from: before.status ?? null, to: row.status ?? null,
+                ...(kind === 'change-requests' && statusChanged && row.status === ProjectChangeRequestStatus.AWAITING_APPROVAL && (await this.changeApprovers(ctx, project))),
+            },
             changes: dto,
             ...(statusChanged && {
                 activity: { summary: `moved ${cfg.label} "${title}" to ${String(row.status).toLowerCase().replace(/_/g, ' ')}`, entity_label: title, project_id: projectId, company_id: project.company_id, customer_visible: !!row.customer_visible },

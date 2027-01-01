@@ -648,6 +648,15 @@ export function documentLabels(language: string | null | undefined): DocumentLab
     return DOCUMENT_LABELS[documentLanguage(language)];
 }
 
+/**
+ * Captions of the agency details in the footer of public pages (`/p/:token`, `/sign/:token`), returned as
+ * `footer_labels` so the footer matches the document's language.
+ */
+export function publicFooterLabels(language: string | null | undefined): { vat: string; registration: string } {
+    const l = documentLabels(language);
+    return { vat: l.vat, registration: l.registration };
+}
+
 /** Fill `{name}` placeholders: fillLabel(l.page_of, { page: 1, pages: 3 }). Document `{{variables}}` are kept. */
 export function fillLabel(template: string, vars: Record<string, string | number>): string {
     return template.replace(/(?<!\{)\{(\w+)\}(?!\})/g, (m, k: string) => (k in vars ? String(vars[k]) : m));

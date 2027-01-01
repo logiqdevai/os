@@ -4,12 +4,14 @@ summary: Create templates per type of work so new proposals start with the right
 order: 70
 keywords: [template, proposal template, boilerplate, standard sections, approval rule, default terms, delete template, trash]
 permissions: [proposals.templates.manage, proposals.approval_rules.manage, proposals.trash.manage]
-mcp_tools: [proposals_proposals_create, proposals_trash_list, proposals_trash_restore]
+mcp_tools: [proposals_proposals_create, proposals_trash_list, proposals_trash_restore, proposals_templates_list, proposals_templates_get, proposals_templates_create, proposals_templates_update, proposals_templates_duplicate, proposals_templates_archive, proposals_templates_unarchive, proposals_templates_delete]
 related: [create-a-proposal, proposal-approval, restore-from-the-trash]
 ---
 
 Templates give new proposals their sections, payment terms and validity. Approval rules decide who approves a version
 before it is sent.
+
+Every organization starts with a **Professional services proposal** template: cover, executive summary, about us, scope of work, deliverables, timeline, investment, payment schedule, assumptions, exclusions, terms and next steps, with a 40/40/20 payment plan and keywords for the customer and contact. It is the default template unless you already had one. Edit it, duplicate it per type of work, or archive it.
 
 ## Before you start
 - You need permission to manage proposal templates, and to manage approval rules for rules.
@@ -19,7 +21,7 @@ before it is sent.
 2. Enter the **Name**, **Work type** (for example website, mobile app, retainer) and **Language**.
 3. Set **Valid for (days)**, a **Description** and the **Default payment terms**.
 4. Turn on **Default for new proposals** if this should be preselected.
-5. Edit the **Sections**. You start with Cover, Executive summary, Scope of work, Timeline, Investment and Terms & conditions. Use `{{variables}}` in the text.
+5. Edit the **Sections**. You start with Cover, Executive summary, Scope of work, Timeline, Investment and Terms & conditions. Click **Insert keyword** to add a value that is filled in when the proposal is sent, such as **Contact name** or **Valid until**.
 6. Click **Create template**.
 
 ## Add an approval rule

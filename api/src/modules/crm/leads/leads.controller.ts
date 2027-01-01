@@ -25,7 +25,7 @@ export class CrmLeadsController {
         description: [
             'Returns a paginated list of leads, newest first by default. By default only open leads are listed (not converted and not in a lost status); use `state` for converted, lost or all leads, and `archived=true` for archived ones. Merged leads are never listed.',
             '',
-            '`search` matches name, company name, contact name and email. Filter by status, source, owner (`me`, `unassigned` or a membership ID), branch, tag or a custom field value. `order_by` accepts `name`, `created_at`, `lead_score`, `manual_score`, `next_follow_up_at` or `last_activity_at`.',
+            '`search` matches name, company name, contact name and email. Filter by status, source, owner (`me`, `unassigned` or a membership ID), branch, tag or a custom field value. `order_by` accepts `name`, `created_at`, `lead_score`, `manual_score` or `last_activity_at`.',
             '',
             'Each lead includes its status, source, owner, linked company and contact, and tags. Without an organization-wide `crm.leads.read` scope you only see leads you own or co-own, of branches in your scope, or shared with you. `estimated_value` is `null` and `financials_hidden` is `true` without `crm.financials.read`.',
         ].join('\n'),

@@ -14,6 +14,7 @@ import { ProjectTimelineService } from './services/project-timeline.service';
 import { ProjectGovernanceService } from './services/project-governance.service';
 import { ProjectAiService } from './services/project-ai.service';
 import { ProjectsMcp } from './projects.mcp';
+import { ProjectItemsMcp } from './project-items.mcp';
 import { ProjectsStarterData } from './projects.starter-data';
 import { ProjectsActivityUndo } from './projects.activity-undo';
 import { ProjectsTrash } from './projects.trash';
@@ -27,7 +28,7 @@ import { ProjectsSearch } from './projects.search';
 @Module({
     imports: [TasksModule, AiIntegrationModule],
     controllers: [ProjectSettingsController, ProjectTimelineController, ProjectsController, ProjectAiController, ProjectItemsController, ProjectGovernanceController],
-    providers: [ProjectsService, ProjectItemsService, ProjectSettingsService, ProjectTimelineService, ProjectGovernanceService, ProjectAiService, ProjectsMcp, ProjectsStarterData, ProjectsActivityUndo, ProjectsTrash, ProjectsSearch],
+    providers: [ProjectsService, ProjectItemsService, ProjectSettingsService, ProjectTimelineService, ProjectGovernanceService, ProjectAiService, ProjectsMcp, ProjectItemsMcp, ProjectsStarterData, ProjectsActivityUndo, ProjectsTrash, ProjectsSearch],
     exports: [ProjectsService, ProjectItemsService, ProjectSettingsService, ProjectGovernanceService],
 })
 export class ProjectsModule { }

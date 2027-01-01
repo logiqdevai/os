@@ -37,6 +37,8 @@ export interface SessionOrganization {
     logo_dark_url: string | null;
     default_currency: string;
     default_timezone: string;
+    /** ISO 3166-1 alpha-2; default country of new CRM records. */
+    country: string | null;
     membership_id: string;
     job_title?: string | null;
     default_branch_id?: string | null;

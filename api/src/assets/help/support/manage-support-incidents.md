@@ -4,7 +4,7 @@ summary: Declare an incident when many customers report the same problem, link t
 order: 100
 keywords: [incident, outage, status page, many tickets, same problem, status update, downtime]
 permissions: [support.tickets.read, support.tickets.update, support.incidents.publish]
-mcp_tools: [support_incidents_list, support_incidents_get, support_incidents_delete]
+mcp_tools: [support_incidents_list, support_incidents_get, support_incidents_delete, support_incidents_create, support_incidents_update, support_incidents_tickets_attach, support_incidents_tickets_detach, support_incidents_updates_post]
 related: [create-and-manage-support-tickets, reply-to-support-conversations, restore-from-the-trash]
 ---
 

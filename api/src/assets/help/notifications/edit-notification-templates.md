@@ -4,6 +4,7 @@ summary: Change the wording of notifications per event, channel and language, pr
 order: 70
 keywords: [notification template, email template, wording, subject line, notification text, translate, language, customize email]
 permissions: [notifications.templates.manage]
+mcp_tools: [notifications_templates_list, notifications_templates_preview, notifications_templates_get, notifications_templates_create, notifications_templates_update, notifications_templates_version_restore, notifications_templates_delete]
 related: [set-organization-notification-defaults, browse-the-event-catalog]
 ---
 

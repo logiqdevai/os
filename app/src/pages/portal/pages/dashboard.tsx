@@ -90,7 +90,7 @@ function dashboardCards(dash: PortalDashboard): { key: PortalNavKey; node: React
             ),
         },
         {
-            key: "requests",
+            key: "support",
             node: dash.requests && (
                 <PortalCard title="Open requests" action={<SeeAll to={Routes.portal.requests} />}>
                     {dash.requests.items.length ? (
@@ -130,7 +130,7 @@ function dashboardCards(dash: PortalDashboard): { key: PortalNavKey; node: React
             ),
         },
         {
-            key: "messages",
+            key: "support",
             node: dash.conversations && (
                 <PortalCard title={`Messages${dash.conversations.unread ? ` (${dash.conversations.unread} new)` : ""}`} action={<SeeAll to={Routes.portal.messages} />}>
                     {dash.conversations.items.length ? (

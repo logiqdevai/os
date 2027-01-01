@@ -4,7 +4,7 @@ summary: Change a task's status, priority, type, assignees, labels, project, cyc
 order: 20
 keywords: [edit task, assign, reassign, owner, due date, priority, status, task type, bug, feature, estimate, points, watch, subscribe, blocked, take it]
 permissions: [tasks.tasks.update, tasks.tasks.assign]
-mcp_tools: [tasks_tasks_update, tasks_tasks_assign, tasks_tasks_get]
+mcp_tools: [tasks_tasks_update, tasks_tasks_assign, tasks_tasks_get, tasks_tasks_activity, tasks_people_list]
 related: [create-a-task, comment-on-a-task-and-add-files, plan-work-in-cycles, repeat-a-task]
 ---
 

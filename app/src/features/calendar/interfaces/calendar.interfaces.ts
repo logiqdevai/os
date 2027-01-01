@@ -1,3 +1,4 @@
+import type { PublicOrganization } from "@/interfaces/public-organization/public-organization.interface";
 
 export type CalendarKind = "PERSONAL" | "TEAM" | "PROJECT" | "CUSTOMER" | "BRANCH" | "ORGANIZATION" | "RESOURCE" | "EXTERNAL";
 export type CalendarRole = "FREE_BUSY" | "READ" | "WRITE" | "MANAGE";
@@ -184,6 +185,7 @@ export interface EventDto {
     reminders?: { minutes_before: number }[];
     resource_ids?: string[];
     /** Optional related records; null clears on update. */
+    company_id?: string | null;
     project_id?: string | null;
     lead_id?: string | null;
     contact_id?: string | null;
@@ -436,7 +438,8 @@ export interface PublicBookingPage {
     questions: BookingQuestion[];
     requires_confirmation: boolean;
     max_days_ahead: number;
-    organization: { name: string; logo_url: string | null };
+    /** The agency's public details (header and footer). */
+    organization: PublicOrganization;
     hosts: { name: string; photo_url: string | null }[];
 }
 

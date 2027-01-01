@@ -4,7 +4,7 @@ summary: Add approval and quality gates, phase checklists and review records tha
 order: 80
 keywords: [gate, quality gate, approval gate, sign-off, checklist, retrospective, kickoff, review, governance]
 permissions: [projects.projects.update, projects.gates.decide]
-mcp_tools: [projects_gates_list, projects_gates_create, projects_gates_decide, projects_checklists_list, projects_checklist_items_update, projects_reviews_list, projects_reviews_create]
+mcp_tools: [projects_gates_list, projects_gates_create, projects_gates_decide, projects_checklists_list, projects_checklist_items_update, projects_reviews_list, projects_reviews_create, projects_gates_update, projects_gates_reopen, projects_gates_delete, projects_reviews_update, projects_reviews_delete, projects_review_actions_create_task, projects_checklists_create, projects_checklists_update, projects_checklists_delete, projects_checklist_items_create, projects_checklist_items_delete, projects_checklist_items_create_task]
 related: [complete-and-close-a-project, manage-project-raid, restore-from-the-trash]
 ---
 

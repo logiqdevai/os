@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowLeft, ArrowUp, History, Loader2, MessageSquarePlus, Settings2, Sparkles, Square, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Copy, Ellipsis, Hash, History, Loader2, MessageSquarePlus, Settings2, Sparkles, Square, Trash2, X } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Markdown } from "@/components/ui/markdown";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useCopyFeedback } from "@/components/ui/copy-button";
+import { toast } from "@/hooks/use-toast";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/format";
 import { useAssistantChat, useAssistantConversations, useAssistantStatus, useDeleteAssistantConversation } from "@/features/assistant/hooks/use-assistant";
 import type { AssistantMessage } from "@/features/assistant/interfaces/assistant.interfaces";
 import { AssistantToolCard } from "./assistant-tool-card";
+import { chatToMarkdown } from "./chat-markdown";
 import { McpToolPermissionsView } from "@/components/mcp/mcp-tool-permissions-view";
 import { Routes } from "@/routes/routes";
+import { SlidingColumn } from "@/components/layout/sliding-column";
 
 const LAST_KEY = "lq.assistant.conversation";
 const SUGGESTIONS = ["How do I issue an invoice to a lead?", "What can you do for me?", "Show my open tasks due this week", "How do I invite a teammate?"];
@@ -21,8 +25,8 @@ const SUGGESTIONS = ["How do I issue an invoice to a lead?", "What can you do fo
  * In-app AI assistant (21) — right-side panel opened from the app bar (sparkles). From lg up it is docked as a column
  * of the shell (like the context panel), so it pushes the page instead of covering it; below lg it opens as a sheet.
  * Answers "how do I…" from the Guide with links to the screens, and reads or changes data with the member's own
- * permissions; a change waits for Approve unless the member set that action to Always allow (Tool permissions, the
- * settings icon — the same MCP tool permissions as Settings → MCP clients, for all the member's AI agents). Runs on the
+ * permissions; a change waits for Approve unless the member set that action to Always allow (Tool permissions, in
+ * the ⋯ menu — the same MCP tool permissions as Settings → MCP clients, for all the member's AI agents). Runs on the
  * organization's default AI connection (OpenAI or Anthropic).
  * @perm platform.assistant.use (members only)
  * @api GET /assistant/status · GET /assistant/conversations · GET/DELETE /assistant/conversations/:id
@@ -32,12 +36,17 @@ const SUGGESTIONS = ["How do I issue an invoice to a lead?", "What can you do fo
  */
 export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
     const docked = useIsDocked();
+    // The chat loads on first open, then stays mounted.
+    const [everOpened, setEverOpened] = useState(open);
+    if (open && !everOpened) setEverOpened(true);
     if (docked) {
-        if (!open) return null;
+        // Slides in and out (width transition); the chat stays mounted while closed, so it is still there when reopened.
         return (
-            <aside aria-label="AI assistant" className="flex h-full w-[420px] flex-none flex-col overflow-hidden border-l border-border bg-[var(--shell-sidebar)] animate-in fade-in-0 slide-in-from-right-2 duration-150">
-                <AssistantBody open docked onClose={() => onOpenChange(false)} />
-            </aside>
+            <SlidingColumn open={open} side="right" widthClass="w-[420px]">
+                <aside aria-label="AI assistant" className="flex h-full w-full flex-col overflow-hidden border-l border-border bg-[var(--shell-sidebar)]">
+                    {everOpened && <AssistantBody open={open} docked onClose={() => onOpenChange(false)} />}
+                </aside>
+            </SlidingColumn>
         );
     }
     return (
@@ -116,6 +125,10 @@ function AssistantBody({ open, docked, onClose }: { open: boolean; docked?: bool
 
     const Title = docked ? "h2" : SheetTitle;
 
+    const { copy } = useCopyFeedback();
+    const copyAndTell = (value: string, title: string) => void copy(value).then((ok) => ok && toast({ title }));
+    const chatTitle = conversations.data?.items.find((c) => c.id === conversationId)?.title;
+
     return (
         <>
                 <header className={cn("flex flex-none items-center gap-1 border-b border-border pl-4", docked ? "h-16 pr-3" : "h-14 pr-12")}>
@@ -154,7 +167,23 @@ function AssistantBody({ open, docked, onClose }: { open: boolean; docked?: bool
                         </DropdownMenuContent>
                     </DropdownMenu>
                     <Button variant="ghost" size="icon" aria-label="New chat" disabled={chat.busy} onClick={() => { setView("chat"); setConversationId(null); }}><MessageSquarePlus /></Button>
-                    <Button variant={view === "permissions" ? "secondary" : "ghost"} size="icon" aria-label="Tool permissions" aria-pressed={view === "permissions"} onClick={() => setView((v) => (v === "permissions" ? "chat" : "permissions"))}><Settings2 /></Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" aria-label="More options"><Ellipsis /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-56">
+                            <DropdownMenuItem onSelect={() => setView("permissions")}><Settings2 /> Tool permissions</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem disabled={!chat.messages.length || chat.busy} onSelect={() => copyAndTell(chatToMarkdown(chat.messages, chatTitle), "Chat copied as Markdown")}>
+                                <Copy /> Copy as Markdown
+                            </DropdownMenuItem>
+                            {import.meta.env.DEV && (
+                                <DropdownMenuItem disabled={!conversationId} onSelect={() => conversationId && copyAndTell(conversationId, "Chat ID copied")}>
+                                    <Hash /> Copy chat ID
+                                </DropdownMenuItem>
+                            )}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                     {docked && <Button variant="ghost" size="icon" aria-label="Close the assistant" onClick={onClose}><X /></Button>}
                 </header>
 

@@ -27,10 +27,11 @@ export const getVersions = (id: string) => apiGet<DocumentVersion[]>(R().documen
 export const restoreVersion = ({ id, versionId }: { id: string; versionId: string }) => apiPost(R().document.restoreVersion(id, versionId));
 export const getDownloadUrl = (id: string, params: { version_id?: string; disposition?: "inline" | "attachment" } = {}) => apiGet<DownloadUrl>(R().document.downloadUrl(id), params);
 
-/** Multipart upload with progress. `document_id` uploads a new version of that document. */
-export const uploadFile = async ({ file, folder_id, document_id, change_note, onProgress }: { file: File; folder_id?: string | null; document_id?: string; change_note?: string; onProgress?: (pct: number) => void }) => {
+/** Multipart upload with progress. `document_id` uploads a new version of that document; `title` defaults (API) to the file name without its extension. */
+export const uploadFile = async ({ file, folder_id, document_id, title, change_note, onProgress }: { file: File; folder_id?: string | null; document_id?: string; title?: string; change_note?: string; onProgress?: (pct: number) => void }) => {
     const form = new FormData();
     form.append("file", file);
+    if (title?.trim() && !document_id) form.append("title", title.trim());
     if (folder_id) form.append("folder_id", folder_id);
     if (document_id) form.append("document_id", document_id);
     if (change_note) form.append("change_note", change_note);

@@ -4,7 +4,7 @@ summary: Choose what members get unless they change it themselves, and make crit
 order: 60
 keywords: [notification defaults, organization default, mandatory notification, force notification, cannot mute, default channels, event override]
 permissions: [notifications.defaults.manage]
-mcp_tools: [notifications_defaults_manage, notifications_event_types_list]
+mcp_tools: [notifications_defaults_manage, notifications_event_types_list, notifications_defaults_list, notifications_defaults_remove]
 related: [set-organization-notification-settings, edit-notification-templates, set-notification-preferences]
 ---
 

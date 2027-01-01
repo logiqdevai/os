@@ -23,6 +23,8 @@ import { DuplicateNotice, getDuplicates, type DuplicateMatch } from "./crm-actio
 import { FromLeadField, splitContactName, useFromLead } from "./from-lead-field";
 import type { Lead } from "@/features/crm/leads/interfaces/leads.interfaces";
 import { Routes } from "@/routes/routes";
+import { CountrySelect } from "@/components/ui/country-select";
+import { useSessionData } from "@/features/session/hooks/use-session";
 
 const NONE = "__none";
 
@@ -47,6 +49,7 @@ export function ContactFormDialog({ open, onOpenChange, contact, company, onCrea
     const update = useUpdateContact({ errorToast: false });
     const settings = useCrmSettings(false, open);
     const canAssign = usePermission("crm.contacts.assign");
+    const orgCountry = useSessionData()?.active_organization?.country ?? "";
     const [duplicates, setDuplicates] = useState<DuplicateMatch[] | null>(null);
     const [formError, setFormError] = useState<string | null>(null);
     const form = useForm<ContactFormValues>({ resolver: zodResolver(contactFormSchema), defaultValues: { first_name: "", roles: [], email_consent: false } });
@@ -62,6 +65,7 @@ export function ContactFormDialog({ open, onOpenChange, contact, company, onCrea
         set("last_name", name.last_name);
         set("email", lead.email);
         set("phone", lead.phone);
+        set("country", lead.country);
         set("company_id", lead.company_id);
         set("company_label", lead.company?.name ?? lead.company_name);
         if (canAssign) set("owner_membership_id", lead.owner_membership_id);
@@ -82,13 +86,15 @@ export function ContactFormDialog({ open, onOpenChange, contact, company, onCrea
             company_id: contact?.company_id ?? company?.id ?? undefined,
             company_label: contact?.company?.name ?? company?.name ?? undefined,
             linkedin_url: contact?.linkedin_url ?? "",
+            // New contacts start in the organization's country.
+            country: contact ? contact.country ?? "" : orgCountry,
             roles: contact?.roles ?? [],
             lifecycle_stage_id: contact?.lifecycle_stage_id ?? undefined,
             owner_membership_id: contact?.owner_membership_id ?? undefined,
             email_consent: !!contact?.consent?.email,
             description: contact?.description ?? "",
         });
-    }, [open, contact, company, form]);
+    }, [open, contact, company, form, orgCountry]);
 
     const pending = create.isPending || update.isPending;
 
@@ -104,6 +110,8 @@ export function ContactFormDialog({ open, onOpenChange, contact, company, onCrea
                 job_title: v.job_title || undefined,
                 company_id: v.company_id || undefined,
                 linkedin_url: v.linkedin_url || undefined,
+                // "" clears the country of an existing contact.
+                country: v.country ? v.country : contact?.country ? "" : undefined,
                 roles: v.roles,
                 lifecycle_stage_id: v.lifecycle_stage_id || undefined,
                 owner_membership_id: canAssign ? v.owner_membership_id || undefined : undefined,
@@ -169,6 +177,9 @@ export function ContactFormDialog({ open, onOpenChange, contact, company, onCrea
                             )} />
                             <FormField control={form.control} name="linkedin_url" render={({ field }) => (
                                 <FormItem><FormLabel>LinkedIn</FormLabel><FormControl><Input placeholder="https://linkedin.com/in/…" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={form.control} name="country" render={({ field }) => (
+                                <FormItem><FormLabel>Country</FormLabel><FormControl><CountrySelect value={field.value} onChange={field.onChange} emptyLabel="Not set" /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name="lifecycle_stage_id" render={({ field }) => (
                                 <FormItem>

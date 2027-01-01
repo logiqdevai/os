@@ -4,7 +4,7 @@ summary: Use the template gallery to start pages with a ready structure, and tur
 order: 40
 keywords: [template, page template, gallery, meeting notes template, reuse page, save as template]
 permissions: [docs.pages.create, docs.spaces.manage]
-mcp_tools: [docs_templates_list, docs_templates_get, docs_templates_create_from_page, docs_pages_create]
+mcp_tools: [docs_templates_list, docs_templates_get, docs_templates_create_from_page, docs_pages_create, docs_templates_create, docs_templates_update, docs_templates_duplicate, docs_templates_archive, docs_templates_unarchive]
 related: [write-a-docs-page, import-and-export-docs]
 ---
 

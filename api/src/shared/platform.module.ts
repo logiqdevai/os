@@ -17,15 +17,16 @@ import { TrashRegistry } from './trash/trash.registry';
 import { SearchRegistry } from './search/search.registry';
 import { GlobalSearchService } from './search/search.service';
 import { TrashService } from './trash/trash.service';
+import { EmailBrandingService } from './email/email-branding.service';
 
 /**
  * Cross-cutting platform services available to every feature module without importing:
- * authorization (01 §136), credentials, audit, event bus, MCP registry and MCP tool permissions, organization starter data, undoable activity, the shared trash, and the guards.
+ * authorization (01 §136), credentials, audit, event bus, MCP registry and MCP tool permissions, organization starter data, undoable activity, the shared trash, the email layout branding, and the guards.
  */
 @Global()
 @Module({
     imports: [PrismaModule, JwtModule.register({})],
-    providers: [AuthorizationService, CredentialsService, MfaRequirementService, PermissionsGuard, JwtGuard, AuditService, EventsService, McpRegistry, McpToolPermissionsService, StarterDataRegistry, StarterDataService, ActivityUndoRegistry, TrashRegistry, TrashService, SearchRegistry, GlobalSearchService],
-    exports: [PrismaModule, JwtModule, AuthorizationService, CredentialsService, MfaRequirementService, PermissionsGuard, JwtGuard, AuditService, EventsService, McpRegistry, McpToolPermissionsService, StarterDataRegistry, StarterDataService, ActivityUndoRegistry, TrashRegistry, TrashService, SearchRegistry, GlobalSearchService],
+    providers: [AuthorizationService, CredentialsService, MfaRequirementService, PermissionsGuard, JwtGuard, AuditService, EventsService, McpRegistry, McpToolPermissionsService, StarterDataRegistry, StarterDataService, ActivityUndoRegistry, TrashRegistry, TrashService, SearchRegistry, GlobalSearchService, EmailBrandingService],
+    exports: [PrismaModule, JwtModule, AuthorizationService, CredentialsService, MfaRequirementService, PermissionsGuard, JwtGuard, AuditService, EventsService, McpRegistry, McpToolPermissionsService, StarterDataRegistry, StarterDataService, ActivityUndoRegistry, TrashRegistry, TrashService, SearchRegistry, GlobalSearchService, EmailBrandingService],
 })
 export class PlatformModule { }

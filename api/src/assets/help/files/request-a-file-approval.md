@@ -4,7 +4,7 @@ summary: Ask colleagues to approve the exact version of a file, and approve, rej
 order: 60
 keywords: [approve document, sign off, review file, approval request, request changes, reject]
 permissions: [documents.documents.approve]
-mcp_tools: [documents_approvals_request, documents_approvals_list, documents_approvals_decide]
+mcp_tools: [documents_approvals_request, documents_approvals_list, documents_approvals_decide, documents_approvals_get, documents_approvals_cancel]
 related: [upload-a-new-file-version, share-a-file]
 ---
 

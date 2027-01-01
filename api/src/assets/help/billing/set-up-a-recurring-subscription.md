@@ -4,7 +4,7 @@ summary: Create a subscription for a retainer, maintenance plan or hosting so an
 order: 100
 keywords: [recurring invoice, subscription, retainer, monthly invoice, maintenance plan, mrr, repeat billing, trial]
 permissions: [finance.subscriptions.manage, finance.subscriptions.read, finance.invoices.create, finance.invoices.send]
-mcp_tools: [finance_subscriptions_manage, finance_subscriptions_cancel, finance_subscriptions_read]
+mcp_tools: [finance_subscriptions_manage, finance_subscriptions_cancel, finance_subscriptions_read, finance_subscriptions_get, finance_subscriptions_change_plan, finance_subscriptions_pause, finance_subscriptions_resume, finance_subscriptions_reactivate, finance_subscriptions_invoice_now]
 related: [manage-products-and-prices, send-an-invoice-and-get-paid, set-up-a-customer-billing-profile]
 ---
 

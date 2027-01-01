@@ -219,7 +219,7 @@ export class CrmImportsService {
 
     private async lookups(ctx: OrgContext, entity: ImportEntity): Promise<Lookups> {
         const org = ctx.organization_id;
-        const [defs, members, sources, lifecycle, statuses, pipelines, currency] = await Promise.all([
+        const [defs, members, sources, lifecycle, statuses, pipelines, currency, dealTypes] = await Promise.all([
             this.cf.definitionsFor(org, entity as RecordEntityType),
             this.prisma.membership.findMany({ where: { organization_id: org, status: 'ACTIVE' }, select: { id: true, user: { select: { email: true } } } }),
             this.prisma.crmLeadSource.findMany({ where: { organization_id: org, archived_at: null }, select: { id: true, name: true } }),
@@ -229,6 +229,7 @@ export class CrmImportsService {
                 ? this.prisma.crmPipeline.findMany({ where: { organization_id: org, archived_at: null }, select: { id: true, name: true, currency: true, is_default: true, stages: { orderBy: { sort_order: 'asc' }, select: { id: true, name: true, probability: true, forecast_category: true, is_won: true, is_lost: true } } } })
                 : Promise.resolve([]),
             this.prisma.organization.findUnique({ where: { id: org }, select: { default_currency: true } }),
+            entity === 'CRM_DEAL' ? this.prisma.crmDealType.findMany({ where: { organization_id: org, archived_at: null }, select: { id: true, name: true } }) : Promise.resolve([]),
         ]);
         return {
             defs,
@@ -236,6 +237,7 @@ export class CrmImportsService {
             sources: new Map(sources.map((s) => [lc(s.name), s.id])),
             lifecycle: new Map(lifecycle.map((s) => [lc(s.name), s.id])),
             statuses: new Map(statuses.map((s) => [lc(s.name), s.id])),
+            dealTypes: new Map(dealTypes.map((t) => [lc(t.name), t.id])),
             pipelines,
             companies: new Map(),
             currency: currency?.default_currency ?? 'EUR',
@@ -329,6 +331,12 @@ export class CrmImportsService {
                 const id = map.get(lc(raw));
                 if (!id) return `"${raw}" is not a known ${f.label.toLowerCase()}`;
                 data[f.kind === 'lead_source' ? 'lead_source_id' : f.kind === 'lifecycle_stage' ? 'lifecycle_stage_id' : 'status_id'] = id;
+                return null;
+            }
+            case 'deal_type': {
+                const id = lk.dealTypes.get(lc(raw));
+                if (!id) return `"${raw}" is not a known deal type`;
+                data.deal_type_id = id;
                 return null;
             }
             case 'pipeline': case 'stage':

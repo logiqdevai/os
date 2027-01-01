@@ -3,12 +3,10 @@ import { CheckCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
-import { formatDate, formatRelative } from "@/lib/format";
-import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
-import { DeliverableReviewStatusOptions } from "@/config/constants/dropdowns/portal/portal.options";
+import { formatDate } from "@/lib/format";
 import { usePortalApprovals } from "@/features/portal/hooks/use-portal";
 import type { PortalDeliverable } from "@/features/portal/interfaces/portal.interfaces";
-import { DeliverableStatusBadge, PortalCard, PortalHeader } from "../components/portal-ui";
+import { DeliverableLastReview, DeliverableStatusBadge, PortalCard, PortalHeader } from "../components/portal-ui";
 import { ReviewDialog } from "../components/review-dialog";
 
 /** Customer approvals — /portal/approvals (mockup 07-portal `cp-approvals`). @perm portal.deliverables.approve */
@@ -26,10 +24,11 @@ export default function PortalApprovalsPage() {
                 <PortalCard>
                     <ul className="divide-y divide-border-soft">
                         {approvals.data.data.map((d) => (
-                            <li key={d.id} className="flex flex-wrap items-center gap-3 py-3">
+                            <li key={d.id} className="flex flex-wrap items-start gap-3 py-3">
                                 <div className="min-w-0 flex-1">
                                     <div className="text-[13px] font-medium">{d.name}</div>
-                                    <div className="text-xs text-muted-foreground">{d.project?.name}{d.due_date ? ` · due ${formatDate(d.due_date)}` : ""}{d.reviews[0] ? ` · last: ${getDropdownOptionLabel(DeliverableReviewStatusOptions, d.reviews[0].decision)} ${formatRelative(d.reviews[0].decided_at)}` : ""}</div>
+                                    <div className="text-xs text-muted-foreground">{d.project?.name}{d.due_date ? ` · due ${formatDate(d.due_date)}` : ""}</div>
+                                    <DeliverableLastReview deliverable={d} />
                                 </div>
                                 <DeliverableStatusBadge status={d.status} />
                                 {d.you_can_decide && <Button size="sm" onClick={() => setReviewing(d)}>Review</Button>}

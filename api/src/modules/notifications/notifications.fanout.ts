@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { ModuleKey, NotificationCategory, NotificationPriority } from 'generated/prisma';
+import { ModuleKey, NotificationCategory, NotificationPriority, RecordEntityType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { EventsService } from '@/shared/events/events.service';
 import { NotificationsService } from './notifications.service';
@@ -21,7 +21,8 @@ import { USER_SUMMARY_SELECT } from '../../shared/constants/person-select';
  *   recipient_membership_ids                           → notification_category ?? GENERAL
  * Optional: link (in-app path), notification_title, notification_body, notification_priority, entity_label, project_id, company_id.
  * `notify: false` publishes the event without notifying anyone (e.g. a stage change that another event already announces).
- * One notification per person per event: the strongest reason wins (order above, mention first). The actor is never notified.
+ * One notification per person per event: the strongest reason wins (order above, mention first). The actor is never
+ * notified, except as an approver of their own request (it still waits on them).
  */
 const RULES: { field: string[]; category: NotificationCategory; reason: string; requires_action?: boolean }[] = [
     { field: ['mentioned_membership_ids'], category: NotificationCategory.MENTION, reason: 'mention' },
@@ -39,6 +40,16 @@ const ASSIGNING_FIELDS = new Set(['assignee_membership_ids', 'assignee_membershi
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x) : typeof v === 'string' && v ? [v] : []);
+
+/**
+ * The record a notification is about, so the inbox can offer "Open deal" / "Open proposal": the event's `entity_type`, or
+ * its `entity_kind` when that names a record type (`proposal`, `contract`, `invoice`… are published with a kind only).
+ */
+function recordType(event: PublishedEvent): RecordEntityType | null {
+    if (event.entity_type) return event.entity_type;
+    const kind = event.entity_kind?.toUpperCase();
+    return kind && kind in RecordEntityType ? (kind as RecordEntityType) : null;
+}
 
 @Injectable()
 export class NotificationsFanout implements OnModuleInit, OnModuleDestroy {
@@ -79,7 +90,9 @@ export class NotificationsFanout implements OnModuleInit, OnModuleDestroy {
                 if (!picked.has(id)) picked.set(id, { membership_id: id, category, audience_reason: rule.reason, requires_action: rule.requires_action });
             }
         }
-        if (event.actor_membership_id) picked.delete(event.actor_membership_id);
+        // The actor hears nothing about their own action, except a decision waiting on them (e.g. they requested
+        // approval from themselves): that belongs in their "Waiting on you" list like any other approval.
+        if (event.actor_membership_id && picked.get(event.actor_membership_id)?.audience_reason !== 'approver') picked.delete(event.actor_membership_id);
         if (!picked.size) return;
 
         const label = str(event.activity?.entity_label) ?? str(p.entity_label) ?? str(p.name) ?? str(p.title);
@@ -106,11 +119,12 @@ export class NotificationsFanout implements OnModuleInit, OnModuleDestroy {
                 body: str(p.notification_body) ?? (override && summary && override !== summary ? summary : null),
                 link: str(p.link) ?? str(p.action_url),
                 priority,
-                entity_type: event.entity_type ?? null,
+                entity_type: recordType(event),
                 entity_id: event.entity_id ?? null,
                 entity_label: label,
                 context_project_id: str(event.activity?.project_id) ?? str(p.project_id),
                 context_company_id: str(event.activity?.company_id) ?? str(p.company_id),
+                include_actor: !!event.actor_membership_id && picked.has(event.actor_membership_id),
                 idempotency_key: `platform:${event.id}`,
                 platform_event_id: event.id,
                 data: { platform_event_id: event.id },

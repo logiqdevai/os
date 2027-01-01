@@ -15,7 +15,7 @@ import { formatDate, formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { InvitationStatusTone, PortalClientStatusOptions, PortalClientStatusTone, PortalMembershipStatusOptions, PortalMembershipStatusTone } from "@/config/constants/dropdowns/portal/portal.options";
 import { useCancelPortalInvitation, useCustomerRoles, useDisablePortalClient, useEnablePortalClient, usePortalClient, useResendPortalInvitation, useResendingPortalInvitationIds, useUpdatePortalUser } from "@/features/client-portal/hooks/use-client-portal";
-import { InviteDialog } from "@/pages/client-portal/components/invite-dialog";
+import { InviteDialog } from "@/components/client-portal/invite-dialog";
 import { InvitationStatusOptions } from "@/config/constants/dropdowns/shared/invitation-status.options";
 import { Routes } from "@/routes/routes";
 

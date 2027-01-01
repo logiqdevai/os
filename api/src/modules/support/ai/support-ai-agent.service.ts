@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ModuleKey, Prisma, SupportAiSessionStatus, SupportChannelType } from 'generated/prisma';
+import { KnowledgeVisibility, ModuleKey, Prisma, SupportAiSessionStatus, SupportChannelType } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
@@ -17,10 +17,10 @@ import { HandoverReason, GroundingArticle } from './interfaces/support-ai-agent.
 import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
 import { appBaseUrl } from '@/shared/config/app-urls';
 import { CUSTOMER_MESSAGE_EVENTS } from './support-ai.constants';
+import { KnowledgeIndexService } from '../knowledge/knowledge-index.service';
 
 /** Phrases that always hand over to a person (any language the model may see is covered by the custom phrases). */
 const HANDOVER_PHRASES = ['human', 'agent', 'a person', 'real person', 'representative', 'operator', 'speak to someone', 'talk to someone', 'someone from your team', 'support team'];
-
 
 const HANDOVER_LABEL: Record<HandoverReason, string> = {
     customer_request: 'the customer asked for a person',
@@ -70,6 +70,7 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
         private readonly conversations: ConversationsService,
         private readonly realtime: SupportRealtimeService,
         private readonly config: ConfigService,
+        private readonly knowledgeIndex: KnowledgeIndexService,
     ) { }
 
     onModuleInit() {
@@ -170,7 +171,7 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
         }
 
         const project = conv.inbox?.project ?? null;
-        const articles = await this.groundingArticles(organizationId, conv.organization.slug, `${thread.length <= 1 ? conv.subject ?? '' : ''} ${last.body}`, project?.id ?? null);
+        const articles = await this.groundingArticles(organizationId, conv.organization.slug, `${thread.length <= 1 ? conv.subject ?? '' : ''} ${last.body}`, project?.id ?? null, conversationId);
         if (!articles.length) {
             await this.handover(ctx, conv, session.id, 'no_grounding', true);
             return;
@@ -253,7 +254,7 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
         const dup = await this.prisma.supportAiSuggestion.count({ where: { conversation_id: conv.id, source_message_id: last.id, kind: 'REPLY' } });
         if (dup) return;
         const project = conv.inbox?.project ?? null;
-        const articles = await this.groundingArticles(conv.organization_id, conv.organization.slug, `${conv.subject ?? ''} ${last.body}`, project?.id ?? null);
+        const articles = await this.groundingArticles(conv.organization_id, conv.organization.slug, `${conv.subject ?? ''} ${last.body}`, project?.id ?? null, conv.id);
         const res = await this.ai.generateText(conv.organization_id, { model: await supportAiModel(this.prisma, conv.organization_id), system: systemPrompt(conv.organization.display_name, project), prompt: userPrompt(thread, articles), maxTokens: 700, track: { feature: 'support.agent_suggestion', ctx, record: { type: 'support_conversation', id: conv.id } } });
         if (res.available === false) {
             await this.fail(ctx, conv.id, null, res.reason, res.message);
@@ -344,34 +345,20 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
         if (conv && active) await this.handover(externalContext(organizationId), conv, active.id, reason, false);
     }
 
-    /** PUBLISHED + PUBLIC articles matching the question (anonymous visitors may open every link we send). */
-    /** Published public articles that match the text: general ones plus those of the conversation's project (never another client's). */
-    private async groundingArticles(organizationId: string, orgSlug: string, text: string, projectId: string | null): Promise<GroundingArticle[]> {
-        const words = keywords(text);
-        if (!words.length) return [];
-        const rows = await this.prisma.knowledgeArticle.findMany({
-            where: {
-                organization_id: organizationId,
-                status: 'PUBLISHED',
-                visibility: 'PUBLIC',
-                archived_at: null,
-                AND: [
-                    { OR: projectId ? [{ project_id: null }, { project_id: projectId }] : [{ project_id: null }] },
-                    { OR: words.flatMap((w) => [{ title: { contains: w, mode: 'insensitive' as const } }, { keywords: { has: w } }, { summary: { contains: w, mode: 'insensitive' as const } }, { body: { contains: w, mode: 'insensitive' as const } }]) },
-                ],
-            },
-            select: { id: true, title: true, slug: true, summary: true, body: true, keywords: true },
-            take: 30,
-        });
-        const score = (r: { title: string; summary: string | null; body: string; keywords: string[] }) =>
-            words.reduce((n, w) => n + (r.title.toLowerCase().includes(w) ? 3 : 0) + (r.keywords.includes(w) ? 3 : 0) + ((r.summary ?? '').toLowerCase().includes(w) ? 2 : 0) + (r.body.toLowerCase().includes(w) ? 1 : 0), 0);
+    /**
+     * Grounding for the customer-facing agent (RAG): PUBLISHED + PUBLIC articles (anonymous visitors may open every link we
+     * send) retrieved by meaning for the question — general ones plus those of the conversation's project, never another
+     * client's. Long articles contribute their best matching passages instead of the whole body.
+     */
+    private async groundingArticles(organizationId: string, orgSlug: string, text: string, projectId: string | null, conversationId: string): Promise<GroundingArticle[]> {
+        const found = await this.knowledgeIndex.search(organizationId, { q: text.slice(0, 4000), projectId, visibilities: [KnowledgeVisibility.PUBLIC], limit: 4, min_score: 0.3, track: { feature: 'support.knowledge_search', record: { type: 'support_conversation', id: conversationId } } });
+        if (!found.articles.length) return [];
+        const bodies = await this.prisma.knowledgeArticle.findMany({ where: { organization_id: organizationId, id: { in: found.articles.map((a) => a.id) } }, select: { id: true, body: true } });
         const base = appBaseUrl(this.config);
-        return rows
-            .map((r) => ({ r, s: score(r) }))
-            .filter((x) => x.s >= 2)
-            .sort((a, b) => b.s - a.s)
-            .slice(0, 4)
-            .map(({ r }) => ({ id: r.id, title: r.title, slug: r.slug, summary: r.summary, body: r.body.slice(0, 3000), url: `${base}/help/${encodeURIComponent(orgSlug)}/articles/${encodeURIComponent(r.slug)}` }));
+        return found.articles.map((a) => {
+            const body = bodies.find((b) => b.id === a.id)?.body ?? '';
+            return { id: a.id, title: a.title, slug: a.slug, summary: a.summary, body: body.length <= 3000 ? body : a.passages.join('\n\n').slice(0, 3000), url: `${base}/help/${encodeURIComponent(orgSlug)}/articles/${encodeURIComponent(a.slug)}` };
+        });
     }
 
     private typing(conversationId: string, active: boolean) {
@@ -404,12 +391,6 @@ export class SupportAiAgentService implements OnModuleInit, OnModuleDestroy {
 // -------------------------------------------------------------------------------------------------
 // Pure helpers
 // -------------------------------------------------------------------------------------------------
-
-const STOP = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'have', 'from', 'your', 'you', 'are', 'was', 'not', 'but', 'can', 'our', 'how', 'what', 'when', 'where', 'which', 'please', 'thanks', 'thank', 'hello', 'there', 'would', 'could', 'should', 'does', 'into', 'about', 'they', 'them', 'will', 'just', 'want', 'need', 'help', 'sent', 'page']);
-
-function keywords(text: string) {
-    return [...new Set(text.toLowerCase().match(/[a-zà-ÿͰ-Ͽ0-9]{4,}/g) ?? [])].filter((w) => !STOP.has(w)).slice(0, 10);
-}
 
 export function wantsHuman(text: string, extra: string[]) {
     const t = ` ${text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ')} `;

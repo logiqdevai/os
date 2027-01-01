@@ -4,7 +4,7 @@ summary: Write messages, @mention people, add emoji, files, snippets, shared rec
 order: 30
 keywords: [send message, post, chat, mention, at mention, @channel, @here, emoji, reaction, attach file, upload, snippet, code snippet, edit snippet, share doc, share page, share checklist, share form, share poll, poll, create poll, vote in chat, docs card, share record, share project, share task, share customer, share contact, share deal, share ticket, share invoice, share proposal, share contract, record card, audio clip, voice message, video clip, record, dictate, dictation, speech to text, edit message, delete message]
 permissions: [messaging.messages.read, messaging.messages.post, projects.projects.read, tasks.tasks.read, crm.companies.read, crm.contacts.read, crm.deals.read, support.tickets.read, finance.invoices.read, proposals.proposals.read, contracts.contracts.read, docs.pages.read, docs.forms.read]
-mcp_tools: [messaging_messages_post, messaging_messages_list, messaging_messages_edit, messaging_messages_react, messaging_messages_delete]
+mcp_tools: [messaging_messages_post, messaging_messages_list, messaging_messages_edit, messaging_messages_react, messaging_messages_delete, messaging_drafts_list, messaging_drafts_get, messaging_drafts_save, messaging_drafts_delete, messaging_attachments_url, messaging_messages_get]
 related: [reply-in-a-thread, send-a-direct-message, find-mentions-saved-messages-and-search, schedule-forward-and-self-destructing-messages]
 ---
 

@@ -15,7 +15,7 @@ import type {
     ContractObligationStatus, ContractStatus, ContractVersionStatus, LookupItem, MemberRef, SignatureRequestStatus, SignerStatus,
 } from "@/features/contracts/interfaces/contracts.interfaces";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { MemberCell } from "@/components/ui/member-avatar";
+import { MemberCell, PersonAvatarImage, type AvatarPerson } from "@/components/ui/member-avatar";
 
 const STATUS_TONE: Record<ContractStatus, BadgeVariant> = {
     DRAFT: "neutral", INTERNAL_REVIEW: "warning", CUSTOMER_REVIEW: "warning", APPROVAL_REQUIRED: "warning", READY_FOR_SIGNATURE: "info", PARTIALLY_SIGNED: "violet",
@@ -48,6 +48,8 @@ interface PickerProps {
     kind: "members" | "companies" | "contacts" | "projects";
     value: string | null | undefined;
     valueLabel?: string | null;
+    /** `kind="members"`: the selected person, for the avatar before the options load. */
+    valuePerson?: AvatarPerson | null;
     onChange: (id: string | null, item?: LookupItem) => void;
     placeholder?: string;
     companyId?: string | null;
@@ -56,25 +58,30 @@ interface PickerProps {
     disabled?: boolean;
 }
 
-/** Searchable picker (Popover + Command) over GET /contracts/lookups/:kind. */
-export function ContractLookupPicker({ kind, value, valueLabel, onChange, placeholder = "Select…", companyId, ariaLabel, clearable = true, disabled }: PickerProps) {
+/** Searchable picker (Popover + Command) over GET /contracts/lookups/:kind. Members show their avatar (photo or initials). */
+export function ContractLookupPicker({ kind, value, valueLabel, valuePerson, onChange, placeholder = "Select…", companyId, ariaLabel, clearable = true, disabled }: PickerProps) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
     const q = useContractLookup(kind, useDebouncedValue(search), open || (!!value && !valueLabel), companyId ?? undefined);
     const items = q.data?.data ?? [];
-    const label = items.find((i) => i.id === value)?.label ?? valueLabel;
+    const selected = items.find((i) => i.id === value);
+    const label = selected?.label ?? valueLabel;
+    const person = kind === "members" && value ? selected?.person ?? valuePerson ?? (label ? { display_name: label } : null) : null;
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <div className="flex w-full items-center gap-1">
                 <PopoverTrigger asChild>
                     <Button type="button" variant="outline" role="combobox" aria-expanded={open} aria-label={ariaLabel} disabled={disabled} className="h-9 w-full min-w-0 justify-between font-normal">
-                        <span className={cn("truncate", !value && "text-muted-foreground")}>{value ? (label ?? "Selected") : placeholder}</span>
+                        <span className={cn("flex min-w-0 items-center gap-2", !value && "text-muted-foreground")}>
+                            {person && <PersonAvatarImage person={person} size="xs" />}
+                            <span className="truncate">{value ? (label ?? "Selected") : placeholder}</span>
+                        </span>
                         <ChevronsUpDown className="size-3.5 opacity-50" />
                     </Button>
                 </PopoverTrigger>
                 {clearable && value && !disabled && <Button type="button" variant="ghost" size="icon-sm" aria-label={`Clear ${ariaLabel}`} onClick={() => onChange(null)}><X /></Button>}
             </div>
-            <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-64 p-0" align="start">
+            <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-72 p-0" align="start">
                 <Command shouldFilter={false}>
                     <CommandInput placeholder="Search…" value={search} onValueChange={setSearch} />
                     <CommandList>
@@ -83,6 +90,7 @@ export function ContractLookupPicker({ kind, value, valueLabel, onChange, placeh
                             {items.map((i) => (
                                 <CommandItem key={i.id} value={i.id} onSelect={() => { onChange(i.id, i); setOpen(false); }}>
                                     <Check className={cn("size-4", i.id === value ? "opacity-100" : "opacity-0")} />
+                                    {kind === "members" && <PersonAvatarImage person={i.person ?? { display_name: i.label, email: i.email }} size="xs" />}
                                     <span className="truncate">{i.label}</span>
                                     {(i.sub || i.email) && <span className="ml-auto truncate text-xs text-muted-foreground">{i.sub ?? i.email}</span>}
                                 </CommandItem>

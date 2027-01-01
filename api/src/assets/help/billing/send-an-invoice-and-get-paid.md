@@ -4,7 +4,7 @@ summary: E-mail an invoice to the customer, share an online payment link, send r
 order: 30
 keywords: [send invoice, email invoice, reminder, overdue, chase payment, pay online, collect, dunning]
 permissions: [finance.invoices.send, finance.invoices.read, finance.payments.record]
-mcp_tools: [finance_invoices_send, finance_invoices_remind, finance_payment_links_create, finance_invoices_read]
+mcp_tools: [finance_invoices_send, finance_invoices_remind, finance_payment_links_create, finance_invoices_read, finance_invoices_checkout, finance_invoice_reminders_list, finance_dunning_policies_list, finance_dunning_policies_create, finance_dunning_policies_update, finance_dunning_policies_delete]
 related: [create-an-invoice, record-a-payment, share-a-payment-link, connect-a-payment-provider]
 ---
 

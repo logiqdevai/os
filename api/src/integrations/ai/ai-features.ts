@@ -25,6 +25,7 @@ export const AI_FEATURES = {
 
     'docs.index': { module: ModuleKey.BUSINESS_DOCS, label: 'Docs search index', description: 'Embeddings of Docs pages for semantic search and Q&A.' },
     'docs.ask': { module: ModuleKey.BUSINESS_DOCS, label: 'Ask Docs', description: 'Questions answered from Docs pages (search embedding and answer).' },
+    'docs.search': { module: ModuleKey.BUSINESS_DOCS, label: 'Docs semantic search', description: 'Embeddings of Docs search queries, matched by meaning against the indexed pages.' },
 
     'ledger.categorize': { module: ModuleKey.INCOME_EXPENSE, label: 'Expense categorization', description: 'Categories suggested for uncategorized income and expense records.' },
     'ledger.invoice_extract': { module: ModuleKey.INCOME_EXPENSE, label: 'Invoice import', description: 'Data read from uploaded supplier invoices and receipts.' },
@@ -38,6 +39,8 @@ export const AI_FEATURES = {
     'support.agent_answer': { module: ModuleKey.SUPPORT, label: 'Support AI agent', description: 'Answers the support AI agent sends to customers on its own.' },
     'support.agent_suggestion': { module: ModuleKey.SUPPORT, label: 'Support AI agent drafts', description: 'Answers the support AI agent drafts for a person to approve.' },
     'support.reply_suggestion': { module: ModuleKey.SUPPORT, label: 'Suggested replies', description: 'Reply suggestions for support agents.' },
+    'support.knowledge_index': { module: ModuleKey.SUPPORT, label: 'Help article index', description: 'Embeddings of published help-center articles for semantic search and the support AI.' },
+    'support.knowledge_search': { module: ModuleKey.SUPPORT, label: 'Help article retrieval', description: 'Embeddings of questions matched by meaning against help-center articles (suggested replies, AI agent, search).' },
     'support.summarize': { module: ModuleKey.SUPPORT, label: 'Conversation summaries', description: 'Summaries of support conversations.' },
     'support.draft_work_item': { module: ModuleKey.SUPPORT, label: 'Task from conversation', description: 'Tasks and tickets drafted from a support conversation.' },
     'support.work_detection': { module: ModuleKey.SUPPORT, label: 'Work detection', description: 'Incoming support messages checked for work to do (task or ticket), with a draft.' },

@@ -3,7 +3,7 @@ import { ModuleKey } from 'generated/prisma';
 import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { TeamsService } from './teams.service';
-import { CreateTeamSchema } from './dto/create-team.dto';
+import { AddTeamMemberSchema, CreateTeamSchema, UpdateTeamSchema } from './dto/create-team.dto';
 import { TeamQuerySchema } from './dto/team-query.schema';
 
 /** REFERENCE MCP ADAPTER — one tool per agent-useful permission, same service methods as REST. */
@@ -62,6 +62,35 @@ export class TeamsMcp implements OnModuleInit {
                 sensitive: true,
                 input: z.object({ id: z.string().uuid() }),
                 handler: (ctx, args) => this.teams.restore(ctx, args.id),
+            },
+            {
+                name: 'organizations_teams_update',
+                description: 'Update a team (name, description, kind, task key, branch, parent team). Send only the fields to change.',
+                permission: 'organizations.teams.manage',
+                module: ModuleKey.ADMINISTRATION,
+                resource_type: 'team',
+                input: UpdateTeamSchema.extend({ id: z.string().uuid() }),
+                handler: (ctx, { id, ...dto }) => this.teams.update(ctx, id, dto),
+            },
+            {
+                name: 'organizations_teams_members_add',
+                description: 'Add a member to a team with an optional free-text team_role (updates the role if already in the team). Team-scoped permissions apply immediately.',
+                permission: 'organizations.teams.members.manage',
+                module: ModuleKey.ADMINISTRATION,
+                resource_type: 'team_member',
+                sensitive: true,
+                input: AddTeamMemberSchema.extend({ id: z.string().uuid().describe('ID of the team.') }),
+                handler: (ctx, { id, ...dto }) => this.teams.addMember(ctx, id, dto),
+            },
+            {
+                name: 'organizations_teams_members_remove',
+                description: 'Remove a member from a team (kept in the history). Team-scoped permissions apply immediately.',
+                permission: 'organizations.teams.members.manage',
+                module: ModuleKey.ADMINISTRATION,
+                resource_type: 'team_member',
+                sensitive: true,
+                input: z.object({ id: z.string().uuid().describe('ID of the team.'), membership_id: z.string().uuid().describe('ID of the member (membership) to remove.') }),
+                handler: (ctx, args) => this.teams.removeMember(ctx, args.id, args.membership_id),
             },
         ]);
     }

@@ -4,7 +4,7 @@ summary: Give money back to a customer, in full or in part, through your payment
 order: 80
 keywords: [refund, money back, chargeback, return payment, partial refund, reverse payment]
 permissions: [finance.payments.refund, finance.refunds.approve, finance.payments.read]
-mcp_tools: [finance_payments_refund, finance_approvals_read]
+mcp_tools: [finance_payments_refund, finance_approvals_read, finance_refunds_list, finance_refunds_approve, finance_refunds_reject]
 related: [record-a-payment, issue-a-credit-note, approve-invoices-and-refunds]
 ---
 

@@ -16,6 +16,7 @@ export class DelegationsMcp implements OnModuleInit {
         const base = { permission: 'users.delegations.manage', module: ModuleKey.ADMINISTRATION, resource_type: 'delegation' } as const;
         this.registry.registerMany([
             { ...base, name: 'users_delegations_list', description: 'List delegations (who temporarily holds whose permissions, scope, period, status).', input: DelegationQuerySchema, handler: (ctx, args) => this.delegations.findAll(ctx, args) },
+            { ...base, name: 'users_delegations_get', description: 'Get one delegation: delegator, delegate, delegated keys or roles, scope, period, status and reason.', input: z.object({ id: z.string().uuid() }), handler: (ctx, args) => this.delegations.get(ctx, args.id) },
             {
                 ...base,
                 name: 'users_delegations_create',

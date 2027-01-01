@@ -4,7 +4,7 @@ summary: Save scripts as plugins with simple inputs, so everyone in the organiza
 order: 63
 keywords: [plugin, plugins, widget, custom tool, canvas tool, starter plugin, sticky grid, rename layers, color palette, extensions]
 permissions: [boards.libraries.manage, boards.scripts.run, boards.boards.update, boards.boards.read]
-mcp_tools: [boards_plugins_list, boards_plugin_run, boards_plugin_upsert, boards_plugin_delete]
+mcp_tools: [boards_plugins_list, boards_plugin_run, boards_plugin_upsert, boards_plugin_delete, boards_plugins_get, boards_plugin_starters_list]
 related: [plugin-api-scripts, edit-a-board-together]
 ---
 

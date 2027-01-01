@@ -1,5 +1,7 @@
-import type { ApprovalDecision, ApprovalStatus, DocumentScopeKind, DocumentStatus, DocumentTypeGroup, FolderTemplateTarget, RetentionAction, RetentionAnchor, SharePermission, ShareStatus, ShareSubjectType, VaultEntryType, VaultGrantSubjectType, VaultScope } from "@/features/files/interfaces/files.interfaces";
+import type { ApprovalDecision, ApprovalStatus, DocumentScopeKind, DocumentSource, DocumentStatus, DocumentTypeGroup, FolderTemplateTarget, RetentionAction, RetentionAnchor, SharePermission, ShareStatus, ShareSubjectType, VaultEntryType, VaultGrantSubjectType, VaultScope } from "@/features/files/interfaces/files.interfaces";
 import type { DropdownOption } from "@/lib/dropdown-option-label.utils";
+import type { ModuleKey } from "@/config/apps/app.types";
+import { ModuleKeyOptions } from "@/config/constants/dropdowns/admin/module-key.options";
 
 /** Canonical labels for Documents & Files enums (17). */
 export const DocumentStatusOptions: DropdownOption<DocumentStatus>[] = [
@@ -21,6 +23,26 @@ export const DocumentTypeFilterOptions: DropdownOption<DocumentTypeGroup | "all"
     { id: "audio", label: "Audio" },
     { id: "archive", label: "Archives" },
     { id: "text", label: "Text" },
+];
+
+/** How a document arrived (17 §5). */
+export const DocumentSourceOptions: DropdownOption<DocumentSource>[] = [
+    { id: "UPLOAD", label: "Uploaded" },
+    { id: "PORTAL_UPLOAD", label: "Client portal upload" },
+    { id: "EMAIL_CAPTURE", label: "Email" },
+    { id: "GENERATED", label: "Generated" },
+    { id: "URL_IMPORT", label: "Imported from a link" },
+    { id: "EXTERNAL_LINK", label: "External link" },
+    { id: "OCR_INTAKE", label: "Scanned (OCR)" },
+    { id: "API", label: "API or integration" },
+];
+export const DocumentSourceFilterOptions: DropdownOption<DocumentSource | "all">[] = [{ id: "all", label: "Any source" }, ...DocumentSourceOptions];
+
+/** Module a document came from (`source_module`); `none` = added in Files itself. */
+export const DocumentSourceModuleFilterOptions: DropdownOption<ModuleKey | "none" | "all">[] = [
+    { id: "all", label: "Any app" },
+    { id: "none", label: "Files (added here)" },
+    ...ModuleKeyOptions.filter((o) => o.id !== "DOCUMENTS"),
 ];
 
 export const ShareSubjectTypeOptions: DropdownOption<ShareSubjectType>[] = [

@@ -30,13 +30,14 @@ export function PortalHelpPage() {
                         <ul className="divide-y divide-border-soft">{results.data.data.map((a) => <li key={a.id}><Link to={Routes.portal.helpArticle(a.slug)} className="block py-2.5 hover:underline"><div className="text-[13px] font-medium">{a.title}</div>{a.summary && <div className="text-xs text-muted-foreground">{a.summary}</div>}</Link></li>)}</ul>
                     </PortalCard>
                 )
-            ) : !home.data.categories.length && !home.data.popular.length ? (
-                <EmptyState icon={BookOpen} title="No articles yet" description="The team hasn't published help articles yet." />
+            ) : !home.data.categories.some((c) => c._count.articles > 0) && !home.data.popular.length && !home.data.faqs.length ? (
+                // No published articles or FAQs: empty categories alone show nothing useful.
+                <EmptyState card icon={BookOpen} title="No articles yet" description="The team hasn't published help articles or FAQs yet. Open a request if you need help." />
             ) : (
                 <div className="space-y-5">
-                    {home.data.categories.length > 0 && (
+                    {home.data.categories.some((c) => c._count.articles > 0) && (
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            {home.data.categories.map((c) => (
+                            {home.data.categories.filter((c) => c._count.articles > 0).map((c) => (
                                 <button key={c.id} type="button" onClick={() => setCategory(c.slug)} className="rounded-xl border border-border bg-card p-4 text-left transition-colors hover:bg-secondary/50">
                                     <div className="font-medium text-foreground">{c.name}</div>
                                     {c.description && <div className="mt-1 text-[13px] text-muted-foreground">{c.description}</div>}

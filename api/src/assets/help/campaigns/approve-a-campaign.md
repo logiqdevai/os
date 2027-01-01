@@ -21,6 +21,9 @@ You need permission to manage communication settings.
 1. Finish the campaign wizard up to the **Review** step.
 2. Click **Submit for approval**. The status becomes **Waiting for approval**.
 
+The approvers you name get a notification that opens the campaign. When you name nobody, everyone who may approve
+campaigns is notified.
+
 ## Approve or reject
 You need permission to approve campaigns.
 

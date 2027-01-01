@@ -1,5 +1,6 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { IsArray, IsBoolean, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { z } from 'zod';
 
 export class UpdateDocumentSettingsDto {
     @ApiProperty({ required: false, example: 104857600, description: 'Largest single upload in bytes, from 1024 (1 KB) to 209715200 (200 MB). Defaults to 104857600 (100 MB).' })
@@ -96,3 +97,29 @@ export class CreateCategoryDto {
 }
 
 export class UpdateCategoryDto extends PartialType(CreateCategoryDto) { }
+
+/** MCP twin of UpdateDocumentSettingsDto. */
+export const UpdateDocumentSettingsSchema = z.object({
+    max_file_size_bytes: z.number().int().min(1024).max(200 * 1024 * 1024).optional().describe('Largest single upload in bytes, 1024–209715200.'),
+    allowed_mime_types: z.array(z.string()).optional().describe('MIME types accepted for upload (wildcards such as `image/*`). Empty accepts every type except blocked extensions.'),
+    blocked_extensions: z.array(z.string()).optional().describe('File extensions that are always rejected.'),
+    folder_max_depth: z.number().int().min(1).max(20).optional().describe('How many levels deep folders can be nested, 1–20.'),
+    public_links_enabled: z.boolean().optional().describe('Whether public share links can be created.'),
+    public_link_max_days: z.number().int().min(1).max(365).optional().describe('Longest lifetime of a public link in days, 1–365.'),
+    default_share_expiry_days: z.number().int().min(1).max(3650).optional().describe('Expiry in days for shares created without one, 1–3650.'),
+    signed_url_ttl_seconds: z.number().int().min(60).max(86400).optional().describe('Lifetime of signed download and preview URLs in seconds, 60–86400.'),
+    watermark_customer_documents: z.boolean().optional().describe('Whether new customer-facing shares are watermarked by default.'),
+    portal_upload_enabled: z.boolean().optional().describe('Whether Customer Portal users can upload files where permitted.'),
+});
+
+/** MCP twin of CreateCategoryDto. */
+export const CreateCategorySchema = z.object({
+    name: z.string().min(1).max(80).describe('Name of the category, unique in the organization.'),
+    description: z.string().max(500).optional().describe('What the category is for.'),
+    color: z.string().max(30).optional().describe('Color token, for example `info`, `success`, `warning`, `danger`, `violet` or `neutral`.'),
+    is_sensitive: z.boolean().optional().describe('Sensitive categories have downloads audited; new documents in them default to sensitive.'),
+    customer_visible_default: z.boolean().optional().describe('Whether new documents in this category are visible to customers by default.'),
+});
+
+/** MCP twin of UpdateCategoryDto. */
+export const UpdateCategorySchema = CreateCategorySchema.partial();

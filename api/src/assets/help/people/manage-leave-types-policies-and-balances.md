@@ -4,7 +4,7 @@ summary: Set up the kinds of leave, how many days people get, company holidays, 
 order: 50
 keywords: [leave policy, leave types, entitlement, accrual, carry over, public holidays, adjust balance, allowance, archive policy, restore policy]
 permissions: [employees.leave.manage_policies, employees.leave.manage_balances, employees.settings.manage]
-mcp_tools: [employees_leave_balances_read]
+mcp_tools: [employees_leave_balances_read, employees_leave_types_list, employees_leave_types_create, employees_leave_types_update, employees_leave_types_archive, employees_leave_types_restore, employees_leave_policies_list, employees_leave_policies_create, employees_leave_policies_update, employees_leave_policies_archive, employees_leave_policies_restore, employees_leave_policies_assign, employees_leave_policy_assignments_list, employees_holidays_list, employees_holidays_create, employees_holidays_update, employees_holidays_delete, employees_branch_holidays_list, employees_branch_holidays_create, employees_branch_holidays_delete, employees_leave_balance_transactions_list, employees_leave_balances_adjust, employees_leave_calendar_read, employees_settings_get, employees_settings_update]
 related: [request-leave, approve-leave-requests]
 ---
 

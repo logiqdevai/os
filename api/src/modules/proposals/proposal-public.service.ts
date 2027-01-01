@@ -8,10 +8,15 @@ import { LIVE_STATUSES, ProposalsService } from './proposals.service';
 import { ProposalMailer } from './proposal-mailer.service';
 import { ProposalPdfService } from './proposal-pdf.service';
 import { PublicCommentDto, PublicDecisionDto, PublicEngagementDto } from './dto/proposal.dto';
-import { computeTotals, maskEmail, num, renderVariables } from './utils/proposal.utils';
+import { computeTotals, maskEmail, num } from './utils/proposal.utils';
+import { fillTemplateVariables } from '@/shared/utils/templates/template-variables.utils';
+import { PUBLIC_ORGANIZATION_SELECT, publicOrganization } from '@/shared/utils/organization/public-organization.utils';
+import { emailLabels } from '@/shared/i18n/email-labels';
+import { fillLabel } from '@/shared/i18n/document-labels';
 import { RateLimiter } from '../../shared/utils/rate-limiter/rate-limiter';
-import { organizationLogoUrl } from '@/shared/media/media-urls';
-import { documentLabels } from '@/shared/i18n/document-labels';
+import { documentLabels, publicFooterLabels } from '@/shared/i18n/document-labels';
+import { proposalPageLabels } from '@/shared/i18n/proposal-page-labels';
+import { signaturePadLabels } from '@/shared/i18n/signing-labels';
 import { externalContext } from '../../shared/authorization/utils/system-context.utils';
 import { PublicRequestMeta } from './interfaces/proposal-public.interface';
 import { sha256, newVerificationCode } from '../../shared/utils/crypto/hash.utils';
@@ -51,7 +56,7 @@ export class ProposalPublicService {
             include: {
                 proposal: {
                     include: {
-                        organization: { select: { id: true, display_name: true, logo_key: true } },
+                        organization: { select: { id: true, ...PUBLIC_ORGANIZATION_SELECT } },
                         company: { select: { name: true } },
                         contact: { select: { id: true, first_name: true, last_name: true, email: true } },
                     },
@@ -91,10 +96,17 @@ export class ProposalPublicService {
         const p = await this.load(token);
         const state = this.stateOf(p.status);
         const header = {
-            organization: { name: p.organization.display_name, logo_url: organizationLogoUrl(p.organization.logo_key) },
+            /** The agency's public details (logo, name, address, contacts) for the page header and footer. */
+            organization: publicOrganization(p.organization),
             proposal: { number: p.number, title: p.title, currency: p.currency, language: p.language, valid_until: p.valid_until, status: p.status, requires_contract: p.requires_contract },
             /** Fixed document wording (headings, totals) in the proposal's language. */
             labels: documentLabels(p.language),
+            /** The signature pad and its Draw / Type switch, in the proposal's language. */
+            signature_labels: signaturePadLabels(p.language),
+            /** The page's own wording (buttons, forms, states) in the proposal's language (`shared/i18n/proposal-page-labels.ts`). */
+            page_labels: proposalPageLabels(p.language),
+            /** Captions of the agency details in the page footer (VAT, registration number). */
+            footer_labels: publicFooterLabels(p.language),
         };
         if (state === 'CANCELLED') return { state, ...header };
         if (!(await this.assertAccess(p, meta))) {
@@ -111,13 +123,18 @@ export class ProposalPublicService {
             },
         });
         const vars = (version.variables ?? {}) as Record<string, string>;
-        const [decision, comments] = await Promise.all([
+        const [decision, comments, lastView] = await Promise.all([
             this.prisma.proposalAcceptance.findFirst({ where: { proposal_id: p.id, version_id: version.id }, orderBy: { created_at: 'desc' }, select: { decision: true, signer_name: true, signer_title: true, created_at: true, feedback: true, selected_optional_item_ids: true } }),
             this.prisma.proposalComment.findMany({ where: { proposal_id: p.id, is_internal: false }, orderBy: { created_at: 'asc' }, select: { id: true, body: true, created_at: true, section_id: true, author_contact_id: true, author_membership_id: true, author_name: true } }),
+            // The customer's previous view (before this one is recorded): tells them a newer version was sent since.
+            this.prisma.proposalEvent.findFirst({ where: { proposal_id: p.id, type: ProposalEventType.VIEWED, version_id: { not: null } }, orderBy: { created_at: 'desc' }, select: { version_id: true } }),
         ]);
+        const lastViewedVersion = lastView?.version_id && lastView.version_id !== version.id
+            ? await this.prisma.proposalVersion.findUnique({ where: { id: lastView.version_id }, select: { version_number: true } })
+            : null;
 
         if (state === 'ACTIVE') {
-            const recent = await this.prisma.proposalEvent.findFirst({ where: { proposal_id: p.id, type: ProposalEventType.VIEWED, ip_address: meta.ip ?? null, created_at: { gte: new Date(Date.now() - 30 * 60_000) } } });
+            const recent = await this.prisma.proposalEvent.findFirst({ where: { proposal_id: p.id, version_id: version.id, type: ProposalEventType.VIEWED, ip_address: meta.ip ?? null, created_at: { gte: new Date(Date.now() - 30 * 60_000) } } });
             const now = new Date();
             await this.prisma.proposal.update({
                 where: { id: p.id },
@@ -147,8 +164,10 @@ export class ProposalPublicService {
             version: {
                 version_number: version.version_number,
                 sent_at: version.sent_at,
-                payment_terms: renderVariables(version.payment_terms, vars),
-                sections: version.sections.map((s) => ({ id: s.id, type: s.type, title: s.title, body: renderVariables(s.body, vars) })),
+                /** Version the customer saw last time when an older one (null: first view, or the same version). */
+                previous_viewed_version_number: lastViewedVersion && lastViewedVersion.version_number < version.version_number ? lastViewedVersion.version_number : null,
+                payment_terms: fillTemplateVariables(version.payment_terms, vars),
+                sections: version.sections.map((s) => ({ id: s.id, type: s.type, title: s.title, body: fillTemplateVariables(s.body, vars) })),
                 line_items: lines,
                 payment_schedule: version.payment_schedule.map((s) => ({ name: s.name, trigger: s.trigger, percentage: s.percentage, amount: s.amount, due_date: s.due_date, milestone_name: s.milestone_name, frequency: s.frequency })),
                 totals: this.quote(version.line_items, decision?.selected_optional_item_ids ?? version.line_items.filter((l) => l.is_optional && l.selected_by_customer).map((l) => l.id)),
@@ -194,6 +213,8 @@ export class ProposalPublicService {
         const p = await this.activeOrThrow(token, meta);
         if (dto.decision === ProposalCustomerDecision.ACCEPTED && !dto.terms_accepted) throw new BadRequestException({ message: 'Please confirm that you accept the terms', code: 'terms_not_accepted' });
         if (dto.decision !== ProposalCustomerDecision.ACCEPTED && !dto.feedback?.trim()) throw new BadRequestException({ message: 'Tell us what you would like to change or why you decline', code: 'feedback_required' });
+        const drawn = dto.decision === ProposalCustomerDecision.ACCEPTED && dto.signature_type === 'DRAWN';
+        if (drawn && !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(dto.signature_data_url ?? '')) throw new BadRequestException({ message: 'Draw your signature to accept', code: 'signature_image_required' });
         const versionId = p.sent_version_id as string;
         const selected = await this.optionalIds(versionId, dto.selected_optional_item_ids ?? []);
         const now = new Date();
@@ -207,7 +228,8 @@ export class ProposalPublicService {
                     proposal_id: p.id, version_id: versionId, decision: dto.decision, contact_id: p.contact_id,
                     signer_name: dto.signer_name.trim(), signer_email: dto.signer_email.toLowerCase(), signer_title: dto.signer_title ?? null,
                     terms_accepted: !!dto.terms_accepted, selected_optional_item_ids: selected, feedback: dto.feedback ?? null,
-                    signature_metadata: { method: 'typed_name', typed_name: dto.signer_name.trim(), accepted_at: now.toISOString() },
+                    // The signature image (drawn on the shared signature pad) is kept with the acceptance as evidence.
+                    signature_metadata: { method: drawn ? 'drawn' : 'typed_name', typed_name: dto.signer_name.trim(), ...(drawn && { image_data_url: dto.signature_data_url }), accepted_at: now.toISOString() },
                     ip_address: meta.ip ?? null, user_agent: meta.user_agent ?? null,
                 },
             });
@@ -254,9 +276,14 @@ export class ProposalPublicService {
             throw new NotFoundException({ message: 'Section not found', code: 'reference_not_found' });
         }
         const contactName = p.contact ? `${p.contact.first_name} ${p.contact.last_name ?? ''}`.trim().toLowerCase() : '';
-        const isContact = contactName && dto.author_name.trim().toLowerCase() === contactName;
+        const email = dto.author_email?.trim().toLowerCase() || null;
+        const isContact = (contactName && dto.author_name.trim().toLowerCase() === contactName) || (!!email && email === p.contact?.email?.toLowerCase());
         const c = await this.prisma.proposalComment.create({
-            data: { proposal_id: p.id, version_id: p.sent_version_id, section_id: dto.section_id ?? null, author_contact_id: isContact ? p.contact_id : null, author_name: dto.author_name.trim(), is_internal: false, body: dto.body },
+            data: {
+                proposal_id: p.id, version_id: p.sent_version_id, section_id: dto.section_id ?? null, author_contact_id: isContact ? p.contact_id : null, author_name: dto.author_name.trim(),
+                // Staff see who wrote it: the email the customer typed, else the matching contact's.
+                author_email: email ?? (isContact ? p.contact?.email ?? null : null), is_internal: false, body: dto.body,
+            },
         });
         await this.prisma.proposalEvent.create({ data: { proposal_id: p.id, version_id: p.sent_version_id, type: ProposalEventType.COMMENTED, actor_contact_id: p.contact_id, ip_address: meta.ip ?? null, user_agent: meta.user_agent ?? null, metadata: { comment_id: c.id, author_name: dto.author_name } } });
         this.events.publish(externalContext(p.organization_id, meta), {
@@ -324,7 +351,8 @@ export class ProposalPublicService {
         });
         if (await this.mailer.enabled(p.organization_id, p.branch_id)) {
             try {
-                await this.mailer.send(p.organization_id, normalized, `Your code for proposal ${p.number}`, [`Your verification code is ${code}. It expires in 10 minutes.`, `If you did not ask for it, ignore this email.`], undefined, { branchId: p.branch_id });
+                const l = emailLabels(p.language);
+                await this.mailer.send(p.organization_id, normalized, fillLabel(l.proposal_code_subject, { number: p.number }), [fillLabel(l.proposal_code_body, { code }), l.ignore_if_not_you], undefined, { branchId: p.branch_id, language: p.language });
             } catch {
                 /* the customer can request a new code */
             }

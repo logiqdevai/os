@@ -4,7 +4,7 @@ summary: Add time after the fact, either with the Log time form or by typing hou
 order: 20
 keywords: [log time, add hours, time entry, manual entry, timesheet, billable hours, record hours, edit time entry, delete time entry, restore time entry, trash]
 permissions: [time.entries.create_own, time.entries.update_own, time.entries.delete_own, time.entries.update_team, time.trash.manage]
-mcp_tools: [time_entries_create, time_entries_update, time_entries_delete, time_timesheets_week, time_trash_list, time_trash_restore]
+mcp_tools: [time_entries_create, time_entries_update, time_entries_delete, time_timesheets_week, time_trash_list, time_trash_restore, time_entries_week_save, time_projects_lookup, time_tasks_lookup, time_tickets_lookup, time_activity_types_list]
 related: [start-a-timer, submit-your-timesheet, accept-time-suggestions, restore-from-the-trash]
 ---
 

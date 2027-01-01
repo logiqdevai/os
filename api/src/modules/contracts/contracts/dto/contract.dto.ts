@@ -6,6 +6,7 @@ import {
 import { ContractObligationStatus, ContractPartyType, ContractRelationKind, ContractRenewalDecisionType, ContractRenewalType, ContractStatus, ContractTerminationType } from 'generated/prisma';
 import { z } from 'zod';
 import { BaseListQuerySchema, boolish, csv } from '@/shared/utils/pagination/pagination.utils';
+import { dateString } from '@/shared/utils/zod/zod-fields.utils';
 
 export class SignatoryDto {
     @ApiProperty({ required: false, description: 'Membership ID when the signatory is a member of your organization (agency side).' }) @IsOptional() @IsUUID() membership_id?: string;
@@ -38,7 +39,7 @@ export class CreateContractDto {
     @ApiProperty({ required: false, description: 'Proposal the contract comes from.' }) @IsOptional() @IsUUID() proposal_id?: string;
     @ApiProperty({ required: false, description: 'Accepted proposal version whose customer-visible sections become the contract text (when no template applies).' }) @IsOptional() @IsUUID() proposal_version_id?: string;
     @ApiProperty({ required: false, example: 'EUR', description: 'ISO 4217 currency code. Defaults to the customer company currency, else the organization default.' }) @IsOptional() @IsString() @Length(3, 3) currency?: string;
-    @ApiProperty({ required: false, example: 'en', description: 'Language of the document wording (section titles, PDF labels). Defaults to the template or proposal language, else `en`.' }) @IsOptional() @IsString() @MaxLength(10) language?: string;
+    @ApiProperty({ required: false, example: 'en', description: 'Language of the document wording (section titles, PDF labels), the signing page and the signing emails. Defaults to the language of the proposal it comes from, else the template language, else `en`.' }) @IsOptional() @IsString() @MaxLength(10) language?: string;
     @ApiProperty({ required: false, example: '2027-01-01', description: 'Date the contract takes legal effect (ISO 8601). A fully signed contract becomes `ACTIVE` at signature when this date (or `start_date`) is today or earlier.' }) @IsOptional() @IsDateString() effective_date?: string;
     @ApiProperty({ required: false, example: '2027-01-01', description: 'Start of the service term (ISO 8601).' }) @IsOptional() @IsDateString() start_date?: string;
     @ApiProperty({ required: false, example: '2027-12-31', description: 'End of the term (ISO 8601). Used for renewals, expiry windows and the notice deadline.' }) @IsOptional() @IsDateString() end_date?: string;
@@ -53,7 +54,7 @@ export class CreateContractDto {
     @ApiProperty({ required: false, description: 'Recurring value per billing period. Confidential.' }) @IsOptional() @IsNumber() @Min(0) recurring_value?: number;
     @ApiProperty({ required: false, example: 'monthly', description: 'Billing frequency: `monthly`, `quarterly`, `annual`, `milestone` or `custom`.' }) @IsOptional() @IsIn(['monthly', 'quarterly', 'annual', 'milestone', 'custom']) billing_frequency?: string;
     @ApiProperty({ required: false, example: 'Net 30', description: 'Payment terms in plain text. Confidential: changing it needs `contracts.confidential_terms.read`.' }) @IsOptional() @IsString() @MaxLength(500) payment_terms?: string;
-    @ApiProperty({ required: false, description: 'Whether the customer can see the contract in the customer portal (default `false`).' }) @IsOptional() @IsBoolean() customer_visible?: boolean;
+    @ApiProperty({ required: false, description: 'Whether the customer can see the contract in the customer portal (default `false`). Contracts sent for signature or signed are shown there regardless.' }) @IsOptional() @IsBoolean() customer_visible?: boolean;
     @ApiProperty({ required: false, description: 'Whether the contract involves processing personal data (default `false`). Used by approval rules and the AI review.' }) @IsOptional() @IsBoolean() processes_personal_data?: boolean;
     @ApiProperty({ type: [PartyDto], required: false, description: 'Parties and signatories. Defaults to your organization (`AGENCY`) plus the primary company (`CUSTOMER`) without signatories.' }) @IsOptional() @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => PartyDto) parties?: PartyDto[];
     @ApiProperty({ type: [String], required: false, description: 'Projects to link. The first one gets the role `primary`, the others `related`.' }) @IsOptional() @IsArray() @IsUUID('all', { each: true }) project_ids?: string[];
@@ -146,6 +147,8 @@ export const CreateContractSchema = z.object({
     notice_days: z.number().int().min(0).optional(),
     total_value: z.number().min(0).optional(),
     payment_terms: z.string().max(500).optional(),
+    language: z.string().max(10).optional().describe('Language of the contract wording, PDF, signing page and signing emails (e.g. `el`). Defaults to the proposal or template language, else `en`.'),
+    customer_visible: z.boolean().optional().describe('Show the contract in the customer portal. Contracts sent for signature or signed are shown there anyway.'),
     project_ids: z.array(z.string().uuid()).optional(),
 });
 
@@ -161,3 +164,71 @@ export const TerminateContractSchema = z.object({
 });
 
 export const ObligationStatusValues = ContractObligationStatus;
+
+// --- Zod twins for MCP tools (same fields and limits as the DTO classes above) ----------
+
+export const SignatorySchema = z.object({
+    membership_id: z.string().uuid().optional().describe('Membership ID when the signatory is a member of your organization (agency side).'),
+    contact_id: z.string().uuid().optional().describe('CRM contact ID when the signatory is a customer contact.'),
+    name: z.string().min(1).max(160).describe('Full name as it appears on the signature block.'),
+    title: z.string().max(120).optional().describe('Job title shown under the name.'),
+    email: z.string().email().describe('Email the signing invitation and one-time codes go to.'),
+    phone: z.string().max(20).optional().describe('Phone number in E.164 format (enables SMS identity codes).'),
+    is_required: z.boolean().optional().describe('Whether this person must sign (default `true`).'),
+});
+
+export const PartySchema = z.object({
+    party_type: z.nativeEnum(ContractPartyType).describe('`AGENCY` is your own organization; `CUSTOMER` is the client.'),
+    company_id: z.string().uuid().optional().describe('CRM company this party represents.'),
+    legal_name: z.string().min(1).max(200).describe('Legal name printed in the contract.'),
+    address: z.record(z.string(), z.unknown()).optional().describe('Postal address as an object of strings (`street`, `city`, `postcode`, `country`).'),
+    registration_number: z.string().max(60).optional(),
+    vat_number: z.string().max(60).optional(),
+    signatories: z.array(SignatorySchema).max(20).optional().describe('People who sign for this party, in signing order.'),
+});
+
+export const SetPartiesSchema = z.object({
+    parties: z.array(PartySchema).max(10).describe('The complete list of parties, in display order. Replaces all existing parties and signatories.'),
+});
+
+export const LinkProjectSchema = z.object({
+    project_id: z.string().uuid().describe('Project to link.'),
+    role: z.enum(['primary', 'sow', 'related']).optional().describe('How the project relates to the contract. Default `related`.'),
+});
+
+export const RenewalDecisionSchema = z.object({
+    decision: z.nativeEnum(ContractRenewalDecisionType).describe('`RENEW` or `DO_NOT_RENEW`.'),
+    reason: z.string().max(2000).optional().describe('Why the decision was taken.'),
+});
+
+export const RenewContractSchema = z.object({
+    term_months: z.number().int().min(1).max(240).optional().describe('Length of the renewal term in months. Defaults to the contract renewal term, else 12.'),
+    effective_date: dateString.optional().describe('Start of the renewal term (YYYY-MM-DD). Defaults to the day after the current end date, or today.'),
+    value_change_type: z.enum(['none', 'percent', 'amount']).optional().describe('How `value_change` adjusts the total value: `none` (default), `percent` or `amount`.'),
+    value_change: z.number().optional().describe('Percentage (e.g. `5` for +5%) or amount in the contract currency. Negative values lower it.'),
+    title: z.string().max(200).optional().describe('Title of the renewal contract. Defaults to "<title> — renewal".'),
+});
+
+export const AmendmentChangeSchema = z.object({
+    section_key: z.string().max(60).describe('Key of the section to change, or of the new section for `add`.'),
+    action: z.enum(['replace', 'add', 'remove']).describe('`replace` swaps title and text (adds when missing), `add` appends, `remove` deletes.'),
+    title: z.string().max(200).optional(),
+    text: z.string().max(100_000).optional().describe('New section text in Markdown.'),
+});
+
+export const AmendContractSchema = z.object({
+    kind: z.enum([ContractRelationKind.AMENDMENT, ContractRelationKind.CHANGE_ORDER, ContractRelationKind.SOW]).describe('Kind of child contract: `AMENDMENT`, `CHANGE_ORDER` or `SOW`.'),
+    title: z.string().max(200).optional().describe('Defaults to "<parent title> — <Kind> <n>".'),
+    reason: z.string().max(2000).optional().describe('Why the change is made (stored in the audit event).'),
+    changes: z.array(AmendmentChangeSchema).optional().describe('Section changes applied, in order, to a copy of the signed text.'),
+    effective_date: dateString.optional().describe('Date the change takes effect (YYYY-MM-DD); also the child start date.'),
+    value_delta: z.number().optional().describe('Value of the change; stored as the child total value (negative becomes 0).'),
+});
+
+export const CONTRACT_LOOKUP_KINDS = ['members', 'companies', 'contacts', 'projects'] as const;
+
+export const ContractLookupSchema = z.object({
+    kind: z.enum(CONTRACT_LOOKUP_KINDS).describe('What to look up: `members`, `companies`, `contacts` or `projects`.'),
+    search: z.string().max(200).optional().describe('Case-insensitive text: name or email for members and contacts, name for companies and projects.'),
+    company_id: z.string().uuid().optional().describe('With `kind=contacts`: only contacts of this CRM company.'),
+});

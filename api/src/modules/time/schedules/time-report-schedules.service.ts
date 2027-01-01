@@ -6,12 +6,13 @@ import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
 import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
+import { EmailBrandingService } from '@/shared/email/email-branding.service';
+import { renderEmail } from '@/shared/email/email-layout';
 import { StorageService } from '@/shared/services/storage/storage.service';
 import { MessagesService } from '@/modules/communications/messages/messages.service';
 import { toDateOnly } from '../common/time-dates';
 import { TimeReportsService } from '../reports/time-reports.service';
 import { SCHEDULE_REPORTS, ScheduleInput } from './dto/time-report-schedules.dto';
-import { escapeHtml } from '@/shared/utils/html/escape-html.utils';
 import { addDays, isoDate } from '@/shared/utils/dates/date.utils';
 import { MEMBER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 
@@ -37,6 +38,7 @@ export class TimeReportSchedulesService {
         private readonly storage: StorageService,
         private readonly reports: TimeReportsService,
         private readonly messages: MessagesService,
+        private readonly branding: EmailBrandingService,
     ) { }
 
     reportKeys() {
@@ -134,10 +136,13 @@ export class TimeReportSchedulesService {
         const title = `${s.name}: ${isoDate(from)} – ${isoDate(to)}`;
         const rows = summary.groups.slice(0, 25);
         const hours = (m?: number) => ((m ?? 0) / 60).toFixed(1);
-        const html = `<h2 style="font-family:sans-serif">${escapeHtml(title)}</h2><table cellpadding="6" style="border-collapse:collapse;font-family:sans-serif;font-size:14px">`
-            + `<tr><th align="left">${escapeHtml(report.label.replace('Hours by ', ''))}</th><th align="right">Hours</th><th align="right">Billable</th></tr>`
-            + rows.map((r) => `<tr><td>${escapeHtml(r.label)}</td><td align="right">${hours(r.total_minutes)}</td><td align="right">${hours(r.billable_minutes)}</td></tr>`).join('')
-            + `</table><p style="font-family:sans-serif;font-size:13px">${file.row_count} entries. Download the CSV in Logiqdev → Time → Reports → Scheduled.</p>`;
+        const { branding, language } = await this.branding.forOrganization(s.organization_id);
+        const { html, text } = renderEmail(branding, language, {
+            heading: title,
+            paragraphs: [`${report.label}: ${file.row_count} entries.`],
+            items: rows.map((r) => ({ title: r.label, body: `${hours(r.total_minutes)} h · ${hours(r.billable_minutes)} h billable` })),
+            note: 'Download the CSV in Logiqdev → Time → Reports → Scheduled.',
+        });
 
         // In-app (14) for member recipients; e-mail (11) for members and external addresses.
         if (s.recipient_membership_ids.length) {
@@ -153,7 +158,7 @@ export class TimeReportSchedulesService {
         const failures: string[] = [];
         for (const address of to_addresses) {
             try {
-                const msg = await this.messages.create(ctx, { channel: CommChannel.EMAIL, to_address: address, subject: title, body_html: html, kind: CommMessageKind.TRANSACTIONAL });
+                const msg = await this.messages.create(ctx, { channel: CommChannel.EMAIL, to_address: address, subject: title, body_html: html, body_text: text, kind: CommMessageKind.TRANSACTIONAL });
                 if ((msg as { status?: string }).status === 'FAILED') failures.push(`${address}: ${(msg as { failure_reason?: string }).failure_reason ?? 'failed'}`);
             } catch (e) {
                 failures.push(`${address}: ${(e as { response?: { message?: string } })?.response?.message ?? (e as Error).message}`);

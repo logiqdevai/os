@@ -1,5 +1,8 @@
+import type { ModuleKey } from "@/config/apps/app.types";
 
 export type DocumentStatus = "DRAFT" | "ACTIVE" | "APPROVED" | "ARCHIVED" | "DELETED";
+/** How a document arrived (Prisma DocumentSource). */
+export type DocumentSource = "UPLOAD" | "URL_IMPORT" | "PORTAL_UPLOAD" | "EMAIL_CAPTURE" | "GENERATED" | "OCR_INTAKE" | "EXTERNAL_LINK" | "API";
 export type DocumentTypeGroup = "image" | "pdf" | "document" | "spreadsheet" | "presentation" | "video" | "audio" | "archive" | "text" | "other";
 export type ShareSubjectType = "MEMBERSHIP" | "TEAM" | "PORTAL_USER" | "EXTERNAL_EMAIL" | "PUBLIC_LINK";
 export type SharePermission = "VIEW" | "COMMENT" | "EDIT" | "MANAGE";
@@ -57,6 +60,11 @@ export interface DocumentRow {
     updated_at: string;
     created_at: string;
     type_group: DocumentTypeGroup;
+    /** How it arrived, and the module that created it (null = added in Files itself). */
+    source: DocumentSource;
+    source_module: ModuleKey | null;
+    entity_type: string | null;
+    entity_id: string | null;
     is_favorite: boolean;
     current_version: { id: string; version_number: number; status: string; scan_status: string; size_bytes: number; mimetype: string; created_at: string } | null;
     category: { id: string; name: string; color: string | null } | null;
@@ -155,6 +163,9 @@ export interface VaultEntry {
     owner: MemberRef | null;
     company: { id: string; name: string } | null;
     project: { id: string; name: string } | null;
+    /** CRM contact the credential belongs to (02). */
+    contact_id: string | null;
+    contact: { id: string; first_name: string; last_name: string | null } | null;
     _count?: { grants: number };
     is_expired: boolean;
     expiring_soon: boolean;
@@ -219,6 +230,10 @@ export interface CreateVaultEntryDto {
     url?: string;
     notes?: string;
     expires_at?: string;
+    /** Customer company (scope CUSTOMER). */
+    company_id?: string;
+    /** CRM contact; the company defaults to the contact's. */
+    contact_id?: string;
 }
 
 // --- Vault grants (17 §12) ---------------------------------------------------------------

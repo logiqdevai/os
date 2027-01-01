@@ -1,15 +1,16 @@
 import { countries as flagCountries, hasFlag } from "country-flag-icons";
 import { CurrencyFlagCountry, LanguageFlagCountry, NonCountryFlagCodes } from "@/config/constants/dropdowns/shared/locale-codes.options";
 
-const displayNames: Partial<Record<"region" | "currency" | "language", Intl.DisplayNames | null>> = {};
+const displayNames: Record<string, Intl.DisplayNames | null> = {};
 
-/** English display name for a code, or the code itself when the browser does not know it. */
-function nameOf(type: "region" | "currency" | "language", code: string): string {
+/** Display name for a code in `locale` (English by default), or the code itself when the browser does not know it. */
+function nameOf(type: "region" | "currency" | "language", code: string, locale = "en"): string {
     if (!code) return "";
-    if (displayNames[type] === undefined) {
-        try { displayNames[type] = new Intl.DisplayNames(["en"], { type }); } catch { displayNames[type] = null; }
+    const key = `${type}:${locale}`;
+    if (displayNames[key] === undefined) {
+        try { displayNames[key] = new Intl.DisplayNames([locale, "en"], { type }); } catch { displayNames[key] = null; }
     }
-    try { return displayNames[type]?.of(code) ?? code; } catch { return code; }
+    try { return displayNames[key]?.of(code) ?? code; } catch { return code; }
 }
 
 /** Country of the browser's locale (el-GR → GR; "el" → GR through likely subtags), or undefined. */
@@ -23,7 +24,8 @@ export function getBrowserCountry(): string | undefined {
     return undefined;
 }
 
-export const countryName = (code: string) => nameOf("region", code.toUpperCase());
+/** Country name in English, or in `locale` (e.g. a public page in the document's language). */
+export const countryName = (code: string, locale?: string) => nameOf("region", code.toUpperCase(), locale);
 export const currencyName = (code: string) => nameOf("currency", code.toUpperCase());
 export const languageName = (code: string) => nameOf("language", code);
 

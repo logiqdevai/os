@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { CrmCompaniesService } from './companies.service';
 import { CreateCompanySchema, UpdateCompanySchema } from './dto/company.dto';
-import { CompanyQuerySchema } from './dto/company-query.schema';
+import { CompanyDuplicatesQuerySchema, CompanyQuerySchema, LookupQuerySchema } from './dto/company-query.schema';
 
 @Injectable()
 export class CrmCompaniesMcp implements OnModuleInit {
@@ -54,6 +54,30 @@ export class CrmCompaniesMcp implements OnModuleInit {
                 description: 'Restore an archived company (back in lists and pickers).',
                 input: z.object({ id: z.string().uuid() }),
                 handler: (ctx, args) => this.companies.restore(ctx, args.id),
+            },
+            {
+                ...base, name: 'crm_companies_lookup', permission: 'crm.companies.read',
+                description: 'Quick company picker: up to limit (default 20) active companies matching search (name or website), optionally restricted to type; returns id, name, type, website, country, currency.',
+                input: LookupQuerySchema.omit({ company_id: true }),
+                handler: (ctx, args) => this.companies.search(ctx, args),
+            },
+            {
+                ...base, name: 'crm_companies_duplicates_search', permission: 'crm.companies.create', any_permissions: ['crm.companies.update'],
+                description: 'Up to five companies that may be the same as one you are about to create or edit: same name, or same website/email domain (free-mail ignored). exclude_id leaves out the company being edited.',
+                input: CompanyDuplicatesQuerySchema,
+                handler: (ctx, args) => this.companies.findDuplicates(ctx, args),
+            },
+            {
+                ...base, name: 'crm_companies_export', permission: 'crm.companies.export', sensitive: true, read_only: true,
+                description: 'Export the companies matching the crm_companies_list filters as CSV text: returns { filename, content, count }.',
+                input: CompanyQuerySchema,
+                handler: (ctx, args) => this.companies.export(ctx, args),
+            },
+            {
+                ...base, name: 'crm_companies_delete', permission: 'crm.companies.delete', sensitive: true,
+                description: 'Move a company to the CRM trash; it can be restored from the trash (crm_trash_restore) until purge_at.',
+                input: z.object({ id: z.string().uuid() }),
+                handler: (ctx, args) => this.companies.remove(ctx, args.id),
             },
         ]);
     }

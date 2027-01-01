@@ -71,3 +71,11 @@ export const UpdateNotificationSchema = z.object({
     snoozed_until: z.string().datetime().nullable().optional(),
 });
 export const ReadAllNotificationsSchema = z.object({ module: z.nativeEnum(ModuleKey).optional() });
+export const BulkNotificationSchema = z.object({
+    ids: z.array(z.string().uuid()).min(1).max(200).describe('IDs of your notifications (1–200); IDs that are not yours are ignored'),
+    action: z.enum(NOTIFICATION_BULK_ACTIONS).describe('read (also marks them seen), unread, archive or unarchive'),
+});
+export const NotificationActionSchema = z.object({
+    id: z.string().uuid(),
+    action: z.string().max(60).describe('Key of one of the notification\'s actions (see notifications_notifications_get)'),
+});

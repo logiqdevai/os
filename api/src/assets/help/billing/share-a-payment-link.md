@@ -4,7 +4,7 @@ summary: Create a link that collects a deposit or a one-off amount by card throu
 order: 50
 keywords: [payment link, deposit, checkout, pay by card, stripe link, one-off payment, prepayment]
 permissions: [finance.payment_links.manage, finance.payments.read, finance.invoices.send]
-mcp_tools: [finance_payment_links_create]
+mcp_tools: [finance_payment_links_create, finance_payment_links_list, finance_payment_links_disable]
 related: [connect-a-payment-provider, send-an-invoice-and-get-paid]
 ---
 

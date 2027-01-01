@@ -109,3 +109,79 @@ export const FeedbackQuerySchema = BaseListQuerySchema.extend({
 });
 export type FeedbackQuery = z.infer<typeof FeedbackQuerySchema>;
 
+/** Zod twins for MCP tools (same rules as the class DTOs). */
+export const CycleSchema = z.object({
+    name: z.string().min(1).max(120),
+    type: z.nativeEnum(PerformanceReviewType).optional(),
+    period_start: z.string().date(),
+    period_end: z.string().date(),
+    due_date: z.string().date().optional(),
+    template: z.record(z.string(), z.unknown()).optional().describe('`criteria` (list of `{ key, label }`) and `rating_scale_max`. Defaults to four criteria on a 1–5 scale.'),
+});
+export const UpdateCycleSchema = CycleSchema.partial().extend({ status: z.nativeEnum(PerformanceReviewCycleStatus).optional() });
+
+export const LaunchCycleSchema = z.object({
+    employee_ids: z.array(z.string().uuid()).optional().describe('Omit to include every active or on-leave employee in your manage scope.'),
+});
+
+export const ReviewSchema = z.object({
+    employee_id: z.string().uuid(),
+    cycle_id: z.string().uuid().optional(),
+    reviewer_membership_id: z.string().uuid().optional(),
+    type: z.nativeEnum(PerformanceReviewType).optional(),
+    title: z.string().max(160).optional(),
+    period_start: z.string().date(),
+    period_end: z.string().date(),
+    due_date: z.string().date().optional(),
+});
+
+export const UpdateReviewSchema = z.object({
+    self_assessment: z.string().max(20000).optional().describe('Employee only, while DRAFT or SELF_ASSESSMENT.'),
+    manager_assessment: z.string().max(20000).optional().describe('Reviewer only.'),
+    ratings: z.record(z.string(), z.number()).optional().describe('Reviewer only: rating per criterion key; sets overall_rating to the average when that is not sent.'),
+    overall_rating: z.number().min(0).max(10).optional(),
+    strengths: z.string().max(5000).optional(),
+    improvement_areas: z.string().max(5000).optional(),
+    summary: z.string().max(5000).optional(),
+    employee_comment: z.string().max(5000).optional().describe('Employee only.'),
+    due_date: z.string().date().optional(),
+    next_review_date: z.string().date().optional(),
+    reviewer_membership_id: z.string().uuid().optional(),
+});
+
+export const GoalSchema = z.object({
+    employee_id: z.string().uuid(),
+    kind: z.nativeEnum(PerformanceGoalKind).optional().describe('Defaults to KEY_RESULT with parent_goal_id, otherwise GOAL.'),
+    title: z.string().min(1).max(200),
+    description: z.string().max(5000).optional(),
+    parent_goal_id: z.string().uuid().optional(),
+    review_id: z.string().uuid().optional(),
+    project_id: z.string().uuid().optional(),
+    weight_percent: z.number().min(0).max(100).optional(),
+    target_value: z.number().optional(),
+    unit: z.string().max(30).optional(),
+    start_date: z.string().date().optional(),
+    due_date: z.string().date().optional(),
+    employee_visible: z.boolean().optional(),
+});
+export const UpdateGoalSchema = GoalSchema.partial().extend({ status: z.nativeEnum(PerformanceGoalStatus).optional() });
+
+export const GoalUpdateSchema = z.object({
+    progress_percent: z.number().min(0).max(100).optional().describe('Derived from current_value and the target when omitted.'),
+    current_value: z.number().optional(),
+    status: z.nativeEnum(PerformanceGoalStatus).optional(),
+    note: z.string().max(2000).optional(),
+});
+
+export const FeedbackSchema = z.object({
+    employee_id: z.string().uuid(),
+    kind: z.nativeEnum(PerformanceFeedbackKind).describe('MANAGER_FEEDBACK and PERFORMANCE_NOTE need manage rights; about yourself only EMPLOYEE_FEEDBACK.'),
+    visibility: z.nativeEnum(PerformanceFeedbackVisibility).optional(),
+    title: z.string().max(200).optional(),
+    body: z.string().min(1).max(10000),
+    rating: z.number().min(0).max(10).optional(),
+    review_id: z.string().uuid().optional(),
+    goal_id: z.string().uuid().optional(),
+    is_anonymous: z.boolean().optional(),
+    occurred_on: z.string().date().optional(),
+});

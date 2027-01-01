@@ -4,7 +4,7 @@ summary: Track time live while you work, then stop the timer to turn it into a t
 order: 10
 keywords: [timer, stopwatch, track time, start tracking, clock, pause timer, running timer]
 permissions: [time.entries.create_own, time.entries.read_own]
-mcp_tools: [time_timers_start, time_timers_stop, time_timers_current]
+mcp_tools: [time_timers_start, time_timers_stop, time_timers_current, time_timers_update, time_timers_pause, time_timers_resume, time_timers_discard]
 related: [log-time-manually, submit-your-timesheet, track-time-on-a-support-ticket]
 ---
 

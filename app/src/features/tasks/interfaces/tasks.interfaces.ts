@@ -107,6 +107,8 @@ export interface Task {
     assignees: MemberRef[];
     labels: TaskLabel[];
     _count: { subtasks: number; comments: number; checklist_items: number; attachments: number };
+    /** Live sub-tasks and how many are done (task list and board; not on cycle / release lists). */
+    subtask_progress?: { done: number; total: number };
 }
 
 export interface TaskDetail extends Task {

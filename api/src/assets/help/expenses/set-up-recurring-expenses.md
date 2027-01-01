@@ -4,7 +4,7 @@ summary: Create rent, subscriptions and other repeating costs once and let the l
 order: 70
 keywords: [recurring expense, rent, subscription cost, monthly bill, repeating cost, standing order]
 permissions: [finance.recurring_expenses.manage, finance.recurring_expenses.read]
-mcp_tools: [finance_recurring_expenses_manage, finance_recurring_expenses_read]
+mcp_tools: [finance_recurring_expenses_manage, finance_recurring_expenses_read, finance_recurring_expenses_get, finance_recurring_expenses_upcoming_list, finance_recurring_expenses_update, finance_recurring_expenses_set_status, finance_recurring_expenses_generate]
 related: [record-an-expense, manage-categories-and-payment-methods]
 ---
 

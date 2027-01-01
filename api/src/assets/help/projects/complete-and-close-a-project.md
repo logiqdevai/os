@@ -4,7 +4,7 @@ summary: Check the completion requirements, write the closeout record, plan hand
 order: 90
 keywords: [finish project, close project, closeout, project done, handover, lessons learned, reopen]
 permissions: [projects.projects.complete, projects.projects.update, projects.projects.reopen, projects.deliverables.accept_on_behalf]
-mcp_tools: [projects_closeout_read, projects_closeout_close, projects_projects_complete, projects_handovers_create]
+mcp_tools: [projects_closeout_read, projects_closeout_close, projects_projects_complete, projects_handovers_create, projects_closeout_update, projects_handovers_list, projects_handovers_update, projects_handovers_accept, projects_handovers_delete, projects_projects_reopen]
 related: [set-up-gates-checklists-and-reviews, track-project-deliverables, archive-or-delete-a-project, restore-from-the-trash]
 ---
 

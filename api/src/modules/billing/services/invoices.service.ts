@@ -299,6 +299,7 @@ export class InvoicesService {
         const result = await this.approvals.decide(ctx, FinanceApprovalEntityType.INVOICE, id, { approve: true, comment, require_distinct: false });
         if (!result.approved) {
             await this.audit.record(ctx, 'finance.invoice.approval_step', { resource_type: 'invoice', resource_id: id, metadata: { step: result.step, comment, sensitive: true } });
+            await this.approvals.notifyOpenStep(ctx, FinanceApprovalEntityType.INVOICE, id, { label: `Invoice ${invoice.number}`, scope: { branch_id: invoice.branch_id, customer_id: invoice.company_id, project_id: invoice.project_id } });
             return this.findOne(ctx, id);
         }
         const updated = await this.prisma.$transaction(async (tx) => {

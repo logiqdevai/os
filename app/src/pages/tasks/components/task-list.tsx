@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Archive, ArchiveRestore, ChevronDown, CircleDot, Plus, ListTodo, Trash2, UserRound, X } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronDown, ChevronRight, CircleDot, Plus, ListTodo, Trash2, UserRound, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { MemberAvatar, MemberAvatarStack } from "@/components/ui/member-avatar";
@@ -15,7 +15,7 @@ import { TaskPriorityFormOptions, TaskStatusCategoryFormOptions } from "@/config
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { formatDate, personName } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { LabelChip, PriorityGlyph, PriorityIcon, StatusIcon, TaskRepeatMarker, TaskTypeIcon } from "@/components/tasks/task-badges";
+import { LabelChip, PriorityGlyph, PriorityIcon, StatusIcon, SubtaskProgress, TaskRepeatMarker, TaskTypeIcon } from "@/components/tasks/task-badges";
 import { TaskSheet } from "./task-sheet";
 import { useQuickCreate } from "./quick-create";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -39,6 +39,36 @@ interface TaskListProps {
 const CATEGORY_ORDER = ["IN_PROGRESS", "IN_REVIEW", "BLOCKED", "TODO", "BACKLOG", "DONE", "CANCELLED"];
 const PRIORITY_ORDER: TaskPriority[] = ["URGENT", "HIGH", "MEDIUM", "LOW", "NONE"];
 
+interface TreeRow { task: Task; depth: number; children: number }
+
+/**
+ * Sub-tasks nest under their parent when the parent is in the same group; the others stay top-level rows. Rows keep the
+ * list order at every level; the descendants of collapsed parents are left out.
+ */
+function treeRows(tasks: Task[], closed: Set<string>): { rows: TreeRow[]; nested: boolean } {
+    const ids = new Set(tasks.map((t) => t.id));
+    const kids = new Map<string, Task[]>();
+    for (const t of tasks) {
+        if (!t.parent_task_id || !ids.has(t.parent_task_id) || t.parent_task_id === t.id) continue;
+        kids.set(t.parent_task_id, [...(kids.get(t.parent_task_id) ?? []), t]);
+    }
+    const rows: TreeRow[] = [];
+    const seen = new Set<string>();
+    const walk = (t: Task, depth: number) => {
+        if (seen.has(t.id)) return;
+        seen.add(t.id);
+        const children = kids.get(t.id) ?? [];
+        rows.push({ task: t, depth, children: children.length });
+        if (!closed.has(t.id)) children.forEach((c) => walk(c, depth + 1));
+        else children.forEach((c) => markSeen(c));
+    };
+    const markSeen = (t: Task) => { if (seen.has(t.id)) return; seen.add(t.id); (kids.get(t.id) ?? []).forEach(markSeen); };
+    for (const t of tasks) if (!t.parent_task_id || !ids.has(t.parent_task_id)) walk(t, 0);
+    // Anything left (a parent loop in the data) is shown flat rather than dropped.
+    for (const t of tasks) if (!seen.has(t.id)) walk(t, 0);
+    return { rows, nested: kids.size > 0 };
+}
+
 /**
  * Linear-style task rows (div grid, not a table): grouping, multi-select with a bulk bar, side peek on click.
  * Rows collapse to two-line cards below `sm`.
@@ -53,6 +83,9 @@ export function TaskList({ query, groupBy = "status", onPageChange, empty, hideP
     const [selected, setSelected] = useState<string[]>([]);
     const [peek, setPeek] = useState<string | null>(null);
     const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+    /** Parent tasks whose sub-tasks are folded away. */
+    const [closedParents, setClosedParents] = useState<Set<string>>(new Set());
+    const toggleIn = (set: (f: (s: Set<string>) => Set<string>) => void, key: string) => set((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
     const tasks = useMemo(() => query.data?.data ?? [], [query.data]);
 
     const groups = useMemo(() => {
@@ -111,7 +144,7 @@ export function TaskList({ query, groupBy = "status", onPageChange, empty, hideP
                                     aria-label={collapsed.has(g.key) ? `Expand ${g.label}` : `Collapse ${g.label}`}
                                     aria-expanded={!collapsed.has(g.key)}
                                     className="grid size-5 place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
-                                    onClick={() => setCollapsed((s) => { const n = new Set(s); if (n.has(g.key)) n.delete(g.key); else n.add(g.key); return n; })}
+                                    onClick={() => toggleIn(setCollapsed, g.key)}
                                 >
                                     <ChevronDown className={cn("size-3.5 transition-transform", collapsed.has(g.key) && "-rotate-90")} />
                                 </button>
@@ -132,33 +165,62 @@ export function TaskList({ query, groupBy = "status", onPageChange, empty, hideP
                                 )}
                             </div>
                         )}
-                        <ul className={cn(collapsed.has(g.key) && "hidden")}>
-                            {g.tasks.map((t) => {
+                        <TaskTreeRows
+                            tasks={g.tasks}
+                            hiddenGroup={collapsed.has(g.key)}
+                            closedParents={closedParents}
+                            render={({ task: t, depth, children }, nested) => {
                                 const overdue = !!t.due_date && t.due_date.slice(0, 10) < today && t.status?.category !== "DONE" && t.status?.category !== "CANCELLED";
+                                const open = !closedParents.has(t.id);
                                 return (
                                     <li
                                         key={t.id}
                                         className={cn("group flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2.5 gap-y-1 px-4 py-1.5 outline-none hover:bg-accent/50 focus-visible:bg-accent/60 md:px-6 sm:flex-nowrap", selected.includes(t.id) && "bg-info-soft/40")}
                                         onClick={(e) => { if ((e.target as HTMLElement).closest("button,[role=checkbox],a")) return; setPeek(t.identifier); }}
-                                        onKeyDown={(e) => { if (e.key === "Enter") setPeek(t.identifier); }}
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter") setPeek(t.identifier);
+                                            if (children && ((e.key === "ArrowRight" && !open) || (e.key === "ArrowLeft" && open))) toggleIn(setClosedParents, t.id);
+                                        }}
                                         tabIndex={0}
                                     >
                                         {canBulk && <Checkbox aria-label={`Select ${t.identifier}`} checked={selected.includes(t.id)} onCheckedChange={() => toggle(t.id)} className={cn(!selected.length && "sm:opacity-0 sm:group-hover:opacity-100")} />}
                                         {show("priority") && <PriorityIcon priority={t.priority} />}
                                         {show("id") && <span className="w-16 shrink-0 text-[13px] text-muted-foreground tabular">{t.identifier}</span>}
+                                        {nested && (
+                                            <span className="flex shrink-0 items-center" style={{ paddingLeft: `${Math.min(depth, 6) * 1.5}rem` }}>
+                                                {children > 0 ? (
+                                                    <button
+                                                        type="button"
+                                                        aria-label={open ? `Collapse sub-tasks of ${t.identifier}` : `Expand sub-tasks of ${t.identifier}`}
+                                                        aria-expanded={open}
+                                                        className="grid size-5 place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+                                                        onClick={() => toggleIn(setClosedParents, t.id)}
+                                                    >
+                                                        <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} />
+                                                    </button>
+                                                ) : (
+                                                    <span className="grid size-5 place-items-center" aria-hidden>
+                                                        {depth > 0 && <span className="size-2.5 -translate-y-1 translate-x-0.5 rounded-bl-sm border-b border-l border-muted-foreground/50" />}
+                                                    </span>
+                                                )}
+                                            </span>
+                                        )}
                                         {show("status") && <StatusIcon category={t.status?.category} color={t.status?.color} />}
                                         {show("type") && t.type && <span className="inline-flex" title={t.type.name}><TaskTypeIcon type={t.type} /><span className="sr-only">{t.type.name}</span></span>}
                                         <TaskRepeatMarker task={t} />
-                                        <span className={cn("min-w-0 flex-1 basis-40 truncate text-[13px] text-foreground", t.status?.category === "DONE" && "text-muted-foreground")}>{t.title}</span>
+                                        <span className="flex min-w-0 flex-1 basis-40 items-center gap-2">
+                                            <span className={cn("min-w-0 truncate text-[13px] text-foreground", t.status?.category === "DONE" && "text-muted-foreground")}>{t.title}</span>
+                                            {show("subtasks") && <SubtaskProgress progress={t.subtask_progress} />}
+                                        </span>
                                         <span className="ml-auto hidden items-center gap-1 md:flex">{show("labels") && t.labels.slice(0, 2).map((l) => <LabelChip key={l.id} label={l} />)}</span>
                                         {!hideProject && show("project") && t.project && <span className="hidden max-w-36 truncate text-xs text-muted-foreground lg:inline">{t.project.name}</span>}
                                         {show("due") && t.due_date && <span className={cn("shrink-0 text-xs tabular", overdue ? "text-danger" : "text-muted-foreground")}>{formatDate(t.due_date, "MMM d")}</span>}
-                                        {show("subtasks") && t._count.subtasks > 0 && <span className="hidden text-xs text-muted-foreground sm:inline">{t._count.subtasks} sub</span>}
+                                        {show("subtasks") && !t.subtask_progress && t._count.subtasks > 0 && <span className="hidden text-xs text-muted-foreground sm:inline">{t._count.subtasks} sub</span>}
                                         {show("assignee") && <MemberAvatarStack people={t.assignees} size="xs" />}
                                     </li>
                                 );
-                            })}
-                        </ul>
+                            }}
+                        />
                     </div>
                 ))}
             </div>
@@ -172,6 +234,12 @@ export function TaskList({ query, groupBy = "status", onPageChange, empty, hideP
             <TaskSheet taskKey={peek} onClose={() => setPeek(null)} />
         </div>
     );
+}
+
+/** The rows of one group as a tree (sub-tasks indented under their parent, folded with the parent's chevron). */
+function TaskTreeRows({ tasks, hiddenGroup, closedParents, render }: { tasks: Task[]; hiddenGroup: boolean; closedParents: Set<string>; render: (row: TreeRow, nested: boolean) => ReactNode }) {
+    const { rows, nested } = useMemo(() => treeRows(tasks, closedParents), [tasks, closedParents]);
+    return <ul className={cn(hiddenGroup && "hidden")}>{rows.map((r) => render(r, nested))}</ul>;
 }
 
 /** Sticky bulk action bar. @api POST /tasks/bulk */

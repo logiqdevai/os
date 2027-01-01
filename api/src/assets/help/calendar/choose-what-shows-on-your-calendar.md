@@ -4,7 +4,7 @@ summary: Show reminders, CRM calls and follow-ups, milestones, due dates, leave 
 order: 25
 keywords: [overlay, deadlines, due dates, milestones, holidays, leave, reminders, calls, follow-ups, filter calendar, hide, show, calendar settings, sources]
 permissions: [calendar.events.read_own]
-mcp_tools: [calendar_sources_read, calendar_items_read, calendar_events_read]
+mcp_tools: [calendar_sources_read, calendar_items_read, calendar_events_read, calendar_preferences_get, calendar_preferences_update, calendar_calendars_list]
 related: [create-and-share-a-calendar, create-a-calendar-event, connect-google-calendar-or-microsoft-365, set-a-reminder-on-a-message]
 ---
 
@@ -21,7 +21,7 @@ These two cannot be turned off in settings. You can still hide them for a moment
 
 ## Add dates from other apps
 1. Go to [Calendar](/calendar) and click the **gear** button (**Calendar settings**).
-2. Under **Dates from other apps (read only)**, turn on what you want, for example **Project milestones**, **My task due dates**, **Approved leave**, **Company holidays**, **Contract dates**, **Invoice due dates** or **Lead follow-ups**.
+2. Under **Dates from other apps (read only)**, turn on what you want, for example **Project milestones**, **My task due dates**, **Approved leave**, **Company holidays**, **Contract dates** or **Invoice due dates**. CRM follow-ups and reminders you own are a separate source, **Follow-ups**.
 
 Your choice is saved and stays on the next time you open the calendar.
 

@@ -4,7 +4,7 @@ summary: Create a key for scripts and integrations that call the REST API, limit
 order: 96
 keywords: [api key, token, rest api, api reference, api docs, developer docs, openapi, swagger, llms.txt, curl, developer, integration key, zapier, script, rotate key, revoke key, bearer token]
 permissions: [organizations.api_keys.manage]
-mcp_tools: [organizations_api_keys_list, organizations_api_keys_revoke]
+mcp_tools: [organizations_api_keys_list, organizations_api_keys_revoke, organizations_api_keys_get]
 related: [create-a-service-account, review-agent-and-api-activity, connect-claude-or-chatgpt]
 ---
 

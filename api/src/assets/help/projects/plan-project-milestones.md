@@ -4,7 +4,7 @@ summary: Add dated checkpoints to a project, mark billing milestones and share m
 order: 30
 keywords: [milestone, checkpoint, phase, deadline, billing milestone, due date]
 permissions: [projects.milestones.manage]
-mcp_tools: [projects_milestones_list, projects_milestones_create, projects_milestones_update]
+mcp_tools: [projects_milestones_list, projects_milestones_create, projects_milestones_update, projects_project_milestones_list, projects_milestones_get, projects_milestones_complete, projects_milestones_delete, projects_workstreams_list, projects_workstreams_get, projects_workstreams_create, projects_workstreams_update, projects_workstreams_delete]
 related: [plan-project-timeline-and-workload, track-project-deliverables, create-a-project-template, restore-from-the-trash]
 ---
 

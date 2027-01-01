@@ -4,6 +4,7 @@ summary: Share a public page where customers pick a free time with you or your t
 order: 70
 keywords: [booking page, scheduling link, appointment page, calendly, book a call, round robin, meeting link, self scheduling]
 permissions: [calendar.booking_links.manage]
+mcp_tools: [calendar_booking_links_list, calendar_booking_links_get, calendar_booking_links_slots_preview, calendar_booking_links_create, calendar_booking_links_update]
 related: [manage-bookings, set-your-availability, schedule-a-meeting-with-a-lead-or-contact]
 ---
 

@@ -4,7 +4,7 @@ summary: Turn a qualified lead into a CRM company, contact and deal in one step,
 order: 20
 keywords: [qualify, convert lead, lead conversion, promote lead, turn lead into customer]
 permissions: [crm.leads.convert, crm.companies.create, crm.contacts.create, crm.deals.create, finance.billing_profiles.manage]
-mcp_tools: [crm_leads_convert, crm_leads_get]
+mcp_tools: [crm_leads_convert, crm_leads_get, crm_leads_convert_preview]
 related: [add-a-lead, invoice-a-lead, lead-to-proposal, manage-deals]
 ---
 
@@ -39,6 +39,7 @@ The app opens the new deal. If you skipped the deal, it opens the company, or th
 | History | The lead's activities and notes move to the new records. Custom field values carry over where the field is shared. |
 
 ## Good to know
+- The lead's **Country** is copied to the new company and contact, and to a linked existing company or contact that has no country yet.
 - A lead can be converted only once.
 - The billing profile needs a company. It is not available when you skip the company.
 - The deal shows **From lead** with a link back to the converted lead.

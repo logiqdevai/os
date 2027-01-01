@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { LanguageSelect } from "@/components/ui/language-select";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePermission } from "@/hooks/use-permission";
 import {
@@ -21,7 +23,7 @@ import { todayIso, isoDate } from "@/lib/datetime-input";
 interface P { contract: ContractDetail; open: boolean; onOpenChange: (o: boolean) => void }
 const NONE = "__none";
 const d = (v: string | null | undefined) => (v ? v.slice(0, 10) : "");
-/** Edit record metadata: dates, renewal, value (confidential), owner. Autosaves — no Save button. */
+/** Edit record metadata: dates, renewal, value (confidential), owner, language, client portal visibility. Autosaves — no Save button. */
 export function EditContractDialog({ contract, open, onOpenChange }: P) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -40,7 +42,7 @@ function EditContractForm({ contract, onDone }: { contract: ContractDetail; onDo
     const [f, setF] = useState(() => ({
         title: contract.title, owner: contract.owner_membership_id, start: d(contract.start_date), end: d(contract.end_date), notice: contract.notice_days != null ? String(contract.notice_days) : "",
         renewal: contract.renewal_type as ContractRenewalType, term: contract.renewal_term_months != null ? String(contract.renewal_term_months) : "", total: contract.total_value ?? "", recurring: contract.recurring_value ?? "",
-        freq: contract.billing_frequency ?? NONE, terms: contract.payment_terms ?? "",
+        freq: contract.billing_frequency ?? NONE, terms: contract.payment_terms ?? "", language: contract.language, visible: contract.customer_visible,
     }));
     const n = (v: string) => (v.trim() === "" ? undefined : Number(v));
     const invalid = !f.title.trim() || (!!f.start && !!f.end && f.end < f.start);
@@ -50,7 +52,7 @@ function EditContractForm({ contract, onDone }: { contract: ContractDetail; onDo
         enabled: !invalid,
         save: (x) => update.mutateAsync({
             id: contract.id, title: x.title.trim(), owner_membership_id: x.owner ?? undefined, start_date: x.start || undefined, end_date: x.end || undefined, notice_days: n(x.notice), renewal_type: x.renewal,
-            renewal_term_months: x.renewal === "NONE" ? undefined : n(x.term),
+            renewal_term_months: x.renewal === "NONE" ? undefined : n(x.term), language: x.language || undefined, customer_visible: x.visible,
             ...(canValue && !contract.confidential_hidden && { total_value: n(x.total), recurring_value: n(x.recurring), billing_frequency: x.freq !== NONE ? x.freq : undefined, payment_terms: x.terms || undefined }),
         }),
     });
@@ -59,7 +61,7 @@ function EditContractForm({ contract, onDone }: { contract: ContractDetail; onDo
                 <DialogHeader><DialogTitle>Edit {contract.number}</DialogTitle><DialogDescription>Record details save automatically. The document text is edited on the Document tab.</DialogDescription></DialogHeader>
                 <div className="space-y-3">
                     <div className="space-y-1.5"><Label htmlFor="c-title">Title</Label><Input id="c-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>
-                    <div className="space-y-1.5"><Label>Owner</Label><ContractLookupPicker kind="members" ariaLabel="Owner" value={f.owner} clearable={false} valueLabel={contract.owner?.user ? (contract.owner.user.display_name ?? contract.owner.user.email) : undefined} onChange={(id) => setF({ ...f, owner: id })} /></div>
+                    <div className="space-y-1.5"><Label>Owner</Label><ContractLookupPicker kind="members" ariaLabel="Owner" value={f.owner} clearable={false} valueLabel={contract.owner?.user ? (contract.owner.user.display_name ?? contract.owner.user.email) : undefined} valuePerson={contract.owner?.user} onChange={(id) => setF({ ...f, owner: id })} /></div>
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div className="space-y-1.5"><Label htmlFor="c-start">Start</Label><Input id="c-start" type="date" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></div>
                         <div className="space-y-1.5"><Label htmlFor="c-end">End</Label><Input id="c-end" type="date" value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} /></div>
@@ -67,6 +69,15 @@ function EditContractForm({ contract, onDone }: { contract: ContractDetail; onDo
                         <div className="space-y-1.5"><Label htmlFor="c-term">Renewal term (months)</Label><Input id="c-term" type="number" min={1} max={240} step={1} inputMode="numeric" disabled={f.renewal === "NONE"} value={f.term} onChange={(e) => setF({ ...f, term: e.target.value.replace(/\D/g, "") })} /></div>
                         <div className="space-y-1.5"><Label htmlFor="c-notice">Notice (days)</Label><Input id="c-notice" type="number" min={0} max={3650} step={1} inputMode="numeric" value={f.notice} onChange={(e) => setF({ ...f, notice: e.target.value.replace(/\D/g, "") })} /></div>
                     </div>
+                    <div className="space-y-1.5">
+                        <Label htmlFor="c-language">Language</Label>
+                        <LanguageSelect id="c-language" value={f.language} onChange={(v) => setF({ ...f, language: v })} />
+                        <p className="text-xs text-muted-foreground">Used for the PDF, the signing page and every signing email.</p>
+                    </div>
+                    <label className="flex items-start justify-between gap-3 rounded-md border border-border p-3">
+                        <span><span className="block text-[13px] font-medium">Show in the client portal</span><span className="block text-xs text-muted-foreground">Contracts sent for signature or signed are always shown there.</span></span>
+                        <Switch checked={f.visible} onCheckedChange={(v) => setF({ ...f, visible: v })} aria-label="Show in the client portal" />
+                    </label>
                     {canValue && !contract.confidential_hidden && (
                         <div className="grid gap-3 border-t border-border pt-3 sm:grid-cols-2">
                             <div className="space-y-1.5"><Label htmlFor="c-total">Total value</Label><Input id="c-total" inputMode="decimal" value={f.total} onChange={(e) => setF({ ...f, total: e.target.value })} /></div>

@@ -82,17 +82,23 @@ export class CreateSlaPolicyDto {
 
 export class UpdateSlaPolicyDto extends PartialType(CreateSlaPolicyDto) { }
 
-export const SlaPolicySchema = z.object({
+const slaMinutes = z.number().int().min(1).max(525600).nullable().optional();
+const slaPolicyFields = {
     name: z.string().min(1).max(120),
     description: z.string().max(2000).optional(),
-    is_default: z.boolean().optional(),
-    use_business_hours: z.boolean().optional(),
-    conditions: z.record(z.string(), z.array(z.string())).optional(),
-    at_risk_threshold_percent: z.number().min(1).max(100).optional(),
+    is_default: z.boolean().optional().describe('Default policy, used when no other policy applies'),
+    use_business_hours: z.boolean().optional().describe('Count time only during business hours. Default false (calendar time)'),
+    conditions: z.record(z.string(), z.array(z.string())).optional().describe('When the policy applies: lists under categories, channel_types, company_ids, ticket_types…'),
+    at_risk_threshold_percent: z.number().min(1).max(100).optional().describe('Percentage of a target after which the ticket is at risk. Default 80'),
+    escalation_rule_ids: z.array(z.string().uuid()).optional(),
     targets: z.array(z.object({
         priority: z.nativeEnum(TicketPriority),
-        first_response_minutes: z.number().int().min(1).nullable().optional(),
-        next_response_minutes: z.number().int().min(1).nullable().optional(),
-        resolution_minutes: z.number().int().min(1).nullable().optional(),
-    })).max(4),
-});
+        first_response_minutes: slaMinutes,
+        next_response_minutes: slaMinutes,
+        resolution_minutes: slaMinutes,
+    })).max(4).describe('Targets per priority (each priority once); null or missing = not tracked'),
+};
+/** MCP: same fields and rules as POST /support/sla-policies. */
+export const SlaPolicySchema = z.object(slaPolicyFields);
+/** MCP: same fields and rules as PATCH /support/sla-policies/:id. */
+export const UpdateSlaPolicySchema = z.object(slaPolicyFields).partial().extend({ id: z.string().uuid() });

@@ -14,6 +14,7 @@ import { recordPaymentSchema, type RecordPaymentFormValues } from "@/features/bi
 import { useCreateCreditNote, useInvoiceAction, useInvoices, useRecordPayment } from "@/features/billing/hooks/use-billing";
 import { formatMoney } from "@/lib/format";
 import { BillingProfilePicker } from "@/components/billing/billing-pickers";
+import { TaxPercentSelect } from "@/components/billing/line-item-pickers";
 import { todayIso } from "@/lib/datetime-input";
 
 /** Generic "reason" dialog (void, write-off, reject, refund reason …). */
@@ -167,7 +168,7 @@ export function CreditNoteDialog({ open, onOpenChange, invoice }: { open: boolea
                     {!full && (
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-1.5"><Label htmlFor="cn-amount">Net amount</Label><Input id="cn-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
-                            <div className="space-y-1.5"><Label htmlFor="cn-tax">Tax %</Label><Input id="cn-tax" inputMode="decimal" value={tax} onChange={(e) => setTax(e.target.value)} /></div>
+                            <div className="space-y-1.5"><Label>Tax</Label><TaxPercentSelect value={tax === "0" ? "" : tax} onChange={(t) => setTax(t || "0")} /></div>
                         </div>
                     )}
                     <div className="space-y-1.5"><Label htmlFor="cn-reason">Reason</Label><Textarea id="cn-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></div>

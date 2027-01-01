@@ -135,5 +135,73 @@ export const LeaveRequestSchema = z.object({
     start_day_part: z.nativeEnum(LeaveDayPart).optional(),
     end_day_part: z.nativeEnum(LeaveDayPart).optional(),
     reason: z.string().max(2000).optional(),
+    covering_employee_id: z.string().uuid().optional(),
+    attachment_document_id: z.string().uuid().optional(),
     submit: z.boolean().optional(),
+});
+
+/** Zod twins of the remaining leave DTOs for MCP tools (same rules as the class DTOs). */
+export const CancelLeaveSchema = z.object({ cancellation_reason: z.string().max(1000).optional() });
+
+export const AdjustBalanceSchema = z.object({
+    days: z.number().min(-366).max(366).describe('Days to add (positive) or remove (negative), not 0.'),
+    reason: z.string().min(3).max(500),
+});
+
+export const LeaveTypeSchema = z.object({
+    name: z.string().min(1).max(80),
+    code: z.string().regex(/^[A-Z][A-Z0-9_]{1,15}$/).describe('Unique short code, e.g. VAC.'),
+    category: z.nativeEnum(LeaveCategory),
+    color: z.string().max(20).optional().describe('info, success, warning, danger, violet or neutral.'),
+    is_paid: z.boolean().optional(),
+    requires_approval: z.boolean().optional().describe('false approves submitted requests immediately.'),
+    requires_attachment: z.boolean().optional(),
+    attachment_after_days: z.number().int().min(0).optional(),
+    allows_half_day: z.boolean().optional(),
+    deducts_balance: z.boolean().optional(),
+    min_notice_days: z.number().int().min(0).max(365).optional(),
+    max_consecutive_days: z.number().int().min(1).max(730).optional(),
+    applies_to_types: z.array(z.nativeEnum(EmploymentType)).optional().describe('Empty means all employment types.'),
+    sort_order: z.number().int().optional(),
+});
+export const UpdateLeaveTypeSchema = LeaveTypeSchema.partial();
+
+export const LeavePolicySchema = z.object({
+    leave_type_id: z.string().uuid(),
+    branch_id: z.string().uuid().optional().describe('Omit for an organization-wide policy.'),
+    name: z.string().min(1).max(120),
+    accrual_method: z.nativeEnum(LeaveAccrualMethod).optional(),
+    annual_entitlement_days: z.number().min(0).max(366),
+    prorate_first_year: z.boolean().optional(),
+    seniority_bonus_days_per_year: z.number().min(0).optional(),
+    max_entitlement_days: z.number().min(0).optional(),
+    carry_over_max_days: z.number().min(0).optional(),
+    carry_over_expiry_months: z.number().int().min(0).optional(),
+    allow_negative_balance: z.boolean().optional(),
+    max_negative_days: z.number().min(0).optional(),
+    period_start_month: z.number().int().min(1).max(12).optional(),
+    period_start_day: z.number().int().min(1).max(31).optional(),
+    applies_to_types: z.array(z.nativeEnum(EmploymentType)).optional(),
+    is_default: z.boolean().optional().describe('Make this the default policy of the leave type (for its branch); clears the flag on the others.'),
+});
+export const UpdateLeavePolicySchema = LeavePolicySchema.partial();
+
+export const AssignPolicySchema = z.object({ employee_id: z.string().uuid(), effective_from: z.string().date() });
+
+export const HolidaySchema = z.object({
+    name: z.string().min(1).max(120),
+    date: z.string().date(),
+    kind: z.nativeEnum(CompanyHolidayKind).optional(),
+    is_half_day: z.boolean().optional(),
+    recurring: z.boolean().optional().describe('Repeats every year on the same month and day.'),
+    country_code: z.string().max(2).optional(),
+    applies_to_branch_ids: z.array(z.string().uuid()).optional().describe('Empty or omitted means all branches.'),
+});
+export const UpdateHolidaySchema = HolidaySchema.partial();
+
+export const BranchHolidaySchema = z.object({
+    branch_id: z.string().uuid(),
+    name: z.string().min(1).max(120),
+    date: z.string().date(),
+    recurring: z.boolean().optional(),
 });

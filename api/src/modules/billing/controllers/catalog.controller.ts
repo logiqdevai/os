@@ -30,10 +30,12 @@ export class CatalogController {
             '- `type` and `active` filter by product type and active flag.',
             '- `search` matches the name and description (case-insensitive).',
             '- `order_by` accepts `name` (default), `created_at` or `type`.',
+            '',
+            'Also open to people who price deals (`crm.financials.read`) or edit proposals (`proposals.proposals.update`), so they can pick catalog items for line items.',
         ].join('\n'),
     })
     @Get('products')
-    @RequirePermission('finance.catalog.read')
+    @RequireAnyPermission('finance.catalog.read', 'crm.financials.read', 'proposals.proposals.update')
     products(@CurrentOrg() ctx: OrgContext, @Query(ZParsed(S.ProductQuerySchema)) q: S.ProductQuery) {
         return this.catalog.listProducts(ctx, q);
     }
@@ -129,11 +131,11 @@ export class CatalogController {
 
     @ApiOperation({
         summary: 'List tax rates',
-        description: 'Returns the tax rates of your organization, default rate first, then by percentage (highest first) and name. Only active rates are returned unless `include_inactive=true`. Each rate includes `_count` of the invoice lines and products that use it. Not paginated.',
+        description: 'Returns the tax rates of your organization, default rate first, then by percentage (highest first) and name. Only active rates are returned unless `include_inactive=true`. Each rate includes `_count` of the invoice lines and products that use it. Not paginated. Also open to people who price deals (`crm.financials.read`) or edit proposals (`proposals.proposals.update`), who pick a rate for each line item.',
     })
     @ApiQuery({ name: 'include_inactive', required: false, description: 'Set to `true` to include inactive tax rates. Default: active rates only.', schema: { type: 'string', enum: ['true', 'false'] } })
     @Get('tax-rates')
-    @RequireAnyPermission('finance.catalog.read', 'finance.invoices.read', 'finance.expenses.read', 'finance.income.read')
+    @RequireAnyPermission('finance.catalog.read', 'finance.invoices.read', 'finance.expenses.read', 'finance.income.read', 'crm.financials.read', 'proposals.proposals.update')
     taxRates(@CurrentOrg() ctx: OrgContext, @Query('include_inactive') inactive?: string) {
         return this.catalog.listTaxRates(ctx, inactive === 'true');
     }

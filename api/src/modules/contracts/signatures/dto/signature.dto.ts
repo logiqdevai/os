@@ -37,6 +37,10 @@ export const ResendSignatureSchema = z.object({
 export class CancelSignatureRequestDto {
     @ApiProperty({ required: false, description: 'Why the request is cancelled (stored on the request and in the evidence trail).' }) @IsOptional() @IsString() @MaxLength(1000) reason?: string;
 }
+export const CancelSignatureSchema = z.object({
+    id: z.string().uuid(),
+    reason: z.string().max(1000).optional().describe('Why the request is cancelled (stored on the request and in the evidence trail).'),
+});
 
 // --- Public signing ---------------------------------------------------------------------
 

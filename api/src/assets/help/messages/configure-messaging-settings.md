@@ -4,7 +4,7 @@ summary: Set organization-wide rules for team messages: editing and deleting, @c
 order: 110
 keywords: [messaging settings, edit window, delete window, read receipts, @channel permission, calls on off, blocked file types, guests]
 permissions: [messaging.settings.manage, messaging.audit.read]
-mcp_tools: [messaging_settings_manage]
+mcp_tools: [messaging_settings_manage, messaging_settings_get, messaging_guests_list, messaging_guests_update, messaging_guests_remove, messaging_invitations_revoke, messaging_integrations_list, messaging_integrations_update, messaging_integrations_test, messaging_integrations_disconnect]
 related: [start-a-huddle-or-call, send-messages-in-a-channel, report-and-moderate-messages]
 ---
 

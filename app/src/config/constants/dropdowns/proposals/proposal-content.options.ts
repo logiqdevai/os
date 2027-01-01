@@ -32,6 +32,7 @@ export const ProposalVariableOptions: DropdownOption[] = [
     { id: "company.name", label: "Customer company" },
     { id: "contact.name", label: "Contact name" },
     { id: "contact.first_name", label: "Contact first name" },
+    { id: "contact.email", label: "Contact email" },
     { id: "proposal.number", label: "Proposal number" },
     { id: "proposal.title", label: "Proposal title" },
     { id: "proposal.valid_until", label: "Valid until" },

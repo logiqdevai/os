@@ -4,7 +4,7 @@ summary: Use the writing assistant in the campaign wizard to suggest subject lin
 order: 110
 keywords: [ai writer, ai email, subject line ideas, generate email, translate email, rewrite tone, copywriting, chatgpt]
 permissions: [communications.ai.use]
-mcp_tools: [communications_ai_generate]
+mcp_tools: [communications_ai_generate, communications_ai_status_get, communications_ai_generations_list, communications_ai_generations_feedback]
 related: [create-and-send-a-campaign, create-an-email-or-sms-template]
 ---
 

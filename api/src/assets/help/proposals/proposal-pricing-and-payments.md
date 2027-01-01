@@ -4,7 +4,7 @@ summary: Add line items with quantities, discounts, taxes, optional and recurrin
 order: 20
 keywords: [line items, price, pricing table, discount, tax, deposit, milestone payment, payment terms, recurring fee, optional item]
 permissions: [proposals.proposals.update]
-mcp_tools: [proposals_proposals_update_content, proposals_proposals_get]
+mcp_tools: [proposals_proposals_update_content, proposals_proposals_get, finance_catalog_read, finance_tax_rates_read]
 related: [create-a-proposal, send-a-proposal, invoice-from-proposal]
 ---
 
@@ -15,8 +15,10 @@ Pricing and the payment schedule belong to the proposal's draft version. Totals 
 
 ## Add line items
 1. Open the proposal from [Proposals](/proposals) and go to the **Pricing** tab.
-2. Click **Add line** for each item. Enter the item name and an optional group.
-3. Set **Qty**, **Unit**, **Unit price**, **Disc. %** and **Tax %**.
+2. Click **Add line** for each item. Pick a product or service from your catalog in the picker next to the name to fill
+   in the name, unit, price and default tax, or keep **Custom line** and type the item yourself. Add an optional group.
+3. Set **Qty**, **Unit**, **Unit price** and **Disc. %**, and pick the **Tax** from your [tax rates](/billing/tax) (or
+   **No tax**). New lines start with the tax of the line above, or your default tax rate.
 4. Tick **Optional** for items the customer can choose to add, or **Recurring** for repeating fees and pick the billing frequency.
 
 Every line needs a name, quantity and price to be saved. Changes save automatically.

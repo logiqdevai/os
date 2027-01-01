@@ -4,7 +4,7 @@ summary: Create a public or private channel for a topic, team, client or project
 order: 10
 keywords: [channel, new channel, private channel, public channel, join channel, browse channels, team chat, slack]
 permissions: [messaging.channels.read, messaging.channels.create, messaging.channel_members.manage]
-mcp_tools: [messaging_channels_create, messaging_channels_browse, messaging_channels_join, messaging_channel_members_add, messaging_channels_list]
+mcp_tools: [messaging_channels_create, messaging_channels_browse, messaging_channels_join, messaging_channel_members_add, messaging_channels_list, messaging_channel_sources_list]
 related: [send-messages-in-a-channel, send-a-direct-message, manage-a-channel]
 ---
 

@@ -85,7 +85,7 @@ export class DocumentsController {
         description: [
             'Returns a paginated list of the documents you can see. Without a broader scope on `documents.documents.read` you see documents of your branches, teams, projects and customers, documents you own and documents shared with you or your teams. Employee (HR) documents also need `employees.documents.read`.',
             '',
-            '**Filters.** Archived documents are hidden unless you pass `status=ARCHIVED`; `status=DELETED` lists the Files trash instead. Filter by `folder_id` (`root` for documents without a folder, `recursive=true` to include subfolders), `type`, `category_id`, `scope`, owner, project, customer, `favorites` or `legal_hold`. `entity_type` plus `entity_id` returns the files attached to a business record.',
+            '**Filters.** Archived documents are hidden unless you pass `status=ARCHIVED`; `status=DELETED` lists the Files trash instead. Filter by `folder_id` (`root` for documents without a folder, `recursive=true` to include subfolders), `type`, `category_id`, `scope`, owner, project, customer, `favorites` or `legal_hold`. Filter by where a file came from with `source` (how it arrived: upload, client portal, email, generated, API …) and `source_module` (the module that created it, such as `PROPOSALS`, `CONTRACTS` or `FINANCE`; `none` for files added in Files itself). `entity_type` plus `entity_id` returns the files attached to a business record.',
             '',
             '**Search.** `search` matches title, file name and description (case-insensitive) and exact keywords.',
             '',

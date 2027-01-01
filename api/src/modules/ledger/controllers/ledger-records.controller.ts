@@ -3,7 +3,6 @@ import { Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Pos
 import { JwtGuard } from '@/shared/guards/jwt.guard';
 import { PermissionsGuard } from '@/shared/authorization/guards/permissions.guard';
 import { LedgerRecordsService } from '../services/ledger-records.service';
-import { LedgerReportsService } from '../services/ledger-reports.service';
 import { ExpenseClaimsService } from '../services/expense-claims.service';
 import { CurrentOrg, RequireAnyPermission, RequirePermission } from '@/shared/authorization/decorators/require-permission.decorator';
 import { LEDGER_CREATE_ANY, LEDGER_READ_ANY, LEDGER_UPDATE_ANY } from '../ledger.constants';
@@ -16,7 +15,6 @@ import { MAX_UPLOAD_BYTES } from '@/modules/files/utils/file-policy.utils';
 import { IncomingFile } from '@/modules/files/interfaces/documents.interface';
 import { withUtf8Name } from '@/shared/utils/files/upload-filename.utils';
 import { z } from 'zod';
-import { isoDate } from '@/shared/utils/dates/date.utils';
 
 /** 09 ledger records — REST adapter over LedgerRecordsService (the MCP tools call the same methods). */
 @ApiTags('Ledger · Records')
@@ -26,7 +24,6 @@ import { isoDate } from '@/shared/utils/dates/date.utils';
 export class LedgerRecordsController {
     constructor(
         private readonly records: LedgerRecordsService,
-        private readonly reports: LedgerReportsService,
         private readonly claims: ExpenseClaimsService,
     ) { }
 
@@ -58,12 +55,8 @@ export class LedgerRecordsController {
         summary: 'Export records as CSV',
         description: 'Returns the records matching the same filters as the list endpoint as a UTF-8 CSV file (`ledger.csv`), up to 10,000 rows, with number, type, status, date, description, category, counterparty, reference, currency, net, VAT percent, VAT, gross, paid, remaining and payment status. Only the record types you may export are included. Records the `ledger.records.exported` audit event.',
     })
-    async export(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(S.LedgerRecordQuerySchema)) query: S.LedgerRecordQuery) {
-        const rows = await this.records.exportRows(ctx, query);
-        return this.reports.toCsv(
-            ['Number', 'Type', 'Status', 'Date', 'Description', 'Category', 'Counterparty', 'Reference', 'Currency', 'Net', 'VAT %', 'VAT', 'Gross', 'Paid', 'Remaining', 'Payment status'],
-            rows.map((r) => [r.number, r.type, r.status, isoDate(r.transaction_date), r.description, r.category_path_snapshot ?? r.category?.name, r.counterparty_name ?? r.company?.name, r.reference_number, r.currency, r.net_amount.toString(), r.vat_percent.toString(), r.vat_amount.toString(), r.gross_amount.toString(), r.amount_paid.toString(), r.amount_remaining.toString(), r.payment_status]),
-        );
+    export(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(S.LedgerRecordQuerySchema)) query: S.LedgerRecordQuery) {
+        return this.records.exportCsv(ctx, query);
     }
 
     @Get('records/:id')

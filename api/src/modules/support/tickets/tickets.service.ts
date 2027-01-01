@@ -230,7 +230,7 @@ export class TicketsService {
         const source: TicketSource = portal ? 'PORTAL' : dto.source ?? (conv ? 'CONVERSATION' : isAgentChannel(ctx.channel) ? 'AI_AGENT' : ctx.channel === 'api' ? 'API' : 'MANUAL');
         const channel = conv?.channel_type ?? SOURCE_CHANNEL[source] ?? null;
         const priority = dto.priority ?? category?.default_priority ?? conv?.priority ?? 'NORMAL';
-        const inboxId = dto.inbox_id ?? category?.default_inbox_id ?? conv?.inbox_id ?? settings.default_inbox_id;
+        const inboxId = dto.inbox_id ?? category?.default_inbox_id ?? portal?.inbox_id ?? conv?.inbox_id ?? settings.default_inbox_id;
         const teamId = dto.team_id ?? category?.default_team_id ?? conv?.team_id ?? null;
         // An inbox that serves one project (13 §2) gives its tickets that project and, through it, the client company.
         const inboxProject = !dto.project_id && inboxId
@@ -299,6 +299,7 @@ export class TicketsService {
                     data: {
                         organization_id: ctx.organization_id,
                         inbox_id: inboxId,
+                        channel_id: portal.channel_id,
                         channel_type: 'PORTAL',
                         subject: dto.subject,
                         priority,

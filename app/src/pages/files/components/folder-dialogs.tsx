@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Folder, FolderOpen } from "lucide-react";
+import { Check, FolderOpen } from "lucide-react";
+import { FolderGlyph } from "@/components/files/files-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -67,7 +68,7 @@ function FolderPicker({ value, onChange, disabledReason }: PickerProps) {
                         const reason = disabledReason(f.id);
                         return (
                             <CommandItem key={f.id} value={`${f.label} ${f.id}`} disabled={!!reason} onSelect={() => onChange(f.id)} style={{ paddingLeft: 8 + (f.level + 1) * 12 }} title={f.label}>
-                                <Folder className="text-muted-foreground" style={f.color ? { color: f.color } : undefined} />
+                                <FolderGlyph folder={f} className={cn(!f.is_system && !f.color && "text-muted-foreground")} />
                                 <span className="min-w-0 flex-1 truncate">{f.name}</span>
                                 {reason ? <span className="shrink-0 text-xs text-muted-foreground">{reason}</span> : <Check className={cn(value === f.id ? "opacity-100" : "opacity-0")} />}
                             </CommandItem>

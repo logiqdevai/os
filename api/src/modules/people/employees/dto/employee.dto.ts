@@ -7,6 +7,7 @@ import {
     EmployeeAvailabilityStatus, EmployeePositionChangeReason, EmployeeSeniorityLevel, EmployeeTerminationKind, EmployeeWorkLocation, EmploymentStatus, EmploymentType,
 } from 'generated/prisma';
 import { z } from 'zod';
+import { zDateOrDateTime } from '../../common/people.params';
 
 export class NewHireDto {
     @ApiProperty({ example: 'ana.costa@logiqdev.test', description: 'Email of the new hire. An invited user and member are created for it when they do not exist yet.' }) @IsEmail() email: string;
@@ -119,12 +120,30 @@ export class DecideChangeRequestDto {
 }
 
 /** Zod twins for MCP tools (same rules as the class DTOs). */
+const jsonObject = z.record(z.string(), z.unknown());
+
 export const CreateEmployeeSchema = z.object({
-    membership_id: z.string().uuid().optional(),
-    new_hire: z.object({ email: z.string().email(), first_name: z.string().min(1).max(80), last_name: z.string().min(1).max(80) }).optional(),
+    membership_id: z.string().uuid().optional().describe('Existing organization member to create the record for. Send either this or `new_hire`.'),
+    new_hire: z.object({ email: z.string().email(), first_name: z.string().min(1).max(80), last_name: z.string().min(1).max(80) }).optional().describe('Someone who has not joined yet: creates an invited member.'),
     employee_number: z.string().max(40).optional(),
     preferred_name: z.string().max(120).optional(),
+    legal_first_name: z.string().max(120).optional(),
+    legal_last_name: z.string().max(120).optional(),
+    date_of_birth: z.string().date().optional(),
+    gender: z.string().max(40).optional(),
+    nationality: z.string().max(80).optional(),
+    national_id_number: z.string().max(80).optional(),
+    tax_id: z.string().max(80).optional(),
+    social_security_number: z.string().max(80).optional(),
+    bank_details: jsonObject.optional().describe('Free-form object, for example `iban`, `bic`, `bank_name`.'),
+    work_email: z.string().email().optional(),
+    work_phone: z.string().max(40).optional(),
+    personal_email: z.string().email().optional(),
+    personal_phone: z.string().max(40).optional(),
+    address: jsonObject.optional().describe('Free-form object, for example `line1`, `city`, `postal_code`, `country`.'),
     job_title: z.string().max(120).optional(),
+    position: z.string().max(120).optional(),
+    role: z.string().max(120).optional(),
     seniority_level: z.nativeEnum(EmployeeSeniorityLevel).optional(),
     department_team_id: z.string().uuid().optional(),
     primary_branch_id: z.string().uuid().optional(),
@@ -133,8 +152,63 @@ export const CreateEmployeeSchema = z.object({
     employment_type: z.nativeEnum(EmploymentType).optional(),
     work_location: z.nativeEnum(EmployeeWorkLocation).optional(),
     hire_date: z.string().date().optional(),
-    work_email: z.string().email().optional(),
+    probation_end_date: z.string().date().optional(),
+    contract_end_date: z.string().date().optional(),
+    notice_period_days: z.number().int().min(0).max(365).optional(),
+    responsibilities: z.array(z.string()).optional(),
+    areas_of_expertise: z.array(z.string()).optional(),
+    technical_stack: z.array(z.string()).optional(),
+    bio: z.string().max(4000).optional(),
     weekly_capacity_hours: z.number().min(0).max(80).optional(),
+    target_utilization_percent: z.number().min(0).max(200).optional(),
+    timezone: z.string().max(60).optional(),
+    directory_visible: z.boolean().optional(),
 });
 
-export const UpdateEmployeeSchema = CreateEmployeeSchema.omit({ membership_id: true, new_hire: true }).extend({ id: z.string().uuid() });
+export const UpdateEmployeeSchema = CreateEmployeeSchema.omit({ membership_id: true, new_hire: true }).partial().extend({ id: z.string().uuid() });
+
+export const UpdateOwnProfileSchema = z.object({
+    preferred_name: z.string().max(120).optional(),
+    work_phone: z.string().max(40).optional(),
+    personal_email: z.string().email().optional(),
+    personal_phone: z.string().max(40).optional(),
+    address: jsonObject.optional(),
+    bio: z.string().max(4000).optional(),
+    timezone: z.string().max(60).optional(),
+    areas_of_expertise: z.array(z.string()).optional(),
+    technical_stack: z.array(z.string()).optional(),
+    availability_note: z.string().max(500).optional(),
+    bank_details: jsonObject.optional(),
+    nationality: z.string().max(80).optional(),
+    gender: z.string().max(40).optional(),
+    employee_note: z.string().max(1000).optional().describe('Note to HR, stored with the change request when changes need approval.'),
+});
+
+export const ChangePositionSchema = z.object({
+    job_title: z.string().min(1).max(120),
+    position: z.string().max(120).optional(),
+    role: z.string().max(120).optional(),
+    seniority_level: z.nativeEnum(EmployeeSeniorityLevel).optional(),
+    employment_type: z.nativeEnum(EmploymentType).optional(),
+    department_team_id: z.string().uuid().optional(),
+    branch_id: z.string().uuid().optional(),
+    manager_employee_id: z.string().uuid().nullable().optional().describe('Omit to keep the current manager; `null` removes it.'),
+    effective_from: z.string().date().describe('Today or earlier updates the employee record at once; a future date only adds the history entry.'),
+    reason: z.nativeEnum(EmployeePositionChangeReason).optional(),
+    note: z.string().max(1000).optional(),
+});
+
+export const StartOffboardingSchema = z.object({
+    termination_date: z.string().date().describe('Last day of employment. A past date needs `termination_reason`.'),
+    termination_kind: z.nativeEnum(EmployeeTerminationKind),
+    termination_reason: z.string().max(2000).optional(),
+    rehire_eligible: z.boolean().optional(),
+});
+
+export const SetAvailabilitySchema = z.object({
+    status: z.nativeEnum(EmployeeAvailabilityStatus),
+    starts_at: zDateOrDateTime.optional().describe('Send with `ends_at` to schedule the status; omit both to set it now.'),
+    ends_at: zDateOrDateTime.optional(),
+    all_day: z.boolean().optional(),
+    note: z.string().max(500).optional(),
+});

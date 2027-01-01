@@ -88,13 +88,13 @@ export class ProposalAiService {
             if (!ctx.can('crm.deals.read')) throw new ForbiddenException({ message: 'Reading the deal needs crm.deals.read', code: 'permission_denied', permissions: ['crm.deals.read'] });
             const deal = await this.prisma.crmDeal.findFirst({
                 where: { id: dealId, organization_id: ctx.organization_id },
-                include: { line_items: { orderBy: { sort_order: 'asc' } } },
+                include: { line_items: { orderBy: { sort_order: 'asc' } }, deal_type: { select: { name: true } } },
             });
             if (!deal) throw new NotFoundException({ message: 'Deal not found', code: 'reference_not_found' });
             const financials = ctx.can('crm.financials.read');
             sources.push(`deal:${deal.id}`);
             dealText = [
-                `Deal: ${deal.name}${deal.deal_type ? ` (${deal.deal_type})` : ''}`,
+                `Deal: ${deal.name}${deal.deal_type ? ` (${deal.deal_type.name})` : ''}`,
                 deal.description ? `Description: ${deal.description}` : '',
                 deal.next_step ? `Next step: ${deal.next_step}` : '',
                 financials ? `Value: ${num(deal.value)} ${deal.currency} (one-time ${num(deal.one_time_value)}, recurring ${num(deal.recurring_value)})` : '',

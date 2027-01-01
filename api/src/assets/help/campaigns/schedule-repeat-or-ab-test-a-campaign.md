@@ -4,7 +4,7 @@ summary: Send a campaign later, in each recipient's time zone, on a repeating sc
 order: 60
 keywords: [schedule campaign, send later, recurring campaign, repeat, time zone, a/b test, split test, subject line test, winner]
 permissions: [communications.campaigns.update, communications.campaigns.send]
-mcp_tools: [communications_campaigns_variants_read, communications_campaigns_variants_set, communications_campaigns_pick_winner, communications_campaigns_cancel]
+mcp_tools: [communications_campaigns_variants_read, communications_campaigns_variants_set, communications_campaigns_pick_winner, communications_campaigns_cancel, communications_campaigns_unschedule, communications_campaigns_pause, communications_campaigns_resume]
 related: [create-and-send-a-campaign, track-campaign-results]
 ---
 

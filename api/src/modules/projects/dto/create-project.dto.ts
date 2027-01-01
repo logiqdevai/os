@@ -261,3 +261,28 @@ export const CreateProjectSchema = z.object({
 });
 
 export const UpdateProjectSchema = CreateProjectSchema.partial().omit({ template_id: true, deal_id: true, contract_id: true }).extend({ id: z.string().uuid() });
+
+/** Zod twins of the member and reopen DTOs for MCP tools (id = project, membership_id = the person). */
+export const AddProjectMemberSchema = z.object({
+    id: z.string().uuid().describe('ID of the project (UUID).'),
+    membership_id: z.string().uuid().describe('Membership ID of the organization member to add.'),
+    role_label: z.string().max(60).optional(),
+    role_id: z.string().uuid().optional().describe('Project role (UUID).'),
+    allocation_percent: z.number().int().min(0).max(100).optional(),
+});
+
+export const UpdateProjectMemberSchema = z.object({
+    id: z.string().uuid().describe('ID of the project (UUID).'),
+    membership_id: z.string().uuid().describe("The person's organization membership ID, not the project member row."),
+    role_label: z.string().max(60).optional(),
+    role_id: z.string().uuid().optional(),
+    allocation_percent: z.number().int().min(0).max(100).optional(),
+    is_active: z.boolean().optional().describe('false marks the person as having left the project; true brings them back.'),
+});
+
+export const RemoveProjectMemberSchema = UpdateProjectMemberSchema.pick({ id: true, membership_id: true });
+
+export const ReopenProjectSchema = z.object({
+    id: z.string().uuid().describe('ID of the project (UUID).'),
+    reason: z.string().max(2000).optional().describe('Why the project is reopened. Stored in the audit event.'),
+});

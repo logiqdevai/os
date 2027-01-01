@@ -10,6 +10,7 @@ export const contactFormSchema = z.object({
     company_id: z.string().optional(),
     company_label: z.string().optional(),
     linkedin_url: z.string().trim().max(300).optional(),
+    country: z.string().optional(),
     roles: z.array(z.enum(["PRIMARY", "DECISION_MAKER", "TECHNICAL", "BILLING", "PROJECT_STAKEHOLDER", "EXECUTIVE"])),
     lifecycle_stage_id: z.string().optional(),
     owner_membership_id: z.string().optional(),

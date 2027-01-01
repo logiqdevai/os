@@ -4,6 +4,7 @@ summary: Create a private iCal subscription link so another calendar app shows y
 order: 100
 keywords: [ical, ics, sync, google calendar, outlook, apple calendar, subscribe, feed, export calendar]
 permissions: [calendar.calendars.manage]
+mcp_tools: [calendar_calendars_feed_revoke]
 related: [create-and-share-a-calendar]
 ---
 

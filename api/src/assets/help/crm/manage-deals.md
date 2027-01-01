@@ -4,7 +4,7 @@ summary: Create a deal, move it between stages on the board, add line items, and
 order: 40
 keywords: [opportunity, sale, pipeline, kanban, board, won, lost, close deal, stage]
 permissions: [crm.deals.create, crm.deals.read, crm.deals.update, crm.deals.change_stage, proposals.proposals.create]
-mcp_tools: [crm_deals_create, crm_deals_board, crm_deals_change_stage, crm_deals_update, crm_deals_get]
+mcp_tools: [crm_deals_create, crm_deals_board, crm_deals_change_stage, crm_deals_update, crm_deals_get, crm_deals_won, crm_deals_lost, crm_deals_reopen, crm_deals_set_line_items, finance_catalog_read, finance_tax_rates_read, crm_deals_contacts_add, crm_deals_contacts_remove, crm_deals_archive, crm_deals_restore, crm_deals_delete, crm_deals_export]
 related: [convert-a-lead, set-up-pipelines, forecast-and-targets, deal-to-project, lead-to-proposal]
 ---
 
@@ -18,9 +18,12 @@ are won or lost.
 1. Go to [Deals](/crm/deals) and click **New deal** (or **New deal** in the app header).
 2. Enter the **Deal name**, pick the **Pipeline** and **Stage**, the **Company** and **Primary contact**.
 3. Set the **Value**, **Currency** and **Expected close** date. Optional: **Owner**, **Source**, **Deal type**, **Next step** and **Description**.
+   The **Deal type** list comes from [CRM settings](/guide/crm/crm-settings) and starts on the default type. Custom fields are
+   under **Custom fields** at the end of the form: click it to show them.
 4. Click **Create deal**.
 
-Converting a lead can create the deal for you. See [Convert a lead](/guide/crm/convert-a-lead).
+Converting a lead can create the deal for you. See [Convert a lead](/guide/crm/convert-a-lead). You can also start a deal
+from a contact: on the **Deals** tab click **Deal**. The company and contact are filled in.
 
 ## Move a deal to another stage
 - On the board view of [Deals](/crm/deals), drag the card to another stage, or use **Move to** on the card.
@@ -29,7 +32,9 @@ Converting a lead can create the deal for you. See [Convert a lead](/guide/crm/c
 
 ## Add line items
 1. Open the deal and go to the **Line items** tab.
-2. Click **Add line items**, then **Add item** for each product or service. Set quantity, unit price, discount and tax. Tick **Recurring (monthly)** for repeating fees.
+2. Click **Add line items**, then **Add item** for each product or service. Pick an item from your catalog to fill in
+   the name, price and default tax, or keep **Custom line** and type it. Set quantity, unit price and discount, and pick
+   the **Tax** from your [tax rates](/billing/tax). Tick **Recurring (monthly)** for repeating fees.
 3. Click **Done**. The deal value is now calculated from the items.
 
 ## Close the deal

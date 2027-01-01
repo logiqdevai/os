@@ -4,7 +4,7 @@ summary: See who from your clients uses the portal, suspend or deactivate access
 order: 50
 keywords: [portal users, suspend client, remove client access, deactivate, resend invitation, cancel invitation]
 permissions: [portal.users.read, portal.users.manage]
-mcp_tools: [portal_users_read, portal_invitations_manage]
+mcp_tools: [portal_users_read, portal_invitations_manage, portal_users_get, portal_users_update, portal_user_projects_set, portal_invitations_list, portal_invitations_resend, portal_invitations_cancel]
 related: [invite-a-client-to-the-portal, portal-roles-and-permissions, portal-activity]
 ---
 

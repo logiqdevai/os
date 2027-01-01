@@ -4,7 +4,7 @@ summary: Route new leads to the right person or team, and score them with points
 order: 70
 keywords: [lead routing, round robin, assignment rule, lead score, scoring, auto assign, distribute leads]
 permissions: [crm.settings.manage, crm.scoring_rules.manage]
-mcp_tools: [crm_assignment_rules_list, crm_assignment_rules_create, crm_scoring_rules_list, crm_scoring_rules_create, crm_scoring_rules_recalculate]
+mcp_tools: [crm_assignment_rules_list, crm_assignment_rules_create, crm_scoring_rules_list, crm_scoring_rules_create, crm_scoring_rules_recalculate, crm_rules_fields, crm_assignment_rules_update, crm_assignment_rules_delete, crm_scoring_rules_update, crm_scoring_rules_delete]
 related: [add-a-lead, crm-settings]
 ---
 

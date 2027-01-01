@@ -4,7 +4,7 @@ summary: Add a page or sub-page to a space and write it with blocks, mentions, i
 order: 20
 keywords: [new page, wiki page, write, editor, blocks, slash commands, sub-page, mention, cover, notion]
 permissions: [docs.pages.create, docs.pages.update]
-mcp_tools: [docs_pages_create, docs_pages_update, docs_pages_replace_content, docs_pages_move, docs_pages_duplicate, docs_pages_search]
+mcp_tools: [docs_pages_create, docs_pages_update, docs_pages_replace_content, docs_pages_move, docs_pages_duplicate, docs_pages_search, docs_home_get, docs_pages_attachment_url, docs_pages_permissions_get, docs_pages_permissions_set, docs_transfers_list]
 related: [create-a-docs-space, use-docs-templates, share-a-docs-page, docs-version-history-and-comments]
 ---
 

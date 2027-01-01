@@ -4,7 +4,7 @@ summary: Start a workflow when something happens, on a schedule, a set number of
 order: 20
 keywords: [trigger, event trigger, schedule, cron, recurring, date trigger, before due date, webhook trigger, manual run, conditions, filter]
 permissions: [automation.rules.create, automation.rules.update]
-mcp_tools: [automation_catalog_read, automation_rules_update]
+mcp_tools: [automation_catalog_read, automation_rules_update, automation_rules_date_preview, automation_scope_options_list]
 related: [create-a-workflow, send-and-receive-webhooks, test-a-workflow, run-a-workflow-from-a-record, use-workflow-blocks]
 ---
 

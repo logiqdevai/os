@@ -23,6 +23,7 @@ import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 import { IncomingFile } from '@/modules/files/interfaces/documents.interface';
 import { RecordAction } from '../interfaces/ledger-records.interface';
 import { todayUtc, isoDate } from '@/shared/utils/dates/date.utils';
+import { toCsv } from '@/shared/utils/csv/csv.utils';
 
 /** Permission key of an action on a record type: INCOME → finance.income.*, EXPENSE → finance.expenses.* (09 permissions). */
 export const recordKey = (type: LedgerRecordType, action: RecordAction) => `finance.${type === LedgerRecordType.INCOME ? 'income' : 'expenses'}.${action}`;
@@ -134,6 +135,15 @@ export class LedgerRecordsService {
         return rows;
     }
 
+    /** The filtered list as UTF-8 CSV text (REST `GET /ledger/records/export` and MCP `finance_records_export`). */
+    async exportCsv(ctx: OrgContext, query: LedgerRecordQuery): Promise<string> {
+        const rows = await this.exportRows(ctx, query);
+        return toCsv(
+            ['Number', 'Type', 'Status', 'Date', 'Description', 'Category', 'Counterparty', 'Reference', 'Currency', 'Net', 'VAT %', 'VAT', 'Gross', 'Paid', 'Remaining', 'Payment status'],
+            rows.map((r) => [r.number, r.type, r.status, isoDate(r.transaction_date), r.description, r.category_path_snapshot ?? r.category?.name, r.counterparty_name ?? r.company?.name, r.reference_number, r.currency, r.net_amount.toString(), r.vat_percent.toString(), r.vat_amount.toString(), r.gross_amount.toString(), r.amount_paid.toString(), r.amount_remaining.toString(), r.payment_status]),
+        );
+    }
+
     async findOne(ctx: OrgContext, idOrNumber: string) {
         const isUuid = /^[0-9a-f-]{36}$/i.test(idOrNumber);
         const record = await this.prisma.ledgerRecord.findFirst({
@@ -226,6 +236,7 @@ export class LedgerRecordsService {
         });
         if (status === LedgerRecordStatus.PENDING_REVIEW) {
             this.events.publish(ctx, { event_key: 'finance.record.approval_requested', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'ledger_record', entity_id: record.id, payload: { number: record.number, gross_amount: record.gross_amount.toString() } });
+            await this.notifyApprovers(ctx, record);
         }
         return record;
     }
@@ -299,6 +310,7 @@ export class LedgerRecordsService {
         const changed = Object.fromEntries(Object.keys(dto).map((k) => [k, (before as Record<string, unknown>)[k]]));
         await this.audit.record(ctx, 'ledger.record.updated', { resource_type: 'ledger_record', resource_id: id, branch_id: record.branch_id, metadata: { before: changed, after: dto, re_review: reReview, sensitive: !!(dto.net_amount || dto.gross_amount || dto.vat_amount) } });
         this.events.publish(ctx, { event_key: `finance.${record.type === 'INCOME' ? 'income' : 'expense'}.updated`, module: ModuleKey.INCOME_EXPENSE, entity_kind: 'ledger_record', entity_id: id, changes: dto as Record<string, unknown>, payload: { number: record.number } });
+        if (reReview) await this.notifyApprovers(ctx, record);
         return record;
     }
 
@@ -314,6 +326,7 @@ export class LedgerRecordsService {
         if (needs) await this.approvals.request(ctx, FinanceApprovalEntityType.LEDGER_RECORD, id, needs.rule, { amount: before.gross_amount, currency: before.currency, branch_id: before.branch_id, record_type: before.type });
         await this.audit.record(ctx, status === 'POSTED' ? 'ledger.record.posted' : 'ledger.record.submitted', { resource_type: 'ledger_record', resource_id: id, metadata: { before: { status: before.status }, after: { status } } });
         this.events.publish(ctx, { event_key: status === 'POSTED' ? 'finance.record.posted' : 'finance.record.approval_requested', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'ledger_record', entity_id: id, payload: { number: record.number } });
+        if (needs) await this.notifyApprovers(ctx, record);
         return record;
     }
 
@@ -328,7 +341,16 @@ export class LedgerRecordsService {
             : before;
         await this.audit.record(ctx, result.approved ? 'ledger.record.approved' : 'ledger.record.approval_step', { resource_type: 'ledger_record', resource_id: id, branch_id: before.branch_id, metadata: { step: result.step, comment, gross_amount: before.gross_amount.toString(), sensitive: true } });
         this.events.publish(ctx, { event_key: 'finance.record.approved', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'ledger_record', entity_id: id, payload: { number: before.number, final: result.approved } });
+        if (!result.approved) await this.notifyApprovers(ctx, before);
         return record;
+    }
+
+    /** Tell whoever decides the open approval step of a record (finance-approvals engine). */
+    private notifyApprovers(ctx: OrgContext, r: { id: string; number: string; type: LedgerRecordType; description: string; branch_id: string | null; company_id: string | null; project_id: string | null }) {
+        return this.approvals.notifyOpenStep(ctx, FinanceApprovalEntityType.LEDGER_RECORD, r.id, {
+            label: `${r.type === LedgerRecordType.INCOME ? 'Income' : 'Expense'} ${r.number}: ${r.description}`,
+            scope: { branch_id: r.branch_id, customer_id: r.company_id, project_id: r.project_id },
+        });
     }
 
     async reject(ctx: OrgContext, id: string, reason: string) {

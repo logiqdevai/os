@@ -8,9 +8,10 @@ import { BookingSlotsService } from './booking-slots.service';
 import { CalendarEventsService } from './calendar-events.service';
 import { PublicBookingDto, PublicSlotsQuery } from './dto/booking.dto';
 import { isValidZone } from './utils/availability.utils';
-import { profilePhotoUrl, organizationLogoUrl } from '@/shared/media/media-urls';
+import { profilePhotoUrl } from '@/shared/media/media-urls';
 import { backgroundContext } from '@/shared/authorization/utils/system-context.utils';
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
+import { PUBLIC_ORGANIZATION_SELECT, publicOrganization } from '@/shared/utils/organization/public-organization.utils';
 
 type Bucket = { count: number; reset: number };
 
@@ -47,7 +48,7 @@ export class PublicBookingService {
             where: { ...where, audience: BookingLinkAudience.PUBLIC },
             include: {
                 hosts: { orderBy: { priority: 'asc' }, include: { membership: { select: { id: true, status: true, user: { select: USER_SUMMARY_SELECT } } } } },
-                organization: { select: { id: true, display_name: true, logo_key: true, slug: true, default_timezone: true } },
+                organization: { select: { id: true, slug: true, default_timezone: true, ...PUBLIC_ORGANIZATION_SELECT } },
             },
         });
         if (!link) throw new NotFoundException({ message: 'This booking page does not exist', code: 'booking_link_not_found' });
@@ -70,7 +71,8 @@ export class PublicBookingService {
             questions: link.questions ?? [],
             requires_confirmation: link.requires_confirmation,
             max_days_ahead: link.max_days_ahead,
-            organization: { name: link.organization.display_name, logo_url: organizationLogoUrl(link.organization.logo_key) },
+            /** The agency's public details for the page header and footer. */
+            organization: publicOrganization(link.organization),
             hosts: (link.host_assignment === BookingHostAssignment.SINGLE ? link.hosts.slice(0, 1) : link.hosts).map((h) => ({ name: displayName(h.membership.user), photo_url: profilePhotoUrl(h.membership.user.profile_photo_key) })),
         };
     }

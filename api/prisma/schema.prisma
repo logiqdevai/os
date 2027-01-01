@@ -435,6 +435,7 @@ model User {
   push_devices                   NotificationPushDevice[]
   portal_document_shares         DocumentShare[]                      @relation("DocumentSharePortalUser")
   portal_document_approvals      DocumentApprover[]                   @relation("DocumentApproverPortalUser")
+  portal_deliverable_reviews     ProjectDeliverableReview[]           @relation("ProjectDeliverablePortalReviewer")
   portal_vault_grants            VaultEntryGrant[]                    @relation("VaultGrantPortalUser")
   vault_access_logs              VaultAccessLog[]                     @relation("VaultAccessActorUser")
   calendar_event_attendances     CalendarEventAttendee[]
@@ -692,6 +693,7 @@ model Organization {
   crm_deals                        CrmDeal[]
   crm_pipelines                    CrmPipeline[]
   crm_lead_sources                 CrmLeadSource[]
+  crm_deal_types                   CrmDealType[]
   crm_lead_statuses                CrmLeadStatus[]
   crm_lifecycle_stages             CrmLifecycleStage[]
   crm_activities                   CrmActivity[]
@@ -3341,6 +3343,24 @@ model CrmLeadSource {
   @@map("crm_lead_sources")
 }
 
+/// 02 §9 — configurable deal types (new business, upsell, renewal …).
+model CrmDealType {
+  id              String    @id @default(uuid())
+  organization_id String
+  name            String
+  slug            String
+  is_default      Boolean   @default(false)
+  sort_order      Int       @default(0)
+  archived_at     DateTime?
+  created_at      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  deals        CrmDeal[]
+
+  @@unique([organization_id, slug])
+  @@map("crm_deal_types")
+}
+
 /// 02 §4 — configurable lead statuses.
 model CrmLeadStatus {
   id              String    @id @default(uuid())
@@ -3609,7 +3629,9 @@ model CrmContact {
   phone                         String?
   mobile                        String?
   phones                        Json?
-  /// 02 §3 — postal address { line1, line2, city, region, postal_code, country }.
+  /// ISO 3166-1 alpha-2 country of the person.
+  country                       String?
+  /// 02 §3 — postal address { line1, line2, city, region, postal_code }.
   address                       Json?
   website                       String?
   linkedin_url                  String?
@@ -3673,6 +3695,7 @@ model CrmContact {
   calendar_bookings               CalendarBooking[]
   merged_from                     CrmContact[]                         @relation("CrmContactMerge")
   contract_reviews                ContractReview[]                     @relation("ContractReviewerContact")
+  vault_entries                   VaultEntry[]
 
   comm_topic_subscriptions CommTopicSubscription[] @relation("CommTopicSubscriptionContact")
 
@@ -3699,6 +3722,8 @@ model CrmLead {
   email                         String?
   phone                         String?
   website                       String?
+  /// ISO 3166-1 alpha-2; copied to the company and contact on conversion.
+  country                       String?
   industry                      String?
   estimated_company_size        String?
   estimated_value               Decimal?  @db.Decimal(18, 2)
@@ -3715,7 +3740,6 @@ model CrmLead {
   manual_score                  Int?
   description                   String?
   last_activity_at              DateTime?
-  next_follow_up_at             DateTime?
   converted_at                  DateTime?
   converted_company_id          String?
   converted_contact_id          String?
@@ -3793,7 +3817,7 @@ model CrmDeal {
   forecast_category                  CrmForecastCategory @default(PIPELINE)
   expected_close_date                DateTime?           @db.Date
   actual_close_date                  DateTime?           @db.Date
-  deal_type                          String?
+  deal_type_id                       String?
   lead_source_id                     String?
   competitor                         String?
   lost_reason                        String?
@@ -3834,6 +3858,7 @@ model CrmDeal {
   project_manager      Membership?      @relation("CrmDealProjectManager", fields: [project_manager_membership_id], references: [id], onDelete: SetNull)
   team                 Team?            @relation(fields: [team_id], references: [id], onDelete: SetNull)
   lead_source          CrmLeadSource?   @relation(fields: [lead_source_id], references: [id], onDelete: SetNull)
+  deal_type            CrmDealType?     @relation(fields: [deal_type_id], references: [id], onDelete: SetNull)
   project              Project?         @relation("CrmDealProject", fields: [project_id], references: [id], onDelete: SetNull)
   loss_reason          CrmLossReason?   @relation("CrmDealLossReason", fields: [lost_reason_id], references: [id], onDelete: SetNull)
   referring_partner    CrmCompany?      @relation("CrmDealReferringPartner", fields: [referring_partner_company_id], references: [id], onDelete: SetNull)
@@ -4901,8 +4926,12 @@ model ProposalComment {
   author_contact_id    String?
   /// Name typed by a customer on the public proposal link when it differs from the CRM contact (03).
   author_name          String?
+  /// Email of a customer author: typed on the public link, else the matching CRM contact's (03). Staff comments: null.
+  author_email         String?
   is_internal          Boolean   @default(true)
   body                 String
+  /// Set when the staff author edits the text (customer comments are never editable by staff).
+  edited_at            DateTime?
   resolved_at          DateTime?
   created_at           DateTime  @default(now())
   updated_at           DateTime  @updatedAt
@@ -7314,12 +7343,15 @@ model ProjectDeliverableReview {
   document_version_ids   String[]          @default([])
   decided_at             DateTime          @default(now())
 
-  organization Organization       @relation(fields: [organization_id], references: [id], onDelete: Cascade)
-  deliverable  ProjectDeliverable @relation(fields: [deliverable_id], references: [id], onDelete: Cascade)
-  reviewer     Membership?        @relation("ProjectDeliverableReviewer", fields: [reviewer_membership_id], references: [id], onDelete: SetNull)
+  organization  Organization       @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  deliverable   ProjectDeliverable @relation(fields: [deliverable_id], references: [id], onDelete: Cascade)
+  reviewer      Membership?        @relation("ProjectDeliverableReviewer", fields: [reviewer_membership_id], references: [id], onDelete: SetNull)
+  /// The portal user who decided (reviewer_user_id), so the agency sees the customer's name next to the decision.
+  reviewer_user User?              @relation("ProjectDeliverablePortalReviewer", fields: [reviewer_user_id], references: [id], onDelete: SetNull)
 
   @@index([deliverable_id, decided_at])
   @@index([organization_id])
+  @@index([reviewer_user_id])
   @@map("project_deliverable_reviews")
 }
 
@@ -20048,6 +20080,8 @@ model VaultEntry {
   scope               VaultScope     @default(ORGANIZATION)
   /// Customer (CRM Company, 02) for CUSTOMER scope.
   company_id          String?
+  /// CRM contact (02) the credential belongs to; scope follows the contact's company (CUSTOMER) or the organization.
+  contact_id          String?
   project_id          String?
   name                String
   type                VaultEntryType @default(PASSWORD)
@@ -20081,6 +20115,7 @@ model VaultEntry {
 
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   company      CrmCompany?  @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  contact      CrmContact?  @relation(fields: [contact_id], references: [id], onDelete: SetNull)
   project      Project?     @relation(fields: [project_id], references: [id], onDelete: Cascade)
   owner        Membership?  @relation("VaultEntryOwner", fields: [owner_membership_id], references: [id], onDelete: SetNull)
   vault_key    VaultKey?    @relation(fields: [vault_key_id], references: [id], onDelete: Restrict)
@@ -20091,6 +20126,7 @@ model VaultEntry {
   @@index([organization_id, scope])
   @@index([organization_id, type])
   @@index([company_id])
+  @@index([contact_id])
   @@index([project_id])
   @@index([owner_membership_id])
   @@index([expires_at])

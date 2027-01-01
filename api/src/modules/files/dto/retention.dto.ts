@@ -79,3 +79,29 @@ export const DeletionQuerySchema = BaseListQuerySchema.extend({
     status: z.nativeEnum(DocumentDeletionStatus).optional().describe('Only requests in this status: `REQUESTED` (waiting for approval), `APPROVED`, `EXECUTED`, `REJECTED` or `CANCELLED`.'),
 });
 export type DeletionQuery = z.infer<typeof DeletionQuerySchema>;
+
+/** MCP twin of CreateRetentionPolicyDto. */
+export const CreateRetentionPolicySchema = z.object({
+    name: z.string().min(1).max(120).describe('Name of the policy, 1–120 characters.'),
+    description: z.string().max(1000).optional().describe('What the policy covers and why, up to 1000 characters.'),
+    category_id: z.string().uuid().optional().describe('ID of the document category this policy is for.'),
+    scope: z.nativeEnum(DocumentScope).optional().describe('Document scope the policy is meant for. Omit for all scopes.'),
+    retain_days: z.number().int().min(1).nullable().optional().describe('Retention period in days, counted from `anchor`. Omit or `null` to retain indefinitely.'),
+    anchor: z.nativeEnum(DocumentRetentionAnchor).optional().describe('When the period starts: `CREATED` (default), `LAST_MODIFIED`, `ARCHIVED` or `RECORD_CLOSED`.'),
+    action: z.nativeEnum(DocumentRetentionAction).optional().describe('What happens when the period ends: `ARCHIVE` (default), `SOFT_DELETE` or `PERMANENT_DELETE`.'),
+    is_active: z.boolean().optional().describe('Whether the policy is applied. Defaults to `true`.'),
+});
+
+/** MCP twin of UpdateRetentionPolicyDto. */
+export const UpdateRetentionPolicySchema = CreateRetentionPolicySchema.partial();
+
+/** MCP twin of RequestDeletionDto. */
+export const RequestDeletionSchema = z.object({
+    document_id: z.string().uuid().describe('ID of the document to delete permanently. It must already be in the trash.'),
+    reason: z.string().max(1000).optional().describe('Why the document should be deleted permanently, shown to the approver.'),
+});
+
+/** MCP twin of RejectDeletionDto. */
+export const RejectDeletionSchema = z.object({
+    reason: z.string().max(1000).optional().describe('Why the request is rejected.'),
+});

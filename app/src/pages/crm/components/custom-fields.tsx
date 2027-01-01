@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ExternalLink } from "lucide-react";
+import { ChevronRight, ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -110,10 +112,18 @@ function grouped(defs: CustomFieldDefinition[]) {
  * Inputs for every active custom field of a record type (02 §24) — rendered at the end of a record form.
  * @api GET /custom-fields?entity_type= · values go in `custom_fields` of the create/update body
  */
-export function CustomFieldInputs({ state, disabled }: { state: ReturnType<typeof useCustomFieldValues>; disabled?: boolean }) {
+export function CustomFieldInputs({ state, disabled, collapsible }: {
+    state: ReturnType<typeof useCustomFieldValues>;
+    disabled?: boolean;
+    /** Hidden behind a "Custom fields" toggle until opened; opens by itself when a value is invalid. */
+    collapsible?: boolean;
+}) {
     const { definitions, values, setValue, error } = state;
+    const [open, setOpen] = useState(false);
+    useEffect(() => { if (error) setOpen(true); }, [error]);
     if (!definitions.length) return null;
-    return (
+    const filled = definitions.filter((d) => !isEmpty(values[d.key])).length;
+    const fields = (
         <div className="space-y-3 sm:col-span-2">
             {grouped(definitions).map((g) => (
                 <fieldset key={g.name ?? "_"} className="space-y-3 rounded-md border border-border p-3">
@@ -131,6 +141,18 @@ export function CustomFieldInputs({ state, disabled }: { state: ReturnType<typeo
             ))}
             {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
         </div>
+    );
+    if (!collapsible) return fields;
+    return (
+        <Collapsible open={open} onOpenChange={setOpen} className="space-y-3 sm:col-span-2">
+            <CollapsibleTrigger asChild>
+                <Button type="button" variant="ghost" size="sm" className="group -ml-2 text-muted-foreground" aria-label={open ? "Hide custom fields" : "Show custom fields"}>
+                    <ChevronRight className="transition-transform group-data-[state=open]:rotate-90" />
+                    Custom fields <span className="tabular">({filled ? `${filled}/` : ""}{definitions.length})</span>
+                </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent>{fields}</CollapsibleContent>
+        </Collapsible>
     );
 }
 

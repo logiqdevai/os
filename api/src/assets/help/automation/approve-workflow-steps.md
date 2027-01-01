@@ -4,7 +4,7 @@ summary: Add a human approval to a workflow, set up reusable approver groups, an
 order: 60
 keywords: [approval, approve step, human in the loop, sign off, approval policy, approvers, escalation, reject]
 permissions: [automation.rules.read, automation.approval_policies.manage, automation.rules.update]
-mcp_tools: [automation_approval_policies_list, automation_approval_policies_create, automation_approval_policies_update]
+mcp_tools: [automation_approval_policies_list, automation_approval_policies_create, automation_approval_policies_update, automation_approval_policies_get, automation_approval_policies_archive, automation_approval_policies_restore, automation_approvals_list]
 related: [create-a-workflow, review-workflow-runs-and-fix-errors]
 ---
 

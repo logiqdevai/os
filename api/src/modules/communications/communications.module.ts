@@ -21,6 +21,7 @@ import { CampaignsController } from './campaigns/campaigns.controller';
 import { MessagesService } from './messages/messages.service';
 import { MessagesController } from './messages/messages.controller';
 import { AnalyticsService } from './analytics/analytics.service';
+import { CommSettingsService } from './analytics/comm-settings.service';
 import { AnalyticsController } from './analytics/analytics.controller';
 import { TrackingController } from './tracking/tracking.controller';
 import { TopicsService } from './topics/topics.service';
@@ -51,7 +52,7 @@ import { SegmentsController } from './audience/controllers/segments.controller';
     ],
     providers: [
         CommStatsService, CommDispatchService, CommQueueService, CommMessageProcessor, CampaignProcessor, AudienceService, ListsService, SegmentsService, ComplianceService,
-        SendersService, TemplatesService, CampaignsService, CampaignRunnerService, CampaignVariantsService, MessagesService, AnalyticsService, TopicsService, CommAiService, CommThreadsService, CommunicationsMcp, CommunicationsTrash, CommunicationsSearch,
+        SendersService, TemplatesService, CampaignsService, CampaignRunnerService, CampaignVariantsService, MessagesService, AnalyticsService, CommSettingsService, TopicsService, CommAiService, CommThreadsService, CommunicationsMcp, CommunicationsTrash, CommunicationsSearch,
     ],
     exports: [MessagesService, CommDispatchService, TemplatesService, OrgMailModule],
 })

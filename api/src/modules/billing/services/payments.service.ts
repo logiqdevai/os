@@ -191,6 +191,7 @@ export class PaymentsService {
         if (rule) {
             await this.approvals.request(ctx, FinanceApprovalEntityType.REFUND, refund.id, rule, { amount, currency: p.currency });
             this.events.publish(ctx, { event_key: 'finance.refund.approval_requested', module: M, entity_kind: 'refund', entity_id: refund.id, payload: { payment_id: paymentId, amount: amount.toString() } });
+            await this.approvals.notifyOpenStep(ctx, FinanceApprovalEntityType.REFUND, refund.id, { label: `Refund of ${amount.toFixed(2)} ${p.currency}` });
             return this.findOne(ctx, paymentId);
         }
         await this.processRefund(ctx, refund.id);
@@ -206,6 +207,7 @@ export class PaymentsService {
         await this.audit.record(ctx, approve ? 'finance.refund.approved' : 'finance.refund.rejected', { resource_type: 'payment', resource_id: refund.payment_id, metadata: { refund_id: refundId, reason, sensitive: true } });
         if (!approve) await this.prisma.refund.update({ where: { id: refundId }, data: { status: RefundStatus.CANCELLED } });
         else if (result.approved) await this.processRefund(ctx, refundId);
+        else await this.approvals.notifyOpenStep(ctx, FinanceApprovalEntityType.REFUND, refundId, { label: `Refund of ${dec(refund.amount).toFixed(2)}` });
         return this.findOne(ctx, refund.payment_id);
     }
 

@@ -11,7 +11,8 @@ import { OrgMailService } from '@/modules/communications/delivery/org-mail.servi
 import { USER_SUMMARY_SELECT } from '@/shared/constants/person-select';
 import { formatExpiry } from '@/shared/utils/dates/format-expiry.utils';
 import { PortalInviteInput, PortalInviteResult } from './interfaces/portal-invitations.interface';
-import { escapeHtml } from '@/shared/utils/html/escape-html.utils';
+import { EmailBrandingService } from '@/shared/email/email-branding.service';
+import { renderEmail } from '@/shared/email/email-layout';
 import { invitationUrl } from '@/shared/config/app-urls';
 
 const DAY = 86400_000;
@@ -39,6 +40,7 @@ export class PortalInvitationsService {
         private readonly events: EventsService,
         private readonly mail: OrgMailService,
         private readonly config: ConfigService,
+        private readonly branding: EmailBrandingService,
     ) { }
 
     /** Customer roles available to the organization (templates + the organization's own CUSTOMER_PORTAL roles). */
@@ -189,16 +191,18 @@ export class PortalInvitationsService {
         const orgName = org.display_name;
         const expiry = formatExpiry(expiresAt, org.default_timezone);
         const who = inviter ? inviter.display_name || [inviter.first_name, inviter.last_name].filter(Boolean).join(' ') || inviter.email : orgName;
-        const html = `
-            <div style="font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.6;color:#111">
-                <p>${escapeHtml(who)} invited you to the <b>${escapeHtml(orgName)}</b> client portal${companyName ? ` for <b>${escapeHtml(companyName)}</b>` : ''}${roleName ? ` as <b>${escapeHtml(roleName)}</b>` : ''}.</p>
-                <p>Follow your projects, approve deliverables, open requests and see invoices in one place.</p>
-                ${message ? `<p style="padding:12px;border-left:3px solid #ddd;color:#444">${escapeHtml(message)}</p>` : ''}
-                <p><a href="${url}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;border-radius:8px;text-decoration:none">Open the portal</a></p>
-                <p style="color:#666;font-size:12px">This link expires on ${escapeHtml(expiry)}.</p>
-            </div>`;
+        const { branding, language } = await this.branding.forOrganization(organizationId);
+        const { html, text } = renderEmail(branding, language, {
+            heading: `Your ${orgName} client portal`,
+            paragraphs: [
+                `${who} invited you to the ${orgName} client portal${companyName ? ` for ${companyName}` : ''}${roleName ? ` as ${roleName}` : ''}.`,
+                'Follow your projects, approve deliverables, open requests and see invoices in one place.',
+            ],
+            quote: message,
+            note: `This link expires on ${expiry}.`,
+        }, { label: 'Open the portal', url });
         try {
-            await this.mail.send(organizationId, { to, subject: `${orgName} invited you to their client portal`, html, text: `${who} invited you to the ${orgName} client portal. Accept: ${url}\n\nThis link expires on ${expiry}.`, from_name: orgName });
+            await this.mail.send(organizationId, { to, subject: `${orgName} invited you to their client portal`, html, text, from_name: orgName });
             return { sent: true };
         } catch (error) {
             this.logger.warn(`portal invitation email not sent: ${(error as Error).message}`);

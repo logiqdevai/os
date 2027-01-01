@@ -3,11 +3,14 @@ import { CalendarEventStatus, CalendarKind, CalendarResourceBookingStatus, Modul
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
 import { AuditService } from '@/shared/audit/audit.service';
 import { EventsService } from '@/shared/events/events.service';
+import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { CalendarAccessService } from './calendar-access.service';
 import { CreateResourceDto, ResourceQuery, UpdateResourceDto } from './dto/availability.dto';
 import { expandOccurrences } from './utils/recurrence.utils';
 import { isUniqueViolation } from '@/core/databases/prisma/prisma-errors.utils';
+
+const MANAGE = 'calendar.resources.manage';
 
 /** 19 §6 — bookable rooms and equipment. Each resource owns a RESOURCE calendar used for conflict detection. */
 @Injectable()
@@ -17,6 +20,7 @@ export class ResourcesService {
         private readonly audit: AuditService,
         private readonly events: EventsService,
         private readonly access: CalendarAccessService,
+        private readonly authorization: AuthorizationService,
     ) { }
 
     async list(ctx: OrgContext, query: ResourceQuery) {
@@ -103,6 +107,23 @@ export class ResourcesService {
             include: { resource: { select: { id: true, name: true } }, event: { select: { id: true, title: true, starts_at: true, ends_at: true, organizer_membership_id: true } } },
             orderBy: { created_at: 'asc' },
         });
+    }
+
+    /**
+     * Ask the managers of each resource whose booking on this event now waits for approval: its named managers who
+     * hold calendar.resources.manage, or, when it names none, every holder of that permission over its branch.
+     * One `calendar.resource_requested` event per resource; call after the booking committed.
+     */
+    async requestApproval(ctx: OrgContext, event: { id: string; title: string }, resourceIds: string[]): Promise<void> {
+        if (!resourceIds.length) return;
+        const resources = await this.prisma.calendarResource.findMany({ where: { id: { in: resourceIds }, organization_id: ctx.organization_id }, select: { id: true, name: true, branch_id: true, manager_membership_ids: true } });
+        for (const r of resources) {
+            const approvers = await this.authorization.membersWithPermission(ctx.organization_id, MANAGE, r.manager_membership_ids.length ? { among: r.manager_membership_ids } : { record: { branch_id: r.branch_id, resource_id: r.id }, exclude: [ctx.membership_id] });
+            this.events.publish(ctx, {
+                event_key: 'calendar.resource_requested', module: ModuleKey.CALENDAR, entity_type: 'CALENDAR_EVENT', entity_id: event.id,
+                payload: { resource_id: r.id, resource: r.name, approver_membership_ids: approvers, link: '/calendar/resources', notification_title: `${r.name} requested for ${event.title}` },
+            });
+        }
     }
 
     async decide(ctx: OrgContext, eventId: string, resourceId: string, approve: boolean, note?: string) {

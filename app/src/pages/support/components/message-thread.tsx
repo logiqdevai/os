@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Bot, Lock, MessagesSquare, PhoneIncoming, PhoneOutgoing } from "lucide-react";
+import { Bot, Lock, MessagesSquare, PhoneIncoming, PhoneOutgoing, Zap } from "lucide-react";
 import { EmptyState } from "@/components/ui/states";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { cn } from "@/lib/utils";
@@ -30,11 +30,17 @@ export function MessageThread({ messages, onRetry, onDiscard, messageActions }: 
                 const note = m.kind === "INTERNAL_NOTE";
                 const call = "call_direction" in m ? m.call_direction : null;
                 const callLength = "call_duration_seconds" in m ? formatCallDuration(m.call_duration_seconds) : null;
-                const name = fromCustomer ? m.author_name || (m.author_user ? personName(m.author_user) : m.author_email) || "Customer" : m.kind === "AI_AGENT" ? "AI agent" : personName(m.author?.user);
+                const auto = !!m.is_auto_reply;
+                // Replies without a team member (the inbox's automatic reply, the AI agent) carry the sender name the API stored.
+                const name = fromCustomer
+                    ? m.author_name || (m.author_user ? personName(m.author_user) : m.author_email) || "Customer"
+                    : m.kind === "AI_AGENT" ? m.author_name || "AI agent" : (m.author ? personName(m.author.user) : null) || m.author_name || (auto ? "Automatic reply" : "Team");
                 return (
                     <li key={m.id} className={cn("group flex gap-2.5", !fromCustomer && "flex-row-reverse", local?.local_state === "sending" && "opacity-70")}>
                         {m.kind === "AI_AGENT" ? (
                             <span className="grid size-6 shrink-0 place-items-center rounded-full bg-violet-soft text-violet"><Bot className="size-3.5" /></span>
+                        ) : auto ? (
+                            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-secondary text-muted-foreground"><Zap className="size-3.5" /></span>
                         ) : (
                             <MemberAvatar person={fromCustomer ? m.author_user ?? { display_name: name } : m.author?.user} size="sm" />
                         )}
@@ -42,6 +48,7 @@ export function MessageThread({ messages, onRetry, onDiscard, messageActions }: 
                             <div className={cn("flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground", !fromCustomer && "justify-end")}>
                                 <span className="font-medium text-foreground">{name}</span>
                                 {note && <span className="inline-flex items-center gap-1 text-warning"><Lock className="size-3" /> Internal note</span>}
+                                {auto && <span className="inline-flex items-center gap-1" title="Sent automatically when the conversation opened (inbox settings)"><Zap className="size-3" /> Automatic reply</span>}
                                 {call && (
                                     <span className="inline-flex items-center gap-1 text-foreground" title="Logged call: the notes were not sent to the customer">
                                         {call === "INBOUND" ? <PhoneIncoming className="size-3" /> : <PhoneOutgoing className="size-3" />}

@@ -27,3 +27,18 @@ export const TagQuerySchema = z.object({
     search: z.string().trim().optional().describe('Case-insensitive match on the tag name.'),
 });
 export type TagQuery = z.infer<typeof TagQuerySchema>;
+
+// ---- Zod twins (MCP) ------------------------------------------------------------
+
+export const CreateTagSchema = z.object({
+    name: z.string().min(1).max(60).describe('Tag name, unique in the organization (compared by slug).'),
+    color: z.string().max(20).optional().describe('neutral (default), info, success, warning, danger or violet.'),
+    entity_types: z.array(z.nativeEnum(RecordEntityType)).optional().describe('Record types the tag can be applied to; empty or omitted means any type.'),
+});
+export const UpdateTagSchema = CreateTagSchema.partial();
+export const MergeTagSchema = z.object({ into_id: z.string().uuid().describe('Tag that remains; records of the merged tag get it, then the merged tag is deleted.') });
+export const SetTaggingsSchema = z.object({
+    entity_type: z.nativeEnum(RecordEntityType).describe('CRM_COMPANY, CRM_CONTACT, CRM_LEAD, CRM_DEAL or PROJECT.'),
+    entity_id: z.string().uuid(),
+    tag_ids: z.array(z.string().uuid()).describe('The complete set of tag IDs the record should have; tags not listed are removed, [] clears all.'),
+});

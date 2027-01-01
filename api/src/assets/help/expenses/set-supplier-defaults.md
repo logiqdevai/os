@@ -4,7 +4,7 @@ summary: Give a supplier a default category, VAT and payment terms so their expe
 order: 90
 keywords: [vendor, supplier, default category, iban, supplier spend, payables]
 permissions: [finance.expenses.update, finance.expenses.read]
-mcp_tools: [finance_suppliers_read, finance_suppliers_update]
+mcp_tools: [finance_suppliers_read, finance_suppliers_update, finance_suppliers_get]
 related: [record-an-expense]
 ---
 

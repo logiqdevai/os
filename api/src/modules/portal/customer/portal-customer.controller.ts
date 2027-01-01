@@ -5,6 +5,7 @@ import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { PortalGuard } from '../common/portal.guard';
 import { CurrentPortal, PortalContext, PortalMember, RequirePortalPermission } from '../common/portal-context';
 import { PortalCustomerService } from './portal-customer.service';
+import { PortalAttentionCounts } from './interfaces/portal-attention.interface';
 import {
     CreatePortalRequestDto,
     DeliverableReviewDto,
@@ -53,6 +54,17 @@ export class PortalCustomerController {
     })
     dashboard(@CurrentPortal() p: PortalContext) {
         return this.portal.dashboard(p);
+    }
+
+    @Get('attention')
+    @PortalMember()
+    @ApiOperation({
+        summary: 'Count what is waiting for you',
+        description:
+            'Returns per portal section how many items wait for you, for badges in the navigation: `approvals` (deliverables you may review), `requests` (waiting for your reply), `messages` (conversations with an unread team reply), `agreements` (proposals to answer plus contracts to sign) and `billing` (invoices with an amount due). A count is `null` when the section is switched off for your company or your portal role lacks its read permission; proposals and contracts only count when you may accept or sign them.',
+    })
+    attention(@CurrentPortal() p: PortalContext): Promise<PortalAttentionCounts> {
+        return this.portal.attention(p);
     }
 
     // --- Projects & approvals ------------------------------------------------------------------
@@ -175,7 +187,7 @@ export class PortalCustomerController {
     @RequirePortalPermission('portal.conversations.participate')
     @ApiOperation({
         summary: 'List your conversations',
-        description: 'Returns a paginated list of your support conversations: the ones you started and every portal conversation of your company, latest activity first. Each has its subject, a simplified `status` (`OPEN` or `RESOLVED`), the linked request, a preview of the last public message and `unread` when the team replied since you last read it. Requires `portal.conversations.participate`. Returns `403` `portal_feature_disabled` when the conversations area is switched off for your company.',
+        description: 'Returns a paginated list of your support conversations: the ones you started and every portal conversation of your company, latest activity first. Threads of requests are not listed (they show with the request). Each has its subject, a simplified `status` (`OPEN` or `RESOLVED`), the linked request, a preview of the last public message and `unread` when the team replied since you last read it. Requires `portal.conversations.participate`. Returns `403` `portal_feature_disabled` when the conversations area is switched off for your company.',
     })
     conversations(@CurrentPortal() p: PortalContext, @Query(new ZodValidationPipe(PortalListQuerySchema)) q: PortalListQuery) {
         return this.portal.conversationsList(p, q);
@@ -195,8 +207,8 @@ export class PortalCustomerController {
     @Post('conversations')
     @RequirePortalPermission('portal.conversations.participate')
     @ApiOperation({
-        summary: 'Start a conversation',
-        description: "Starts a new conversation with the agency's support team in its default inbox, with a subject and your first message. The team is notified and it shows in the agency's activity feed. Returns the conversation. Requires `portal.conversations.participate`.",
+        summary: 'Message the team',
+        description: "Sends your message to the agency's support team in your company's chat: everyone of your company writes in one conversation, and each message keeps its author. The first message creates the chat in the agency's default inbox (`subject` defaults to the company name) and shows in the agency's activity feed; later messages are added to it and reopen it when it was resolved. Returns the conversation. Requires `portal.conversations.participate`.",
     })
     start(@CurrentPortal() p: PortalContext, @Body() dto: StartPortalConversationDto) {
         return this.portal.startConversation(p, dto);

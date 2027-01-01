@@ -4,7 +4,7 @@ summary: See email and SMS conversations with customers grouped by contact and s
 order: 120
 keywords: [threads, email conversation, reply to customer, sms reply, follow up, inbox, customer emails]
 permissions: [communications.messages.read, communications.messages.send]
-mcp_tools: [communications_threads_list, communications_threads_get, communications_messages_send]
+mcp_tools: [communications_threads_list, communications_threads_get, communications_messages_send, communications_threads_reply, communications_threads_archive, communications_threads_restore]
 related: [send-a-one-off-email-or-sms, reply-to-support-conversations]
 ---
 

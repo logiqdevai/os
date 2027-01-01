@@ -18,11 +18,12 @@ const REVEAL_TTL_SECONDS = 30;
 
 /** Every column except the ciphertext — the list and detail never carry the secret (17 §12). */
 const ENTRY_SELECT = {
-    id: true, organization_id: true, scope: true, company_id: true, project_id: true, name: true, type: true, username: true, url: true, notes: true,
+    id: true, organization_id: true, scope: true, company_id: true, contact_id: true, project_id: true, name: true, type: true, username: true, url: true, notes: true,
     secret_hint: true, file_name: true, file_mimetype: true, file_size_bytes: true, expires_at: true, owner_membership_id: true, created_by_user_id: true,
     portal_visible: true, last_rotated_at: true, last_revealed_at: true, reveal_count: true, archived_at: true, created_at: true, updated_at: true,
     owner: { select: MEMBER_SUMMARY_SELECT },
     company: { select: { id: true, name: true } },
+    contact: { select: { id: true, first_name: true, last_name: true } },
     project: { select: { id: true, name: true } },
     _count: { select: { grants: { where: { revoked_at: null } } } },
 } satisfies Prisma.VaultEntrySelect;
@@ -110,6 +111,7 @@ export class VaultService {
             ...(query.scope && { scope: query.scope }),
             ...(query.type && { type: query.type }),
             ...(query.company_id && { company_id: query.company_id }),
+            ...(query.contact_id && { contact_id: query.contact_id }),
             ...(query.project_id && { project_id: query.project_id }),
             ...(query.expiring && { expires_at: { lt: soon } }),
             ...(query.search && { OR: [{ name: { contains: query.search, mode: 'insensitive' } }, { username: { contains: query.search, mode: 'insensitive' } }, { url: { contains: query.search, mode: 'insensitive' } }] }),
@@ -249,7 +251,16 @@ export class VaultService {
         if (dto.scope === VaultScope.PROJECT && !dto.project_id) throw new BadRequestException({ message: 'Pick the project for a project-scoped entry', code: 'vault_project_required' });
     }
 
-    async create(ctx: OrgContext, dto: CreateVaultEntryDto, meta: VaultRequestMeta = {}) {
+    /** A contact's entry belongs to the contact's company too, so customer-scoped access (and the portal) applies to it. */
+    private async withContactCompany<T extends UpdateVaultEntryDto>(ctx: OrgContext, dto: T): Promise<T> {
+        if (!dto.contact_id) return dto;
+        const contact = await this.prisma.crmContact.findFirst({ where: { id: dto.contact_id, organization_id: ctx.organization_id }, select: { company_id: true } });
+        if (!contact) throw new NotFoundException({ message: 'Contact not found', code: 'reference_not_found' });
+        return { ...dto, company_id: dto.company_id ?? contact.company_id ?? undefined };
+    }
+
+    async create(ctx: OrgContext, input: CreateVaultEntryDto, meta: VaultRequestMeta = {}) {
+        const dto = await this.withContactCompany(ctx, input);
         await this.assertRefs(ctx, dto);
         const { secret, ...rest } = dto;
         const key = secret ? await this.activeKey(ctx.organization_id) : null;
@@ -271,8 +282,9 @@ export class VaultService {
         return this.decorate(entry);
     }
 
-    async update(ctx: OrgContext, id: string, dto: UpdateVaultEntryDto, meta: VaultRequestMeta = {}) {
+    async update(ctx: OrgContext, id: string, input: UpdateVaultEntryDto, meta: VaultRequestMeta = {}) {
         const before = await this.getManageable(ctx, id);
+        const dto = await this.withContactCompany(ctx, input);
         await this.assertRefs(ctx, { ...dto, scope: dto.scope ?? before.scope, company_id: dto.company_id ?? before.company_id ?? undefined, project_id: dto.project_id ?? before.project_id ?? undefined });
         const { secret, ...rest } = dto;
         const key = secret ? await this.activeKey(ctx.organization_id) : null;

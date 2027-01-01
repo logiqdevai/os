@@ -64,12 +64,22 @@ export function DealFormDialog({ open, onOpenChange, deal, defaults }: { open: b
             value: deal?.value != null ? String(Number(deal.value)) : "",
             currency: deal?.currency ?? "",
             expected_close_date: deal?.expected_close_date?.slice(0, 10) ?? "",
-            deal_type: deal?.deal_type ?? "",
+            deal_type_id: deal?.deal_type_id ?? undefined,
             lead_source_id: deal?.lead_source_id ?? undefined,
             next_step: deal?.next_step ?? "",
             description: deal?.description ?? "",
         });
     }, [open, deal, defaults, form]);
+
+    // New deals start with the default deal type (CRM settings) once the options are loaded.
+    const activeDealTypes = settings.data?.deal_types ?? [];
+    const defaultDealType = activeDealTypes.find((t) => t.is_default)?.id;
+    useEffect(() => {
+        if (open && !deal && defaultDealType && !form.getValues("deal_type_id")) form.setValue("deal_type_id", defaultDealType);
+    }, [open, deal, defaultDealType, form]);
+    // An archived type stays listed on a deal that already has it.
+    const currentType = deal && "deal_type" in deal ? (deal.deal_type as { id: string; name: string } | null | undefined) : null;
+    const dealTypes = currentType && !activeDealTypes.some((t) => t.id === currentType.id) ? [...activeDealTypes, currentType] : activeDealTypes;
 
     // Default pipeline once loaded.
     useEffect(() => {
@@ -90,7 +100,7 @@ export function DealFormDialog({ open, onOpenChange, deal, defaults }: { open: b
             value: canMoney && v.value ? Number(v.value) : undefined,
             currency: v.currency ? v.currency.toUpperCase() : undefined,
             expected_close_date: v.expected_close_date || undefined,
-            deal_type: v.deal_type || undefined,
+            deal_type_id: v.deal_type_id || undefined,
             lead_source_id: v.lead_source_id || undefined,
             next_step: v.next_step || undefined,
             description: v.description || undefined,
@@ -183,8 +193,17 @@ export function DealFormDialog({ open, onOpenChange, deal, defaults }: { open: b
                                     </Select>
                                 </FormItem>
                             )} />
-                            <FormField control={form.control} name="deal_type" render={({ field }) => (
-                                <FormItem><FormLabel>Deal type</FormLabel><FormControl><Input placeholder="New business" {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormField control={form.control} name="deal_type_id" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Deal type</FormLabel>
+                                    <Select value={field.value ?? NONE} onValueChange={(v) => field.onChange(v === NONE ? undefined : v)}>
+                                        <FormControl><SelectTrigger aria-label="Deal type"><SelectValue /></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            <SelectItem value={NONE}>None</SelectItem>
+                                            {dealTypes.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                </FormItem>
                             )} />
                             <FormField control={form.control} name="next_step" render={({ field }) => (
                                 <FormItem className="sm:col-span-2"><FormLabel>Next step</FormLabel><FormControl><Input placeholder="Send proposal by Friday" {...field} /></FormControl><FormMessage /></FormItem>
@@ -192,7 +211,7 @@ export function DealFormDialog({ open, onOpenChange, deal, defaults }: { open: b
                             <FormField control={form.control} name="description" render={({ field }) => (
                                 <FormItem className="sm:col-span-2"><FormLabel>Description</FormLabel><FormControl><Textarea rows={3} {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
-                            <CustomFieldInputs state={cf} disabled={pending} />
+                            <CustomFieldInputs state={cf} disabled={pending} collapsible />
                         </div>
                         <DialogFooter>
                             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>Cancel</Button>

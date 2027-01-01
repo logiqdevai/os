@@ -18,6 +18,14 @@ export const CompanyQuerySchema = BaseListQuerySchema.extend({
 });
 export type CompanyQuery = z.infer<typeof CompanyQuerySchema>;
 
+/** Query of GET /crm/companies/duplicates. */
+export const CompanyDuplicatesQuerySchema = z.object({
+    name: z.string().optional().describe('Company name to compare.'),
+    website: z.string().optional().describe('Website whose domain to compare.'),
+    email: z.string().optional().describe('Email whose domain to compare.'),
+    exclude_id: z.string().uuid().optional().describe('Company to leave out (the one being edited).'),
+});
+
 export const LookupQuerySchema = z.object({
     search: z.string().trim().optional().describe('Case-insensitive match on name or website (contacts: name or email).'),
     limit: z.coerce.number().int().min(1).max(50).optional().default(20).describe('Maximum number of results (1–50, default 20).'),

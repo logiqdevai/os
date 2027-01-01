@@ -18,7 +18,7 @@ import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { InvitationStatusFilterOptions, InvitationStatusTone, PortalMembershipStatusFilterOptions, PortalMembershipStatusOptions, PortalMembershipStatusTone } from "@/config/constants/dropdowns/portal/portal.options";
 import { useCancelPortalInvitation, useCustomerRoles, usePortalInvitations, usePortalUsers, useResendPortalInvitation, useResendingPortalInvitationIds, useUpdatePortalUser } from "@/features/client-portal/hooks/use-client-portal";
 import type { PortalInvitationRow, PortalMembershipRow } from "@/features/client-portal/interfaces/client-portal.interfaces";
-import { InviteDialog } from "@/pages/client-portal/components/invite-dialog";
+import { InviteDialog } from "@/components/client-portal/invite-dialog";
 import { InvitationStatusOptions } from "@/config/constants/dropdowns/shared/invitation-status.options";
 import { Routes } from "@/routes/routes";
 

@@ -245,3 +245,7 @@ export const CreateSuppressionSchema = z.object({
     expires_at: z.string().datetime().optional(),
     blocks_transactional: z.boolean().optional(),
 });
+
+export const UpdateRecipientListSchema = CreateRecipientListSchema.partial();
+export const UpdateSegmentSchema = CreateSegmentSchema.partial();
+export const RemoveSuppressionSchema = z.object({ reason: z.string().max(2000).optional().describe('Why the suppression is lifted; appended to the entry notes.') });

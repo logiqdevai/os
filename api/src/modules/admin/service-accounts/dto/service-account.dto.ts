@@ -68,6 +68,28 @@ export class ServiceAccountRoleDto {
     valid_until?: string;
 }
 
+/** Zod twins of the DTOs above (MCP tools). */
+const ServiceAccountFieldsSchema = z.object({
+    name: z.string().min(2).max(80).describe('Unique in the organization.'),
+    purpose: z.string().max(500).optional(),
+    expires_at: z.string().datetime().optional().describe('ISO 8601; must be in the future. Omit for no expiry.'),
+    owner_membership_id: z.string().uuid().optional().describe('Member responsible for the account; defaults to you when creating.'),
+});
+const RoleScopeFields = {
+    scope_type: z.nativeEnum(ScopeType).optional().describe('ORGANIZATION (default), BRANCH, BRANCH_HIERARCHY, TEAM, PROJECT, CUSTOMER or RESOURCE. Every type except ORGANIZATION needs scope_id.'),
+    scope_id: z.string().uuid().optional(),
+};
+export const CreateServiceAccountSchema = ServiceAccountFieldsSchema.extend({
+    role_id: z.string().uuid().optional().describe('Role to assign right away. Omit to create the account without permissions.'),
+    ...RoleScopeFields,
+});
+export const UpdateServiceAccountSchema = ServiceAccountFieldsSchema.partial();
+export const ServiceAccountRoleSchema = z.object({
+    role_id: z.string().uuid().describe('Published role, not a customer portal role.'),
+    ...RoleScopeFields,
+    valid_until: z.string().datetime().optional().describe('When the assignment stops applying (ISO 8601). Omit for a permanent grant.'),
+});
+
 export const ServiceAccountQuerySchema = BaseListQuerySchema.extend({
     status: z.nativeEnum(ServiceAccountStatus).optional().describe('Only accounts in this status: `ACTIVE`, `SUSPENDED` or `REVOKED`.'),
 });

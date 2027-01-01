@@ -4,7 +4,7 @@ summary: See which AI clients are connected, when they were last used, and disco
 order: 70
 keywords: [mcp, disconnect, revoke ai, connected apps, ai clients, claude connection, chatgpt connection, oauth grant, remove agent]
 permissions: [organizations.mcp_connections.read, organizations.mcp_connections.manage]
-mcp_tools: [organizations_mcp_connections_list]
+mcp_tools: [organizations_mcp_connections_list, organizations_mcp_connections_revoke, organizations_mcp_server_get]
 related: [connect-claude-or-chatgpt, choose-what-ai-agents-may-do, review-agent-and-api-activity, offboard-or-remove-a-member]
 ---
 

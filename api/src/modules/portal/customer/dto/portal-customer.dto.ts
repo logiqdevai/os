@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsEmail, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, IsBoolean } from 'class-validator';
 import { MembershipStatus, PortalProfileChangeTarget, TicketPriority, TicketType } from 'generated/prisma';
 import { z } from 'zod';
@@ -67,13 +67,14 @@ export class PortalMessageDto {
 }
 
 export class StartPortalConversationDto {
-    @ApiProperty({ description: 'Subject of the conversation (1–300 characters).' })
+    @ApiPropertyOptional({ description: "Subject when the company's chat is created (1–300 characters). Defaults to the company name; ignored when the chat exists." })
+    @IsOptional()
     @IsString()
     @MinLength(1)
     @MaxLength(300)
-    subject: string;
+    subject?: string;
 
-    @ApiProperty({ description: 'Your first message (1–20,000 characters).' })
+    @ApiProperty({ description: 'Your message (1–20,000 characters).' })
     @IsString()
     @MinLength(1)
     @MaxLength(20000)

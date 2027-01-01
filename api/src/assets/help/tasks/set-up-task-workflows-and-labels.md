@@ -4,7 +4,7 @@ summary: Define each team's workflow of statuses and allowed moves, and manage t
 order: 100
 keywords: [workflow, archived status, restore status, restore label, unarchive, statuses, custom status, columns, transitions, labels, tags, task types, settings, configure tasks, setup]
 permissions: [tasks.workflows.manage]
-mcp_tools: [tasks_workflows_read]
+mcp_tools: [tasks_workflows_read, tasks_statuses_list, tasks_statuses_create, tasks_statuses_reorder, tasks_statuses_update, tasks_statuses_archive, tasks_types_create, tasks_types_update, tasks_types_archive, tasks_labels_list, tasks_labels_create, tasks_labels_update, tasks_labels_archive]
 related: [task-list-and-board-views, update-and-assign-a-task]
 ---
 

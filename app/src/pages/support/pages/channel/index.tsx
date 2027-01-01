@@ -63,7 +63,7 @@ export default function ChannelPage() {
         FORM: "New responses to the form stop opening conversations. The form itself stays in Docs.",
         API: "Your systems can no longer create conversations with this channel id.",
         PHONE: "Calls can no longer be logged on this channel.",
-        PORTAL: "Client portal requests stop arriving through this channel.",
+        PORTAL: "Client portal messages stop arriving through this channel. The next portal message connects a new Client portal channel.",
     };
 
     return (

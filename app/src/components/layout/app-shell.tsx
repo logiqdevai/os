@@ -8,6 +8,7 @@ import { getApiErrorStatus } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { Rail } from "./rail";
 import { ContextPanel } from "./context-panel";
+import { SlidingColumn } from "./sliding-column";
 import { AppBar } from "./app-bar";
 import { MobileNav } from "./mobile-nav";
 import { CommandPalette } from "./command-palette";
@@ -103,7 +104,12 @@ export default function AppShell() {
             <div className="relative flex h-dvh overflow-hidden bg-background">
                 {/* The rail expands over the page on hover (app names next to the icons); the page never changes width. */}
                 <Rail />
-                {showPanel && <ContextPanel app={app} onCollapse={() => setCollapsed(true)} />}
+                {/* Opening and collapsing slides the panel (width transition); the page beside it reflows with it. */}
+                {hasPanel && (
+                    <SlidingColumn open={showPanel} side="left" widthClass="w-[256px]" className="hidden lg:flex">
+                        <ContextPanel app={app} onCollapse={() => setCollapsed(true)} />
+                    </SlidingColumn>
+                )}
                 <div className="flex min-w-0 flex-1 flex-col">
                     <AppBar
                         app={app}

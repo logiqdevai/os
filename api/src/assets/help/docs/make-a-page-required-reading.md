@@ -4,7 +4,7 @@ summary: Ask readers to confirm they have read a policy or procedure, set a revi
 order: 50
 keywords: [acknowledge, acknowledgement, required reading, policy, read confirmation, review date, compliance, analytics]
 permissions: [docs.pages.update, docs.analytics.read]
-mcp_tools: [docs_pages_update, docs_pages_reacknowledge]
+mcp_tools: [docs_pages_update, docs_pages_reacknowledge, docs_pages_acknowledge, docs_pages_acknowledgements_list, docs_pages_acknowledgements_request, docs_pages_review]
 related: [write-a-docs-page, docs-version-history-and-comments]
 ---
 

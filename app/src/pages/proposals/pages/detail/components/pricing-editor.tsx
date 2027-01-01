@@ -12,6 +12,9 @@ import { BillingFrequencyFormOptions } from "@/config/constants/dropdowns/propos
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { useVersionAutosave } from "@/features/proposals/hooks/use-version-autosave";
 import type { BillingFrequency, LineItemInput, ProposalDetail } from "@/features/proposals/interfaces/proposals.interfaces";
+import { CatalogItemPicker, TaxPercentSelect } from "@/components/billing/line-item-pickers";
+import { catalogLinePrefill, useCanPickCatalog, useLineItemTaxRates } from "@/features/billing/hooks/use-line-item-options";
+import type { Product } from "@/features/billing/interfaces/billing.interfaces";
 import { TotalsCard } from "./totals-card";
 
 interface Row {
@@ -84,10 +87,21 @@ export function PricingEditor({ proposal, editable, onDirtyChange }: { proposal:
     useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
     const set = (key: string, patch: Partial<Row>) => setRows((all) => all.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+    // Shared line-item pickers: catalog items fill the line; tax comes from the organization's tax rates.
+    const { defaultRate } = useLineItemTaxRates();
+    const canPickCatalog = useCanPickCatalog();
+    const pickProduct = (key: string, p: Product | null) => {
+        if (!p) return set(key, { product_id: null });
+        const f = catalogLinePrefill(p, proposal.currency);
+        set(key, {
+            product_id: f.product_id, name: f.name, description: f.description ?? "", unit: f.unit ?? "", is_recurring: f.is_recurring,
+            ...(f.unit_price !== null && { unit_price: f.unit_price }), ...(f.tax_percent !== null && { tax_percent: f.tax_percent }),
+        });
+    };
     const add = () =>
         setRows((all) => [
             ...all,
-            { key: `new-${Date.now()}`, group_name: all.at(-1)?.group_name ?? "", name: "", description: "", quantity: "1", unit: "", unit_price: "0", discount_percent: "", tax_percent: all.at(-1)?.tax_percent ?? "", is_optional: false, is_recurring: false, billing_frequency: "monthly", product_id: null },
+            { key: `new-${Date.now()}`, group_name: all.at(-1)?.group_name ?? "", name: "", description: "", quantity: "1", unit: "", unit_price: "0", discount_percent: "", tax_percent: all.length ? all[all.length - 1].tax_percent : defaultRate ? String(Number(defaultRate.percentage)) : "", is_optional: false, is_recurring: false, billing_frequency: "monthly", product_id: null },
         ]);
 
     return (
@@ -107,7 +121,10 @@ export function PricingEditor({ proposal, editable, onDirtyChange }: { proposal:
                                 onRemove={() => setRows((all) => all.filter((x) => x.key !== r.key))}
                                 title={
                                     <>
-                                        <Input aria-label="Item name" placeholder="Item" value={r.name} onChange={(e) => set(r.key, { name: e.target.value })} />
+                                        <div className="flex flex-col gap-2 sm:flex-row">
+                                            {canPickCatalog && <CatalogItemPicker className="sm:w-56 sm:shrink-0" value={r.product_id} onPick={(p) => pickProduct(r.key, p)} currency={proposal.currency} />}
+                                            <Input aria-label="Item name" placeholder="Item" value={r.name} onChange={(e) => set(r.key, { name: e.target.value })} className="min-w-0 flex-1" />
+                                        </div>
                                         <Input aria-label="Group" placeholder="Group (optional)" value={r.group_name} onChange={(e) => set(r.key, { group_name: e.target.value })} className="h-8 text-xs md:text-xs" />
                                     </>
                                 }
@@ -129,7 +146,7 @@ export function PricingEditor({ proposal, editable, onDirtyChange }: { proposal:
                                 <LineItemField label="Unit"><Input placeholder="day" value={r.unit} onChange={(e) => set(r.key, { unit: e.target.value })} /></LineItemField>
                                 <LineItemField label="Unit price"><Input inputMode="decimal" value={r.unit_price} onChange={(e) => set(r.key, { unit_price: e.target.value })} className="text-right" /></LineItemField>
                                 <LineItemField label="Disc. %"><Input inputMode="decimal" placeholder="0" value={r.discount_percent} onChange={(e) => set(r.key, { discount_percent: e.target.value })} className="text-right" /></LineItemField>
-                                <LineItemField label="Tax %"><Input inputMode="decimal" placeholder="0" value={r.tax_percent} onChange={(e) => set(r.key, { tax_percent: e.target.value })} className="text-right" /></LineItemField>
+                                <LineItemField label="Tax" wide><TaxPercentSelect value={r.tax_percent} onChange={(t) => set(r.key, { tax_percent: t })} /></LineItemField>
                             </LineItemCard>
                         ))}
                     </div>

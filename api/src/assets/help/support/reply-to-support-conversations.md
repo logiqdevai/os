@@ -4,7 +4,7 @@ summary: Work through the support inbox, reply or add internal notes, assign, sn
 order: 40
 keywords: [inbox, conversation, reply, answer customer, internal note, assign, snooze, resolve, reopen, summary, cc, copy, merge conversations, duplicate conversation]
 permissions: [support.conversations.read, support.conversations.reply, support.conversations.assign, support.conversations.update, support.conversations.close]
-mcp_tools: [support_conversations_read, support_conversations_get, support_conversations_reply, support_conversations_assign, support_conversations_update, support_conversations_merge, support_conversations_close]
+mcp_tools: [support_conversations_read, support_conversations_get, support_conversations_reply, support_conversations_assign, support_conversations_update, support_conversations_merge, support_conversations_close, support_conversations_counts, support_conversations_snooze, support_conversations_set_pending, support_conversations_reopen, support_conversations_participants_add, support_conversations_participants_remove, support_ai_suggest_reply, support_ai_summarize, support_canned_responses_render]
 related: [use-saved-replies, create-and-manage-support-tickets, let-the-ai-assistant-answer-customers, create-tickets-and-tasks-from-messages]
 ---
 
@@ -49,7 +49,11 @@ When a customer writes to your support address and copies colleagues (**Cc**), o
 To change the list, open the details panel and use **Cc**: type an address and press **Enter** to add it, or remove one with its delete button. You need permission to update conversations. Your own support addresses are never copied.
 
 ## Same customer, several conversations
-Each new email thread opens its own conversation, so a customer who writes again with a new subject gets a second one. When the same customer has other open, pending or snoozed conversations, a notice above the messages lists them.
+Each new email thread opens its own conversation, so a customer who writes again with a new subject gets a second one. A client company has one chat in the client portal, which everyone from that company writes in.
+
+In the conversation list, a customer's conversations on the same page are grouped under the newest one. Click **N more from …** under it to show the others.
+
+When the same customer has other open, pending or snoozed conversations, a notice above the messages lists them.
 1. Click a subject to open that conversation.
 2. Or click **Merge here** to move its messages and tickets into the conversation you are in. Confirm with **Merge**. The other conversation is resolved and points here. This can't be undone.
 
@@ -58,4 +62,6 @@ Merging needs permission to update conversations.
 ## Good to know
 - To turn one message into a ticket or task with an AI draft, use the **…** button on the message. See [Create tickets and tasks from messages](/guide/support/create-tickets-and-tasks-from-messages).
 - If a conversation was merged, a notice links to the conversation that replaced it. Reply there.
+- The conversation updates live: new customer messages, including replies from the client portal, appear without refreshing.
+- The inbox's automatic reply shows the inbox name as the sender with an **Automatic reply** label; AI answers show the AI assistant.
 - When the AI assistant is answering a conversation, a banner says so. Click **Take over**, or just reply yourself, to take over from it.

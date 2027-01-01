@@ -92,6 +92,8 @@ export interface SupportMessage {
     delivery_status: string | null;
     delivery_error?: string | null;
     is_first_response: boolean;
+    /** The inbox's automatic reply: no team member wrote it; `author_name` is the inbox name. */
+    is_auto_reply?: boolean;
     /** A logged phone call (PHONE): INBOUND is a CUSTOMER message, OUTBOUND an AGENT one. Never delivered. */
     call_direction?: CallDirection | null;
     call_duration_seconds?: number | null;
@@ -236,6 +238,8 @@ export interface CreateTicketDto {
     company_id?: string;
     requester_email?: string;
     requester_name?: string;
+    /** CRM contact who asked (fills the requester and customer when they are empty). */
+    requester_contact_id?: string;
     project_id?: string;
     conversation_id?: string;
     customer_visible?: boolean;

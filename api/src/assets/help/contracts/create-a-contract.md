@@ -4,7 +4,7 @@ summary: Draft a new contract for a customer from a contract type and template, 
 order: 10
 keywords: [new contract, agreement, msa, sow, nda, retainer, draft contract, delete contract, trash, restore contract]
 permissions: [contracts.contracts.create, contracts.contracts.update, contracts.confidential_terms.read, contracts.contracts.delete, contracts.trash.manage]
-mcp_tools: [contracts_contracts_create, contracts_contracts_update, contracts_templates_list, contracts_contracts_delete, contracts_trash_list, contracts_trash_restore]
+mcp_tools: [contracts_contracts_create, contracts_contracts_update, contracts_templates_list, contracts_contracts_delete, contracts_trash_list, contracts_trash_restore, contracts_versions_get, contracts_versions_create, contracts_versions_update, contracts_version_sections_set, contracts_versions_compare, contracts_contract_history_get, contracts_references_lookup]
 related: [contract-parties-and-signers, review-and-approve-a-contract, contract-templates-and-clauses, proposal-to-contract, restore-from-the-trash]
 ---
 

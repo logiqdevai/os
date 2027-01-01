@@ -1,9 +1,10 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ModuleKey } from 'generated/prisma';
+import { z } from 'zod';
 import { McpRegistry } from '@/core/mcp/mcp.registry';
 import { CrmMergeService } from './merge.service';
 import { CrmDuplicatesService } from './duplicates.service';
-import { DismissSchema, DuplicatesQuerySchema } from './dto/duplicates.dto';
+import { DismissSchema, DuplicateRuleSchema, DuplicatesQuerySchema } from './dto/duplicates.dto';
 import { MergePreviewQuerySchema, MergeSchema } from './dto/merge.dto';
 
 /** MCP tools for the duplicates inbox and merges (merges are irreversible → sensitive). */
@@ -37,6 +38,18 @@ export class CrmMergeMcp implements OnModuleInit {
                 description: 'Merge records into survivor_id (irreversible). field_choices { field: record_id } picks values; related contacts, deals, activities, notes, tags, custom fields, invoices, tickets… move to the survivor; merged records are archived as redirects.',
                 input: MergeSchema,
                 handler: (ctx, args) => this.merges.merge(ctx, args),
+            },
+            {
+                name: 'crm_duplicate_rules_list', module: m, resource_type: 'crm_duplicate_rule', permission: 'crm.settings.manage',
+                description: 'Duplicate detection rule of companies, contacts and leads: match keys, min_score and flags (defaults with id null when never saved).',
+                input: z.object({}),
+                handler: (ctx) => this.duplicates.rules(ctx),
+            },
+            {
+                name: 'crm_duplicate_rules_set', module: m, resource_type: 'crm_duplicate_rule', permission: 'crm.settings.manage',
+                description: 'Create or replace the duplicate detection rule of one entity_type (CRM_COMPANY | CRM_CONTACT | CRM_LEAD): match_keys (email, phone, domain, vat, tax_id, registration_number, name), min_score 1–100, auto_check, enabled.',
+                input: DuplicateRuleSchema,
+                handler: (ctx, args) => this.duplicates.saveRule(ctx, args),
             },
         ]);
     }

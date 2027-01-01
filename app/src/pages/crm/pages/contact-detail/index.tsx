@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Archive, ArchiveRestore, Handshake, Mail, MoreHorizontal, Pencil, Phone, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Handshake, Mail, MoreHorizontal, Pencil, Phone, Plus, Trash2, UserPlus } from "lucide-react";
 import { Page, PageHeader, KeyValueList } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { Can } from "@/components/access/can";
 import { usePermissions } from "@/hooks/use-permission";
 import { MarkdownField } from "@/components/ui/markdown-field";
 import { formatDateTime } from "@/lib/format";
+import { countryName } from "@/lib/locale-codes.utils";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { ContactRoleFormOptions } from "@/config/constants/dropdowns/crm/contact-role-form.options";
 import { useArchiveContact, useContact, useDeleteContact, useRestoreContact, useUpdateContact } from "@/features/crm/contacts/hooks/use-contacts";
@@ -25,18 +26,21 @@ import { DealFormDialog } from "@/pages/crm/components/deal-form-dialog";
 import { MemberSelect } from "@/components/crm/crm-pickers";
 import { RecordActivities } from "@/pages/crm/components/activity-items";
 import { NotesPanel } from "@/pages/crm/components/notes-panel";
+import { ContactVaultTab } from "@/pages/crm/components/contact-vault-tab";
 import { TagEditor } from "@/components/crm/tag-editor";
 import { CustomFieldsPanel } from "@/pages/crm/components/custom-fields";
 import { CustomerBillingTab, CustomerContractsTab, CustomerProjectsTab, CustomerProposalsTab, CustomerTasksTab, CustomerTicketsTab } from "@/pages/crm/components/customer-records";
 import { RunWorkflowButton } from "@/components/automation/run-workflow-button";
+import { InviteDialog } from "@/components/client-portal/invite-dialog";
 import { Routes } from "@/routes/routes";
 
 /**
  * Contact page (mockup `contact`) — the whole customer view of one person.
- * @route /crm/contacts/:contactId?tab=activity|deals|tasks|projects|proposals|contracts|billing|tickets|notes
+ * @route /crm/contacts/:contactId?tab=activity|deals|tasks|projects|proposals|contracts|billing|tickets|vault|notes
  * @perm VIEW crm.contacts.read · edit crm.contacts.update · archive crm.contacts.archive · delete crm.contacts.delete
  *       tabs: deals crm.deals.read · tasks tasks.tasks.read · projects projects.projects.read · proposals proposals.proposals.read
- *       · contracts contracts.contracts.read · billing finance.invoices.read · tickets support.tickets.read
+ *       · contracts contracts.contracts.read · billing finance.invoices.read · tickets support.tickets.read · vault documents.vault.read
+ *       · invite to client portal portal.users.manage
  * @api GET /crm/contacts/:id · GET /crm/deals?contact_id= · GET /crm/activities?contact_id= · GET /tasks?linked_entity_type=CRM_CONTACT&linked_entity_id=
  *      · GET /projects|/contracts|/billing/invoices?company_id= (the contact's company) · GET /proposals?company_id=|contact_id= · GET /support/tickets?requester_contact_id=
  * Projects, proposals, contracts and billing belong to the customer company, so they are listed for the contact's company.
@@ -55,6 +59,7 @@ export default function ContactDetailPage() {
     const update = useUpdateContact();
     const [editing, setEditing] = useState(false);
     const [newDeal, setNewDeal] = useState(false);
+    const [invite, setInvite] = useState(false);
     const [confirm, setConfirm] = useState<"archive" | "delete" | null>(null);
 
     if (contact.isPending) return <PageSkeleton />;
@@ -84,11 +89,18 @@ export default function ContactDetailPage() {
                         {c.email && <Button variant="outline" asChild><a href={`mailto:${c.email}`}><Mail /> <span className="hidden sm:inline">Email</span></a></Button>}
                         {(c.phone || c.mobile) && <Button variant="outline" asChild><a href={`tel:${c.phone ?? c.mobile}`}><Phone /> <span className="hidden sm:inline">Call</span></a></Button>}
                         <Can permission="crm.contacts.update"><Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Edit</Button></Can>
-                        {(p.can("crm.contacts.archive") || p.can("crm.contacts.delete") || p.can("crm.deals.create")) && (
+                        {(p.can("crm.contacts.archive") || p.can("crm.contacts.delete") || p.can("crm.deals.create") || p.can("portal.users.manage")) && (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
                                     {p.can("crm.deals.create") && <DropdownMenuItem onSelect={() => setNewDeal(true)}><Plus /> New deal</DropdownMenuItem>}
+                                    {/* @perm portal.users.manage · the portal account belongs to the contact's company and uses the contact's email */}
+                                    {p.can("portal.users.manage") && (
+                                        <DropdownMenuItem disabled={!c.company || !c.email || !!c.archived_at} onSelect={() => setInvite(true)}>
+                                            <UserPlus /> Invite to client portal
+                                            {(!c.company || !c.email) && <span className="ml-auto pl-2 text-xs text-muted-foreground">{!c.company ? "needs a company" : "needs an email"}</span>}
+                                        </DropdownMenuItem>
+                                    )}
                                     {p.can("crm.contacts.archive") && (c.archived_at
                                         ? <DropdownMenuItem onSelect={() => restore.mutate(c.id)}><ArchiveRestore /> Restore</DropdownMenuItem>
                                         : <DropdownMenuItem onSelect={() => setConfirm("archive")}><Archive /> Archive</DropdownMenuItem>)}
@@ -110,10 +122,14 @@ export default function ContactDetailPage() {
                         {p.can("contracts.contracts.read") && <TabsTrigger value="contracts">Contracts</TabsTrigger>}
                         {p.can("finance.invoices.read") && <TabsTrigger value="billing">Billing</TabsTrigger>}
                         {p.can("support.tickets.read") && <TabsTrigger value="tickets">Tickets</TabsTrigger>}
+                        {p.can("documents.vault.read") && <TabsTrigger value="vault">Vault</TabsTrigger>}
                         <TabsTrigger value="notes">Notes</TabsTrigger>
                     </TabsList>
                     <TabsContent value="activity" className="mt-4"><RecordActivities link={{ contact_id: c.id, ...(c.company_id && { company_id: c.company_id }) }} /></TabsContent>
                     <TabsContent value="deals" className="mt-4">
+                        <Can permission="crm.deals.create">
+                            <div className="mb-2 flex justify-end"><Button size="sm" variant="outline" onClick={() => setNewDeal(true)}><Plus /> Deal</Button></div>
+                        </Can>
                         <DataTable columns={dealCols} data={deals.data?.data} rowKey={(x) => x.id} loading={deals.isFetching} error={deals.error} onRetry={() => deals.refetch()} rowHref={(x) => Routes.crm.deal(x.id)} empty={{ icon: Handshake, title: "No deals with this contact" }} />
                     </TabsContent>
                     <TabsContent value="tasks" className="mt-4"><CustomerTasksTab link={{ entity_type: "CRM_CONTACT", entity_id: c.id }} recordName={name} /></TabsContent>
@@ -121,7 +137,8 @@ export default function ContactDetailPage() {
                     <TabsContent value="proposals" className="mt-4"><CustomerProposalsTab company={company} contactId={c.id} viaCompany /></TabsContent>
                     <TabsContent value="contracts" className="mt-4"><CustomerContractsTab company={company} viaCompany /></TabsContent>
                     <TabsContent value="billing" className="mt-4"><CustomerBillingTab company={company} viaCompany /></TabsContent>
-                    <TabsContent value="tickets" className="mt-4"><CustomerTicketsTab contactId={c.id} /></TabsContent>
+                    <TabsContent value="tickets" className="mt-4"><CustomerTicketsTab contactId={c.id} createDefaults={{ company: c.company ? { id: c.company.id, name: c.company.name } : null, requester: { name, email: c.email, contact_id: c.id } }} /></TabsContent>
+                    <TabsContent value="vault" className="mt-4"><ContactVaultTab contactId={c.id} contactName={name} /></TabsContent>
                     <TabsContent value="notes" className="mt-4"><NotesPanel entityType="CRM_CONTACT" entityId={c.id} /></TabsContent>
                 </Tabs>
                 <div className="space-y-4">
@@ -132,6 +149,7 @@ export default function ContactDetailPage() {
                                 { label: "Email", value: c.email },
                                 { label: "Phone", value: c.phone },
                                 { label: "Mobile", value: c.mobile },
+                                { label: "Country", value: c.country ? countryName(c.country) : null },
                                 { label: "LinkedIn", value: c.linkedin_url && <a href={c.linkedin_url} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">{c.linkedin_url.replace(/^https?:\/\/(www\.)?/, "")}</a> },
                                 { label: "Roles", value: c.roles.length ? c.roles.map((r) => getDropdownOptionLabel(ContactRoleFormOptions, r)).join(", ") : null },
                                 { label: "Lifecycle", value: c.lifecycle_stage?.name },
@@ -157,6 +175,7 @@ export default function ContactDetailPage() {
                 </div>
             </div>
             <ContactFormDialog open={editing} onOpenChange={setEditing} contact={c} />
+            {c.company && <InviteDialog open={invite} onOpenChange={setInvite} company={{ id: c.company.id, name: c.company.name }} contactId={c.id} />}
             <DealFormDialog open={newDeal} onOpenChange={setNewDeal} defaults={{ company: c.company ? { id: c.company.id, name: c.company.name } : null, contact: c }} />
             <ConfirmationDialog
                 isOpen={confirm === "archive"}

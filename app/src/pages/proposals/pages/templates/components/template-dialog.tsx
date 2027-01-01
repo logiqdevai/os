@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
 import { ProposalSectionTypeFormOptions } from "@/config/constants/dropdowns/proposals/proposal-content.options";
+import { VariableMenu } from "@/pages/proposals/components/variable-menu";
 import { useCreateProposalTemplate, useUpdateProposalTemplate } from "@/features/proposals/hooks/use-proposals";
 import { templateFormSchema, type TemplateFormValues } from "@/features/proposals/validation-schemas/proposals.schema";
 import type { ProposalSectionType, ProposalTemplate, TemplateSection } from "@/features/proposals/interfaces/proposals.interfaces";
@@ -128,8 +129,9 @@ export function TemplateDialog({ open, onOpenChange, template }: { open: boolean
                                             <SelectContent>{ProposalSectionTypeFormOptions.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}</SelectContent>
                                         </Select>
                                     </div>
-                                    <RichTextEditor aria-label="Section text" rows={8} value={cur.body_template ?? ""} onChange={(body_template) => setSection(active, { body_template })} placeholder="Section text with {{variables}}" />
-                                    <div className="flex gap-1">
+                                    <RichTextEditor aria-label="Section text" rows={8} value={cur.body_template ?? ""} onChange={(body_template) => setSection(active, { body_template })} placeholder="Section text with keywords such as the contact name" />
+                                    <div className="flex flex-wrap gap-1">
+                                        <VariableMenu onInsert={(token) => setSection(active, { body_template: `${cur.body_template ?? ""}${token}` })} />
                                         <Button type="button" size="sm" variant="ghost" disabled={active === 0} onClick={() => move(active, -1)}><ArrowUp /> Up</Button>
                                         <Button type="button" size="sm" variant="ghost" disabled={active === sections.length - 1} onClick={() => move(active, 1)}><ArrowDown /> Down</Button>
                                         <Button type="button" size="sm" variant="destructive" className="ml-auto" onClick={() => { setSections((all) => all.filter((_, j) => j !== active)); setActive(Math.max(0, active - 1)); }}><Trash2 /> Remove</Button>

@@ -4,6 +4,7 @@ summary: Bring in time from another tool by uploading a CSV export, mapping its 
 order: 100
 keywords: [import time, csv, migrate timesheets, toggl, harvest, clockify, upload hours]
 permissions: [time.imports.manage, time.entries.create_own, time.entries.create_team]
+mcp_tools: [time_imports_list, time_imports_fields, time_imports_get, time_imports_upload, time_imports_map, time_imports_run]
 related: [log-time-manually]
 ---
 

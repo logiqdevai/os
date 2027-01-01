@@ -264,7 +264,7 @@ export class CrmCompaniesService {
                 where: { id },
                 data: {
                     ...data,
-                    ...(data.country && { country: data.country.toUpperCase() }),
+                    ...(data.country !== undefined && { country: data.country ? data.country.toUpperCase() : null }),
                     address: data.address as Prisma.InputJsonValue | undefined,
                     ...(becameCustomer && { customer_since: new Date() }),
                 },

@@ -6,6 +6,7 @@ import { STALE } from "@/lib/query/stale";
 import { CONTRACTS_KEY } from "@/features/contracts/hooks/query-keys";
 import { crmKeys } from "@/features/crm/common/hooks/use-crm-invalidate";
 import { taskKeys } from "@/features/tasks/hooks/query-keys";
+import { projectKeys } from "@/features/projects/hooks/query-keys";
 import { PROPOSALS_KEY, PROPOSAL_APPROVAL_RULES_KEY, PROPOSAL_TEMPLATES_KEY, PUBLIC_PROPOSAL_KEY } from "./query-keys";
 import type { ErrorToastMeta } from "@/lib/query/mutation-meta";
 
@@ -64,6 +65,8 @@ export const useProposalLookups = (kind: string, search: string, opts: { company
 export const useCreateProposal = () => useWrite(service.createProposal, { errorTitle: "Could not create the proposal" }, [KEY, crmKeys.deals]);
 /** Optimistic: title, owner, dates… change everywhere at once; pass display objects through `optimistic`. */
 export const useUpdateProposal = () => useEntityUpdate({ root: KEY, mutationFn: service.updateProposal, meta: { errorTitle: "Could not save the proposal" } });
+/** Changing the number: the dialog shows a refusal (number taken) next to the field instead of a toast. */
+export const useChangeProposalNumber = () => useEntityUpdate({ root: KEY, mutationFn: service.updateProposal, meta: { errorTitle: "Could not change the number", errorToast: false } });
 export const useDeleteProposal = () => useEntityRemove({ root: KEY, alsoInvalidate: [crmKeys.deals], mutationFn: service.deleteProposal, meta: { errorTitle: "Could not move the proposal to the trash" } });
 export const useDuplicateProposal = () => useWrite(service.duplicateProposal, { errorTitle: "Could not duplicate" });
 /** Optimistic: archiving removes it from lists (and marks an open detail page archived); restoring clears the flag. */
@@ -101,6 +104,16 @@ export const useResolveProposalComment = () =>
         apply: (qc, { commentId, resolved }) =>
             patchEntity<ProposalComment>(qc, [...KEY, "comments"], commentId, { resolved_at: resolved ? new Date().toISOString() : null }),
     });
+/** Optimistic: your own comment shows the new text at once (the API refuses customer and other people's comments). */
+export const useEditProposalComment = () =>
+    useOptimisticMutation({
+        roots: [[...KEY, "comments"]],
+        meta: { errorTitle: "Could not edit the comment" },
+        mutationFn: service.editProposalComment,
+        apply: (qc, { commentId, body }) => patchEntity<ProposalComment>(qc, [...KEY, "comments"], commentId, { body, edited_at: new Date().toISOString() }),
+    });
+/** The new project opens; the proposal (its project link) and project lists refresh. */
+export const useCreateProjectFromProposal = () => useWrite(service.createProjectFromProposal, { errorTitle: "Could not create the project" }, [KEY, ...projectKeys.records]);
 export const useDownloadProposalPdf = () => useWrite(service.downloadProposalPdf, { errorTitle: "Could not create the PDF" }, [[...KEY, "detail"]]);
 export const useProposalAiStatus = (enabled = true) => useQuery({ queryKey: [...KEY, "ai-status"], queryFn: service.getProposalAiStatus, enabled, staleTime: STALE.options });
 export const useGenerateProposalDraft = () => useMutation({ mutationFn: service.generateProposalDraft, meta: { errorTitle: "Could not generate a draft" } });

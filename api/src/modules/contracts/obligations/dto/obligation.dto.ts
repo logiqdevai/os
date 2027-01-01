@@ -3,6 +3,7 @@ import { IsDateString, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, M
 import { ContractObligationStatus, ContractObligationType } from 'generated/prisma';
 import { z } from 'zod';
 import { BaseListQuerySchema, boolish, csv } from '@/shared/utils/pagination/pagination.utils';
+import { dateString } from '@/shared/utils/zod/zod-fields.utils';
 
 export const OBLIGATION_FREQUENCIES = ['none', 'weekly', 'monthly', 'quarterly', 'annual'] as const;
 
@@ -37,11 +38,18 @@ export type ObligationQuery = z.infer<typeof ObligationQuerySchema>;
 
 export const CreateObligationSchema = z.object({
     contract_id: z.string().uuid(),
+    section_id: z.string().uuid().optional().describe('Contract section the obligation comes from (must belong to a version of this contract).'),
     type: z.nativeEnum(ContractObligationType).optional(),
     title: z.string().min(1).max(200),
     description: z.string().max(4000).optional(),
+    responsible_party_id: z.string().uuid().optional().describe('Contract party that must fulfil the obligation.'),
     responsible_membership_id: z.string().uuid().optional(),
-    due_date: z.string().optional(),
+    due_date: dateString.optional().describe('Due date (YYYY-MM-DD).'),
     frequency: z.enum(OBLIGATION_FREQUENCIES).optional(),
     reminder_days_before: z.number().int().min(0).max(365).optional(),
+    project_id: z.string().uuid().optional().describe('Project the obligation relates to.'),
+});
+
+export const UpdateObligationSchema = CreateObligationSchema.omit({ contract_id: true }).partial().extend({
+    status: z.nativeEnum(ContractObligationStatus).optional().describe('`OPEN`, `IN_PROGRESS`, `FULFILLED`, `OVERDUE`, `WAIVED` or `CANCELLED`. `FULFILLED` stamps `fulfilled_at`.'),
 });

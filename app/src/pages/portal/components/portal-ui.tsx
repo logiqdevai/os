@@ -5,10 +5,10 @@ import { EmptyState } from "@/components/ui/states";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 import { cn } from "@/lib/utils";
-import { formatDateTime, personName } from "@/lib/format";
+import { formatDateTime, formatRelative, personName } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { DeliverableReviewStatusOptions, DeliverableReviewStatusTone, PortalRequestCategoryTone } from "@/config/constants/dropdowns/portal/portal.options";
-import type { PortalFeature, PortalMessage, PortalRequestStatus, OutgoingPortalMessage } from "@/features/portal/interfaces/portal.interfaces";
+import type { PortalDeliverable, PortalFeature, PortalMessage, PortalRequestStatus, OutgoingPortalMessage } from "@/features/portal/interfaces/portal.interfaces";
 import { usePortal } from "./portal-context";
 
 /** Route gate for portal pages: the customer role must hold one of `anyOf`, and the feature must be on. */
@@ -53,6 +53,24 @@ export function RequestStatusBadge({ status }: { status: PortalRequestStatus | n
 
 export function DeliverableStatusBadge({ status }: { status: string }) {
     return <Badge variant={DeliverableReviewStatusTone[status] ?? "neutral"}>{getDropdownOptionLabel(DeliverableReviewStatusOptions, status)}</Badge>;
+}
+
+/**
+ * The latest decision on a deliverable with its comment, e.g. the changes the customer asked for:
+ * "Changes requested by Jane Doe · 2 hours ago" followed by the comment.
+ */
+export function DeliverableLastReview({ deliverable }: { deliverable: PortalDeliverable }) {
+    const r = deliverable.reviews[0];
+    if (!r) return null;
+    const who = r.reviewer_user ? personName(r.reviewer_user) : null;
+    return (
+        <div className="mt-1.5 space-y-1">
+            <div className="text-xs text-muted-foreground">
+                {getDropdownOptionLabel(DeliverableReviewStatusOptions, r.decision)}{who ? ` by ${who}` : ""} · {formatRelative(r.decided_at)}
+            </div>
+            {r.comment && <p className="whitespace-pre-wrap break-words rounded-md border border-border-soft bg-secondary/50 px-2.5 py-1.5 text-xs text-foreground">{r.comment}</p>}
+        </div>
+    );
 }
 
 export function ProgressBar({ value }: { value: number }) {

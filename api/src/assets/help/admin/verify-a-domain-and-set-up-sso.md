@@ -4,7 +4,7 @@ summary: Prove you own your email domain with a DNS record, connect your SAML or
 order: 85
 keywords: [domain, verify domain, dns, txt record, sso, single sign-on, saml, oidc, openid connect, okta, entra, azure ad, google workspace, auto-provision, jit, group mapping, acs url, redirect uri, metadata, single logout, slo, sign out, logout url]
 permissions: [organizations.domains.manage, organizations.sso.manage]
-mcp_tools: [organizations_domains_create, organizations_domains_verify, organizations_domains_list, organizations_domains_update, organizations_domains_delete, organizations_sso_list, organizations_sso_set_enabled, organizations_sso_group_mappings_create, organizations_sso_group_mappings_delete]
+mcp_tools: [organizations_domains_create, organizations_domains_verify, organizations_domains_list, organizations_domains_update, organizations_domains_delete, organizations_sso_list, organizations_sso_set_enabled, organizations_sso_group_mappings_create, organizations_sso_group_mappings_delete, organizations_domains_get, organizations_sso_get, organizations_sso_update, organizations_sso_delete, organizations_sso_group_mappings_update]
 related: [set-sign-in-and-security-rules, invite-members, sign-in-with-sso, provision-members-with-scim]
 ---
 

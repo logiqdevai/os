@@ -119,9 +119,15 @@ export const CreateSpaceSchema = z.object({
     project_id: z.string().uuid().optional(),
     owner_membership_id: z.string().uuid().optional(),
     default_visibility: z.nativeEnum(WikiVisibility).optional(),
-    is_private: z.boolean().optional(),
-    members: z.array(z.object({ principal_type: z.nativeEnum(WikiPrincipalType).optional(), principal_id: z.string().uuid(), level: z.nativeEnum(WikiPermissionLevel).optional() })).optional(),
+    is_private: z.boolean().optional().describe('Only the owner and the members of the space can see it and its pages.'),
+    allow_customer_visible: z.boolean().optional().describe('Allow pages of this space to be exposed to customers.'),
+    sort_order: z.number().int().optional(),
+    members: z.array(z.object({ principal_type: z.nativeEnum(WikiPrincipalType).optional(), principal_id: z.string().uuid(), level: z.nativeEnum(WikiPermissionLevel).optional() })).optional()
+        .describe('Initial access entries: principal_type MEMBERSHIP (default), TEAM, DEPARTMENT, BRANCH or ROLE; level VIEW (default), COMMENT, EDIT or MANAGE.'),
 });
+
+/** Members are changed with the space member tools, so they are not part of an update. */
+export const UpdateSpaceSchema = CreateSpaceSchema.omit({ members: true }).partial().extend({ id: z.string().uuid() });
 
 export const SpaceQuerySchema = BaseListQuerySchema.extend({
     kind: z.nativeEnum(WikiSpaceKind).optional().describe('Only spaces of this kind.'),

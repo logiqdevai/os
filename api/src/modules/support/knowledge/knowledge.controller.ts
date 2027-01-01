@@ -6,12 +6,15 @@ import { CurrentOrg, RequirePermission } from '@/shared/authorization/decorators
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { ZodValidationPipe } from '@/shared/pipes/zod-validation.pipe';
 import { KnowledgeService } from './knowledge.service';
+import { KnowledgeIndexService } from './knowledge-index.service';
 import { ReorderDto } from '../tickets/dto/ticket-config.dto';
 import {
     ArticleQuery,
     ArticleQuerySchema,
     CreateArticleDto,
     CreateKnowledgeCategoryDto,
+    KnowledgeSearchInput,
+    KnowledgeSearchSchema,
     RestoreVersionDto,
     UpdateArticleDto,
     UpdateKnowledgeCategoryDto,
@@ -25,7 +28,10 @@ const ARTICLE_ID = { name: 'id', description: 'ID of the knowledge base article 
 @Controller('support/knowledge')
 @UseGuards(JwtGuard, PermissionsGuard)
 export class KnowledgeController {
-    constructor(private readonly kb: KnowledgeService) { }
+    constructor(
+        private readonly kb: KnowledgeService,
+        private readonly kbIndex: KnowledgeIndexService,
+    ) { }
 
     @Get('categories')
     @RequirePermission('support.knowledge.read')
@@ -107,6 +113,22 @@ export class KnowledgeController {
     })
     findAll(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(ArticleQuerySchema)) q: ArticleQuery) {
         return this.kb.findAll(ctx, q);
+    }
+
+    @Get('search')
+    @RequirePermission('support.knowledge.read')
+    @ApiOperation({
+        summary: 'Search published articles by meaning',
+        description: [
+            'Semantic search (RAG retrieval) over published, non-archived help-center articles: the same retrieval the support AI uses for suggested replies and AI agent answers. `q` can be a customer question in any wording; articles are ranked by the cosine similarity (`score`) of their best passage (`excerpt`) to the question, using embeddings from the organization\'s OpenAI connection (Admin → Integrations).',
+            '',
+            '`project_id` adds the articles of that project to the general ones (never another project\'s); `visibility` narrows by audience. `mode=keyword` matches words only. Without an OpenAI connection, or before anything is indexed, the search falls back to keyword matching: the response `mode` is then `keyword` and `fallback_reason` says why (`ai_not_configured`, `index_empty`, `ai_provider_error`, `ai_spend_limit_reached`).',
+            '',
+            'Articles are indexed when they are published or edited and by a background sweep every 5 minutes; unpublished, archived and trashed articles leave the index.',
+        ].join('\n'),
+    })
+    search(@CurrentOrg() ctx: OrgContext, @Query(new ZodValidationPipe(KnowledgeSearchSchema)) q: KnowledgeSearchInput) {
+        return this.kbIndex.searchForStaff(ctx, q);
     }
 
     @Get('articles/:id')

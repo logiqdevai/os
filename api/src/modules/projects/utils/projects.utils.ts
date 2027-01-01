@@ -26,6 +26,34 @@ export function projectScopeWhere(ctx: OrgContext, key = PROJECT_READ): Prisma.P
 /** Status categories that mean the project is no longer in delivery. */
 export const CLOSED_PROJECT_CATEGORIES: ProjectStatusCategory[] = [ProjectStatusCategory.COMPLETED, ProjectStatusCategory.CANCELLED, ProjectStatusCategory.ARCHIVED];
 
+/** Target-completion windows of the project list `due` filter (UTC calendar week Mon–Sun, month, quarter). */
+export type ProjectDueFilter = 'overdue' | 'week' | 'month' | 'next_30_days' | 'quarter' | 'none';
+
+export function dueWhere(due: ProjectDueFilter, now = new Date()): Prisma.ProjectWhereInput {
+    const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const y = today.getUTCFullYear();
+    const m = today.getUTCMonth();
+    const range = (gte: Date, lt: Date): Prisma.ProjectWhereInput => ({ target_completion: { gte, lt } });
+    switch (due) {
+        case 'overdue':
+            return { target_completion: { lt: today }, actual_completion: null, OR: [{ status_id: null }, { status: { category: { notIn: CLOSED_PROJECT_CATEGORIES } } }] };
+        case 'week': {
+            const monday = new Date(today.getTime() - ((today.getUTCDay() + 6) % 7) * 86_400_000);
+            return range(monday, new Date(monday.getTime() + 7 * 86_400_000));
+        }
+        case 'month':
+            return range(new Date(Date.UTC(y, m, 1)), new Date(Date.UTC(y, m + 1, 1)));
+        case 'next_30_days':
+            return range(today, new Date(today.getTime() + 31 * 86_400_000));
+        case 'quarter': {
+            const q = Math.floor(m / 3) * 3;
+            return range(new Date(Date.UTC(y, q, 1)), new Date(Date.UTC(y, q + 3, 1)));
+        }
+        case 'none':
+            return { target_completion: null };
+    }
+}
+
 /** `YYYY-MM-DD` / ISO string → Date (undefined stays undefined so PATCH leaves the column alone, null clears it). */
 export function toDate(value: string | Date | null | undefined): Date | null | undefined {
     if (value === undefined) return undefined;

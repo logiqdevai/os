@@ -67,3 +67,39 @@ export const ResourceQuerySchema = z.object({
     archived: z.preprocess((v) => v === 'true' || v === true, z.boolean()).optional().meta({ description: '`true` lists archived resources instead of active ones. Default `false`.' }),
 });
 export type ResourceQuery = z.infer<typeof ResourceQuerySchema>;
+
+/** Zod twins of the schedule and resource DTOs for MCP tools (same fields and limits). */
+const hhmm = z.string().regex(HHMM, 'Use HH:MM');
+export const CreateAvailabilityScheduleSchema = z.object({
+    name: z.string().min(1).max(80),
+    timezone: z.string().max(64).describe('IANA time zone the windows are in, e.g. Europe/Athens.'),
+    is_default: z.boolean().optional().describe('Make this your default schedule. Your first schedule is the default automatically.'),
+    honor_holidays: z.boolean().optional().describe('Remove company and branch holidays from your working hours. Default true.'),
+    honor_leave: z.boolean().optional().describe('Remove your approved leave from your working hours. Default true.'),
+    rules: z.array(z.object({
+        weekday: z.number().int().min(0).max(6).describe('0 = Sunday to 6 = Saturday.'),
+        start_time: hhmm,
+        end_time: hhmm.describe('HH:MM after the start; 24:00 ends at midnight.'),
+    })).max(70).describe('Weekly working windows, up to 70. Windows on the same day must not overlap.'),
+    overrides: z.array(z.object({
+        date: z.string().date().describe('YYYY-MM-DD.'),
+        kind: z.nativeEnum(CalendarAvailabilityOverrideKind).optional().describe('UNAVAILABLE (default) blocks the date or the given hours; AVAILABLE adds working hours that date.'),
+        start_time: hhmm.nullable().optional().describe('Leave out with end_time to cover the whole day.'),
+        end_time: hhmm.nullable().optional(),
+        reason: z.string().max(200).optional(),
+    })).max(366).optional().describe('Date-specific changes, up to 366.'),
+});
+export const UpdateAvailabilityScheduleSchema = CreateAvailabilityScheduleSchema.partial().extend({ id: z.string().uuid() });
+
+export const CreateResourceSchema = z.object({
+    name: z.string().min(1).max(120),
+    kind: z.nativeEnum(CalendarResourceKind).optional().describe('Default ROOM.'),
+    code: z.string().max(30).optional().describe('Short code, unique in the organization.'),
+    description: z.string().max(1000).optional(),
+    capacity: z.number().int().min(1).max(10000).optional(),
+    location: z.string().max(200).optional(),
+    color: z.string().max(20).optional().describe('info, success, warning, danger, violet or neutral.'),
+    requires_approval: z.boolean().optional().describe('Bookings start as requests that a resource manager approves. Default false.'),
+    branch_id: z.string().uuid().nullable().optional().describe('Branch the resource belongs to; null clears it.'),
+});
+export const UpdateResourceSchema = CreateResourceSchema.partial().extend({ id: z.string().uuid() });

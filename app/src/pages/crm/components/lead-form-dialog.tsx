@@ -18,10 +18,11 @@ import { CustomFieldInputs, useCustomFieldValues } from "./custom-fields";
 import { MemberSelect } from "@/components/crm/crm-pickers";
 import { DuplicateNotice, getDuplicates, type DuplicateMatch } from "./crm-actions";
 import { IndustrySelect } from "@/components/ui/industry-select";
+import { CountrySelect } from "@/components/ui/country-select";
+import { useSessionData } from "@/features/session/hooks/use-session";
 import { Routes } from "@/routes/routes";
 
 const NONE = "__none";
-const toLocalInput = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : "");
 
 /**
  * New / edit lead (mockup `lead-new`).
@@ -34,6 +35,7 @@ export function LeadFormDialog({ open, onOpenChange, lead }: { open: boolean; on
     const create = useCreateLead({ errorToast: false });
     const update = useUpdateLead({ errorToast: false });
     const settings = useCrmSettings(false, open);
+    const orgCountry = useSessionData()?.active_organization?.country ?? "";
     const canMoney = usePermission("crm.financials.read");
     const canAssign = usePermission("crm.leads.assign");
     const [duplicates, setDuplicates] = useState<DuplicateMatch[] | null>(null);
@@ -53,16 +55,17 @@ export function LeadFormDialog({ open, onOpenChange, lead }: { open: boolean; on
             email: lead?.email ?? "",
             phone: lead?.phone ?? "",
             website: lead?.website ?? "",
+            // New leads start in the organization's country.
+            country: lead ? lead.country ?? "" : orgCountry,
             industry: lead?.industry ?? "",
             estimated_value: lead?.estimated_value != null ? String(Number(lead.estimated_value)) : "",
             status_id: lead?.status_id ?? undefined,
             lead_source_id: lead?.lead_source_id ?? undefined,
             owner_membership_id: lead?.owner_membership_id ?? undefined,
             manual_score: lead?.manual_score != null ? String(lead.manual_score) : "",
-            next_follow_up_at: toLocalInput(lead?.next_follow_up_at),
             description: lead?.description ?? "",
         });
-    }, [open, lead, form]);
+    }, [open, lead, form, orgCountry]);
 
     const pending = create.isPending || update.isPending;
     const editingClosedStatus = !!lead?.status && (lead.status.is_converted || lead.status.is_lost);
@@ -77,13 +80,14 @@ export function LeadFormDialog({ open, onOpenChange, lead }: { open: boolean; on
                 email: v.email || undefined,
                 phone: v.phone || undefined,
                 website: v.website || undefined,
+                // "" clears the country of an existing lead.
+                country: v.country ? v.country : lead?.country ? "" : undefined,
                 industry: v.industry || undefined,
                 estimated_value: canMoney && v.estimated_value ? Number(v.estimated_value) : undefined,
                 status_id: editingClosedStatus ? undefined : v.status_id || undefined,
                 lead_source_id: v.lead_source_id || undefined,
                 owner_membership_id: canAssign ? v.owner_membership_id || undefined : undefined,
                 manual_score: v.manual_score ? Number(v.manual_score) : undefined,
-                next_follow_up_at: v.next_follow_up_at ? new Date(`${v.next_follow_up_at}T09:00:00`).toISOString() : undefined,
                 description: v.description || undefined,
                 custom_fields: cf.payload(),
             };
@@ -114,7 +118,16 @@ export function LeadFormDialog({ open, onOpenChange, lead }: { open: boolean; on
                                 <FormItem><FormLabel>Company</FormLabel><FormControl><Input placeholder="Nova Hotels" {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name="contact_name" render={({ field }) => (
-                                <FormItem><FormLabel>Contact person</FormLabel><FormControl><Input placeholder="Eleni Papadopoulou" {...field} /></FormControl><FormMessage /></FormItem>
+                                <FormItem>
+                                    <div className="flex items-center justify-between gap-2">
+                                        <FormLabel>Contact person</FormLabel>
+                                        {/* The lead is often the person: copy the lead's name into the contact person. */}
+                                        <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" disabled={!form.watch("name")?.trim()} onClick={() => form.setValue("contact_name", form.getValues("name").trim(), { shouldDirty: true, shouldValidate: true })}>
+                                            Same as lead
+                                        </Button>
+                                    </div>
+                                    <FormControl><Input placeholder="Eleni Papadopoulou" {...field} /></FormControl><FormMessage />
+                                </FormItem>
                             )} />
                             <FormField control={form.control} name="email" render={({ field }) => (
                                 <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
@@ -124,6 +137,9 @@ export function LeadFormDialog({ open, onOpenChange, lead }: { open: boolean; on
                             )} />
                             <FormField control={form.control} name="website" render={({ field }) => (
                                 <FormItem><FormLabel>Website</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={form.control} name="country" render={({ field }) => (
+                                <FormItem><FormLabel>Country</FormLabel><FormControl><CountrySelect value={field.value} onChange={field.onChange} emptyLabel="Not set" /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name="industry" render={({ field }) => (
                                 <FormItem><FormLabel>Industry</FormLabel><FormControl><IndustrySelect value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>
@@ -161,9 +177,6 @@ export function LeadFormDialog({ open, onOpenChange, lead }: { open: boolean; on
                             )}
                             <FormField control={form.control} name="manual_score" render={({ field }) => (
                                 <FormItem><FormLabel>Score (0–100)</FormLabel><FormControl><Input inputMode="numeric" {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="next_follow_up_at" render={({ field }) => (
-                                <FormItem><FormLabel>Next follow-up</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                             {canAssign && (
                                 <FormField control={form.control} name="owner_membership_id" render={({ field }) => (

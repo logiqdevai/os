@@ -4,7 +4,7 @@ summary: See income, expenses and net profit grouped into P&L lines, and compare
 order: 110
 keywords: [profit and loss, p&l, income statement, net profit, compare periods, accrual, cash basis]
 permissions: [finance.profit_loss.read, finance.income.read, finance.expenses.read]
-mcp_tools: [finance_profit_loss_read, finance_ledger_dashboard_read]
+mcp_tools: [finance_profit_loss_read, finance_ledger_dashboard_read, finance_ledger_cash_flow_read, finance_ledger_aging_read]
 related: [see-project-profitability, close-a-period-and-file-vat, billing-reports]
 ---
 

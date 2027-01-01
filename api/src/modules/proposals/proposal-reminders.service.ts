@@ -9,8 +9,12 @@ import { MessagesService } from '@/modules/communications/messages/messages.serv
 import { ProposalMailer } from './proposal-mailer.service';
 import { LIVE_STATUSES } from './proposals.service';
 import { issueAccessToken } from './utils/proposal.utils';
-import { escapeHtml } from '../../shared/utils/html/escape-html.utils';
+import { EmailBrandingService } from '@/shared/email/email-branding.service';
+import { renderEmail } from '@/shared/email/email-layout';
 import { startOfUtcDay } from '../../shared/utils/dates/date.utils';
+import { emailLabels } from '@/shared/i18n/email-labels';
+import { fillLabel } from '@/shared/i18n/document-labels';
+import { pdfDate } from '@/shared/services/pdf/utils/pdf-format.utils';
 
 const SEND = 'proposals.proposals.send';
 /** Marker in ProposalDelivery.message that makes each reminder idempotent per version and day offset. */
@@ -34,6 +38,7 @@ export class ProposalRemindersService {
         private readonly authorization: AuthorizationService,
         private readonly messages: MessagesService,
         private readonly mailer: ProposalMailer,
+        private readonly branding: EmailBrandingService,
     ) { }
 
     @Cron(CronExpression.EVERY_HOUR)
@@ -58,7 +63,7 @@ export class ProposalRemindersService {
                 valid_until: { gte: today, lte: new Date(today.getTime() + 60 * 86_400_000) },
                 NOT: { reminder_days: { isEmpty: true } },
             },
-            select: { id: true, organization_id: true, number: true, title: true, valid_until: true, reminder_days: true, sent_version_id: true, owner_membership_id: true, contact_id: true, company_id: true, branch_id: true, organization: { select: { display_name: true } } },
+            select: { id: true, organization_id: true, number: true, title: true, language: true, valid_until: true, reminder_days: true, sent_version_id: true, owner_membership_id: true, contact_id: true, company_id: true, branch_id: true, organization: { select: { display_name: true } } },
             take: 500,
         });
         let count = 0;
@@ -72,7 +77,7 @@ export class ProposalRemindersService {
         return count;
     }
 
-    private async remind(p: { id: string; organization_id: string; number: string; title: string; valid_until: Date | null; sent_version_id: string | null; owner_membership_id: string | null; contact_id: string | null; company_id: string | null; branch_id: string | null; organization: { display_name: string } }, days: number) {
+    private async remind(p: { id: string; organization_id: string; number: string; title: string; language: string | null; valid_until: Date | null; sent_version_id: string | null; owner_membership_id: string | null; contact_id: string | null; company_id: string | null; branch_id: string | null; organization: { display_name: string } }, days: number) {
         const versionId = p.sent_version_id as string;
         const tag = marker(versionId, days);
         const recipients = await this.recipients(p.id, versionId, p.contact_id);
@@ -92,12 +97,17 @@ export class ProposalRemindersService {
         // An extra customer link for this email (the raw token exists only here); earlier links keep working.
         const { token } = await issueAccessToken(this.prisma, { organization_id: p.organization_id, proposal_id: p.id, source: 'REMINDER', recipient_email: recipients.length === 1 ? recipients[0].email : null });
         const url = this.mailer.appUrl(`/p/${token}`);
-        const until = (p.valid_until as Date).toISOString().slice(0, 10);
-        const subject = days <= 1 ? `Reminder: proposal ${p.number} expires tomorrow` : `Reminder: proposal ${p.number} expires in ${days} days`;
+        // Wording follows the proposal's language, not the owner's.
+        const l = emailLabels(p.language);
+        const until = pdfDate(p.valid_until as Date, p.language);
+        const subject = fillLabel(days <= 1 ? l.proposal_reminder_subject_tomorrow : l.proposal_reminder_subject_days, { number: p.number, days });
+        const body = fillLabel(l.proposal_reminder_body, { title: p.title, organization: p.organization.display_name, date: until });
+        const email = await this.branding.forOrganization(p.organization_id, p.branch_id);
         let sent = 0;
         for (const r of recipients) {
-            const text = `Hello ${r.name || 'there'},\n\nThis is a friendly reminder that the proposal "${p.title}" from ${p.organization.display_name} is valid until ${until}.\n\nOpen the proposal: ${url}\n\nIf you have questions, reply to this email or leave a comment on the proposal.`;
-            const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:14px;line-height:1.6;max-width:560px"><p>Hello ${escapeHtml(r.name || 'there')},</p><p>This is a friendly reminder that the proposal <b>${escapeHtml(p.title)}</b> from ${escapeHtml(p.organization.display_name)} is valid until <b>${until}</b>.</p><p><a href="${url}">Open the proposal</a></p><p style="color:#6b7280;font-size:12px">If you have questions, reply to this email or leave a comment on the proposal.</p></div>`;
+            const greeting = r.name ? fillLabel(l.greeting, { name: r.name }) : l.greeting_generic;
+            const text = `${greeting}\n\n${body}\n\n${l.proposal_reminder_open}: ${url}\n\n${l.proposal_reply_hint}`;
+            const { html } = renderEmail(email.branding, p.language, { paragraphs: [greeting, body], note: l.proposal_reply_hint }, { label: l.proposal_reminder_open, url });
             let status: ProposalDeliveryStatus = ProposalDeliveryStatus.FAILED;
             let reason: string | null = null;
             let communicationId: string | null = null;

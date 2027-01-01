@@ -11,7 +11,7 @@ When someone invites you, you get an email with a personal link. The link works 
 ## Steps
 1. Open the invitation email and click the link.
 2. Depending on your situation:
-   - **You have no account yet:** create one. The email address is filled in and cannot be changed.
+   - **You have no account yet:** create one. The email address is filled in and cannot be changed. When the invitation already has your first and last name (for example a client portal invitation for a known contact), those are filled in and locked too.
    - **You already have an account:** sign in with that email address.
    - **You are signed in as someone else:** click **Sign out and continue**, then sign in with the invited address.
 3. Back on the invitation page, click **Accept invitation**.

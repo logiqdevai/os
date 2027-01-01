@@ -21,7 +21,7 @@ Looking things up (lists, records, reports) never needs approval and has no sett
 ## Set your own choices
 Your choices apply to all your agents in this organization at once: the assistant and every MCP client you connected. There is one choice per action, not one per client.
 
-1. Open [MCP clients](/settings/mcp) (avatar, **Profile & security**, then **MCP clients**) and click the **Tool permissions** tab. Or open **Ask AI** (the sparkles icon in the top bar) and click **Tool permissions** (the settings icon at the top of the panel).
+1. Open [MCP clients](/settings/mcp) (avatar, **Profile & security**, then **MCP clients**) and click the **Tool permissions** tab. Or open **Ask AI** (the sparkles icon in the top bar), open the **⋯** menu at the top of the panel and click **Tool permissions**.
 2. Find the action: the list is grouped by module, and you can search or filter by choice.
 3. Click **Always allow**, **Ask** or **Never** next to it. Actions you never changed show **Uses default** (Ask). It applies at once, also to clients already connected and chats already open.
 

@@ -4,7 +4,7 @@ summary: Review time-off requests with their working days, balance and team conf
 order: 40
 keywords: [approve leave, approve vacation, reject leave, time off approval, who is away]
 permissions: [employees.leave.approve, employees.leave.read_all]
-mcp_tools: [employees_leave_list, employees_leave_approve, employees_leave_reject]
+mcp_tools: [employees_leave_list, employees_leave_approve, employees_leave_reject, employees_leave_get]
 related: [request-leave, manage-leave-types-policies-and-balances]
 ---
 

@@ -4,7 +4,7 @@ summary: Turn Docs form responses, requests from your own systems, and logged ph
 order: 35
 keywords: [form channel, request form, contact form, web form, api channel, create conversation api, phone channel, log a call, call log, phone support, incoming call, outgoing call, call notes]
 permissions: [support.inboxes.manage, support.conversations.create, support.conversations.reply, docs.forms.read, organizations.api_keys.manage]
-mcp_tools: [support_channels_read, support_conversations_create, support_calls_log_new, support_calls_log]
+mcp_tools: [support_channels_read, support_conversations_create, support_calls_log_new, support_calls_log, support_channels_create, support_channels_update]
 related: [set-up-support-inboxes, connect-a-support-email-address, reply-to-support-conversations, build-a-form, share-a-form-and-review-responses]
 ---
 

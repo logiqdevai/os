@@ -679,54 +679,186 @@ export class CreateAllocationDto {
 }
 export class UpdateAllocationDto extends PartialType(CreateAllocationDto) { }
 
-// --- Zod twins for MCP tools ---------------------------------------------------------------------------
+// --- Zod twins for MCP tools (same fields and limits as the DTO classes above; project_id / id are the path params) ----
+
+const uuid = z.string().uuid();
+const projectIdField = uuid.describe('ID of the project (UUID).');
+const itemIdField = uuid.describe('ID of the record (UUID). It must belong to the project.');
+/** Project id + record id: get, delete and action tools of one child record. */
+export const ProjectItemIdSchema = z.object({ project_id: projectIdField, id: itemIdField });
+/** Update input: the partial create body plus the path params. */
+const updateOf = <T extends z.ZodRawShape>(create: z.ZodObject<T>) => create.partial().extend({ project_id: projectIdField, id: itemIdField });
 
 export const CreateMilestoneSchema = z.object({
-    project_id: z.string().uuid(),
+    project_id: projectIdField,
     name: z.string().min(1).max(200),
     description: z.string().max(5000).optional(),
-    owner_membership_id: z.string().uuid().optional(),
-    status: z.nativeEnum(ProjectItemStatus).optional(),
+    owner_membership_id: uuid.optional().describe('Membership ID of the milestone owner.'),
+    workstream_id: uuid.optional().describe('Workstream of the same project (UUID).'),
+    status: z.nativeEnum(ProjectItemStatus).optional().describe('PLANNED, IN_PROGRESS, AT_RISK, COMPLETED or CANCELLED. COMPLETED sets completed_at, 100% progress and actual_date.'),
     planned_date: dateString.optional(),
-    customer_visible: z.boolean().optional(),
-    is_billing_milestone: z.boolean().optional(),
+    actual_date: dateString.optional().describe('Date actually reached. Defaults to today when completed.'),
+    progress_percent: z.number().int().min(0).max(100).optional(),
+    customer_visible: z.boolean().optional().describe('Show the milestone in the Customer Portal.'),
+    is_billing_milestone: z.boolean().optional().describe('Completing it triggers invoicing in Billing.'),
+    notes: z.string().max(5000).optional(),
+    sort_order: z.number().int().optional(),
 });
+export const UpdateMilestoneSchema = updateOf(CreateMilestoneSchema);
 
-export const UpdateMilestoneSchema = CreateMilestoneSchema.partial().extend({ project_id: z.string().uuid(), id: z.string().uuid() });
+export const CreateWorkstreamSchema = z.object({
+    project_id: projectIdField,
+    name: z.string().min(1).max(200),
+    description: z.string().max(5000).optional(),
+    owner_membership_id: uuid.optional().describe('Membership ID of the workstream lead.'),
+    status: z.nativeEnum(ProjectItemStatus).optional().describe('PLANNED, IN_PROGRESS, AT_RISK, COMPLETED or CANCELLED.'),
+    planned_start: dateString.optional(),
+    planned_end: dateString.optional(),
+    color: z.string().max(20).optional().describe('Color token of the timeline bar.'),
+});
+export const UpdateWorkstreamSchema = updateOf(CreateWorkstreamSchema);
+
+export const CreateDeliverableSchema = z.object({
+    project_id: projectIdField,
+    name: z.string().min(1).max(200),
+    description: z.string().max(5000).optional(),
+    milestone_id: uuid.optional().describe('Milestone of the same project (UUID).'),
+    workstream_id: uuid.optional().describe('Workstream of the same project (UUID).'),
+    owner_membership_id: uuid.optional().describe('Membership ID of the person responsible.'),
+    status: z.enum([DeliverableStatus.PLANNED, DeliverableStatus.IN_PROGRESS, DeliverableStatus.READY_FOR_REVIEW, DeliverableStatus.CANCELLED]).optional().describe('PLANNED, IN_PROGRESS, READY_FOR_REVIEW or CANCELLED. Submission and review decisions have their own tools.'),
+    due_date: dateString.optional(),
+    customer_visible: z.boolean().optional().describe('Show it in the Customer Portal, where the customer can review and approve it.'),
+    approval_mode: z.nativeEnum(DeliverableApprovalMode).optional().describe('Customer approval: ANY_ONE or ALL approvers.'),
+    document_ids: z.array(uuid).optional().describe('IDs of the documents that make up the deliverable.'),
+});
+export const UpdateDeliverableSchema = updateOf(CreateDeliverableSchema);
+
+export const ReviewDeliverableSchema = ProjectItemIdSchema.extend({
+    decision: z.enum([DeliverableStatus.ACCEPTED, DeliverableStatus.CHANGES_REQUESTED, DeliverableStatus.REJECTED]).describe("ACCEPTED, CHANGES_REQUESTED or REJECTED. ACCEPTED records an acceptance on the customer's behalf and needs projects.deliverables.accept_on_behalf."),
+    comment: z.string().max(5000).optional(),
+    on_behalf_of_contact_id: uuid.optional().describe("CRM contact the acceptance is recorded for, when accepting on the customer's behalf."),
+});
 
 export const CreateRiskSchema = z.object({
-    project_id: z.string().uuid(),
+    project_id: projectIdField,
     title: z.string().min(1).max(300),
     description: z.string().max(5000).optional(),
-    probability: z.number().int().min(1).max(5).optional(),
-    impact: z.number().int().min(1).max(5).optional(),
-    severity: z.nativeEnum(Severity).optional(),
-    owner_membership_id: z.string().uuid().optional(),
+    category: z.string().max(60).optional().describe('Free-text category, such as schedule or budget.'),
+    probability: z.number().int().min(1).max(5).optional().describe('1 (rare) to 5 (almost certain).'),
+    impact: z.number().int().min(1).max(5).optional().describe('1 (minor) to 5 (severe).'),
+    severity: z.nativeEnum(Severity).optional().describe('Calculated from probability x impact when both are known, overriding this value.'),
+    status: z.nativeEnum(RiskStatus).optional().describe('OPEN, MONITORING, MITIGATED, ACCEPTED, RESOLVED or CLOSED.'),
+    owner_membership_id: uuid.optional(),
     mitigation: z.string().max(5000).optional(),
-    due_date: dateString.optional(),
+    contingency: z.string().max(5000).optional(),
+    due_date: dateString.optional().describe('Date by which the mitigation should be in place.'),
+    milestone_id: uuid.optional().describe('Milestone of the same project the risk threatens (UUID).'),
+    task_id: uuid.optional().describe('Related task (UUID).'),
 });
+export const UpdateRiskSchema = updateOf(CreateRiskSchema);
 
 export const CreateIssueSchema = z.object({
-    project_id: z.string().uuid(),
+    project_id: projectIdField,
     title: z.string().min(1).max(300),
-    kind: z.nativeEnum(ProjectIssueKind).optional(),
+    kind: z.nativeEnum(ProjectIssueKind).optional().describe('ISSUE (default) or BLOCKER.'),
     description: z.string().max(5000).optional(),
     severity: z.nativeEnum(Severity).optional(),
     priority: z.nativeEnum(ProjectPriority).optional(),
-    owner_membership_id: z.string().uuid().optional(),
+    status: z.nativeEnum(ProjectIssueStatus).optional().describe('OPEN, IN_PROGRESS, RESOLVED, CLOSED or CANCELLED.'),
+    owner_membership_id: uuid.optional(),
+    milestone_id: uuid.optional().describe('Milestone of the same project (UUID).'),
+    task_id: uuid.optional().describe('Related task (UUID).'),
     target_resolution: dateString.optional(),
+    resolution: z.string().max(5000).optional().describe('How the issue was resolved.'),
 });
+export const UpdateIssueSchema = updateOf(CreateIssueSchema);
+
+export const CreateDecisionSchema = z.object({
+    project_id: projectIdField,
+    title: z.string().min(1).max(300),
+    description: z.string().max(5000).optional(),
+    decided_at: dateString.optional(),
+    decision_maker_membership_id: uuid.optional().describe('Defaults to you on create.'),
+    alternatives_considered: z.string().max(5000).optional(),
+    selected_option: z.string().max(2000).optional(),
+    reason: z.string().max(5000).optional(),
+    consequences: z.string().max(5000).optional(),
+    milestone_id: uuid.optional().describe('Milestone of the same project (UUID).'),
+});
+export const UpdateDecisionSchema = updateOf(CreateDecisionSchema);
+
+export const CreateDependencySchema = z.object({
+    project_id: projectIdField,
+    source_type: z.nativeEnum(DependencyItemType).describe('PROJECT, WORKSTREAM, MILESTONE, DELIVERABLE, TASK or EXTERNAL.'),
+    source_id: z.string().max(200).describe('ID of the source item, or any reference for EXTERNAL. Not checked.'),
+    target_type: z.nativeEnum(DependencyItemType).describe('PROJECT, WORKSTREAM, MILESTONE, DELIVERABLE, TASK or EXTERNAL.'),
+    target_id: z.string().max(200).describe('ID of the target item, or any reference for EXTERNAL. Not checked.'),
+    type: z.nativeEnum(DependencyType).optional().describe('FINISH_TO_START, START_TO_START, FINISH_TO_FINISH, START_TO_FINISH, BLOCKS or RELATED.'),
+    status: z.nativeEnum(DependencyStatus).optional().describe('OPEN, RESOLVED or CANCELLED.'),
+    owner_membership_id: uuid.optional(),
+    expected_resolution: dateString.optional(),
+    notes: z.string().max(2000).optional(),
+});
+export const UpdateDependencySchema = updateOf(CreateDependencySchema);
 
 export const CreateStatusUpdateSchema = z.object({
-    project_id: z.string().uuid(),
+    project_id: projectIdField,
     summary: z.string().min(1).max(5000),
+    period_start: dateString.optional(),
+    period_end: dateString.optional(),
     completed_work: z.string().max(10000).optional(),
     current_work: z.string().max(10000).optional(),
     upcoming_work: z.string().max(10000).optional(),
-    progress_percent: z.number().int().min(0).max(100).optional(),
-    health: z.nativeEnum(ProjectHealth).optional(),
+    progress_percent: z.number().int().min(0).max(100).optional().describe('Copied onto the project when published.'),
+    health: z.nativeEnum(ProjectHealth).optional().describe('Copied onto the project when published.'),
     risks_summary: z.string().max(5000).optional(),
     blockers_summary: z.string().max(5000).optional(),
-    customer_visible: z.boolean().optional(),
-    publish: z.boolean().optional(),
+    decisions_summary: z.string().max(5000).optional(),
+    required_actions: z.string().max(5000).optional(),
+    customer_visible: z.boolean().optional().describe('Share with the customer; needs a CUSTOMER_VISIBLE project.'),
+    publish: z.boolean().optional().describe('true publishes now; otherwise saved as a draft.'),
 });
+export const UpdateStatusUpdateSchema = updateOf(CreateStatusUpdateSchema);
+
+export const CreateChangeRequestSchema = z.object({
+    project_id: projectIdField,
+    title: z.string().min(1).max(300),
+    description: z.string().max(10000).optional(),
+    priority: z.nativeEnum(ProjectPriority).optional(),
+    status: z.enum([
+        ProjectChangeRequestStatus.REQUESTED,
+        ProjectChangeRequestStatus.UNDER_REVIEW,
+        ProjectChangeRequestStatus.ESTIMATING,
+        ProjectChangeRequestStatus.AWAITING_APPROVAL,
+        ProjectChangeRequestStatus.SCHEDULED,
+        ProjectChangeRequestStatus.IMPLEMENTED,
+        ProjectChangeRequestStatus.CANCELLED,
+    ]).optional().describe('APPROVED and REJECTED are set with projects_change_requests_decide.'),
+    scope_impact: z.string().max(5000).optional(),
+    timeline_impact_days: z.number().int().optional().describe('Schedule impact in days (negative to shorten).'),
+    resource_impact: z.string().max(5000).optional(),
+    cost_impact_amount: z.number().optional().describe('Needs projects.finance.read or projects.projects.manage_budgets.'),
+    currency: z.string().length(3).optional(),
+    customer_visible: z.boolean().optional(),
+    requester_contact_id: uuid.optional().describe('CRM contact who requested the change (UUID).'),
+});
+export const UpdateChangeRequestSchema = updateOf(CreateChangeRequestSchema);
+
+export const DecideChangeRequestSchema = ProjectItemIdSchema.extend({
+    decision: z.enum([ProjectChangeRequestStatus.APPROVED, ProjectChangeRequestStatus.REJECTED]),
+    reason: z.string().max(5000).optional().describe('Stored as rejected_reason when rejecting.'),
+});
+
+export const CreateAllocationSchema = z.object({
+    project_id: projectIdField,
+    membership_id: uuid.optional().describe('Person allocated. Either this or team_id is required on create.'),
+    team_id: uuid.optional().describe('Team allocated. Either this or membership_id is required on create.'),
+    role_label: z.string().max(60).optional(),
+    milestone_id: uuid.optional().describe('Milestone of the same project (UUID).'),
+    planned_hours: z.number().min(0).optional(),
+    allocation_percent: z.number().int().min(0).max(200).optional().describe('0 to 200 (over 100 means overtime).'),
+    start_date: dateString.optional(),
+    end_date: dateString.optional(),
+    notes: z.string().max(2000).optional(),
+});
+export const UpdateAllocationSchema = updateOf(CreateAllocationSchema);

@@ -4,7 +4,7 @@ summary: Find a member, edit their job title and type, suspend or reactivate the
 order: 20
 keywords: [member, user, employee, suspend, reactivate, disable user, job title, reset mfa, reset 2fa, lost phone, user list]
 permissions: [users.members.read, users.members.manage]
-mcp_tools: [users_members_list, users_members_get, users_members_suspend, users_members_reactivate, users_members_mfa_reset]
+mcp_tools: [users_members_list, users_members_get, users_members_suspend, users_members_reactivate, users_members_mfa_reset, users_members_update, users_members_module_access_set, users_members_module_access_reset]
 related: [invite-members, assign-roles-to-a-member, offboard-or-remove-a-member, manage-member-sessions]
 ---
 

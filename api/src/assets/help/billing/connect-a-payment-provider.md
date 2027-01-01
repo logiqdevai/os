@@ -4,7 +4,7 @@ summary: Connect your own Stripe account to collect card payments, or connect Vi
 order: 60
 keywords: [stripe, viva wallet, card payments, payment gateway, webhook, api key, online payments, connect stripe]
 permissions: [finance.payment_providers.manage, organizations.integrations.read, organizations.integrations.manage]
-mcp_tools: [finance_payment_providers_read]
+mcp_tools: [finance_payment_providers_read, finance_payment_providers_get, finance_payment_providers_update, finance_payment_providers_verify]
 related: [share-a-payment-link, send-an-invoice-and-get-paid]
 ---
 

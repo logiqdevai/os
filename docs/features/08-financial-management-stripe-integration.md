@@ -31,39 +31,39 @@ The finance module should support one-time payments, recurring subscriptions, qu
 | Model | Table | Schema line | Purpose |
 | -- | -- | -- | -- |
 | **Customer billing** | | | |
-| `BillingProfile` | `billing_profiles` | [L8141](../../api/prisma/schema.prisma#L8141) | 08 "Customer Billing" — billing profile of a Customer (CRM Company, 02). The customer record at each connected provider is a PaymentProviderObject (object_ty… |
-| `PaymentMethod` | `payment_methods` | [L8191](../../api/prisma/schema.prisma#L8191) | 08 "Customer Billing" — stored payment methods; card data never stored, only provider tokens. A saved method belongs to one provider connection and can only … |
+| `BillingProfile` | `billing_profiles` | [L8173](../../api/prisma/schema.prisma#L8173) | 08 "Customer Billing" — billing profile of a Customer (CRM Company, 02). The customer record at each connected provider is a PaymentProviderObject (object_ty… |
+| `PaymentMethod` | `payment_methods` | [L8223](../../api/prisma/schema.prisma#L8223) | 08 "Customer Billing" — stored payment methods; card data never stored, only provider tokens. A saved method belongs to one provider connection and can only … |
 | **Catalog** | | | |
-| `Product` | `products` | [L8224](../../api/prisma/schema.prisma#L8224) | 08 "Products & Services" — the platform catalog used by 02 deal line items, 03 proposals and 18 rates. |
-| `Price` | `prices` | [L8254](../../api/prisma/schema.prisma#L8254) | 08 — a price of a product: one-time or recurring, per currency. |
-| `TaxRate` | `tax_rates` | [L8280](../../api/prisma/schema.prisma#L8280) | 08 "Taxes & Discounts" — tax rates incl. VAT and regional rules. |
-| `Coupon` | `coupons` | [L8313](../../api/prisma/schema.prisma#L8313) | 08 "Taxes & Discounts" — percentage or fixed discounts, reusable as coupons. |
+| `Product` | `products` | [L8256](../../api/prisma/schema.prisma#L8256) | 08 "Products & Services" — the platform catalog used by 02 deal line items, 03 proposals and 18 rates. |
+| `Price` | `prices` | [L8286](../../api/prisma/schema.prisma#L8286) | 08 — a price of a product: one-time or recurring, per currency. |
+| `TaxRate` | `tax_rates` | [L8312](../../api/prisma/schema.prisma#L8312) | 08 "Taxes & Discounts" — tax rates incl. VAT and regional rules. |
+| `Coupon` | `coupons` | [L8345](../../api/prisma/schema.prisma#L8345) | 08 "Taxes & Discounts" — percentage or fixed discounts, reusable as coupons. |
 | **Invoicing** | | | |
-| `InvoiceTemplate` | `invoice_templates` | [L8341](../../api/prisma/schema.prisma#L8341) | 08 "Invoicing" — invoice templates: layout, branding and default texts. Organization branding (01 §15) is the fallback. |
-| `Invoice` | `invoices` | [L8368](../../api/prisma/schema.prisma#L8368) | 08 "Invoicing" — the invoice. Numbering via NumberSequence (INV-2026-0001). |
-| `InvoiceLineItem` | `invoice_line_items` | [L8485](../../api/prisma/schema.prisma#L8485) | 08 "Invoicing" — line items; milestone and time entries link project billing (05 §20, 18 §7). |
-| `InvoiceWriteOff` | `invoice_write_offs` | [L8523](../../api/prisma/schema.prisma#L8523) | 08 "Automation" — reminder / dunning actions sent for an invoice. Delivery is 11/14. 08 "Invoicing" — one write-off of part or all of an invoice's amount due… |
-| `InvoiceReminder` | `invoice_reminders` | [L8537](../../api/prisma/schema.prisma#L8537) |  |
+| `InvoiceTemplate` | `invoice_templates` | [L8373](../../api/prisma/schema.prisma#L8373) | 08 "Invoicing" — invoice templates: layout, branding and default texts. Organization branding (01 §15) is the fallback. |
+| `Invoice` | `invoices` | [L8400](../../api/prisma/schema.prisma#L8400) | 08 "Invoicing" — the invoice. Numbering via NumberSequence (INV-2026-0001). |
+| `InvoiceLineItem` | `invoice_line_items` | [L8517](../../api/prisma/schema.prisma#L8517) | 08 "Invoicing" — line items; milestone and time entries link project billing (05 §20, 18 §7). |
+| `InvoiceWriteOff` | `invoice_write_offs` | [L8555](../../api/prisma/schema.prisma#L8555) | 08 "Automation" — reminder / dunning actions sent for an invoice. Delivery is 11/14. 08 "Invoicing" — one write-off of part or all of an invoice's amount due… |
+| `InvoiceReminder` | `invoice_reminders` | [L8569](../../api/prisma/schema.prisma#L8569) |  |
 | **Payments** | | | |
-| `Payment` | `payments` | [L8559](../../api/prisma/schema.prisma#L8559) | 08 "Payments" — a payment received (online or manually recorded). Allocations split it across invoices. |
-| `PaymentAllocation` | `payment_allocations` | [L8616](../../api/prisma/schema.prisma#L8616) | Partial and multi-invoice payments (08 "Partial payments"). |
-| `Refund` | `refunds` | [L8632](../../api/prisma/schema.prisma#L8632) | 08 "Payments" — refunds against a payment. |
-| `CreditNote` | `credit_notes` | [L8652](../../api/prisma/schema.prisma#L8652) | 08 "Invoicing" — credit notes issued against an invoice. Numbered via NumberSequence. |
+| `Payment` | `payments` | [L8591](../../api/prisma/schema.prisma#L8591) | 08 "Payments" — a payment received (online or manually recorded). Allocations split it across invoices. |
+| `PaymentAllocation` | `payment_allocations` | [L8648](../../api/prisma/schema.prisma#L8648) | Partial and multi-invoice payments (08 "Partial payments"). |
+| `Refund` | `refunds` | [L8664](../../api/prisma/schema.prisma#L8664) | 08 "Payments" — refunds against a payment. |
+| `CreditNote` | `credit_notes` | [L8684](../../api/prisma/schema.prisma#L8684) | 08 "Invoicing" — credit notes issued against an invoice. Numbered via NumberSequence. |
 | **Subscriptions** | | | |
-| `Subscription` | `subscriptions` | [L8690](../../api/prisma/schema.prisma#L8690) | 08 "Subscription Management" — multiple active subscriptions per customer. |
-| `SubscriptionItem` | `subscription_items` | [L8754](../../api/prisma/schema.prisma#L8754) | 08 — plan lines of a subscription (upgrades/downgrades change items, history in audit_events). |
-| `DunningPolicy` | `dunning_policies` | [L8776](../../api/prisma/schema.prisma#L8776) | 08 "Recurring Billing" — dunning policy; steps are scheduled by the Automation Engine (20). |
-| `ProjectBillingSettings` | `project_billing_settings` | [L8795](../../api/prisma/schema.prisma#L8795) | 08 "Project Billing" — how a project is billed (05 §63 consumes the result). |
-| `PaymentProviderConnection` | `payment_provider_connections` | [L8825](../../api/prisma/schema.prisma#L8825) | 08 "Payment Providers" — one connected payment provider account of an organization. An organization can connect several providers (Stripe, Viva Wallet) and s… |
-| `PaymentProviderObject` | `payment_provider_objects` | [L8889](../../api/prisma/schema.prisma#L8889) | 08 "Payment Providers" — the copy of a platform billing record at one provider connection (customer, product, price, tax rate, coupon). One row per record an… |
-| `ProviderWebhookEvent` | `provider_webhook_events` | [L8912](../../api/prisma/schema.prisma#L8912) | Idempotent processing of provider webhooks (payment providers, email/SMS providers; signature providers also use SignatureEvent). |
+| `Subscription` | `subscriptions` | [L8722](../../api/prisma/schema.prisma#L8722) | 08 "Subscription Management" — multiple active subscriptions per customer. |
+| `SubscriptionItem` | `subscription_items` | [L8786](../../api/prisma/schema.prisma#L8786) | 08 — plan lines of a subscription (upgrades/downgrades change items, history in audit_events). |
+| `DunningPolicy` | `dunning_policies` | [L8808](../../api/prisma/schema.prisma#L8808) | 08 "Recurring Billing" — dunning policy; steps are scheduled by the Automation Engine (20). |
+| `ProjectBillingSettings` | `project_billing_settings` | [L8827](../../api/prisma/schema.prisma#L8827) | 08 "Project Billing" — how a project is billed (05 §63 consumes the result). |
+| `PaymentProviderConnection` | `payment_provider_connections` | [L8857](../../api/prisma/schema.prisma#L8857) | 08 "Payment Providers" — one connected payment provider account of an organization. An organization can connect several providers (Stripe, Viva Wallet) and s… |
+| `PaymentProviderObject` | `payment_provider_objects` | [L8921](../../api/prisma/schema.prisma#L8921) | 08 "Payment Providers" — the copy of a platform billing record at one provider connection (customer, product, price, tax rate, coupon). One row per record an… |
+| `ProviderWebhookEvent` | `provider_webhook_events` | [L8944](../../api/prisma/schema.prisma#L8944) | Idempotent processing of provider webhooks (payment providers, email/SMS providers; signature providers also use SignatureEvent). |
 | **Payment links, disputes, payouts, approvals and report schedules (08)** | | | |
-| `PaymentLink` | `payment_links` | [L9002](../../api/prisma/schema.prisma#L9002) | 08 "Payment Providers" — a shareable, reusable hosted checkout: for one invoice, a price from the catalog or a free / custom amount. The provider-side object… |
-| `PaymentDispute` | `payment_disputes` | [L9044](../../api/prisma/schema.prisma#L9044) | 08 "Payment Providers" — a dispute / chargeback opened at a provider against a payment. Created by the dispute.opened webhook event, closed by dispute.closed… |
-| `PaymentPayout` | `payment_payouts` | [L9075](../../api/prisma/schema.prisma#L9075) | 08 "Payment Providers" — a payout from a provider balance to the bank (event payout.paid). Reconciled against the bank-side ledger record (09 LedgerSettlemen… |
-| `FinanceApprovalRule` | `finance_approval_rules` | [L9109](../../api/prisma/schema.prisma#L9109) | 08 "Invoicing" / 09 "Audit Trail" — one approval policy for every money movement: invoices, refunds, credit notes, write-offs (08) and ledger records, employ… |
-| `FinanceApproval` | `finance_approvals` | [L9142](../../api/prisma/schema.prisma#L9142) | 08 "Invoicing" / 09 "Audit Trail" — an approval request and decision for one step on one item. `entity_id` is the invoice, refund, credit note, ledger record… |
-| `FinanceReportSchedule` | `finance_report_schedules` | [L9176](../../api/prisma/schema.prisma#L9176) | 08 "Financial Reporting" / 09 "Financial Dashboard" — a saved report definition with optional recurring e-mailed export (monthly / quarterly report to the ac… |
+| `PaymentLink` | `payment_links` | [L9034](../../api/prisma/schema.prisma#L9034) | 08 "Payment Providers" — a shareable, reusable hosted checkout: for one invoice, a price from the catalog or a free / custom amount. The provider-side object… |
+| `PaymentDispute` | `payment_disputes` | [L9076](../../api/prisma/schema.prisma#L9076) | 08 "Payment Providers" — a dispute / chargeback opened at a provider against a payment. Created by the dispute.opened webhook event, closed by dispute.closed… |
+| `PaymentPayout` | `payment_payouts` | [L9107](../../api/prisma/schema.prisma#L9107) | 08 "Payment Providers" — a payout from a provider balance to the bank (event payout.paid). Reconciled against the bank-side ledger record (09 LedgerSettlemen… |
+| `FinanceApprovalRule` | `finance_approval_rules` | [L9141](../../api/prisma/schema.prisma#L9141) | 08 "Invoicing" / 09 "Audit Trail" — one approval policy for every money movement: invoices, refunds, credit notes, write-offs (08) and ledger records, employ… |
+| `FinanceApproval` | `finance_approvals` | [L9174](../../api/prisma/schema.prisma#L9174) | 08 "Invoicing" / 09 "Audit Trail" — an approval request and decision for one step on one item. `entity_id` is the invoice, refund, credit note, ledger record… |
+| `FinanceReportSchedule` | `finance_report_schedules` | [L9208](../../api/prisma/schema.prisma#L9208) | 08 "Financial Reporting" / 09 "Financial Dashboard" — a saved report definition with optional recurring e-mailed export (monthly / quarterly report to the ac… |
 
 **Owned enums (26):** `ProductType`, `PriceType`, `BillingInterval`, `TaxBehavior`, `DiscountType`, `CouponDuration`, `InvoiceStatus`, `BillingModel`, `PaymentProvider`, `PaymentProviderConnectionStatus`, `ProviderObjectType`, `PaymentMethodType`, `PaymentStatus`, `RefundStatus`, `CreditNoteStatus`, `SubscriptionStatus`, `CollectionMethod`, `DunningAction`, `PaymentLinkStatus`, `PaymentDisputeStatus`, `PaymentPayoutStatus`, `VatValidationStatus`, `FinanceApprovalEntityType`, `FinanceApprovalDecision`, `FinanceReportFormat`, `NumberResetPolicy`
 
@@ -99,10 +99,10 @@ The finance module should support one-time payments, recurring subscriptions, qu
 
 Columns in other modules that point at this module by plain string id or JSON (no Prisma relation). Keep them consistent when changing this module.
 
-- `Contract.billing_model` ([04](./04-contracts.md), [L5477](../../api/prisma/schema.prisma#L5477)) — 04 §54, 18 §6 — billing model agreed in the contract (08 BillingModel); seeds ProjectBillingSettings on project creation.
-- `RecurringExpense.interval` ([09](./09-income-expense-management.md), [L9851](../../api/prisma/schema.prisma#L9851)) — MONTH / QUARTER / YEAR, or WEEK/DAY with interval_count for custom recurrence (08 BillingInterval).
-- `CommDeliveryEvent.provider_webhook_event_id` ([11](./11-communication-center.md), [L13112](../../api/prisma/schema.prisma#L13112)) — 08 ProviderWebhookEvent that carried this event.
-- `Segment.definition` ([11](./11-communication-center.md), [L13230](../../api/prisma/schema.prisma#L13230)) — Filter tree: { and: [ { field, op, value }, { or: [...] } ] } over CRM fields, custom fields, tags, subscription plan / billing status / outstanding invoices…
+- `Contract.billing_model` ([04](./04-contracts.md), [L5506](../../api/prisma/schema.prisma#L5506)) — 04 §54, 18 §6 — billing model agreed in the contract (08 BillingModel); seeds ProjectBillingSettings on project creation.
+- `RecurringExpense.interval` ([09](./09-income-expense-management.md), [L9883](../../api/prisma/schema.prisma#L9883)) — MONTH / QUARTER / YEAR, or WEEK/DAY with interval_count for custom recurrence (08 BillingInterval).
+- `CommDeliveryEvent.provider_webhook_event_id` ([11](./11-communication-center.md), [L13144](../../api/prisma/schema.prisma#L13144)) — 08 ProviderWebhookEvent that carried this event.
+- `Segment.definition` ([11](./11-communication-center.md), [L13262](../../api/prisma/schema.prisma#L13262)) — Filter tree: { and: [ { field, op, value }, { or: [...] } ] } over CRM fields, custom fields, tags, subscription plan / billing status / outstanding invoices…
 
 <!-- schema-refs:end -->
 
@@ -152,7 +152,7 @@ Definition of done for each resource of this module: permission keys in the cata
 ## Customer Billing
 
 <!-- schema-section:start -->
-> **Schema:** `BillingProfile` ([billing_profiles](../../api/prisma/schema.prisma#L8141)) · `PaymentMethod` ([payment_methods](../../api/prisma/schema.prisma#L8191)) — other modules: enum `PortalProfileChangeTarget` ([L7938](../../api/prisma/schema.prisma#L7938)) ([07](./07-customer-portal.md))
+> **Schema:** `BillingProfile` ([billing_profiles](../../api/prisma/schema.prisma#L8173)) · `PaymentMethod` ([payment_methods](../../api/prisma/schema.prisma#L8223)) — other modules: enum `PortalProfileChangeTarget` ([L7970](../../api/prisma/schema.prisma#L7970)) ([07](./07-customer-portal.md))
 <!-- schema-section:end -->
 
 Manage financial information for every customer, including:
@@ -171,7 +171,7 @@ Manage financial information for every customer, including:
 ## Products & Services
 
 <!-- schema-section:start -->
-> **Schema:** `Product` ([products](../../api/prisma/schema.prisma#L8224)) · enum `ProductType` ([L7984](../../api/prisma/schema.prisma#L7984))
+> **Schema:** `Product` ([products](../../api/prisma/schema.prisma#L8256)) · enum `ProductType` ([L8016](../../api/prisma/schema.prisma#L8016))
 <!-- schema-section:end -->
 
 > **Platform catalog.** This is the single products and services catalog of the Agency OS. 02 CRM deal line items and 03 Proposal line items select from it; 18 Time Tracking billing rates reference it.
@@ -192,7 +192,7 @@ Support creation and management of:
 ## Proposals & Quotations
 
 <!-- schema-section:start -->
-> **Schema:** `Invoice` ([invoices](../../api/prisma/schema.prisma#L8368)): `proposal_payment_schedule_item_id`, `proposal_version_id` · `Subscription` ([subscriptions](../../api/prisma/schema.prisma#L8690)): `proposal_version_id`
+> **Schema:** `Invoice` ([invoices](../../api/prisma/schema.prisma#L8400)): `proposal_payment_schedule_item_id`, `proposal_version_id` · `Subscription` ([subscriptions](../../api/prisma/schema.prisma#L8722)): `proposal_version_id`
 <!-- schema-section:end -->
 
 > Defined by → [03 AI-Powered Proposal & Quotation Generator](./03-proposal-quotation-generator.md) · Linear LOG-303.
@@ -210,7 +210,7 @@ Finance's responsibilities toward proposals:
 ## Invoicing
 
 <!-- schema-section:start -->
-> **Schema:** `CreditNote` ([credit_notes](../../api/prisma/schema.prisma#L8652)) · `FinanceApproval` ([finance_approvals](../../api/prisma/schema.prisma#L9142)) · `FinanceApprovalRule` ([finance_approval_rules](../../api/prisma/schema.prisma#L9109)) · `Invoice` ([invoices](../../api/prisma/schema.prisma#L8368)): `approved_by_user_id`, `sent_communication_id`, `uncollectible_at` · `InvoiceLineItem` ([invoice_line_items](../../api/prisma/schema.prisma#L8485)) · `InvoiceTemplate` ([invoice_templates](../../api/prisma/schema.prisma#L8341)) · `InvoiceWriteOff` ([invoice_write_offs](../../api/prisma/schema.prisma#L8523)) · enum `FinanceApprovalEntityType` ([L8970](../../api/prisma/schema.prisma#L8970)) · enum `InvoiceStatus` ([L8028](../../api/prisma/schema.prisma#L8028)) — other modules: `TimeEntryAdjustment` ([time_entry_adjustments](../../api/prisma/schema.prisma#L20766)) ([18](./18-time-tracking.md))
+> **Schema:** `CreditNote` ([credit_notes](../../api/prisma/schema.prisma#L8684)) · `FinanceApproval` ([finance_approvals](../../api/prisma/schema.prisma#L9174)) · `FinanceApprovalRule` ([finance_approval_rules](../../api/prisma/schema.prisma#L9141)) · `Invoice` ([invoices](../../api/prisma/schema.prisma#L8400)): `approved_by_user_id`, `sent_communication_id`, `uncollectible_at` · `InvoiceLineItem` ([invoice_line_items](../../api/prisma/schema.prisma#L8517)) · `InvoiceTemplate` ([invoice_templates](../../api/prisma/schema.prisma#L8373)) · `InvoiceWriteOff` ([invoice_write_offs](../../api/prisma/schema.prisma#L8555)) · enum `FinanceApprovalEntityType` ([L9002](../../api/prisma/schema.prisma#L9002)) · enum `InvoiceStatus` ([L8060](../../api/prisma/schema.prisma#L8060)) — other modules: `TimeEntryAdjustment` ([time_entry_adjustments](../../api/prisma/schema.prisma#L20802)) ([18](./18-time-tracking.md))
 <!-- schema-section:end -->
 
 > **Approvals, delivery, write-offs and numbering.** Approval of invoices, refunds, credit notes and write-offs follows `FinanceApprovalRule` (amount band, currency, branch, ordered approver steps) and is recorded in `FinanceApproval`; `Invoice.approved_by_user_id` keeps the final stamp, the requester can never approve their own item (01 §96). Delivery is traced by `Invoice.sent_communication_id` (the 11 message) and `Invoice.viewed_at`. Marking an invoice uncollectible sets `uncollectible_at`, `uncollectible_reason` and `written_off_amount` (status stays OVERDUE for reporting). `NumberSequence.format` and `reset_policy` hold the number pattern (e.g. `{PREFIX}-{YYYY}-{####}`) and yearly reset; numbers are allocated gap-free in the finalize transaction.
@@ -258,7 +258,7 @@ Invoice statuses should include:
 ## Payments
 
 <!-- schema-section:start -->
-> **Schema:** `Payment` ([payments](../../api/prisma/schema.prisma#L8559)): `tax_amount` · `Refund` ([refunds](../../api/prisma/schema.prisma#L8632)) · enum `FinanceApprovalEntityType` ([L8970](../../api/prisma/schema.prisma#L8970))
+> **Schema:** `Payment` ([payments](../../api/prisma/schema.prisma#L8591)): `tax_amount` · `Refund` ([refunds](../../api/prisma/schema.prisma#L8664)) · enum `FinanceApprovalEntityType` ([L9002](../../api/prisma/schema.prisma#L9002))
 <!-- schema-section:end -->
 
 > **Payment links.** A `PaymentLink` is a reusable hosted checkout (amount or price or invoice, expiry, max uses, accepted methods, QR from `url`); payments made through it carry `Payment.payment_link_id`. Managed with `finance.payment_links.manage`.
@@ -294,7 +294,7 @@ Track:
 ## Payment Providers
 
 <!-- schema-section:start -->
-> **Schema:** `BillingProfile` ([billing_profiles](../../api/prisma/schema.prisma#L8141)): `preferred_provider_connection_id` · `Invoice` ([invoices](../../api/prisma/schema.prisma#L8368)): `provider_connection_id` · `Payment` ([payments](../../api/prisma/schema.prisma#L8559)): `payment_link_id`, `provider_connection_id` · `PaymentDispute` ([payment_disputes](../../api/prisma/schema.prisma#L9044)) · `PaymentLink` ([payment_links](../../api/prisma/schema.prisma#L9002)): `provider_connection_id` · `PaymentMethod` ([payment_methods](../../api/prisma/schema.prisma#L8191)): `provider_connection_id` · `PaymentPayout` ([payment_payouts](../../api/prisma/schema.prisma#L9075)) · `PaymentProviderConnection` ([payment_provider_connections](../../api/prisma/schema.prisma#L8825)): `currencies` · `PaymentProviderObject` ([payment_provider_objects](../../api/prisma/schema.prisma#L8889)) · `ProviderWebhookEvent` ([provider_webhook_events](../../api/prisma/schema.prisma#L8912)): `provider_connection_id` · `Subscription` ([subscriptions](../../api/prisma/schema.prisma#L8690)): `provider_connection_id` · enum `PaymentDisputeStatus` ([L8945](../../api/prisma/schema.prisma#L8945)) · enum `PaymentLinkStatus` ([L8937](../../api/prisma/schema.prisma#L8937)) · enum `PaymentPayoutStatus` ([L8954](../../api/prisma/schema.prisma#L8954)) · enum `PaymentProvider` ([L8053](../../api/prisma/schema.prisma#L8053)) · enum `PaymentProviderConnectionStatus` ([L8061](../../api/prisma/schema.prisma#L8061)) · enum `ProviderObjectType` ([L8069](../../api/prisma/schema.prisma#L8069))
+> **Schema:** `BillingProfile` ([billing_profiles](../../api/prisma/schema.prisma#L8173)): `preferred_provider_connection_id` · `Invoice` ([invoices](../../api/prisma/schema.prisma#L8400)): `provider_connection_id` · `Payment` ([payments](../../api/prisma/schema.prisma#L8591)): `payment_link_id`, `provider_connection_id` · `PaymentDispute` ([payment_disputes](../../api/prisma/schema.prisma#L9076)) · `PaymentLink` ([payment_links](../../api/prisma/schema.prisma#L9034)): `provider_connection_id` · `PaymentMethod` ([payment_methods](../../api/prisma/schema.prisma#L8223)): `provider_connection_id` · `PaymentPayout` ([payment_payouts](../../api/prisma/schema.prisma#L9107)) · `PaymentProviderConnection` ([payment_provider_connections](../../api/prisma/schema.prisma#L8857)): `currencies` · `PaymentProviderObject` ([payment_provider_objects](../../api/prisma/schema.prisma#L8921)) · `ProviderWebhookEvent` ([provider_webhook_events](../../api/prisma/schema.prisma#L8944)): `provider_connection_id` · `Subscription` ([subscriptions](../../api/prisma/schema.prisma#L8722)): `provider_connection_id` · enum `PaymentDisputeStatus` ([L8977](../../api/prisma/schema.prisma#L8977)) · enum `PaymentLinkStatus` ([L8969](../../api/prisma/schema.prisma#L8969)) · enum `PaymentPayoutStatus` ([L8986](../../api/prisma/schema.prisma#L8986)) · enum `PaymentProvider` ([L8085](../../api/prisma/schema.prisma#L8085)) · enum `PaymentProviderConnectionStatus` ([L8093](../../api/prisma/schema.prisma#L8093)) · enum `ProviderObjectType` ([L8101](../../api/prisma/schema.prisma#L8101))
 <!-- schema-section:end -->
 
 > **Disputes and payouts.** The adapter events `dispute.opened` / `dispute.closed` and `payout.paid` are stored as `PaymentDispute` and `PaymentPayout` (besides the raw `ProviderWebhookEvent`). Disputes are answered with `finance.disputes.manage`; payouts are reconciled against the connection's 09 ledger payment method.
@@ -365,7 +365,7 @@ Dashboards and reports can be filtered and grouped by provider and connection: v
 ## Subscription Management
 
 <!-- schema-section:start -->
-> **Schema:** `Subscription` ([subscriptions](../../api/prisma/schema.prisma#L8690)): `setup_fee` · enum `BillingInterval` ([L8002](../../api/prisma/schema.prisma#L8002)) · enum `SubscriptionStatus` ([L8112](../../api/prisma/schema.prisma#L8112))
+> **Schema:** `Subscription` ([subscriptions](../../api/prisma/schema.prisma#L8722)): `setup_fee` · enum `BillingInterval` ([L8034](../../api/prisma/schema.prisma#L8034)) · enum `SubscriptionStatus` ([L8144](../../api/prisma/schema.prisma#L8144))
 <!-- schema-section:end -->
 
 Provide a complete subscription management system supporting:
@@ -392,7 +392,7 @@ Support multiple active subscriptions per customer.
 ## Recurring Billing
 
 <!-- schema-section:start -->
-> **Schema:** `BillingProfile` ([billing_profiles](../../api/prisma/schema.prisma#L8141)): `dunning_policy_id` · `DunningPolicy` ([dunning_policies](../../api/prisma/schema.prisma#L8776)) · enum `DunningAction` ([L8128](../../api/prisma/schema.prisma#L8128))
+> **Schema:** `BillingProfile` ([billing_profiles](../../api/prisma/schema.prisma#L8173)): `dunning_policy_id` · `DunningPolicy` ([dunning_policies](../../api/prisma/schema.prisma#L8808)) · enum `DunningAction` ([L8160](../../api/prisma/schema.prisma#L8160))
 <!-- schema-section:end -->
 
 Automate recurring billing through:
@@ -411,7 +411,7 @@ Automate recurring billing through:
 ## Taxes & Discounts
 
 <!-- schema-section:start -->
-> **Schema:** `BillingProfile` ([billing_profiles](../../api/prisma/schema.prisma#L8141)): `custom_pricing` · `Coupon` ([coupons](../../api/prisma/schema.prisma#L8313)) · `TaxRate` ([tax_rates](../../api/prisma/schema.prisma#L8280)): `is_reverse_charge` · enum `TaxBehavior` ([L8011](../../api/prisma/schema.prisma#L8011)) · enum `VatValidationStatus` ([L8963](../../api/prisma/schema.prisma#L8963))
+> **Schema:** `BillingProfile` ([billing_profiles](../../api/prisma/schema.prisma#L8173)): `custom_pricing` · `Coupon` ([coupons](../../api/prisma/schema.prisma#L8345)) · `TaxRate` ([tax_rates](../../api/prisma/schema.prisma#L8312)): `is_reverse_charge` · enum `TaxBehavior` ([L8043](../../api/prisma/schema.prisma#L8043)) · enum `VatValidationStatus` ([L8995](../../api/prisma/schema.prisma#L8995))
 <!-- schema-section:end -->
 
 > **VAT validation and reverse charge.** `BillingProfile.vat_validation_status`, `vat_validated_at` and `reverse_charge` hold the VIES result; a `TaxRate` with `is_reverse_charge` (0%) is applied for EU B2B customers with a valid VAT id. `TaxRate.tax_category` groups rates for reports and `TaxRate.invoice_note` is the legal text printed on the invoice.
@@ -579,7 +579,7 @@ Provide real-time billing dashboards displaying:
 ## Financial Reporting
 
 <!-- schema-section:start -->
-> **Schema:** `FinanceReportSchedule` ([finance_report_schedules](../../api/prisma/schema.prisma#L9176)) · enum `FinanceReportFormat` ([L8987](../../api/prisma/schema.prisma#L8987))
+> **Schema:** `FinanceReportSchedule` ([finance_report_schedules](../../api/prisma/schema.prisma#L9208)) · enum `FinanceReportFormat` ([L9019](../../api/prisma/schema.prisma#L9019))
 <!-- schema-section:end -->
 
 > **Saved and scheduled reports.** A `FinanceReportSchedule` stores a report definition (`report_key`, filters, format) and an optional recurring e-mailed delivery (frequency, recipients), run by 20 and delivered by 11. Exports need `finance.reports.export`; saving and scheduling need `finance.reports.manage`. The same table serves the 09 reports.
@@ -609,7 +609,7 @@ Support exporting reports to:
 ## Project Billing
 
 <!-- schema-section:start -->
-> **Schema:** `InvoiceLineItem` ([invoice_line_items](../../api/prisma/schema.prisma#L8485)): `adjustment_amount` · `ProjectBillingSettings` ([project_billing_settings](../../api/prisma/schema.prisma#L8795)) · enum `BillingModel` ([L8042](../../api/prisma/schema.prisma#L8042))
+> **Schema:** `InvoiceLineItem` ([invoice_line_items](../../api/prisma/schema.prisma#L8517)): `adjustment_amount` · `ProjectBillingSettings` ([project_billing_settings](../../api/prisma/schema.prisma#L8827)) · enum `BillingModel` ([L8074](../../api/prisma/schema.prisma#L8074))
 <!-- schema-section:end -->
 
 Connect financial operations directly with projects.
@@ -657,7 +657,7 @@ Customers should be able to:
 ## Automation
 
 <!-- schema-section:start -->
-> **Schema:** `InvoiceReminder` ([invoice_reminders](../../api/prisma/schema.prisma#L8537)): `automation_run_id` · `InvoiceWriteOff` ([invoice_write_offs](../../api/prisma/schema.prisma#L8523))
+> **Schema:** `InvoiceReminder` ([invoice_reminders](../../api/prisma/schema.prisma#L8569)): `automation_run_id` · `InvoiceWriteOff` ([invoice_write_offs](../../api/prisma/schema.prisma#L8555))
 <!-- schema-section:end -->
 
 > Engine defined by → [20 Automation Engine](./20-automation-engine.md) · Linear LOG-410. Notifications delivered by → [14](./14-notifications-activity-center.md) · Linear LOG-403. Emails sent through → [11 Communication Center](./11-communication-center.md) · Linear LOG-106.

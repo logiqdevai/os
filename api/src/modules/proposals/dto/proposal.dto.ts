@@ -1,7 +1,7 @@
 import { ApiProperty, OmitType, PartialType, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-    ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEmail, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested,
+    ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEmail, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateNested,
 } from 'class-validator';
 import {
     ProposalApprovalDecision, ProposalCustomerDecision, ProposalDeliveryChannel, ProposalLinkAccessMode, ProposalLostReason, ProposalPaymentTrigger, ProposalSectionType, TaskPriority,
@@ -214,7 +214,14 @@ export class CreateProposalDto {
  * Header fields only. Content has its own endpoint per version (`PUT /proposals/:id/versions/:versionId/content`) and the
  * template only seeds the first version at creation, so `content`, `template_id` and `copy_deal_line_items` are not part of it.
  */
+/** Proposal numbers people type: letters, digits and . _ / - (e.g. PRO-2027-0001). */
+export const PROPOSAL_NUMBER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
+
 export class UpdateProposalDto extends PartialType(OmitType(CreateProposalDto, ['copy_deal_line_items', 'content', 'template_id'] as const)) {
+    @ApiProperty({ required: false, example: 'PRO-2027-0042', description: 'Proposal number (1–40 characters: letters, digits, `.`, `_`, `/`, `-`). Must be unique in the organization. Can be changed in any status.' })
+    @IsOptional() @IsString() @MinLength(1) @MaxLength(40) @Matches(PROPOSAL_NUMBER_PATTERN, { message: 'Use letters, digits, ".", "_", "/" or "-" (e.g. PRO-2027-0001)' })
+    number?: string;
+
     @ApiProperty({ required: false, example: '2027-01-31', description: 'Date until which the customer can accept (ISO 8601).' })
     @IsOptional() @IsDateString()
     valid_until?: string | null;
@@ -352,10 +359,16 @@ export class CreateProposalCommentDto {
     is_internal?: boolean;
 }
 
-export class ResolveCommentDto {
-    @ApiProperty({ description: '`true` resolves the comment; `false` reopens it.' })
-    @IsBoolean()
-    resolved: boolean;
+/** PATCH a comment: resolve / reopen any visible comment, or edit the text of your own staff comment. */
+@ApiSchema({ name: 'ProposalUpdateCommentDto' })
+export class UpdateProposalCommentDto {
+    @ApiProperty({ required: false, description: '`true` resolves the comment; `false` reopens it.' })
+    @IsOptional() @IsBoolean()
+    resolved?: boolean;
+
+    @ApiProperty({ required: false, description: 'New text. Only the staff author can change a comment; customer comments cannot be edited.' })
+    @IsOptional() @IsString() @MinLength(1) @MaxLength(10000)
+    body?: string;
 }
 
 export class ConvertProposalDto {
@@ -408,6 +421,14 @@ export class PublicDecisionDto {
     @ApiProperty({ required: false, type: [String], description: 'Optional line items to include when accepting.' })
     @IsOptional() @IsArray() @ArrayMaxSize(300) @IsUUID('all', { each: true })
     selected_optional_item_ids?: string[];
+
+    @ApiProperty({ required: false, enum: ['TYPED', 'DRAWN'], description: 'How the customer signs an acceptance: `TYPED` (the typed `signer_name`, default) or `DRAWN` (a drawn image in `signature_data_url`).' })
+    @IsOptional() @IsIn(['TYPED', 'DRAWN'])
+    signature_type?: 'TYPED' | 'DRAWN';
+
+    @ApiProperty({ required: false, description: 'PNG data URL of the drawn signature (`data:image/png;base64,...`). Required with `signature_type: DRAWN`; stored with the acceptance record.' })
+    @IsOptional() @IsString() @MaxLength(400_000)
+    signature_data_url?: string;
 }
 
 export class PublicCommentDto {
@@ -418,6 +439,10 @@ export class PublicCommentDto {
     @ApiProperty({ description: 'Your name.', example: 'Lena Kovac' })
     @IsString() @MinLength(2) @MaxLength(200)
     author_name: string;
+
+    @ApiProperty({ required: false, description: 'Your email, shown to the team with your comment.', example: 'lena@acme.com' })
+    @IsOptional() @IsEmail() @MaxLength(320)
+    author_email?: string;
 
     @ApiProperty({ required: false, description: 'Section of the proposal the comment is about.' })
     @IsOptional() @IsUUID()
@@ -531,3 +556,23 @@ export const SendProposalSchema = z.object({
     reminder_days: z.array(z.number().int().min(1).max(90)).max(5).optional(),
     link_access_mode: z.nativeEnum(ProposalLinkAccessMode).optional(),
 });
+const isoDate = z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'Must be an ISO 8601 date');
+/** Twin of UpdateProposalDto: header fields only. */
+export const UpdateProposalSchema = CreateProposalSchema.omit({ copy_deal_line_items: true, content: true, template_id: true }).partial().extend({
+    number: z.string().trim().min(1).max(40).regex(PROPOSAL_NUMBER_PATTERN).optional().describe('Proposal number, unique in the organization (letters, digits, . _ / -). Can be changed in any status.'),
+    valid_until: isoDate.nullish().describe('Date until which the customer can accept (ISO 8601).'),
+    reminder_days: z.array(z.number().int().min(1).max(90)).max(5).optional().describe('Days before valid_until on which the customer gets a reminder email.'),
+    link_access_mode: z.nativeEnum(ProposalLinkAccessMode).optional().describe('`ANYONE_WITH_LINK`, or `EMAIL_VERIFIED` to require a one-time email code.'),
+});
+/** Twin of CreateProposalCommentDto. */
+export const CreateProposalCommentSchema = z.object({
+    body: z.string().min(1).max(10000).describe('Comment text.'),
+    version_id: z.string().uuid().optional().describe('Version the comment is on. Defaults to the current version.'),
+    section_id: z.string().uuid().optional().describe('Section the comment is about.'),
+    parent_comment_id: z.string().uuid().optional().describe('Comment this one replies to.'),
+    is_internal: z.boolean().optional().describe('Internal comments are never shown to the customer (default `true`). `false` replies to the customer and needs proposals.proposals.update.'),
+});
+/** Twin of ResolveCommentDto. */
+export const ResolveCommentSchema = z.object({ resolved: z.boolean().describe('`true` resolves the comment; `false` reopens it.') });
+/** Twin of UpdateProposalCommentDto's `body` (MCP proposals_comments_update). */
+export const EditCommentSchema = z.object({ body: z.string().min(1).max(10000).describe('New text of your own comment. Customer comments and other people\'s comments cannot be edited.') });

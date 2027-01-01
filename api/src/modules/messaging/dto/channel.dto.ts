@@ -126,3 +126,18 @@ export const CreateChannelSchema = z.object({
 });
 
 export const OpenDmSchema = z.object({ membership_ids: z.array(z.string().uuid()).min(1).max(8) });
+
+/** Zod twin of UpdateChannelDto: only the fields to change. */
+export const UpdateChannelSchema = z.object({
+    name: z.string().min(1).max(80).optional().describe('New name; the #slug is derived from it.'),
+    description: z.string().max(1000).optional(),
+    topic: z.string().max(250).optional().describe('Any member may change the topic alone; every other field needs a channel owner / admin or messaging.channels.manage.'),
+    purpose: z.string().max(250).optional(),
+    auto_join: z.boolean().optional().describe('Organization-wide channel (every member joins). Needs messaging.channels.manage; public channels only.'),
+});
+
+/** Zod twin of ChannelPreferencesDto. */
+export const ChannelPreferencesSchema = z.object({
+    is_favorite: z.boolean().optional().describe('Show the channel among my favorites.'),
+    muted_until: z.string().datetime({ offset: true }).nullable().optional().describe('Mute notifications until this time; null unmutes. A far-future date mutes indefinitely.'),
+});

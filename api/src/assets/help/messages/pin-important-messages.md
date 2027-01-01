@@ -4,7 +4,7 @@ summary: Pin key messages to a channel so everyone finds them on the channel's P
 order: 70
 keywords: [pin, pinned message, important, sticky, unpin]
 permissions: [messaging.messages.pin]
-mcp_tools: [messaging_messages_pin]
+mcp_tools: [messaging_messages_pin, messaging_messages_unpin, messaging_pins_list]
 related: [find-mentions-saved-messages-and-search, send-messages-in-a-channel]
 ---
 

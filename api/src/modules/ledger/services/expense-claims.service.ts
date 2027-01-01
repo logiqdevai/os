@@ -223,6 +223,7 @@ export class ExpenseClaimsService {
         });
         await this.audit.record(ctx, 'ledger.expense_claim.submitted', { resource_type: 'expense_claim', resource_id: id, metadata: { total: claim.total_amount.toString() } });
         this.events.publish(ctx, { event_key: 'finance.expense_claim.submitted', module: ModuleKey.INCOME_EXPENSE, entity_kind: 'expense_claim', entity_id: id, payload: { number: claim.number, total: claim.total_amount.toString(), employee: claim.claimant_name_snapshot } });
+        await this.approvals.notifyOpenStep(ctx, FinanceApprovalEntityType.EXPENSE_CLAIM, id, { label: `Expense claim ${claim.number}: ${claim.title}` });
         return this.findOne(ctx, id);
     }
 
@@ -233,6 +234,7 @@ export class ExpenseClaimsService {
         const result = await this.approvals.decide(ctx, FinanceApprovalEntityType.EXPENSE_CLAIM, id, { approve, reason, require_distinct: true });
         if (approve && !result.approved) {
             await this.audit.record(ctx, 'ledger.expense_claim.approval_step', { resource_type: 'expense_claim', resource_id: id, metadata: { step: result.step } });
+            await this.approvals.notifyOpenStep(ctx, FinanceApprovalEntityType.EXPENSE_CLAIM, id, { label: `Expense claim ${claim.number}: ${claim.title}` });
             return this.findOne(ctx, id);
         }
         await this.prisma.$transaction(async (tx) => {

@@ -4,7 +4,7 @@ summary: Save answers you send often, with placeholders and a /shortcut, and ins
 order: 80
 keywords: [canned response, macro, saved reply, template reply, shortcut, snippet, placeholder, delete saved reply, trash]
 permissions: [support.conversations.reply, support.canned_responses.manage, support.trash.manage]
-mcp_tools: [support_trash_list, support_trash_restore]
+mcp_tools: [support_trash_list, support_trash_restore, support_canned_responses_list, support_canned_responses_get, support_canned_responses_create, support_canned_responses_update, support_canned_responses_delete, support_canned_responses_render]
 related: [reply-to-support-conversations, create-and-manage-support-tickets, restore-from-the-trash]
 ---
 

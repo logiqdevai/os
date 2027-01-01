@@ -10,6 +10,8 @@ import { CommQueueService } from './comm-queue.service';
 import { quietHoursEnd } from './send-policy.utils';
 import { BlockReason } from './interfaces/comm-dispatch.interface';
 import { apiBaseUrl } from '@/shared/config/app-urls';
+import { EmailBrandingService } from '@/shared/email/email-branding.service';
+import { renderEmail } from '@/shared/email/email-layout';
 
 const MAX_ATTEMPTS = 3;
 
@@ -45,6 +47,7 @@ export class CommDispatchService {
         private readonly stats: CommStatsService,
         private readonly config: ConfigService,
         private readonly queue: CommQueueService,
+        private readonly branding: EmailBrandingService,
     ) { }
 
     get apiBase() {
@@ -303,8 +306,11 @@ export class CommDispatchService {
     }
 
     /** Rewrite links for click tracking, add the open pixel and the marketing footer. */
-    private async prepareHtml(message: { id: string; organization_id: string; campaign_id: string | null; kind: CommMessageKind; body_html: string | null; tracking_enabled: boolean; unsubscribe_token: string | null; is_test: boolean }, fromAddress: string | null) {
+    private async prepareHtml(message: { id: string; organization_id: string; branch_id: string | null; campaign_id: string | null; template_id: string | null; language: string | null; preheader: string | null; kind: CommMessageKind; body_html: string | null; tracking_enabled: boolean; unsubscribe_token: string | null; is_test: boolean }, fromAddress: string | null) {
         let html = message.body_html ?? '';
+        // Template content marked "use branded layout" (a fragment, not a whole document) goes into the shared email layout.
+        const branded = !!message.template_id && !/<html[\s>]/i.test(html)
+            && !!(await this.prisma.commTemplate.findUnique({ where: { id: message.template_id }, select: { use_branded_layout: true } }))?.use_branded_layout;
         if (message.unsubscribe_token && message.kind === CommMessageKind.CAMPAIGN) {
             const url = this.unsubscribeUrl(message.unsubscribe_token);
             if (!html.includes(url)) {
@@ -313,6 +319,10 @@ export class CommDispatchService {
                 const footer = `<p style="margin-top:32px;font-size:12px;color:#6b7280">${settings?.footer_address ? `${settings.footer_address.replace(/</g, '&lt;')}<br/>` : ''}You receive this email because you subscribed to our updates. <a href="${prefs}" style="color:#6b7280">Manage preferences</a> · <a href="${url}" style="color:#6b7280">Unsubscribe</a></p>`;
                 html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, `${footer}</body>`) : `${html}${footer}`;
             }
+        }
+        if (branded) {
+            const org = await this.branding.forOrganization(message.organization_id, message.branch_id);
+            html = renderEmail(org.branding, message.language ?? org.language, { preheader: message.preheader, paragraphs: [], html }).html;
         }
         if (!message.tracking_enabled || message.is_test) return html;
         const base = await this.trackingBase(message.organization_id, fromAddress);

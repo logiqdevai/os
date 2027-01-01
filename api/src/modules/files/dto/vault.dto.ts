@@ -26,6 +26,11 @@ export class CreateVaultEntryDto {
     @IsUUID()
     company_id?: string;
 
+    @ApiProperty({ required: false, description: "ID of the CRM contact the entry belongs to (UUID). The entry also belongs to the contact's company (scope `CUSTOMER`) when the contact has one." })
+    @IsOptional()
+    @IsUUID()
+    contact_id?: string;
+
     @ApiProperty({ required: false, description: 'ID of the project the entry belongs to (UUID).' })
     @IsOptional()
     @IsUUID()
@@ -117,6 +122,7 @@ export const VaultQuerySchema = BaseListQuerySchema.extend({
     type: z.nativeEnum(VaultEntryType).optional().describe('Only entries of this type: `PASSWORD`, `API_KEY`, `SSH_KEY`, `NOTE` or `FILE`.'),
     company_id: z.string().uuid().optional().describe('Only entries of this customer (CRM company ID, UUID).'),
     project_id: z.string().uuid().optional().describe('Only entries of this project (UUID).'),
+    contact_id: z.string().uuid().optional().describe('Only entries of this CRM contact (UUID).'),
     /** Expired or expiring within 30 days. */
     expiring: boolish.describe('`true` returns only entries already expired or expiring within 30 days.'),
     archived: boolish.describe('`true` lists archived entries instead of live ones. Defaults to `false`.'),
@@ -128,6 +134,7 @@ export const CreateVaultEntrySchema = z.object({
     type: z.nativeEnum(VaultEntryType).optional(),
     scope: z.nativeEnum(VaultScope).optional(),
     company_id: z.string().uuid().optional(),
+    contact_id: z.string().uuid().optional().describe("CRM contact the entry belongs to; the contact's company becomes the customer"),
     project_id: z.string().uuid().optional(),
     username: z.string().max(255).optional(),
     secret: z.string().max(20000).optional(),
@@ -135,4 +142,18 @@ export const CreateVaultEntrySchema = z.object({
     notes: z.string().max(5000).optional(),
     expires_at: z.string().datetime().optional(),
     owner_membership_id: z.string().uuid().optional(),
+});
+
+/** MCP twin of UpdateVaultEntryDto (sending `secret` rotates it). */
+export const UpdateVaultEntrySchema = CreateVaultEntrySchema.partial();
+
+/** MCP twin of CreateVaultGrantDto. */
+export const CreateVaultGrantSchema = z.object({
+    subject_type: z.nativeEnum(VaultGrantSubjectType).describe('Who receives access: `MEMBERSHIP` (set `membership_id`), `TEAM` (set `team_id`) or `PORTAL_USER` (set `portal_user_id`).'),
+    membership_id: z.string().uuid().optional().describe('Member to grant access to.'),
+    team_id: z.string().uuid().optional().describe('Team to grant access to.'),
+    portal_user_id: z.string().uuid().optional().describe("Customer Portal user of the entry's customer."),
+    can_reveal: z.boolean().optional().describe('Whether the subject may reveal the secret. Defaults to `false`.'),
+    can_manage: z.boolean().optional().describe('Whether the subject may manage the entry (edit, rotate, delete, access log, grants). Defaults to `false`.'),
+    expires_at: z.string().datetime().optional().describe('When the grant stops giving access (ISO 8601).'),
 });

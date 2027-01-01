@@ -1,7 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OrgMailService } from '@/modules/communications/delivery/org-mail.service';
-import { escapeHtml } from '../../shared/utils/html/escape-html.utils';
+import { EmailBrandingService } from '@/shared/email/email-branding.service';
+import { renderEmail } from '@/shared/email/email-layout';
 import { appBaseUrl } from '@/shared/config/app-urls';
 
 /**
@@ -16,6 +17,7 @@ export class ProposalMailer {
     constructor(
         private readonly config: ConfigService,
         private readonly mail: OrgMailService,
+        private readonly branding: EmailBrandingService,
     ) { }
 
     enabled(organizationId: string, branchId?: string | null) {
@@ -27,15 +29,15 @@ export class ProposalMailer {
         return `${base}${path}`;
     }
 
-    /** Throws on failure so the caller can record the delivery as FAILED. */
-    async send(organizationId: string, to: string, subject: string, paragraphs: string[], cta?: { label: string; url: string }, opts: { branchId?: string | null; fromName?: string | null } = {}) {
-        const body = paragraphs.map((p) => `<p style="margin:0 0 14px;line-height:1.6">${escapeHtml(p).replace(/\n/g, '<br/>')}</p>`).join('');
-        const button = cta
-            ? `<p style="margin:22px 0"><a href="${cta.url}" style="background:#111827;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block">${escapeHtml(cta.label)}</a></p><p style="font-size:12px;color:#6b7280">Or open: ${cta.url}</p>`
-            : '';
-        const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:14px;color:#111827;max-width:560px">${body}${button}</div>`;
+    /**
+     * Throws on failure so the caller can record the delivery as FAILED. The paragraphs are the email's content; the shared
+     * branded layout (shared/email) wraps them in the organization's (or branch's) branding, in `language` (the proposal's).
+     */
+    async send(organizationId: string, to: string, subject: string, paragraphs: string[], cta?: { label: string; url: string }, opts: { branchId?: string | null; fromName?: string | null; language?: string | null } = {}) {
+        const { branding, language } = await this.branding.forOrganization(organizationId, opts.branchId);
+        const { html, text } = renderEmail(branding, opts.language ?? language, { paragraphs }, cta);
         try {
-            await this.mail.send(organizationId, { to, subject, html, text: [...paragraphs, cta ? `${cta.label}: ${cta.url}` : ''].join('\n\n'), from_name: opts.fromName }, { branchId: opts.branchId });
+            await this.mail.send(organizationId, { to, subject, html, text, from_name: opts.fromName ?? branding.name }, { branchId: opts.branchId });
         } catch (error) {
             this.logger.warn(`proposal email to ${to} failed: ${(error as Error).message}`);
             throw error;

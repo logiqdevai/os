@@ -7,13 +7,13 @@ export const leadFormSchema = z.object({
     email: z.union([z.literal(""), z.string().trim().email("Enter a valid email")]).optional(),
     phone: z.string().trim().max(40).optional(),
     website: z.string().trim().max(300).optional(),
+    country: z.string().optional(),
     industry: z.string().trim().max(120).optional(),
     estimated_value: z.string().trim().regex(/^(\d+(\.\d{1,2})?)?$/, "Enter an amount").optional(),
     status_id: z.string().optional(),
     lead_source_id: z.string().optional(),
     owner_membership_id: z.string().optional(),
     manual_score: z.string().trim().regex(/^(\d{1,2}|100)?$/, "0–100").optional(),
-    next_follow_up_at: z.string().optional(),
     description: z.string().trim().max(5000).optional(),
 });
 export type LeadFormValues = z.infer<typeof leadFormSchema>;

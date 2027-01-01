@@ -59,15 +59,39 @@ export class NumberingService {
         return this.render(seq?.format ?? null, prefix, year, seq?.next_number ?? 1, seq?.padding ?? options.padding ?? 4);
     }
 
+    /**
+     * A number typed by a person (e.g. a renamed proposal). When it fits one of the organization's sequences for this
+     * document type at or past its counter, the counter moves past it, so `next()` never hands out a number in use.
+     * Numbers in any other format need no bookkeeping. Call inside the caller's transaction.
+     */
+    async claim(tx: Prisma.TransactionClient | null, organizationId: string, entityType: NumberedEntity, number: string): Promise<void> {
+        const client = tx ?? this.prisma;
+        const sequences = await client.numberSequence.findMany({ where: { organization_id: organizationId, entity_type: entityType } });
+        for (const seq of sequences) {
+            // The sequence's format with the counter as a capture group; everything else must match literally.
+            const MARK = '\u0001';
+            const escaped = this.layout(seq.format, seq.prefix, seq.year, () => MARK).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const match = new RegExp(`^${escaped.split(MARK).join('(\\d+)')}$`).exec(number);
+            const n = match?.[1] ? Number(match[1]) : NaN;
+            if (Number.isSafeInteger(n) && n >= seq.next_number) {
+                await client.numberSequence.updateMany({ where: { id: seq.id, next_number: { lte: n } }, data: { next_number: n + 1 } });
+            }
+        }
+    }
+
     private render(format: string | null, prefix: string, year: number | null, n: number, padding: number) {
-        const padded = String(n).padStart(padding, '0');
-        if (!format) return year ? `${prefix}-${year}-${padded}` : `${prefix}-${padded}`;
+        return this.layout(format, prefix, year, (width) => String(n).padStart(width ?? padding, '0'));
+    }
+
+    /** The number's text with `counter(width)` in place of the running number (`width` from a {####} token). */
+    private layout(format: string | null, prefix: string, year: number | null, counter: (width?: number) => string) {
+        if (!format) return year ? `${prefix}-${year}-${counter()}` : `${prefix}-${counter()}`;
         return format
             .replace(/\{PREFIX\}/g, prefix)
             .replace(/\{YYYY\}/g, year ? String(year) : '')
             .replace(/\{YY\}/g, year ? String(year).slice(-2) : '')
-            .replace(/\{#+\}/g, (m) => String(n).padStart(m.length - 2, '0'))
-            .replace(/\{N\}/g, String(n))
+            .replace(/\{#+\}/g, (m) => counter(m.length - 2))
+            .replace(/\{N\}/g, () => counter(1))
             .replace(/--+/g, '-');
     }
 }

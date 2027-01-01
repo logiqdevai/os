@@ -317,7 +317,10 @@ export class EmployeesService {
             await this.audit.record(ctx, 'employee_change_request.submitted', { resource_type: 'employee', resource_id: me.id, metadata: { request_id: request.id, fields } });
             this.events.publish(ctx, {
                 event_key: 'employees.change_request.submitted', module: ModuleKey.EMPLOYEES, entity_kind: 'employee_change_request', entity_id: request.id,
-                payload: { employee_id: me.id, owner_membership_id: me.membership_id, fields },
+                payload: {
+                    employee_id: me.id, owner_membership_id: me.membership_id, fields, link: '/people/changes',
+                    approver_membership_ids: await this.access.holdersFor(ctx, me, [P.update]), notification_title: `${personName(me as any)} requested a profile change`,
+                },
                 activity: { summary: 'Requested a profile change', entity_label: personName(me as any) },
             });
             return { applied: false, change_request: request };

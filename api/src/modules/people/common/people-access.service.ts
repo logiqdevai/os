@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from 'generated/prisma';
 import { PrismaService } from '@/core/databases/prisma/prisma.service';
+import { AuthorizationService } from '@/shared/authorization/authorization.service';
 import { OrgContext } from '@/shared/authorization/interfaces/org-context.interface';
 import { P, PERSONAL_FIELDS, eachDay, num, toDay } from './people.utils';
 import { DayInfo } from './interfaces/people-access.interface';
@@ -14,7 +15,21 @@ import { roundTo2 } from '@/shared/utils/numbers/round.utils';
  */
 @Injectable()
 export class PeopleAccessService {
-    constructor(private readonly prisma: PrismaService) { }
+    constructor(
+        private readonly prisma: PrismaService,
+        private readonly authorization: AuthorizationService,
+    ) { }
+
+    /**
+     * Active members holding every key in `keys` with a scope that reaches the employee (primary branch, department or
+     * the record itself; organization-wide always). Never the employee themselves nor the caller. Used to ask HR.
+     */
+    async holdersFor(ctx: OrgContext, employee: { id: string; membership_id: string; primary_branch_id: string | null; department_team_id: string | null }, keys: string[]): Promise<string[]> {
+        const record = { branch_id: employee.primary_branch_id, team_id: employee.department_team_id, resource_id: employee.id };
+        const exclude = [employee.membership_id, ctx.membership_id];
+        const sets = await Promise.all(keys.map((key) => this.authorization.membersWithPermission(ctx.organization_id, key, { record, exclude, limit: 500 })));
+        return sets.reduce((acc, ids) => acc.filter((id) => ids.includes(id))).slice(0, 50);
+    }
 
     /** The caller's own Employee record (null for service accounts or members without an HR record). */
     async me(ctx: OrgContext) {

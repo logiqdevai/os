@@ -4,7 +4,7 @@ summary: Get reminded about a message later; the reminder also shows on your cal
 order: 65
 keywords: [remind me, reminder, later, follow up, snooze, message reminder]
 permissions: [messaging.messages.read]
-mcp_tools: [messaging_reminders_create, messaging_reminders_list, messaging_reminders_complete, messaging_reminders_delete]
+mcp_tools: [messaging_reminders_create, messaging_reminders_list, messaging_reminders_complete, messaging_reminders_delete, messaging_reminders_update]
 related: [find-mentions-saved-messages-and-search, choose-what-shows-on-your-calendar, connect-google-calendar-or-microsoft-365]
 ---
 

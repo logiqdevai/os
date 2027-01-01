@@ -4,7 +4,7 @@ summary: Close each month once it is reconciled, prepare the VAT return, and mar
 order: 120
 keywords: [close month, financial period, lock period, vat return, file vat, month end, tax return]
 permissions: [finance.periods.manage, finance.vat.manage, finance.vat.read]
-mcp_tools: [finance_periods_manage, finance_vat_read]
+mcp_tools: [finance_periods_manage, finance_vat_read, finance_periods_list, finance_periods_get, finance_periods_create, finance_periods_generate, finance_vat_returns_create, finance_vat_returns_update]
 related: [view-profit-and-loss, set-up-tax-rates]
 ---
 

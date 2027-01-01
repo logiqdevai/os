@@ -4,6 +4,7 @@ summary: Add a personal, team or organization calendar and give people access to
 order: 90
 keywords: [new calendar, team calendar, shared calendar, share calendar, calendar permissions, archive calendar, restore calendar, free busy]
 permissions: [calendar.events.create, calendar.calendars.manage]
+mcp_tools: [calendar_calendars_list, calendar_calendars_get, calendar_calendars_create, calendar_calendars_update, calendar_calendars_archive, calendar_calendars_restore, calendar_calendars_share, calendar_calendars_unshare, calendar_teams_list, calendar_people_list, calendar_event_types_list, calendar_event_types_create, calendar_event_types_update, calendar_event_types_archive, calendar_event_types_restore]
 related: [subscribe-to-a-calendar-from-google-apple-or-outlook, choose-what-shows-on-your-calendar]
 ---
 

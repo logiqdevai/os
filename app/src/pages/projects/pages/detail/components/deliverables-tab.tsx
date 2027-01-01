@@ -22,8 +22,9 @@ import { SaveStatus } from "@/components/ui/save-status";
 import { useCreateProjectChild, useDeleteProjectChild, useProjectChildAction, useProjectChildren, useUpdateProjectChild } from "@/features/projects/hooks/use-projects";
 import { deliverableFormSchema, type DeliverableFormValues } from "@/features/projects/validation-schemas/projects.schema";
 import type { Deliverable, Milestone } from "@/features/projects/interfaces/projects.interfaces";
-import { DeliverableEditableStatusOptions } from "@/config/constants/dropdowns/projects/project-form.options";
-import { formatDate } from "@/lib/format";
+import { DeliverableEditableStatusOptions, DeliverableStatusFormOptions } from "@/config/constants/dropdowns/projects/project-form.options";
+import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
+import { formatDate, formatRelative, personName } from "@/lib/format";
 import { DeliverableStatusBadge } from "@/components/projects/project-badges";
 import { PersonPicker } from "@/pages/projects/components/project-pickers";
 
@@ -59,6 +60,7 @@ export function DeliverablesTab({ projectId }: { projectId: string }) {
                         {d.customer_visible && <Badge variant="info">Customer approval</Badge>}
                         {d.milestone && <span className="truncate">{d.milestone.name}</span>}
                     </div>
+                    <LastReview deliverable={d} />
                 </div>
             ),
         },
@@ -145,6 +147,21 @@ export function DeliverablesTab({ projectId }: { projectId: string }) {
                 onConfirm={() => { if (deleting) remove.mutate({ id: projectId, kind: "deliverables", itemId: deleting.id }); setDeleting(null); }}
             />
         </Section>
+    );
+}
+
+/** The latest decision with its comment, e.g. the changes the customer asked for in the portal. */
+function LastReview({ deliverable }: { deliverable: Deliverable }) {
+    const r = deliverable.reviews?.[0];
+    if (!r || !["CHANGES_REQUESTED", "REJECTED", "ACCEPTED"].includes(r.decision)) return null;
+    const who = r.reviewer_user ? `${personName(r.reviewer_user)} (customer)` : r.reviewer ? personName(r.reviewer.user) : null;
+    return (
+        <div className="mt-1.5 max-w-xl space-y-1 whitespace-normal">
+            <div className="text-xs text-muted-foreground">
+                {getDropdownOptionLabel(DeliverableStatusFormOptions, r.decision)}{who ? ` by ${who}` : ""} · {formatRelative(r.decided_at)}
+            </div>
+            {r.comment && <p className="whitespace-pre-wrap break-words rounded-md border border-border-soft bg-secondary/50 px-2.5 py-1.5 text-xs text-foreground">{r.comment}</p>}
+        </div>
     );
 }
 

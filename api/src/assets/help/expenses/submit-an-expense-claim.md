@@ -4,7 +4,7 @@ summary: Claim back money you spent for work, with one line per receipt and a ph
 order: 40
 keywords: [expense claim, reimbursement, out of pocket, travel expenses, receipts, claim back, expense report, upload receipt, receipt photo, attach receipt]
 permissions: [finance.expense_claims.create_own, finance.expense_claims.read_own]
-mcp_tools: [finance_expense_claims_create, finance_expense_claims_read, finance_expense_claims_get, finance_expense_claims_receipt_set, finance_expense_claims_receipt_remove, finance_expense_claims_receipt_url]
+mcp_tools: [finance_expense_claims_create, finance_expense_claims_read, finance_expense_claims_get, finance_expense_claims_receipt_set, finance_expense_claims_receipt_remove, finance_expense_claims_receipt_url, finance_expense_claims_update, finance_expense_claims_submit]
 related: [approve-and-reimburse-an-expense-claim]
 ---
 

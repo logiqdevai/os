@@ -148,6 +148,7 @@ export default function DealDetailPage() {
                                 },
                                 { label: "In stage", value: `${d.days_in_stage} day${d.days_in_stage === 1 ? "" : "s"}` },
                                 { label: "Source", value: d.lead_source?.name },
+                                { label: "Type", value: d.deal_type?.name },
                                 { label: "Next step", value: canEdit ? <InlineText value={d.next_step ?? ""} required={false} placeholder="Add next step" aria-label="Next step" onSave={(next_step) => update.mutate({ id: d.id, next_step })} /> : d.next_step },
                                 ...(d.status === "LOST" ? [{ label: "Lost reason", value: [d.loss_reason?.name, d.lost_reason].filter(Boolean).join(" — ") || null }, { label: "Competitor", value: d.competitor }] : []),
                                 ...(d.status === "WON" && d.won_note ? [{ label: "Why we won", value: d.won_note }] : []),

@@ -4,7 +4,7 @@ summary: See what happened across the organization, filter by app, person or cha
 order: 40
 keywords: [activity, feed, timeline, what happened, recent changes, history, undo, who did what]
 permissions: [notifications.activity.read]
-mcp_tools: [notifications_activity_read, notifications_activity_undo]
+mcp_tools: [notifications_activity_read, notifications_activity_undo, notifications_activity_mine_list, notifications_activity_actors_list]
 related: [use-your-notification-inbox, review-the-audit-log]
 ---
 

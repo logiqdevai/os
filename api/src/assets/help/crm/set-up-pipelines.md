@@ -4,12 +4,16 @@ summary: Create sales pipelines with their own stages, win probabilities and sta
 order: 80
 keywords: [pipeline, stages, sales process, funnel, probability, won stage, lost stage, proposal accepted, auto win, mark won automatically]
 permissions: [crm.pipelines.manage]
-mcp_tools: [crm_pipelines_list, crm_pipelines_manage]
+mcp_tools: [crm_pipelines_list, crm_pipelines_manage, crm_pipelines_get, crm_pipelines_update, crm_pipelines_set_stages, crm_pipelines_archive, crm_pipelines_restore]
 related: [manage-deals, forecast-and-targets, crm-settings, proposal-acceptance]
 ---
 
 Each pipeline has its own ordered stages. Every stage has a default win probability. Exactly one stage is the won
 stage and one is the lost stage.
+
+Every organization starts with three pipelines: **Sales** (the default, for new business), **Inbound quick sales**
+(short cycles for inbound requests: New inquiry, Qualified, Quote sent, Follow-up) and **Renewals & upsell** (existing
+customers: Up for renewal, Account review, Offer sent, Negotiation). Change, archive or replace them as you like.
 
 ## Before you start
 - You need permission to manage pipelines.

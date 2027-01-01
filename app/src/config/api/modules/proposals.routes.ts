@@ -29,6 +29,7 @@ export const ProposalsApiRoutes = {
     comment: (id: string, commentId: string) => `/proposals/${id}/comments/${commentId}`,
     commentTask: (id: string, commentId: string) => `/proposals/${id}/comments/${commentId}/task`,
     convert: (id: string) => `/proposals/${id}/convert`,
+    project: (id: string) => `/proposals/${id}/project`,
     templates: {
         list: "/proposal-templates",
         detail: (id: string) => `/proposal-templates/${id}`,

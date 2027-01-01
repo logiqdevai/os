@@ -4,7 +4,7 @@ summary: Create a survey, check-in, request or incident report form with the for
 order: 80
 keywords: [form, survey, archive form, unarchive form, questionnaire, feedback form, check-in, incident report, form builder, questions, multi-step form, steps, wizard, page break, separator, divider]
 permissions: [docs.forms.create, docs.forms.update, docs.forms.archive, docs.forms.delete]
-mcp_tools: [docs_forms_list]
+mcp_tools: [docs_forms_list, docs_forms_get, docs_forms_create, docs_forms_update, docs_forms_publish, docs_forms_close, docs_forms_reopen, docs_forms_archive, docs_forms_unarchive, docs_forms_delete]
 related: [share-a-form-and-review-responses, run-an-onboarding-checklist]
 ---
 
