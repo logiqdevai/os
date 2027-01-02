@@ -14,7 +14,6 @@ import { formatDate, formatRelative } from "@/lib/format";
 import { getDropdownOptionLabel } from "@/lib/dropdown-option-label.utils";
 import { PortalPriorityOptions, PortalRequestStateOptions, PortalRequestTypeOptions } from "@/config/constants/dropdowns/portal/portal.options";
 import { useCreatePortalRequest, useDiscardPortalOutgoing, usePortalOutbox, usePortalProjects, usePortalRequest, usePortalRequests, useRatePortalRequest, useReplyToPortalRequest } from "@/features/portal/hooks/use-portal";
-import { usePortalThreadLive } from "@/features/portal/hooks/use-portal-live";
 import { usePortal } from "../components/portal-context";
 import { PortalCard, PortalHeader, PortalThread, RequestStatusBadge } from "../components/portal-ui";
 import { SupportHeader } from "../components/support-tabs";
@@ -111,7 +110,6 @@ export function PortalRequestPage() {
     const { reference } = useParams();
     const { session } = usePortal();
     const req = usePortalRequest(reference);
-    usePortalThreadLive({ request_id: reference });
     const reply = useReplyToPortalRequest();
     const rate = useRatePortalRequest();
     const discard = useDiscardPortalOutgoing();

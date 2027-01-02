@@ -387,30 +387,6 @@ export class PortalCustomerService {
         };
     }
 
-    /**
-     * Ids a live-update subscription may follow (portal socket `thread.watch`): one request with its conversations, or one
-     * conversation. Same visibility rules as the thread endpoints; throws 404 otherwise.
-     */
-    async liveThread(p: PortalContext, target: { request_id?: string; conversation_id?: string }): Promise<{ ticket_ids: string[]; conversation_ids: string[] }> {
-        if (target.request_id) {
-            assertPortalFeature(p, 'requests');
-            const isUuid = /^[0-9a-f-]{36}$/i.test(target.request_id);
-            const t = await this.prisma.ticket.findFirst({
-                where: { ...this.requestWhere(p), ...(isUuid ? { id: target.request_id } : { reference: { equals: target.request_id, mode: 'insensitive' } }) },
-                select: { id: true, conversation_id: true, conversations: { select: { conversation_id: true } } },
-            });
-            if (!t) throw new NotFoundException({ message: 'Request not found', code: 'request_not_found' });
-            return { ticket_ids: [t.id], conversation_ids: [t.conversation_id, ...t.conversations.map((c) => c.conversation_id)].filter((x): x is string => !!x) };
-        }
-        if (target.conversation_id) {
-            assertPortalFeature(p, 'conversations');
-            const c = await this.prisma.supportConversation.findFirst({ where: { ...this.conversationWhere(p), id: target.conversation_id }, select: { id: true } });
-            if (!c) throw new NotFoundException({ message: 'Conversation not found', code: 'conversation_not_found' });
-            return { ticket_ids: [], conversation_ids: [c.id] };
-        }
-        throw new NotFoundException({ message: 'Nothing to follow', code: 'thread_not_found' });
-    }
-
     async createRequest(p: PortalContext, dto: CreatePortalRequestDto) {
         assertPortalFeature(p, 'requests');
         if (dto.project_id) {

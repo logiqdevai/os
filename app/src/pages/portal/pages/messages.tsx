@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { useDiscardPortalOutgoing, usePortalConversation, usePortalConversations, usePortalOutbox, usePostPortalMessage, useStartPortalConversation } from "@/features/portal/hooks/use-portal";
-import { usePortalThreadLive } from "@/features/portal/hooks/use-portal-live";
 import { usePortal } from "../components/portal-context";
 import { PortalCard, PortalThread } from "../components/portal-ui";
 import { SupportHeader } from "../components/support-tabs";
@@ -53,7 +52,6 @@ export function PortalConversationPage() {
     const { id } = useParams();
     const { session } = usePortal();
     const conv = usePortalConversation(id);
-    usePortalThreadLive({ conversation_id: id });
     const post = usePostPortalMessage();
     const outbox = usePortalOutbox(id);
     const discard = useDiscardPortalOutgoing();

@@ -18,6 +18,7 @@ import { usePortalStore } from "@/stores/portal";
 import { useLogout, useSession, useSessionData } from "@/features/session/hooks/use-session";
 import { AccountSpacesMenuGroup } from "@/components/layout/account-spaces-menu";
 import { usePortalAttention, usePortalMemberships, usePortalSession } from "@/features/portal/hooks/use-portal";
+import { usePortalLive } from "@/features/portal/hooks/use-portal-live";
 import type { PortalAttentionCounts, PortalMembershipOption, PortalSession } from "@/features/portal/interfaces/portal.interfaces";
 import { PortalSessionContext } from "./portal-context";
 import { PublicPageFooter } from "@/components/public/public-page-footer";
@@ -47,6 +48,8 @@ export default function PortalShell() {
     }, [memberships.data, chosen, membershipId, setMembership]);
 
     const session = usePortalSession(!!chosen && chosen.id === membershipId);
+    // Live portal: pages refresh as soon as the agency or anyone else changes what they show.
+    usePortalLive();
     const me = useSession();
 
     if (!signedIn) return <Navigate to={`${Routes.portal.signIn}?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;

@@ -1,50 +1,44 @@
-import { Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { ConnectedSocket, MessageBody, OnGatewayConnection, OnGatewayInit, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
+import { OnModuleDestroy } from '@nestjs/common';
+import { OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import type { Namespace, Socket } from 'socket.io';
 import { CredentialsService } from '@/shared/authorization/credentials.service';
-import { EventsService } from '@/shared/events/events.service';
-import { PublishedEvent } from '@/shared/events/interfaces/events.interface';
+import { RealtimeService } from '@/core/realtime/realtime.service';
+import { RealtimeTopics } from '@/core/realtime/realtime.types';
+import { DATA_CHANGED_EVENT } from '@/core/realtime/interfaces/data-changes.interface';
 import { PortalGuard } from '../common/portal.guard';
 import { PortalContext } from '../common/portal-context';
-import { PortalCustomerService } from './portal-customer.service';
 
-const ticketRoom = (ticketId: string) => `portal:ticket:${ticketId}`;
-const conversationRoom = (conversationId: string) => `portal:conv:${conversationId}`;
-const WATCH_PREFIX = 'portal:';
+const orgRoom = (organizationId: string) => `portal-org:${organizationId}`;
 
 /**
- * Live updates of the customer portal (07, namespace `/portal`): a request (ticket) or conversation thread refreshes as
- * soon as the team replies or changes its status, without polling.
+ * Live customer portal (07, namespace `/portal`): every portal page refreshes as soon as its data changes, whoever
+ * changed it (the agency in the web app, the REST API, MCP and AI agents, automation, email, another person of the company).
  * Handshake: `auth.token` (the portal user's JWT) + `auth.portal_membership_id`, resolved with the same checks as the
- * portal REST guard (active membership, MFA, portal and company switched on).
- * Client → server: `thread.watch` {request_id? | conversation_id?} (checked like GET /portal/requests/:id and
- *   GET /portal/conversations/:id; one thread at a time) · `thread.unwatch` {}.
- * Server → client: `thread.updated` {} — refetch the thread through REST. Internal notes never trigger it.
- * It listens to the platform event bus, so replies from every channel (inbox, API, MCP, AI agent, email) are pushed.
+ * portal REST guard (active membership, MFA, portal and company switched on); `ready` {} once accepted.
+ * Server → client: `data.changed` {} — something in the agency's organization changed: refetch what is on screen
+ * through REST, which applies the portal's visibility rules. It carries nothing, not even table names, so a customer never
+ * learns what the agency works on. Source: the organization's `data.changed` realtime event (core/realtime/data-changes.service.ts),
+ * which reaches every API instance through Redis.
  */
 @WebSocketGateway({ namespace: '/portal', cors: { origin: true, credentials: false } })
-export class PortalLiveGateway implements OnGatewayInit, OnGatewayConnection, OnModuleInit, OnModuleDestroy {
-    private readonly logger = new Logger(PortalLiveGateway.name);
+export class PortalLiveGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy {
     @WebSocketServer() server: Namespace;
-    private readonly listener = (e: PublishedEvent) => this.onEvent(e);
+    /** One realtime subscription per organization with portal users connected to this instance. */
+    private readonly orgs = new Map<string, { sockets: number; stop: () => void }>();
 
     constructor(
         private readonly credentials: CredentialsService,
         private readonly guard: PortalGuard,
-        private readonly portal: PortalCustomerService,
-        private readonly events: EventsService,
+        private readonly realtime: RealtimeService,
     ) { }
 
     afterInit(server: Namespace) {
         this.server = server;
     }
 
-    onModuleInit() {
-        this.events.bus.on('event', this.listener);
-    }
-
     onModuleDestroy() {
-        this.events.bus.off('event', this.listener);
+        for (const { stop } of this.orgs.values()) stop();
+        this.orgs.clear();
     }
 
     async handleConnection(client: Socket) {
@@ -53,7 +47,10 @@ export class PortalLiveGateway implements OnGatewayInit, OnGatewayConnection, On
             if (!auth.token) throw new Error('Authentication required');
             const principal = await this.credentials.resolve(auth.token, client.handshake.address, { activity: false });
             const portal = await this.guard.resolve(principal, auth.portal_membership_id || null, client.handshake.address, (client.handshake.headers['user-agent'] as string) ?? null);
+            if (client.disconnected) return;
             client.data = { portal } satisfies { portal: PortalContext };
+            await client.join(orgRoom(portal.organization_id));
+            this.follow(portal.organization_id);
             client.emit('ready', {});
         } catch (error) {
             const message = (error as { response?: { message?: string } })?.response?.message ?? (error as Error).message ?? 'Unauthorized';
@@ -62,44 +59,27 @@ export class PortalLiveGateway implements OnGatewayInit, OnGatewayConnection, On
         }
     }
 
-    @SubscribeMessage('thread.watch')
-    async watch(@ConnectedSocket() client: Socket, @MessageBody() body: { request_id?: string; conversation_id?: string }) {
+    handleDisconnect(client: Socket) {
         const portal = (client.data as { portal?: PortalContext } | undefined)?.portal;
-        if (!portal) return { ok: false };
-        try {
-            const target = await this.portal.liveThread(portal, { request_id: body?.request_id, conversation_id: body?.conversation_id });
-            await this.leaveAll(client);
-            for (const id of target.ticket_ids) await client.join(ticketRoom(id));
-            for (const id of target.conversation_ids) await client.join(conversationRoom(id));
-            return { ok: true };
-        } catch {
-            return { ok: false };
+        if (portal) this.unfollow(portal.organization_id);
+    }
+
+    private follow(organizationId: string) {
+        const current = this.orgs.get(organizationId);
+        if (current) {
+            current.sockets++;
+            return;
         }
+        const stop = this.realtime.listen(RealtimeTopics.organization(organizationId), (e) => {
+            if (e.event === DATA_CHANGED_EVENT) this.server?.to(orgRoom(organizationId)).emit(DATA_CHANGED_EVENT, {});
+        });
+        this.orgs.set(organizationId, { sockets: 1, stop });
     }
 
-    @SubscribeMessage('thread.unwatch')
-    async unwatch(@ConnectedSocket() client: Socket) {
-        await this.leaveAll(client);
-        return { ok: true };
-    }
-
-    private async leaveAll(client: Socket) {
-        for (const room of [...client.rooms]) if (room.startsWith(WATCH_PREFIX)) await client.leave(room);
-    }
-
-    private onEvent(e: PublishedEvent) {
-        if (!this.server || !e.event_key.startsWith('support.')) return;
-        try {
-            const payload = (e.payload ?? {}) as Record<string, unknown>;
-            if (payload.kind === 'INTERNAL_NOTE') return;
-            const rooms: string[] = [];
-            if (e.entity_type === 'TICKET' && e.entity_id) rooms.push(ticketRoom(e.entity_id));
-            const conversationId = e.entity_type === 'SUPPORT_CONVERSATION' ? e.entity_id : typeof payload.conversation_id === 'string' ? payload.conversation_id : null;
-            if (conversationId) rooms.push(conversationRoom(conversationId));
-            if (typeof payload.into_conversation_id === 'string') rooms.push(conversationRoom(payload.into_conversation_id));
-            if (rooms.length) this.server.to(rooms).emit('thread.updated', {});
-        } catch (error) {
-            this.logger.warn(`portal live push failed: ${(error as Error).message}`);
-        }
+    private unfollow(organizationId: string) {
+        const current = this.orgs.get(organizationId);
+        if (!current || --current.sockets > 0) return;
+        current.stop();
+        this.orgs.delete(organizationId);
     }
 }

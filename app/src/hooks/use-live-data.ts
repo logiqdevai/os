@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient, type Query } from "@tanstack/react-query";
 import { useRealtimeEvent, useRealtimeResync } from "@/hooks/use-realtime";
 
@@ -24,17 +24,18 @@ function isLive(query: Query) {
 }
 
 /**
- * Live pages for every module: when anything in the organization changes — another person, the REST API, MCP or an AI
- * agent, automation, the customer portal — the API pushes `data.changed` and the queries on screen are refetched, so
- * nobody has to reload the page. Other cached queries are marked stale and reload when next shown. Refetches wait while
- * this tab has a mutation in flight (so they never undo an optimistic update) and while the tab is hidden (they run
- * when it is shown again). A query opts out with `meta: { live: false }`. Mounted once in the app shell.
+ * Throttled refresh of the cached queries `isLive` accepts: refetches the ones on screen and marks the rest stale (they
+ * reload when next shown). Call the returned function whenever the data may have changed. Refetches wait while this tab
+ * has a mutation in flight (so they never undo an optimistic update) and while the tab is hidden (they run when it is
+ * shown again). Shared by the agency app (useLiveData) and the customer portal (usePortalLive).
  */
-export function useLiveData() {
+export function useLiveRefresh(isLive: (query: Query) => boolean) {
     const qc = useQueryClient();
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const lastRun = useRef(0);
     const pendingWhileHidden = useRef(false);
+    const filter = useRef(isLive);
+    filter.current = isLive;
 
     const schedule = useRef(() => undefined as void);
     schedule.current = () => {
@@ -51,7 +52,7 @@ export function useLiveData() {
                 return;
             }
             lastRun.current = Date.now();
-            void qc.invalidateQueries({ predicate: isLive }, { cancelRefetch: false });
+            void qc.invalidateQueries({ predicate: (q) => filter.current(q) }, { cancelRefetch: false });
         }, wait);
     };
 
@@ -69,7 +70,18 @@ export function useLiveData() {
         };
     }, []);
 
-    useRealtimeEvent<DataChangedEvent>("data.changed", () => schedule.current());
+    const [trigger] = useState(() => () => schedule.current());
+    return trigger;
+}
+
+/**
+ * Live pages for every module: when anything in the organization changes — another person, the REST API, MCP or an AI
+ * agent, automation, the customer portal — the API pushes `data.changed` and the queries on screen are refetched, so
+ * nobody has to reload the page. A query opts out with `meta: { live: false }`. Mounted once in the app shell.
+ */
+export function useLiveData() {
+    const refresh = useLiveRefresh(isLive);
+    useRealtimeEvent<DataChangedEvent>("data.changed", refresh);
     // The stream dropped and missed events could not be replayed: changes may have been missed.
-    useRealtimeResync(() => schedule.current());
+    useRealtimeResync(refresh);
 }

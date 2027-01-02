@@ -53,7 +53,7 @@ export function useDiscardPortalOutgoing() {
 
 type SendVars = { id: string; body: string; local_id?: string };
 const THREAD_PARTS = new Set(["request", "requests", "conversation", "conversations", "dashboard"]);
-/** Live threads poll for the team's replies (no portal socket); polling stops once the thread is resolved. */
+/** Open threads also poll, in case the live socket (usePortalLive) is down; polling stops once the thread is resolved. */
 const THREAD_POLL_MS = 30_000;
 function usePortalSend(send: (v: { id: string; body: string }) => Promise<unknown>, errorTitle: string) {
     const qc = useQueryClient();

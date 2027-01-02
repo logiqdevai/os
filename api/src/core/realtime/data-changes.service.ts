@@ -101,7 +101,8 @@ const normalizeArgs = (def: string | null) => def?.match(/lq_realtime_notify\((.
  * Postgres row triggers (`lq_realtime_notify`, migrations 20270102120000 and 20270102123000) send a notification for every
  * committed write to an organization's data, whoever made it: the web app, the REST API, MCP and AI agents, automation,
  * the customer portal, workers. This service LISTENs on one dedicated connection and pushes `data.changed {tables}` to
- * the organization topic of the realtime stream; the app refetches the queries on screen (app/src/hooks/use-live-data.ts).
+ * the organization topic of the realtime stream; the app refetches the queries on screen (app/src/hooks/use-live-data.ts),
+ * and the customer portal socket forwards it to the organization's portal users (modules/portal/customer/portal-live.gateway.ts).
  * The event carries table names only, never record data: clients reload through REST, which checks permissions.
  *
  * At startup it attaches the trigger to every table that has `organization_id`, and to child tables through their chain

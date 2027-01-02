@@ -70,6 +70,14 @@ export class RealtimeService implements OnModuleDestroy {
         this.toTopic(RealtimeTopics.connection(connectionId), event, data, { replay: false });
     }
 
+    /**
+     * Server-side listener of a topic on this instance (events published on any instance), for other transports that
+     * forward some events, e.g. the customer portal socket. Returns the unsubscribe function.
+     */
+    listen(topic: string, handler: (event: RealtimeEnvelope) => void): () => void {
+        return this.bus.subscribe(topic, handler);
+    }
+
     // ------------------------------------------------------------------------------------------------ subscriptions
 
     registerTopicResolver(resolver: RealtimeTopicResolver) {
