@@ -122,6 +122,7 @@ export class CyclesController {
 - Use `$queryRaw` only for reporting aggregates that Prisma can't express, always as a tagged template with parameters.
 - `select` only what you return. Never return secrets, password hashes or tokens.
 - Use enums and model types from `generated/prisma`. Never redeclare them.
+- Live pages need no code: Postgres triggers report every committed write to a table with `organization_id`, or reachable from one through foreign keys, and `core/realtime/data-changes.service.ts` pushes `data.changed` to the organization. A new table is covered at the next API start. Add a table to `EXCLUDED` there when it is written on every request or view (logs, counters) or has its own live events.
 - Deleting a user-visible record moves it to the module's trash. Archiving is separate and always reversible.
 - Every write calls `this.audit.record(ctx, …)`. Changes that other modules, automations or webhooks may react to also call `this.events.publish(ctx, …)`.
 

@@ -42,6 +42,8 @@ export class RealtimeController {
         description: [
             'Opens a Server-Sent Events stream of live updates for you in the current organization: new messages, presence, calls, notifications and other events published to you, your organization or the conversations and rooms you belong to. Open one stream per browser tab or client; it is plain HTTP, so it works through proxies and load balancers.',
             '',
+            '**Live data.** `data.changed` `{tables}` arrives whenever records of your organization change, from any channel (web app, REST API, MCP and AI agents, automation, customer portal). It carries table names only: reload what you show through the REST API.',
+            '',
             "**Wire format.** Each event is `event: <module>.<event>` with a JSON `data` line, plus an `id:` line for events that can be replayed. A `: ping` comment is sent every 20 seconds, and `retry: 3000` asks the client to reconnect after 3 seconds.",
             '',
             '**Resuming.** Send the last id you received in `Last-Event-ID` (or `last_event_id`) and missed events are replayed while they are still kept. The first event is always `realtime.ready` with `connection_id`, `membership_id` and `replayed`: when `replayed` is false, events may have been missed and you should reload the data on screen.',

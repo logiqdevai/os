@@ -72,6 +72,8 @@ export const getTask = async (id: string): Promise<TaskDetail> => (await axiosIn
 - NEVER toast a success that the screen already shows. A success toast is only for a result the person can't see, such as work that started in the background.
 - Refresh every query the change affects, including other features'.
 
+**Live pages:** every screen updates by itself when someone else changes its data (another person, the REST API, MCP or an AI agent, automation, the customer portal). `useLiveData` (`hooks/use-live-data.ts`, mounted in the app shell) refetches the queries on screen when the API pushes `data.changed`, so a new feature gets this for free: never add polling or a "refresh" button for it. Opt a query out with `meta: { live: false }` only when a refetch would disturb the person (a draft being edited that is not kept in local state).
+
 **State:** server data stays in TanStack Query and is never copied into a store or `useState`. List state goes in the URL. Zustand is only for client state that outlives a screen, such as credentials.
 
 ## 4. Addresses and environment

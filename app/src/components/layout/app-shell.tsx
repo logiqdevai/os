@@ -16,6 +16,7 @@ import { useActiveApp, useVisibleApps } from "@/hooks/use-visible-apps";
 import { NoOrganization } from "./no-organization";
 import { useTrackLastAppPath } from "@/hooks/use-last-app-path";
 import { useNotificationsRealtime } from "@/features/notifications/hooks/use-notifications-realtime";
+import { useLiveData } from "@/hooks/use-live-data";
 import { RealtimeProvider } from "@/components/providers/realtime-provider";
 import { AssistantPanel } from "@/components/assistant/assistant-panel";
 import { usePermissions } from "@/hooks/use-permission";
@@ -97,6 +98,7 @@ export default function AppShell() {
     return (
         <RealtimeProvider>
         <NotificationsRealtime />
+        <LiveData />
         <TooltipProvider delayDuration={300}>
             {/* `relative` on the shell and on <main> makes them the containing block of absolutely positioned helpers
                 (sr-only labels, Radix hidden inputs): otherwise those are placed against <body> and a long page makes the whole
@@ -137,6 +139,12 @@ export default function AppShell() {
         </TooltipProvider>
         </RealtimeProvider>
     );
+}
+
+/** Refetches what is on screen when the organization's data changes (needs the RealtimeProvider above it). */
+function LiveData() {
+    useLiveData();
+    return null;
 }
 
 /** Keeps the notification badge and inbox live (needs the RealtimeProvider above it). */

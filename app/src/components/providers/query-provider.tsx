@@ -12,6 +12,7 @@ interface QueryProviderProps {
  * Mutation feedback (Linear-style): success is shown by the UI itself (optimistic updates, "Saved" indicators),
  * never by a toast. Every failed mutation shows ONE error toast here, so components must not toast errors themselves.
  *
+ * Per query, via `meta`: `live: false` keeps it out of the live refresh (hooks/use-live-data).
  * Per mutation, via `meta`:
  *   - `errorTitle`: toast title (default "Something went wrong"); the API message is the description.
  *   - `errorToast: false`: the component shows the error inline (form field errors, autosave status) instead.
@@ -19,6 +20,8 @@ interface QueryProviderProps {
 declare module "@tanstack/react-query" {
     interface Register {
         mutationMeta: { errorTitle?: string; errorToast?: boolean };
+        /** `live: false`: not refetched when the organization's data changes (hooks/use-live-data). */
+        queryMeta: { live?: boolean };
     }
 }
 
